@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "properties": {
+    "is_txn": {"type": "boolean"},
+    "kind": {"enum": ["PURCHASE", "INCOME", "INTERNAL_TRANSFER", "CARD_BILL_PAYMENT", "TOPUP", "ATM_WITHDRAWAL",
+                      "REFUND", "REVERSAL", "FEE", "INTEREST", "EMI", "FAILED", null]},
+    "amount": {"type": ["string", "null"], "pattern": "^[0-9][0-9,]{0,14}(\\.[0-9]{1,2})?$"},
+    "direction": {"enum": ["DEBIT", "CREDIT", null]},
+    "account_last4": {"type": ["string", "null"], "pattern": "^[0-9]{4}$"},
+    "merchant": {"type": ["string", "null"], "maxLength": 60},
+    "ref_no": {"type": ["string", "null"], "maxLength": 40},
+    "balance": {"type": ["string", "null"], "pattern": "^[0-9][0-9,]{0,14}(\\.[0-9]{1,2})?$"},
+    "date": {"type": ["string", "null"], "maxLength": 30}
+  },
+  "required": ["is_txn", "kind", "amount", "direction", "account_last4", "merchant", "ref_no", "balance", "date"],
+  "additionalProperties": false
+}
