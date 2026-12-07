@@ -1,15 +1,16 @@
 plugins {
     alias(libs.plugins.valo.android.application)
     alias(libs.plugins.valo.android.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
-    namespace = "com.manikant"
+    namespace = "com.manikant.valo"
 
     defaultConfig {
-        applicationId = "com.manikant"
+        applicationId = "com.manikant.valo"
         versionCode = 1
-        versionName = "1.0"
+        versionName = "0.1.0"
     }
 
     buildTypes {
@@ -23,9 +24,16 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.designsystem)
+    implementation(projects.features.home.api)
+    implementation(projects.features.home.impl)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation.compose)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

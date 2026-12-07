@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Valo" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- App theme after the splash. Compose draws everything; this only sets the window background
+         to background.canvas so there is never a white flash in dark mode. -->
+    <style name="Theme.Valo" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/valo_canvas</item>
+    </style>
 </resources>
