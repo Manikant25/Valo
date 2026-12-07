@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- After a transfer between the user's own accounts: "↔ ₹10,000 (not counted)". -->
+    <string name="amount_not_counted">(not counted)</string>
+    <!-- Screen-reader text. %1$s is the amount in words, e.g. "rupees four hundred fifty". -->
+    <string name="amount_spoken_minus">minus %1$s</string>
+    <string name="amount_spoken_plus">plus %1$s</string>
+    <string name="amount_spoken_transfer">%1$s, transfer, not counted</string>
+</resources>

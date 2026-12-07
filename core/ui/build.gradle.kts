@@ -1,0 +1,14 @@
+plugins {
+    alias(libs.plugins.valo.android.library)
+    alias(libs.plugins.valo.android.compose)
+}
+
+android {
+    namespace = "com.manikant.valo.core.ui"
+}
+
+// Money-aware UI (PROJECT.md §13): binds :core:common's money types to design-system components.
+dependencies {
+    api(projects.core.common)
+    api(projects.core.designsystem)
+}

@@ -32,6 +32,7 @@ include(":benchmarks")
 include(":core:common")
 include(":core:datastore")
 include(":core:designsystem")
+include(":core:ui")
 
 include(":features:home:api")
 include(":features:home:impl")
