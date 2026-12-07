@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="amount_not_counted">(गिना नहीं गया)</string>
+    <string name="amount_spoken_minus">माइनस %1$s</string>
+    <string name="amount_spoken_plus">प्लस %1$s</string>
+    <string name="amount_spoken_transfer">%1$s, ट्रांसफ़र, गिना नहीं गया</string>
+</resources>
