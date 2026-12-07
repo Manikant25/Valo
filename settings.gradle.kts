@@ -29,3 +29,6 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 include(":app")
 
 include(":core:designsystem")
+
+include(":features:home:api")
+include(":features:home:impl")
