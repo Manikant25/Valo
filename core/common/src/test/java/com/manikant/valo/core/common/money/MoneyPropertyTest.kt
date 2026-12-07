@@ -1,5 +1,6 @@
 package com.manikant.valo.core.common.money
 
+import com.manikant.valo.core.common.money.Currency.Companion.INR
 import com.manikant.valo.core.common.money.IndianMoneyFormat.format
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.enum
@@ -20,15 +21,15 @@ import java.math.BigInteger
  */
 class MoneyPropertyTest {
 
-    private val anyAmount = Arb.long().map(::Paise)
+    private val anyAmount = Arb.long().map { Money(it, INR) }
 
     /** Up to ±₹1,000 crore per amount: realistic, and a list of them can't overflow a Long. */
-    private val ledgerAmount = Arb.long(-MAX_LEDGER_PAISE..MAX_LEDGER_PAISE).map(::Paise)
+    private val ledgerAmount = Arb.long(-MAX_LEDGER_PAISE..MAX_LEDGER_PAISE).map { Money(it, INR) }
 
     @Test
     fun fullFormatIsExactAndReadsBack() = runBlocking<Unit> {
         checkAll(ITERATIONS, anyAmount) { amount ->
-            assertEquals(BigInteger.valueOf(amount.value), parse(format(amount)))
+            assertEquals(BigInteger.valueOf(amount.minor), parse(format(amount)))
         }
     }
 
@@ -37,7 +38,7 @@ class MoneyPropertyTest {
         checkAll(ITERATIONS, anyAmount) { amount ->
             val text = format(amount)
             assertTrue(text, FULL_PATTERN.matches(text))
-            assertEquals(text, amount.value % 100 != 0L, text.contains('.'))
+            assertEquals(text, amount.minor % 100 != 0L, text.contains('.'))
         }
     }
 
@@ -62,7 +63,7 @@ class MoneyPropertyTest {
     fun compactIsWithinHalfADisplayedStep() = runBlocking<Unit> {
         checkAll(ITERATIONS, anyAmount) { amount ->
             val text = format(amount, compact = true)
-            val magnitude = BigInteger.valueOf(amount.value).abs()
+            val magnitude = BigInteger.valueOf(amount.minor).abs()
             when {
                 magnitude < LAKH -> assertEquals(format(amount), text)
 
@@ -82,8 +83,11 @@ class MoneyPropertyTest {
         checkAll(ITERATIONS, Arb.long(0..Long.MAX_VALUE), Arb.long(0..Long.MAX_VALUE)) { a, b ->
             val (low, high) = if (a <= b) a to b else b to a
             assertTrue(
-                "$low → ${format(Paise(low), compact = true)}, $high → ${format(Paise(high), compact = true)}",
-                compactValue(Paise(low)) <= compactValue(Paise(high)),
+                "$low → ${format(
+                    Money(low, INR),
+                    compact = true,
+                )}, $high → ${format(Money(high, INR), compact = true)}",
+                compactValue(Money(low, INR)) <= compactValue(Money(high, INR)),
             )
         }
     }
@@ -91,11 +95,11 @@ class MoneyPropertyTest {
     @Test
     fun sumsAreExactAndOrderIndependent() = runBlocking<Unit> {
         checkAll(ITERATIONS, Arb.list(ledgerAmount, 0..200)) { amounts ->
-            val expected = amounts.fold(BigInteger.ZERO) { total, amount -> total + BigInteger.valueOf(amount.value) }
-            val total = amounts.sum()
+            val expected = amounts.fold(BigInteger.ZERO) { total, amount -> total + BigInteger.valueOf(amount.minor) }
+            val total = amounts.sum(INR)
 
-            assertEquals(expected, BigInteger.valueOf(total.value))
-            assertEquals(total, amounts.shuffled().sum())
+            assertEquals(expected, BigInteger.valueOf(total.minor))
+            assertEquals(total, amounts.shuffled().sum(INR))
             assertEquals(expected, parse(format(total)))
         }
     }
@@ -103,7 +107,7 @@ class MoneyPropertyTest {
     @Test
     fun splittingALedgerDoesNotChangeItsTotal() = runBlocking<Unit> {
         checkAll(ITERATIONS, Arb.list(ledgerAmount, 0..100), Arb.list(ledgerAmount, 0..100)) { first, second ->
-            assertEquals((first + second).sum(), first.sum() + second.sum())
+            assertEquals((first + second).sum(INR), first.sum(INR) + second.sum(INR))
         }
     }
 
@@ -112,7 +116,7 @@ class MoneyPropertyTest {
         checkAll(ITERATIONS, anyAmount) { amount ->
             val spoken = IndianAmountWords.spoken(amount)
             assertTrue(spoken, spoken.split(' ').all { it in VOCABULARY })
-            assertEquals(spoken, BigInteger.valueOf(amount.value).abs(), parseSpoken(spoken))
+            assertEquals(spoken, BigInteger.valueOf(amount.minor).abs(), parseSpoken(spoken))
         }
     }
 
@@ -122,7 +126,7 @@ class MoneyPropertyTest {
         assertTrue("$text is too far from $magnitude paise", (shown - magnitude).abs() <= halfStep)
     }
 
-    private fun compactValue(amount: Paise): BigInteger {
+    private fun compactValue(amount: Money): BigInteger {
         val text = format(amount, compact = true)
         return when {
             text.endsWith("Cr") -> parseCompact(text, CRORE)
@@ -150,7 +154,7 @@ class MoneyPropertyTest {
         /** "−₹1,23,456.78" → -12345678 paise. */
         fun parse(text: String): BigInteger {
             val negative = text.startsWith(IndianMoneyFormat.MINUS)
-            val digits = text.substringAfter(IndianMoneyFormat.RUPEE).replace(",", "")
+            val digits = text.substringAfter(INR.symbol).replace(",", "")
             val rupees = BigInteger(digits.substringBefore('.'))
             val paise = BigInteger(digits.substringAfter('.', "0"))
             val total = rupees * BigInteger.valueOf(100) + paise
@@ -159,7 +163,7 @@ class MoneyPropertyTest {
 
         /** "₹1,234.5Cr" → paise, using [unit] for one L or Cr. */
         fun parseCompact(text: String, unit: BigInteger): BigInteger {
-            val number = text.substringAfter(IndianMoneyFormat.RUPEE).removeSuffix("Cr").removeSuffix("L")
+            val number = text.substringAfter(INR.symbol).removeSuffix("Cr").removeSuffix("L")
                 .replace(",", "")
             val whole = BigInteger(number.substringBefore('.'))
             val tenths = BigInteger(number.substringAfter('.', "0"))

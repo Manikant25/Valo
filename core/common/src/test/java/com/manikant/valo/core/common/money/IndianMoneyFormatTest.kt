@@ -1,5 +1,6 @@
 package com.manikant.valo.core.common.money
 
+import com.manikant.valo.core.common.money.Currency.Companion.INR
 import com.manikant.valo.core.common.money.IndianMoneyFormat.format
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -7,11 +8,11 @@ import org.junit.Test
 /** Worked examples from APP_SPEC §10.8. The properties live in [MoneyPropertyTest]. */
 class IndianMoneyFormatTest {
 
-    private fun rupees(rupees: Long) = Paise.ofRupees(rupees)
+    private fun rupees(rupees: Long) = Money.ofMajor(rupees, INR)
 
     @Test
     fun groupsDigitsTheIndianWay() {
-        assertEquals("₹0", format(Paise.Zero))
+        assertEquals("₹0", format(Money.zero(INR)))
         assertEquals("₹450", format(rupees(450)))
         assertEquals("₹1,480", format(rupees(1_480)))
         assertEquals("₹46,800", format(rupees(46_800)))
@@ -22,10 +23,10 @@ class IndianMoneyFormatTest {
 
     @Test
     fun showsPaiseOnlyWhenNonZero() {
-        assertEquals("₹1,480.50", format(Paise(148_050)))
-        assertEquals("₹1,480.05", format(Paise(148_005)))
-        assertEquals("₹0.01", format(Paise(1)))
-        assertEquals("₹1,480", format(Paise(148_000)))
+        assertEquals("₹1,480.50", format(Money(148_050, INR)))
+        assertEquals("₹1,480.05", format(Money(148_005, INR)))
+        assertEquals("₹0.01", format(Money(1, INR)))
+        assertEquals("₹1,480", format(Money(148_000, INR)))
     }
 
     @Test
@@ -41,8 +42,8 @@ class IndianMoneyFormatTest {
 
     @Test
     fun zeroHasNoSign() {
-        assertEquals("₹0", format(Paise.Zero, AmountKind.Debit))
-        assertEquals("₹0", format(Paise.Zero, AmountKind.Credit))
+        assertEquals("₹0", format(Money.zero(INR), AmountKind.Debit))
+        assertEquals("₹0", format(Money.zero(INR), AmountKind.Credit))
     }
 
     @Test
@@ -64,13 +65,13 @@ class IndianMoneyFormatTest {
 
     @Test
     fun compactBelowALakhKeepsEveryPaisa() {
-        assertEquals("₹99,999.99", format(Paise(9_999_999), compact = true))
-        assertEquals("₹450.50", format(Paise(45_050), compact = true))
+        assertEquals("₹99,999.99", format(Money(9_999_999, INR), compact = true))
+        assertEquals("₹450.50", format(Money(45_050, INR), compact = true))
     }
 
     @Test
     fun handlesTheWholeLongRange() {
-        assertEquals("₹92,23,37,20,36,85,47,758.07", format(Paise(Long.MAX_VALUE)))
-        assertEquals("−₹92,23,37,20,36,85,47,758.08", format(Paise(Long.MIN_VALUE)))
+        assertEquals("₹92,23,37,20,36,85,47,758.07", format(Money(Long.MAX_VALUE, INR)))
+        assertEquals("−₹92,23,37,20,36,85,47,758.08", format(Money(Long.MIN_VALUE, INR)))
     }
 }

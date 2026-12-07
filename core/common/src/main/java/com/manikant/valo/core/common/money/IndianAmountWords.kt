@@ -6,23 +6,27 @@ package com.manikant.valo.core.common.money
  * fifty paise". TalkBack reads "₹1,50,000" digit group by digit group, or as "one hundred fifty
  * thousand", which isn't how an Indian listener says it.
  *
- * Only the magnitude is spoken. Direction ("spent", "received") is UI copy and gets translated,
- * so callers add it. Hindi number words come with the Hindi screen-reader pass (S6).
+ * Unit names come from the amount's [Currency]. Only the magnitude is spoken. Direction ("spent",
+ * "received") is UI copy and gets translated, so callers add it. Hindi number words come with the
+ * Hindi screen-reader pass (S6).
  */
 object IndianAmountWords {
 
-    fun spoken(amount: Paise): String {
+    /** Indian English puts the unit first, as on a cheque: "rupees one lakh". */
+    fun spoken(amount: Money): String {
+        val currency = amount.currency
         val magnitude = amount.magnitude()
-        val rupees = magnitude / 100uL
-        val paise = magnitude % 100uL
+        val perMajor = currency.minorPerMajor.toULong()
+        val major = magnitude / perMajor
+        val minor = magnitude % perMajor
+        val majorWords = "${currency.majorUnit.plural} ${words(major)}"
+        val minorUnit = currency.minorUnit
         return when {
-            paise == 0uL -> "rupees ${words(rupees)}"
-            rupees == 0uL -> paiseWords(paise)
-            else -> "rupees ${words(rupees)} and ${paiseWords(paise)}"
+            minor == 0uL || minorUnit == null -> majorWords
+            major == 0uL -> "${words(minor)} ${minorUnit.forCount(minor)}"
+            else -> "$majorWords and ${words(minor)} ${minorUnit.forCount(minor)}"
         }
     }
-
-    private fun paiseWords(paise: ULong) = words(paise) + if (paise == 1uL) " paisa" else " paise"
 
     /** Whole numbers in the Indian system. Amounts of a hundred crore and more nest: "one hundred crore". */
     internal fun words(number: ULong): String {
