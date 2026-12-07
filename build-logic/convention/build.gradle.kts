@@ -29,6 +29,8 @@ dependencies {
     compileOnly(libs.compose.gradlePlugin)
     compileOnly(libs.spotless.gradlePlugin)
     compileOnly(libs.detekt.gradlePlugin)
+
+    testImplementation(libs.junit)
 }
 
 gradlePlugin {
