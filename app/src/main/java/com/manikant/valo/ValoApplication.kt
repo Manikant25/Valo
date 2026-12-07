@@ -1,6 +1,7 @@
 package com.manikant.valo
 
 import android.app.Application
+import android.util.Log
 import android.os.StrictMode
 import com.manikant.valo.core.designsystem.theme.warmUpValoFonts
 
@@ -23,7 +24,14 @@ class ValoApplication : Application() {
      * text layout finds the fonts already cached.
      */
     private fun warmUpFontsInBackground() {
-        Thread({ warmUpValoFonts(this) }, "ValoFontWarmUp").start()
+        Thread({
+            // Only an optimisation: if it fails, Compose loads the fonts itself on first use.
+            try {
+                warmUpValoFonts(this)
+            } catch (e: Exception) {
+                Log.w(TAG, "Font warm-up skipped: ${e.javaClass.simpleName}")
+            }
+        }, "ValoFontWarmUp").start()
     }
 
     /**
@@ -49,5 +57,9 @@ class ValoApplication : Application() {
                 .penaltyLog()
                 .build(),
         )
+    }
+
+    private companion object {
+        const val TAG = "ValoApplication"
     }
 }

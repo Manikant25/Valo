@@ -30,10 +30,16 @@ androidComponents {
     // optimization block is copied with them and keeps R8 on, which would record obfuscated names.
     // Turn it off after the plugin has created those build types, so profiles use real names that
     // R8 then maps for the actual release build.
+    //
+    // Only these measurement build types are profileable from the shell (Macrobenchmark, Perfetto).
+    // Release builds that ship to users are not.
     finalizeDsl { android ->
         android.buildTypes
-            .filter { it.name.startsWith("nonMinified") }
-            .forEach { it.optimization.enable = false }
+            .filter { it.name.startsWith("nonMinified") || it.name.startsWith("benchmark") }
+            .forEach { buildType ->
+                buildType.isProfileable = true
+                if (buildType.name.startsWith("nonMinified")) buildType.optimization.enable = false
+            }
     }
 }
 
