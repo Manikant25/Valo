@@ -41,3 +41,5 @@ include(":features:home:api")
 include(":features:home:impl")
 
 include(":lint-rules")
+
+include(":spikes:llm-bench")
