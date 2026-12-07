@@ -31,7 +31,8 @@ profileinstaller = "1.4.1"
 koinBom = "4.2.2"
 
 # KotlinX
-kotlinxCoroutines = "1.9.0"
+# 1.11.0 matches what LiteRT-LM 0.20.1 (the S1 on-device runtime) brings in.
+kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.11.0"
 
 # Test

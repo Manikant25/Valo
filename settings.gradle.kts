@@ -34,6 +34,8 @@ include(":core:datastore")
 include(":core:designsystem")
 include(":core:ui")
 
+include(":ai:llm")
+
 include(":features:home:api")
 include(":features:home:impl")
 
