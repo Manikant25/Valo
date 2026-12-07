@@ -8,7 +8,6 @@ import android.view.animation.DecelerateInterpolator
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
 import androidx.core.animation.doOnEnd
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.splashscreen.SplashScreenViewProvider
@@ -16,10 +15,11 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.designsystem.util.isReduceMotionEnabled
 import com.manikant.valo.navigation.ValoNavHost
 import com.manikant.valo.startup.StartupViewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class MainActivity : ComponentActivity() {
 
-    private val startupViewModel: StartupViewModel by viewModels()
+    private val startupViewModel: StartupViewModel by viewModel()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()

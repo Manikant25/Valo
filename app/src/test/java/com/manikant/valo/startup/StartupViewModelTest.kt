@@ -31,7 +31,7 @@ class StartupViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel(vararg tasks: StartupTask) =
-        StartupViewModel(tasks.toList(), workDispatcher = dispatcher, log = { logs += it })
+        StartupViewModel(tasks.toList(), workDispatcher = dispatcher, logger = { logs += it })
 
     @Test
     fun readyAfterAllTasksFinish() = runTest(dispatcher) {
