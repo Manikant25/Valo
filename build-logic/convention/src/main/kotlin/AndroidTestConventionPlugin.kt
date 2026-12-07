@@ -1,6 +1,7 @@
 import com.android.build.api.dsl.TestExtension
 import com.manikant.valo.buildlogic.JAVA_VERSION
 import com.manikant.valo.buildlogic.configureKotlinAndroid
+import com.manikant.valo.buildlogic.configureSpotless
 import com.manikant.valo.buildlogic.libs
 import com.manikant.valo.buildlogic.version
 import org.gradle.api.Plugin
@@ -38,6 +39,7 @@ class AndroidTestConventionPlugin : Plugin<Project> {
             }
         }
         configureKotlinAndroid()
+        configureSpotless()
     }
 
     private companion object {

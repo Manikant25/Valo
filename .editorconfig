@@ -1,0 +1,24 @@
+# Formatting rules for editors and for ktlint (run through Spotless: ./gradlew spotlessCheck / spotlessApply).
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{kt,kts}]
+ktlint_code_style = intellij_idea
+max_line_length = 120
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+# Composable functions are named like types (PascalCase), as the Compose API guidelines require.
+ktlint_function_naming_ignore_when_annotated_with = Composable
+
+[*.{yml,yaml,toml,json}]
+indent_size = 2
+
+[*.{md,txt}]
+trim_trailing_whitespace = false
