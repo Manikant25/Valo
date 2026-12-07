@@ -44,7 +44,7 @@ fun AmountText(
     style: TextStyle = ValoTheme.typography.amountMd,
     color: Color = kind.color(),
     hidden: Boolean = LocalPrivacyMode.current,
-    numbering: NumberingStyle = NumberingStyle.Indian,
+    numbering: NumberingStyle = LocalNumberingStyle.current,
 ) {
     val formatted = remember(amount, kind, compact, numbering) { MoneyFormat.format(amount, numbering, kind, compact) }
     val words = remember(amount, numbering) { AmountWords.spoken(amount, numbering) }
@@ -86,6 +86,7 @@ internal data class AmountTextPreviewState(
     val kind: AmountKind = AmountKind.Neutral,
     val compact: Boolean = false,
     val hidden: Boolean = false,
+    val numbering: NumberingStyle = NumberingStyle.Indian,
 )
 
 internal class AmountTextPreviewStates : PreviewParameterProvider<AmountTextPreviewState> {
@@ -99,6 +100,18 @@ internal class AmountTextPreviewStates : PreviewParameterProvider<AmountTextPrev
         AmountTextPreviewState(Money.ofMajor(150_000, Currency.INR), compact = true),
         AmountTextPreviewState(Money.ofMajor(23_000_000, Currency.INR), AmountKind.Debit, compact = true),
         AmountTextPreviewState(Money.ofMajor(2_000, Currency.INR), AmountKind.Credit, hidden = true),
+        AmountTextPreviewState(Money.ofMajor(1_500_000, Currency.INR), numbering = NumberingStyle.International),
+        AmountTextPreviewState(
+            Money.ofMajor(2_300_000, Currency.INR),
+            AmountKind.Debit,
+            compact = true,
+            numbering = NumberingStyle.International,
+        ),
+        AmountTextPreviewState(
+            Money(1_000_050, Currency.INR),
+            AmountKind.Transfer,
+            numbering = NumberingStyle.International,
+        ),
     )
 }
 
@@ -106,7 +119,10 @@ internal class AmountTextPreviewStates : PreviewParameterProvider<AmountTextPrev
 @Composable
 private fun AmountTextPreview(@PreviewParameter(AmountTextPreviewStates::class) state: AmountTextPreviewState) {
     ValoPreviewTheme {
-        CompositionLocalProvider(LocalPrivacyMode provides state.hidden) {
+        CompositionLocalProvider(
+            LocalPrivacyMode provides state.hidden,
+            LocalNumberingStyle provides state.numbering,
+        ) {
             AmountText(
                 amount = state.amount,
                 kind = state.kind,
