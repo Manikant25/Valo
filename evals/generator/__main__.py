@@ -1,4 +1,4 @@
-"""CLI: python -m evals.generator --seed 42 --days 90 --out evals/fixtures"""
+"""CLI: python -m evals.generator --seed 42 --days 90 --out evals/fixtures [--extraction-set]"""
 
 from __future__ import annotations
 
@@ -21,11 +21,21 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=EVALS_DIR / "fixtures")
     ap.add_argument("--persona", action="append", choices=sorted(PERSONAS), help="repeatable; default: all four")
     ap.add_argument("--no-noise", action="store_true", help="skip OTPs, promos and scams")
+    ap.add_argument("--extraction-set", action="store_true", help="also write the seen/held-out extraction eval set")
+    ap.add_argument("--extraction-out", type=Path, help="default: <out>/extraction")
+    ap.add_argument("--n-seen", type=int, default=200)
+    ap.add_argument("--n-heldout", type=int, default=100)
+    ap.add_argument("--fewshot-per-format", type=int, default=3)
     args = ap.parse_args(argv)
 
-    man = write_fixtures(args.out, seed=args.seed, days=args.days, start=args.start, personas=args.persona, noise=not args.no_noise)
+    extraction_out = None
+    if args.extraction_set or args.extraction_out:
+        extraction_out = args.extraction_out or args.out / "extraction"
+    man = write_fixtures(args.out, seed=args.seed, days=args.days, start=args.start, personas=args.persona,
+                         noise=not args.no_noise, extraction_out=extraction_out, n_seen=args.n_seen,
+                         n_heldout=args.n_heldout, fewshot_per_format=args.fewshot_per_format)
     summary = {k: {"transactions": v["transactions"], "messages": v["messages"]} for k, v in man["personas"].items()}
-    print(json.dumps({"out": str(args.out), "personas": summary}))
+    print(json.dumps({"out": str(args.out), "personas": summary, "extraction": man.get("extraction", {}).get("by_split")}))
     return 0
 
 

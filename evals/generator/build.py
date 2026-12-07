@@ -1,4 +1,4 @@
-"""Generate persona fixtures."""
+"""Generate persona fixtures (and optionally the extraction eval set)."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 
+from . import extraction
 from .catalogue import Catalogue, load
 from .io import write_document, write_jsonl
 from .ledger import simulate
@@ -51,12 +52,24 @@ def manifest(ledgers: dict, messages: dict, catalogue: Catalogue, seed: int, day
 
 
 def write_fixtures(out: Path, *, seed: int = DEFAULT_SEED, days: int = DEFAULT_DAYS, start: date = DEFAULT_START,
-                   personas: list[str] | None = None, noise: bool = True) -> dict:
+                   personas: list[str] | None = None, noise: bool = True, extraction_out: Path | None = None,
+                   n_seen: int = 200, n_heldout: int = 100, fewshot_per_format: int = 3) -> dict:
     catalogue = load()
     ledgers, messages = generate(seed=seed, days=days, start=start, personas=personas, catalogue=catalogue, noise=noise)
     for k in ledgers:
         write_document(out / k / "ledger.json", ledgers[k])
         write_jsonl(out / k / "messages.jsonl", messages[k])
     man = manifest(ledgers, messages, catalogue, seed, days, start)
+    if extraction_out is not None:
+        items, fewshot = extraction.build(ledgers, messages, catalogue, seed, n_seen=n_seen, n_heldout=n_heldout,
+                                          fewshot_per_format=fewshot_per_format)
+        write_jsonl(extraction_out / "extraction_set.jsonl", items)
+        write_jsonl(extraction_out / "fewshot.jsonl", fewshot)
+        man["extraction"] = {
+            "items": len(items),
+            "by_split": dict(sorted(Counter(i["split"] for i in items).items())),
+            "fewshot": len(fewshot),
+            "heldout_formats": [f.id for f in catalogue.select(split="heldout")],
+        }
     write_document(out / "manifest.json", man)
     return man
