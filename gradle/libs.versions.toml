@@ -2,6 +2,8 @@
 # Build
 agp = "9.5.3"
 kotlin = "2.4.21"
+# Android Lint ships with AGP: its version is always the AGP version + 23 (9.5.3 -> 32.5.3).
+lint = "32.5.3"
 
 # Static analysis
 detekt = "2.0.0-alpha.7"
@@ -63,6 +65,10 @@ junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxJunit" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 
+# Custom lint checks (:lint-rules)
+lint-api = { group = "com.android.tools.lint", name = "lint-api", version.ref = "lint" }
+lint-tests = { group = "com.android.tools.lint", name = "lint-tests", version.ref = "lint" }
+
 # Used only by build-logic to compile the convention plugins
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
 kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
@@ -76,6 +82,7 @@ android-library = { id = "com.android.library", version.ref = "agp" }
 android-test = { id = "com.android.test", version.ref = "agp" }
 baselineprofile = { id = "androidx.baselineprofile", version.ref = "benchmark" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
@@ -87,4 +94,5 @@ valo-android-compose = { id = "valo.android.compose" }
 valo-android-feature-api = { id = "valo.android.feature.api" }
 valo-android-feature-impl = { id = "valo.android.feature.impl" }
 valo-android-test = { id = "valo.android.test" }
+valo-jvm-library = { id = "valo.jvm.library" }
 valo-root = { id = "valo.root" }

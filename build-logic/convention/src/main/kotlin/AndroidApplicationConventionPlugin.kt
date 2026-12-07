@@ -3,6 +3,7 @@ import com.manikant.valo.buildlogic.JAVA_VERSION
 import com.manikant.valo.buildlogic.configureDetekt
 import com.manikant.valo.buildlogic.configureKotlinAndroid
 import com.manikant.valo.buildlogic.configureSpotless
+import com.manikant.valo.buildlogic.configureValoLintChecks
 import com.manikant.valo.buildlogic.libs
 import com.manikant.valo.buildlogic.modulegraph.configureModuleGraphCheck
 import com.manikant.valo.buildlogic.version
@@ -51,11 +52,16 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             buildFeatures {
                 buildConfig = true
             }
+            lint {
+                // One lint run from :app (e.g. lintPlayDebug) also covers every library module.
+                checkDependencies = true
+            }
         }
         configureKotlinAndroid()
         configureSpotless()
         configureDetekt()
         configureModuleGraphCheck()
+        configureValoLintChecks()
     }
 
     private companion object {

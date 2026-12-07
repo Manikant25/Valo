@@ -59,6 +59,10 @@ gradlePlugin {
             id = libs.plugins.valo.android.feature.impl.get().pluginId
             implementationClass = "AndroidFeatureImplConventionPlugin"
         }
+        register("jvmLibrary") {
+            id = libs.plugins.valo.jvm.library.get().pluginId
+            implementationClass = "JvmLibraryConventionPlugin"
+        }
         register("root") {
             id = libs.plugins.valo.root.get().pluginId
             implementationClass = "RootConventionPlugin"
