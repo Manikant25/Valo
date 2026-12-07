@@ -83,11 +83,13 @@ internal object ValoPalette {
     val White = Color(0xFFFFFFFF)
     val Black = Color(0xFF000000)
     val NearBlack = Color(0xFF1B1A17)
+
     /** WCAG: was #8A8273 (3.29:1 on sunken); now 4.77:1, still lighter than sand.700 (secondary). */
     val SandTertiary = Color(0xFF6F685A)
     val SandDisabled = Color(0xFFBDB5A6)
     val SandBorderSubtle = Color(0xFFECE6DB)
     val SandBorderCard = Color(0xFFE2DBCD)
+
     /** WCAG: was sand.500 #A39A88 (2.41:1 on sunken); now 3.29:1 for input borders. */
     val SandBorderStrong = Color(0xFF8A8273)
     val Blush = Color(0xFFEBA58F)
@@ -99,12 +101,14 @@ internal object ValoPalette {
     val NightSheet = Color(0xFF1F3236)
     val NightQuiet = Color(0xFF223438)
     val NightContentSecondary = Color(0xFFA8BDBF)
+
     /** WCAG: was #7D9497 (4.06:1 on quiet); now 4.75:1, still darker than content.secondary. */
     val NightContentTertiary = Color(0xFF88A1A4)
     val NightContentDisabled = Color(0xFF4A5F62)
     val NightOnAccent = Color(0xFF1B0F04)
     val NightBorderSubtle = Color(0xFF1F3034)
     val NightBorderCard = Color(0xFF26393D)
+
     /** WCAG: was #4E6A6E (2.23:1 on quiet); now 3.24:1 for input borders. */
     val NightBorderStrong = Color(0xFF678488)
     val NightAccentContainer = Color(0xFF3A2412)

@@ -68,10 +68,7 @@ data class ValoTypography(
  * Builds the type scale. [lineHeightFactor] is 1.0 for Latin scripts and
  * [DEVANAGARI_LINE_HEIGHT_FACTOR] when the UI language is Hindi.
  */
-fun valoTypography(
-    fontFamily: FontFamily = MuktaFontFamily,
-    lineHeightFactor: Float = 1f,
-): ValoTypography {
+fun valoTypography(fontFamily: FontFamily = MuktaFontFamily, lineHeightFactor: Float = 1f): ValoTypography {
     fun style(size: Int, lineHeight: Int, weight: FontWeight, tabular: Boolean = false) = TextStyle(
         fontFamily = fontFamily,
         fontWeight = weight,

@@ -1,8 +1,8 @@
 package com.manikant.valo
 
 import android.app.Application
-import android.util.Log
 import android.os.StrictMode
+import android.util.Log
 import com.manikant.valo.core.designsystem.theme.warmUpValoFonts
 
 /**

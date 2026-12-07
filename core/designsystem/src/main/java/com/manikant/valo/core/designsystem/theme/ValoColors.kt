@@ -130,10 +130,7 @@ data class ValoColors(
     )
 
     @Immutable
-    data class Chart(
-        val grid: Color,
-        val axis: Color,
-    )
+    data class Chart(val grid: Color, val axis: Color)
 
     @Immutable
     data class CharacterColors(
