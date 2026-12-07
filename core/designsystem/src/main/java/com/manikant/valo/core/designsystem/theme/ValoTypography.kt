@@ -16,12 +16,16 @@ import com.manikant.valo.core.designsystem.R
  * Mukta (SIL Open Font License, see `core/designsystem/licenses/Mukta-OFL.txt`) covers Latin and
  * Devanagari, has the ₹ glyph and supports tabular figures. Only the weights in use are bundled.
  */
-val MuktaFontFamily = FontFamily(
-    Font(R.font.mukta_regular, FontWeight.Normal),
-    Font(R.font.mukta_medium, FontWeight.Medium),
-    Font(R.font.mukta_semibold, FontWeight.SemiBold),
-    Font(R.font.mukta_bold, FontWeight.Bold),
-)
+val MuktaFontFamily = FontFamily(MUKTA_FONTS.map { (resId, weight) -> Font(resId, weight) })
+
+/** The bundled Mukta weights. Also read by [warmUpValoFonts]. */
+internal val MUKTA_FONTS: List<Pair<Int, FontWeight>>
+    get() = listOf(
+        R.font.mukta_regular to FontWeight.Normal,
+        R.font.mukta_medium to FontWeight.Medium,
+        R.font.mukta_semibold to FontWeight.SemiBold,
+        R.font.mukta_bold to FontWeight.Bold,
+    )
 
 /** Tabular figures: digits line up in lists without a separate monospace font. */
 internal const val TABULAR_FIGURES = "tnum"
