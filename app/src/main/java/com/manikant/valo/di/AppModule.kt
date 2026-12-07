@@ -5,15 +5,24 @@ import com.manikant.valo.core.datastore.dataStoreModule
 import com.manikant.valo.startup.StartupLogger
 import com.manikant.valo.startup.StartupTask
 import com.manikant.valo.startup.StartupViewModel
+import com.manikant.valo.theme.AppThemeMode
+import com.manikant.valo.theme.LoadThemeTask
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
 /** `Dispatchers.Default`, injected so tests can swap in a test dispatcher. */
 val DefaultDispatcher = named("DefaultDispatcher")
+
+/** Process-wide scope for work that outlives any screen, such as observing preferences. */
+val ApplicationScope = named("ApplicationScope")
 
 /**
  * `:app`'s own definitions. Startup work is contributed as `StartupTask` bindings and collected
@@ -22,8 +31,11 @@ val DefaultDispatcher = named("DefaultDispatcher")
  */
 val appModule = module {
     single<CoroutineDispatcher>(DefaultDispatcher) { Dispatchers.Default }
+    single(ApplicationScope) { CoroutineScope(SupervisorJob() + get<CoroutineDispatcher>(DefaultDispatcher)) }
     single<StartupLogger> { StartupLogger { Log.w("Startup", it) } }
+    single { AppThemeMode(preferences = get(), scope = get(ApplicationScope)) }
 
+    factoryOf(::LoadThemeTask) bind StartupTask::class
     viewModel {
         StartupViewModel(
             tasks = getAll<StartupTask>(),

@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +19,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.manikant.valo.core.designsystem.util.ANIMATOR_DURATION_SCALE_URI
 import com.manikant.valo.core.designsystem.util.isReduceMotionEnabled
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Entry point to Valo's design tokens. Composables never take a theme parameter; they read
@@ -87,6 +89,17 @@ fun ValoTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Uni
             CompositionLocalProvider(LocalContentColor provides colors.content.primary, content = content)
         }
     }
+}
+
+/**
+ * [ValoTheme] driven by the stored theme mode (APP_SPEC §10.1). Collecting here means a change in
+ * Settings recolours every screen on the next frame, with no activity restart. The flow's current
+ * value is used for the first frame, so recreating the activity never flashes the default theme.
+ */
+@Composable
+fun ValoTheme(themeMode: StateFlow<ThemeMode>, content: @Composable () -> Unit) {
+    val mode by themeMode.collectAsState()
+    ValoTheme(mode = mode, content = content)
 }
 
 /**
