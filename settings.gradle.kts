@@ -29,6 +29,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 include(":app")
 include(":benchmarks")
 
+include(":core:datastore")
 include(":core:designsystem")
 
 include(":features:home:api")

@@ -1,0 +1,111 @@
+package com.manikant.valo.core.datastore
+
+import androidx.datastore.preferences.core.edit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+class DataStoreAppPreferencesRepositoryTest {
+
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    private val file: File get() = File(tmp.root, "test.preferences_pb")
+
+    private fun TestScope.repository() =
+        DataStoreAppPreferencesRepository(createAppPreferencesDataStore(backgroundScope) { file })
+
+    @Test
+    fun freshInstallSeesDefaults() = runTest {
+        assertEquals(AppPreferences(), repository().preferences.first())
+    }
+
+    @Test
+    fun everySetterIsReadBack() = runTest {
+        val repo = repository()
+
+        repo.setTheme(ThemePreference.Dark)
+        repo.setAppLockEnabled(true)
+        repo.setLockTimeout(LockTimeout.FiveMinutes)
+        repo.setPrivacyMode(true)
+        repo.setOnboardingStep(OnboardingStep.Permissions)
+
+        assertEquals(
+            AppPreferences(
+                theme = ThemePreference.Dark,
+                appLock = AppLockSettings(enabled = true, timeout = LockTimeout.FiveMinutes),
+                privacyMode = true,
+                onboarding = OnboardingProgress(currentStep = OnboardingStep.Permissions, completed = false),
+            ),
+            repo.preferences.first(),
+        )
+        assertEquals(ThemePreference.Dark, repo.theme.first())
+        assertEquals(true, repo.privacyMode.first())
+    }
+
+    @Test
+    fun completingOnboardingMovesToTheLastStep() = runTest {
+        val repo = repository()
+        repo.setOnboardingStep(OnboardingStep.AboutYou)
+
+        repo.completeOnboarding()
+
+        assertEquals(OnboardingProgress(OnboardingStep.Done, completed = true), repo.preferences.first().onboarding)
+    }
+
+    @Test
+    fun valuesSurviveAProcessRestart() = runTest {
+        val firstScope = CoroutineScope(StandardTestDispatcher(testScheduler) + Job())
+        val first = DataStoreAppPreferencesRepository(createAppPreferencesDataStore(firstScope) { file })
+        first.setTheme(ThemePreference.Light)
+        first.setOnboardingStep(OnboardingStep.Import)
+        // DataStore allows one active instance per file, like one process.
+        firstScope.coroutineContext[Job]!!.cancelAndJoin()
+
+        val reopened = repository().preferences.first()
+
+        assertEquals(ThemePreference.Light, reopened.theme)
+        assertEquals(OnboardingStep.Import, reopened.onboarding.currentStep)
+    }
+
+    @Test
+    fun unknownStoredValuesFallBackToDefaults() = runTest {
+        val dataStore = createAppPreferencesDataStore(backgroundScope) { file }
+        dataStore.edit {
+            it[DataStoreAppPreferencesRepository.Keys.THEME] = "sepia"
+            it[DataStoreAppPreferencesRepository.Keys.LOCK_TIMEOUT] = "1h"
+            it[DataStoreAppPreferencesRepository.Keys.ONBOARDING_STEP] = "O-99"
+        }
+
+        assertEquals(AppPreferences(), DataStoreAppPreferencesRepository(dataStore).preferences.first())
+    }
+
+    @Test
+    fun corruptFileIsReplacedWithDefaults() = runTest {
+        file.writeBytes(byteArrayOf(0x0A, 0x7F, 0x13, 0x00, 0x42))
+
+        val repo = repository()
+
+        assertEquals(AppPreferences(), repo.preferences.first())
+        repo.setTheme(ThemePreference.Dark)
+        assertEquals(ThemePreference.Dark, repo.theme.first())
+    }
+
+    @Test
+    fun storageKeysAreUnique() {
+        listOf(
+            ThemePreference.entries.map { it.storageKey },
+            LockTimeout.entries.map { it.storageKey },
+            OnboardingStep.entries.map { it.storageKey },
+        ).forEach { keys -> assertEquals(keys.size, keys.toSet().size) }
+    }
+}
