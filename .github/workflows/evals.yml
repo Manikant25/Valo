@@ -1,0 +1,44 @@
+name: Evals
+
+on:
+  pull_request:
+    paths:
+      - 'evals/**'
+      - 'requirements-dev.txt'
+      - '.github/workflows/evals.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'evals/**'
+      - 'requirements-dev.txt'
+      - '.github/workflows/evals.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Tests
+        run: python -m pytest evals -q
+
+      - name: Committed fixtures are up to date
+        run: |
+          python -m evals.generator --seed 42 --days 90 --out evals/fixtures --extraction-set
+          git diff --stat --exit-code -- evals/fixtures
+          untracked="$(git status --porcelain --untracked-files=all -- evals/fixtures)"
+          if [ -n "$untracked" ]; then echo "$untracked"; exit 1; fi
