@@ -6,8 +6,8 @@ import com.manikant.valo.feature.home.impl.homeModule
 import com.manikant.valo.startup.StartupLogger
 import com.manikant.valo.startup.StartupTask
 import com.manikant.valo.startup.StartupViewModel
-import com.manikant.valo.theme.AppThemeMode
-import com.manikant.valo.theme.LoadThemeTask
+import com.manikant.valo.theme.DisplayPreferences
+import com.manikant.valo.theme.LoadDisplayPreferencesTask
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,9 +34,9 @@ val appModule = module {
     single<CoroutineDispatcher>(DefaultDispatcher) { Dispatchers.Default }
     single(ApplicationScope) { CoroutineScope(SupervisorJob() + get<CoroutineDispatcher>(DefaultDispatcher)) }
     single<StartupLogger> { StartupLogger { Log.w("Startup", it) } }
-    single { AppThemeMode(preferences = get(), scope = get(ApplicationScope)) }
+    single { DisplayPreferences(preferences = get(), scope = get(ApplicationScope)) }
 
-    factoryOf(::LoadThemeTask) bind StartupTask::class
+    factoryOf(::LoadDisplayPreferencesTask) bind StartupTask::class
     viewModel {
         StartupViewModel(
             tasks = getAll<StartupTask>(),

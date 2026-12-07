@@ -11,24 +11,28 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.animation.doOnEnd
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.splashscreen.SplashScreenViewProvider
+import com.manikant.valo.core.designsystem.component.LocalPrivacyMode
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.designsystem.util.isReduceMotionEnabled
 import com.manikant.valo.navigation.ValoNavHost
 import com.manikant.valo.startup.StartupViewModel
-import com.manikant.valo.theme.AppThemeMode
+import com.manikant.valo.theme.DisplayPreferences
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class MainActivity : ComponentActivity() {
 
     private val startupViewModel: StartupViewModel by viewModel()
-    private val appThemeMode: AppThemeMode by inject()
+    private val displayPreferences: DisplayPreferences by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -41,9 +45,12 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         setContent {
-            ValoTheme(themeMode = appThemeMode.themeMode) {
+            ValoTheme(themeMode = displayPreferences.themeMode) {
                 WindowFollowsTheme()
-                ValoNavHost()
+                val privacyMode by displayPreferences.privacyMode.collectAsState()
+                CompositionLocalProvider(LocalPrivacyMode provides privacyMode) {
+                    ValoNavHost()
+                }
             }
         }
     }
