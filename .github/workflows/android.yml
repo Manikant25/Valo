@@ -26,6 +26,11 @@ jobs:
       - name: Install Android platform 37.1
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null
 
+      # Formatting (ktlint via Spotless), detekt, the module dependency rules, and the unit tests
+      # of the build tooling itself (module rules in build-logic, custom lint checks).
+      - name: Static analysis
+        run: ./gradlew spotlessCheck detekt :build-logic:convention:detekt checkModuleGraph :build-logic:convention:test :lint-rules:test --stacktrace
+
       - name: Build, unit tests and lint
         run: ./gradlew assembleDebug testDebugUnitTest testPlayDebugUnitTest lintPlayDebug :core:designsystem:lintDebug --stacktrace
 

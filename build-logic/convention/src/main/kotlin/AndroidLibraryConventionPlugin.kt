@@ -1,8 +1,12 @@
 import com.android.build.api.dsl.LibraryExtension
 import com.manikant.valo.buildlogic.JAVA_VERSION
+import com.manikant.valo.buildlogic.configureDetekt
 import com.manikant.valo.buildlogic.configureKotlinAndroid
-import com.manikant.valo.buildlogic.libs
+import com.manikant.valo.buildlogic.configureSpotless
+import com.manikant.valo.buildlogic.configureValoLintChecks
 import com.manikant.valo.buildlogic.library
+import com.manikant.valo.buildlogic.libs
+import com.manikant.valo.buildlogic.modulegraph.configureModuleGraphCheck
 import com.manikant.valo.buildlogic.version
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -30,6 +34,10 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
             }
         }
         configureKotlinAndroid()
+        configureSpotless()
+        configureDetekt()
+        configureModuleGraphCheck()
+        configureValoLintChecks()
 
         dependencies {
             add("testImplementation", libs.library("junit"))

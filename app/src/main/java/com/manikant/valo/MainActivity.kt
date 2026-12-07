@@ -71,12 +71,11 @@ class MainActivity : ComponentActivity() {
      * `SplashScreenViewProvider.iconView` is non-null in its signature, but on API 31+ it
      * dereferences the platform icon view with `!!`, which throws when the splash has no icon.
      */
-    private fun SplashScreenViewProvider.iconViewOrNull(): View? =
-        try {
-            iconView
-        } catch (e: NullPointerException) {
-            null
-        }
+    private fun SplashScreenViewProvider.iconViewOrNull(): View? = try {
+        iconView
+    } catch (ignored: NullPointerException) {
+        null
+    }
 
     private companion object {
         /** motion.slow (APP_SPEC §10.6). */

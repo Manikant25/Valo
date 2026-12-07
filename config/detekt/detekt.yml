@@ -1,0 +1,12 @@
+# Overrides on top of detekt's default config (buildUponDefaultConfig = true).
+# Only what differs from the defaults is listed here.
+
+complexity:
+  LongParameterList:
+    # Composables take many optional parameters (modifier, colours, callbacks) by design.
+    ignoreDefaultParameters: true
+
+naming:
+  FunctionNaming:
+    # Composable functions are named like types (PascalCase), as the Compose API guidelines require.
+    ignoreAnnotated: ['Composable']

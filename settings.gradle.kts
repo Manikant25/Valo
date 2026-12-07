@@ -33,3 +33,5 @@ include(":core:designsystem")
 
 include(":features:home:api")
 include(":features:home:impl")
+
+include(":lint-rules")

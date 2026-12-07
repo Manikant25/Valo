@@ -1,5 +1,6 @@
 plugins {
     `kotlin-dsl`
+    alias(libs.plugins.detekt)
 }
 
 group = "com.manikant.valo.buildlogic"
@@ -15,10 +16,21 @@ kotlin {
     }
 }
 
+// The convention plugins can't apply themselves here, so detekt is set up directly
+// (same config as the app modules). Spotless covers build-logic from the root project.
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootDir.resolve("../config/detekt/detekt.yml"))
+}
+
 dependencies {
     compileOnly(libs.android.gradlePlugin)
     compileOnly(libs.kotlin.gradlePlugin)
     compileOnly(libs.compose.gradlePlugin)
+    compileOnly(libs.spotless.gradlePlugin)
+    compileOnly(libs.detekt.gradlePlugin)
+
+    testImplementation(libs.junit)
 }
 
 gradlePlugin {
@@ -46,6 +58,14 @@ gradlePlugin {
         register("androidFeatureImpl") {
             id = libs.plugins.valo.android.feature.impl.get().pluginId
             implementationClass = "AndroidFeatureImplConventionPlugin"
+        }
+        register("jvmLibrary") {
+            id = libs.plugins.valo.jvm.library.get().pluginId
+            implementationClass = "JvmLibraryConventionPlugin"
+        }
+        register("root") {
+            id = libs.plugins.valo.root.get().pluginId
+            implementationClass = "RootConventionPlugin"
         }
     }
 }

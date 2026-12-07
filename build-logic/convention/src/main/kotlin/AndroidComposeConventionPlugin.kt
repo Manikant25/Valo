@@ -1,7 +1,7 @@
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.LibraryExtension
-import com.manikant.valo.buildlogic.libs
 import com.manikant.valo.buildlogic.library
+import com.manikant.valo.buildlogic.libs
 import com.manikant.valo.buildlogic.pluginId
 import org.gradle.api.Plugin
 import org.gradle.api.Project
