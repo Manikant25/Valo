@@ -1,6 +1,7 @@
 import com.android.build.api.dsl.LibraryExtension
 import com.manikant.valo.buildlogic.JAVA_VERSION
 import com.manikant.valo.buildlogic.configureKotlinAndroid
+import com.manikant.valo.buildlogic.configureSpotless
 import com.manikant.valo.buildlogic.libs
 import com.manikant.valo.buildlogic.library
 import com.manikant.valo.buildlogic.version
@@ -30,6 +31,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
             }
         }
         configureKotlinAndroid()
+        configureSpotless()
 
         dependencies {
             add("testImplementation", libs.library("junit"))

@@ -3,6 +3,11 @@
 agp = "9.5.3"
 kotlin = "2.4.21"
 
+# Static analysis
+detekt = "2.0.0-alpha.7"
+ktlint = "1.8.0"
+spotless = "8.12.0"
+
 # SDK levels (read by the convention plugins in build-logic)
 compileSdk = "37"
 compileSdkMinor = "1"
@@ -62,6 +67,7 @@ androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-co
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
 kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
 compose-gradlePlugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "kotlin" }
+spotless-gradlePlugin = { group = "com.diffplug.spotless", name = "spotless-plugin-gradle", version.ref = "spotless" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -70,6 +76,7 @@ android-test = { id = "com.android.test", version.ref = "agp" }
 baselineprofile = { id = "androidx.baselineprofile", version.ref = "benchmark" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 
 # Convention plugins (build-logic/convention)
 valo-android-application = { id = "valo.android.application" }
@@ -78,3 +85,4 @@ valo-android-compose = { id = "valo.android.compose" }
 valo-android-feature-api = { id = "valo.android.feature.api" }
 valo-android-feature-impl = { id = "valo.android.feature.impl" }
 valo-android-test = { id = "valo.android.test" }
+valo-root = { id = "valo.root" }

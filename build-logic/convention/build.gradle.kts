@@ -19,6 +19,7 @@ dependencies {
     compileOnly(libs.android.gradlePlugin)
     compileOnly(libs.kotlin.gradlePlugin)
     compileOnly(libs.compose.gradlePlugin)
+    compileOnly(libs.spotless.gradlePlugin)
 }
 
 gradlePlugin {
@@ -46,6 +47,10 @@ gradlePlugin {
         register("androidFeatureImpl") {
             id = libs.plugins.valo.android.feature.impl.get().pluginId
             implementationClass = "AndroidFeatureImplConventionPlugin"
+        }
+        register("root") {
+            id = libs.plugins.valo.root.get().pluginId
+            implementationClass = "RootConventionPlugin"
         }
     }
 }
