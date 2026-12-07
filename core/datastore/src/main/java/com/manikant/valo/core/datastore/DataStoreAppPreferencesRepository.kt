@@ -1,0 +1,104 @@
+package com.manikant.valo.core.datastore
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import java.io.File
+import java.io.IOException
+
+internal class DataStoreAppPreferencesRepository(private val dataStore: DataStore<Preferences>) :
+    AppPreferencesRepository {
+
+    override val preferences: Flow<AppPreferences> = dataStore.data
+        // A read error must not crash startup: fall back to defaults and let the user re-choose.
+        .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+        .map { it.toAppPreferences() }
+        .distinctUntilChanged()
+
+    override suspend fun setTheme(theme: ThemePreference) {
+        dataStore.edit { it[Keys.THEME] = theme.storageKey }
+    }
+
+    override suspend fun setAppLockEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.APP_LOCK_ENABLED] = enabled }
+    }
+
+    override suspend fun setLockTimeout(timeout: LockTimeout) {
+        dataStore.edit { it[Keys.LOCK_TIMEOUT] = timeout.storageKey }
+    }
+
+    override suspend fun setPrivacyMode(enabled: Boolean) {
+        dataStore.edit { it[Keys.PRIVACY_MODE] = enabled }
+    }
+
+    override suspend fun setOnboardingStep(step: OnboardingStep) {
+        dataStore.edit { it[Keys.ONBOARDING_STEP] = step.storageKey }
+    }
+
+    override suspend fun completeOnboarding() {
+        dataStore.edit {
+            it[Keys.ONBOARDING_STEP] = OnboardingStep.Done.storageKey
+            it[Keys.ONBOARDING_COMPLETED] = true
+        }
+    }
+
+    /** Key names are the on-disk format: never rename one without a migration. */
+    internal object Keys {
+        val THEME = stringPreferencesKey("theme_mode")
+        val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
+        val LOCK_TIMEOUT = stringPreferencesKey("app_lock_timeout")
+        val PRIVACY_MODE = booleanPreferencesKey("privacy_mode")
+        val ONBOARDING_STEP = stringPreferencesKey("onboarding_step")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+    }
+}
+
+/** Unknown stored values (from a newer or older build) fall back to the defaults. */
+private fun Preferences.toAppPreferences(): AppPreferences {
+    val defaults = AppPreferences()
+    val keys = DataStoreAppPreferencesRepository.Keys
+    return AppPreferences(
+        theme = ThemePreference.entries.byKey(this[keys.THEME]) { it.storageKey } ?: defaults.theme,
+        appLock = AppLockSettings(
+            enabled = this[keys.APP_LOCK_ENABLED] ?: defaults.appLock.enabled,
+            timeout = LockTimeout.entries.byKey(this[keys.LOCK_TIMEOUT]) { it.storageKey }
+                ?: defaults.appLock.timeout,
+        ),
+        privacyMode = this[keys.PRIVACY_MODE] ?: defaults.privacyMode,
+        onboarding = OnboardingProgress(
+            currentStep = OnboardingStep.entries.byKey(this[keys.ONBOARDING_STEP]) { it.storageKey }
+                ?: defaults.onboarding.currentStep,
+            completed = this[keys.ONBOARDING_COMPLETED] ?: defaults.onboarding.completed,
+        ),
+    )
+}
+
+private inline fun <T> List<T>.byKey(key: String?, storageKey: (T) -> String): T? =
+    key?.let { k -> firstOrNull { storageKey(it) == k } }
+
+/**
+ * One DataStore per file per process, so this is only called from the Koin `single`. A corrupt file
+ * is replaced with defaults rather than failing every read.
+ */
+internal fun createAppPreferencesDataStore(
+    scope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
+    produceFile: () -> File,
+): DataStore<Preferences> = PreferenceDataStoreFactory.create(
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+    scope = scope,
+    produceFile = produceFile,
+)
+
+internal const val APP_PREFERENCES_FILE = "app_preferences"

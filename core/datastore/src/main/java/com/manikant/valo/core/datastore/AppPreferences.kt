@@ -1,0 +1,58 @@
+package com.manikant.valo.core.datastore
+
+/**
+ * Small app settings kept in DataStore (PROJECT.md §5). The defaults are what a fresh install sees.
+ * Money data never lives here: it belongs in the encrypted database.
+ */
+data class AppPreferences(
+    val theme: ThemePreference = ThemePreference.System,
+    val appLock: AppLockSettings = AppLockSettings(),
+    /** T-04: amounts show as "₹ ••••" until press-and-hold. */
+    val privacyMode: Boolean = false,
+    val onboarding: OnboardingProgress = OnboardingProgress(),
+)
+
+/**
+ * Settings → Appearance. `:app` maps it to the design system's `ThemeMode`, so this module needs
+ * no Compose. Every enum stored here has an explicit [storageKey]: R8 may rename enum constants,
+ * and a rename in code must never reset a user's choice.
+ */
+enum class ThemePreference(internal val storageKey: String) {
+    System("system"),
+    Light("light"),
+    Dark("dark"),
+}
+
+/** App lock (L-01, T-04). The lock itself uses `BiometricPrompt`; there is no PIN to store. */
+data class AppLockSettings(val enabled: Boolean = false, val timeout: LockTimeout = LockTimeout.Immediately)
+
+/** How long Valo may stay in the background before it locks again (APP_SPEC §3). */
+enum class LockTimeout(internal val storageKey: String, val millis: Long) {
+    Immediately(storageKey = "immediately", millis = 0L),
+    OneMinute(storageKey = "1m", millis = 60_000L),
+    FiveMinutes(storageKey = "5m", millis = 300_000L),
+}
+
+/** Saved after every onboarding step, so killing the app resumes at the same screen (APP_SPEC §4). */
+data class OnboardingProgress(
+    val currentStep: OnboardingStep = OnboardingStep.Language,
+    val completed: Boolean = false,
+)
+
+/** Onboarding screens O-01 to O-14, stored by their spec ID. */
+enum class OnboardingStep(internal val storageKey: String) {
+    Language("O-01"),
+    Welcome("O-02"),
+    PrivacyPromise("O-03"),
+    AppLock("O-04"),
+    ModelSetup("O-05"),
+    DataSources("O-06"),
+    Permissions("O-07"),
+    Import("O-08"),
+    ConfirmAccounts("O-09"),
+    ConfirmFacts("O-10"),
+    AboutYou("O-11"),
+    FirstGoal("O-12"),
+    Notifications("O-13"),
+    Done("O-14"),
+}
