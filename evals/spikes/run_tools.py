@@ -29,6 +29,7 @@ def ask_one(client: LlamaClient, item: dict, mode: str, schema: dict, personas: 
         "schema_errors": tool_eval.call_errors(schema, persona, parsed["tool"], parsed["args"]),
         "content": resp["content"][:400],
         "finish_reason": resp["finish_reason"],
+        "reasoning_chars": len(resp["reasoning"]),
         "prompt_tokens": resp["prompt_tokens"], "completion_tokens": resp["completion_tokens"],
         "prompt_ms": resp["prompt_ms"], "predicted_ms": resp["predicted_ms"], "wall_ms": resp["wall_ms"],
     }

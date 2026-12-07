@@ -28,6 +28,7 @@ def extract_one(client: LlamaClient, item: dict, pool: FewShotPool, *, grammar: 
         "validator_ok": validator_passes(obj, item["text"]),
         "pred": normalise(obj, item["received_at"]),
         "finish_reason": resp["finish_reason"],
+        "reasoning_chars": len(resp["reasoning"]),
         "prompt_tokens": resp["prompt_tokens"],
         "completion_tokens": resp["completion_tokens"],
         "prompt_ms": resp["prompt_ms"],

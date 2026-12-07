@@ -130,7 +130,7 @@ def llama_server(model: ModelSpec, *, port: int = 8931, parallel: int = 4, ctx_p
         raise FileNotFoundError(gguf)
     cmd = [exe, "-m", str(gguf), "--port", str(port), "--host", "127.0.0.1",
            "-np", str(parallel), "-c", str(parallel * ctx_per_slot), "-ngl", "99",
-           "--jinja", "--reasoning", "off", "--temp", "0", "--seed", str(SEED), "--no-webui"]
+           "--jinja", "--reasoning", "off", "--reasoning-budget", "0", "--temp", "0", "--seed", str(SEED), "--no-webui"]
     log = open(log_path, "w") if log_path else subprocess.DEVNULL
     proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
     client = LlamaClient(f"http://127.0.0.1:{port}", model)
