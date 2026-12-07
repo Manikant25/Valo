@@ -36,7 +36,16 @@ class StartupViewModelTest {
     @Test
     fun readyAfterAllTasksFinish() = runTest(dispatcher) {
         var ran = 0
-        val vm = viewModel({ delay(100); ran++ }, { delay(200); ran++ })
+        val vm = viewModel(
+            {
+                delay(100)
+                ran++
+            },
+            {
+                delay(200)
+                ran++
+            },
+        )
 
         advanceTimeBy(250)
         assertFalse(vm.isReady.value)
