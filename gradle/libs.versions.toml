@@ -35,6 +35,9 @@ koinBom = "4.2.2"
 kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.11.0"
 
+# On-device ML. Pinned: never latest.release (decisions log, S1 Spike C).
+litertlm = "0.20.1"
+
 # Test
 junit = "4.13.2"
 kotest = "6.2.7"
@@ -72,6 +75,8 @@ koin-test = { group = "io.insert-koin", name = "koin-test" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 kotlinx-serialization-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
+
+litertlm-android = { group = "com.google.ai.edge.litertlm", name = "litertlm-android", version.ref = "litertlm" }
 
 androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark" }
 androidx-test-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
