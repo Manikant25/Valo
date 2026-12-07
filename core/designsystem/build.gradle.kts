@@ -13,4 +13,5 @@ dependencies {
     api(libs.androidx.compose.ui)
     api(libs.androidx.compose.ui.graphics)
     api(libs.androidx.compose.ui.text)
+    implementation(libs.androidx.core.ktx)
 }
