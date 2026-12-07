@@ -18,3 +18,7 @@ local.properties
 # Local docs (keep README)
 *.md
 !README.md
+
+# Python (evals)
+__pycache__/
+.pytest_cache/
