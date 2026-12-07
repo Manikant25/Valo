@@ -30,6 +30,19 @@ internal val MUKTA_FONTS: List<Pair<Int, FontWeight>>
 /** Tabular figures: digits line up in lists without a separate monospace font. */
 internal const val TABULAR_FIGURES = "tnum"
 
+/**
+ * [this] with tabular figures, keeping any other font features. Amounts always use them, even
+ * when a caller passes a non-amount style.
+ */
+fun TextStyle.withTabularFigures(): TextStyle {
+    val features = fontFeatureSettings
+    return when {
+        features.isNullOrBlank() -> copy(fontFeatureSettings = TABULAR_FIGURES)
+        TABULAR_FIGURES in features -> this
+        else -> copy(fontFeatureSettings = "$features, $TABULAR_FIGURES")
+    }
+}
+
 /** Devanagari's tall marks need about 10% more line height (APP_SPEC §10.4). */
 internal const val DEVANAGARI_LINE_HEIGHT_FACTOR = 1.1f
 
