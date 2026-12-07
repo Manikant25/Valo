@@ -40,26 +40,43 @@ class MainActivity : ComponentActivity() {
      * Valo slides up and fades while the splash background fades into Home (motion.slow, 400 ms,
      * emphasized decelerate). With system animations off, the splash is removed at once.
      * The full "uncurl into the Home header" transition comes with the Home header in S3.
+     *
+     * The system can show the splash without an icon (launch from a notification, a deep link or
+     * `am start`, and solid-colour splashes on Android 13+). Then only the background fades.
      */
     private fun animateSplashExit(provider: SplashScreenViewProvider) {
         if (isReduceMotionEnabled()) {
             provider.remove()
             return
         }
-        val icon: View = provider.iconView
         val root: View = provider.view
+        val icon: View? = provider.iconViewOrNull()
+        val animators = buildList {
+            add(ObjectAnimator.ofFloat(root, View.ALPHA, 1f, 0f))
+            if (icon != null) {
+                add(ObjectAnimator.ofFloat(icon, View.TRANSLATION_Y, 0f, -icon.height * SPLASH_ICON_TRAVEL))
+                add(ObjectAnimator.ofFloat(icon, View.ALPHA, 1f, 0f))
+            }
+        }
         AnimatorSet().apply {
-            playTogether(
-                ObjectAnimator.ofFloat(icon, View.TRANSLATION_Y, 0f, -icon.height * SPLASH_ICON_TRAVEL),
-                ObjectAnimator.ofFloat(icon, View.ALPHA, 1f, 0f),
-                ObjectAnimator.ofFloat(root, View.ALPHA, 1f, 0f),
-            )
+            playTogether(animators)
             duration = SPLASH_EXIT_MILLIS
             interpolator = DecelerateInterpolator()
             doOnEnd { provider.remove() }
             start()
         }
     }
+
+    /**
+     * `SplashScreenViewProvider.iconView` is non-null in its signature, but on API 31+ it
+     * dereferences the platform icon view with `!!`, which throws when the splash has no icon.
+     */
+    private fun SplashScreenViewProvider.iconViewOrNull(): View? =
+        try {
+            iconView
+        } catch (e: NullPointerException) {
+            null
+        }
 
     private companion object {
         /** motion.slow (APP_SPEC §10.6). */
