@@ -23,6 +23,7 @@ class ValoApplication : Application() {
      * load here, on its own thread, gives it a head start of the whole activity launch, so the first
      * text layout finds the fonts already cached.
      */
+    @Suppress("TooGenericExceptionCaught") // Any failure is logged and skipped, never a crash.
     private fun warmUpFontsInBackground() {
         Thread({
             // Only an optimisation: if it fails, Compose loads the fonts itself on first use.

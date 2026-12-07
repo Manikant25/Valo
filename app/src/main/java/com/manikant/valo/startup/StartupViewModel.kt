@@ -50,6 +50,8 @@ class StartupViewModel(
         }
     }
 
+    // A failing task must never block the splash or crash the app, whatever it throws.
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun runSafely(task: StartupTask) {
         try {
             task.run()

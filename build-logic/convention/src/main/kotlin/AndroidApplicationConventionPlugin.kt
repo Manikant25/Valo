@@ -1,5 +1,6 @@
 import com.android.build.api.dsl.ApplicationExtension
 import com.manikant.valo.buildlogic.JAVA_VERSION
+import com.manikant.valo.buildlogic.configureDetekt
 import com.manikant.valo.buildlogic.configureKotlinAndroid
 import com.manikant.valo.buildlogic.configureSpotless
 import com.manikant.valo.buildlogic.libs
@@ -52,6 +53,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         }
         configureKotlinAndroid()
         configureSpotless()
+        configureDetekt()
     }
 
     private companion object {
