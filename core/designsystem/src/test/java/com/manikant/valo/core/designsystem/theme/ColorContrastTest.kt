@@ -14,34 +14,20 @@ import kotlin.math.pow
  * - icons, input borders, focus rings and accent fills need 3:1
  *
  * Decorative roles (`border.subtle`, `border.card`) and `content.disabled` are exempt, as in WCAG.
- *
- * [KNOWN_FAILURES] lists pairs from the current spec palette that fall short. Each one must still
- * fail: once a token is fixed, the test asks for its entry to be removed, so the list only shrinks.
+ * It also checks the "on" colours the Material 3 bridge ([toMaterialColorScheme]) pairs with
+ * Valo roles, so stock Material components stay readable. There is no allowlist: every pair passes.
  */
 class ColorContrastTest {
 
     @Test
     fun allRolePairsMeetWcagAa() {
         val results = pairs(LightValoColors, "light") + pairs(DarkValoColors, "dark")
-        val unexpectedFailures = results.filter { !it.passes && it.id !in KNOWN_FAILURES }
-        val fixedButListed = results.filter { it.passes && it.id in KNOWN_FAILURES }
+        val failures = results.filter { !it.passes }
 
         assertTrue(
-            "Contrast below WCAG AA:\n" + unexpectedFailures.joinToString("\n") { it.describe() },
-            unexpectedFailures.isEmpty(),
+            "Contrast below WCAG AA:\n" + failures.joinToString("\n") { it.describe() },
+            failures.isEmpty(),
         )
-        assertTrue(
-            "These pairs pass now; remove them from KNOWN_FAILURES:\n" +
-                fixedButListed.joinToString("\n") { it.describe() },
-            fixedButListed.isEmpty(),
-        )
-    }
-
-    @Test
-    fun knownFailuresAllExist() {
-        val ids = (pairs(LightValoColors, "light") + pairs(DarkValoColors, "dark")).map { it.id }.toSet()
-        val stale = KNOWN_FAILURES - ids
-        assertTrue("KNOWN_FAILURES has entries that match no pair: $stale", stale.isEmpty())
     }
 
     private data class Check(val id: String, val ratio: Double, val minimum: Double) {
@@ -86,6 +72,10 @@ class ColorContrastTest {
             Triple("content.primary", c.content.primary, "status.cautionContainer" to c.status.cautionContainer),
             Triple("content.primary", c.content.primary, "status.criticalContainer" to c.status.criticalContainer),
             Triple("content.primary", c.content.primary, "status.infoContainer" to c.status.infoContainer),
+            // Material bridge: onSecondary, onTertiary and onError are content.inverse.
+            Triple("content.inverse", c.content.inverse, "brand.ink" to c.brand.ink),
+            Triple("content.inverse", c.content.inverse, "status.info" to c.status.info),
+            Triple("content.inverse", c.content.inverse, "status.critical" to c.status.critical),
         )
 
         return buildList {
@@ -102,36 +92,6 @@ class ColorContrastTest {
     private companion object {
         const val TEXT = 4.5
         const val NON_TEXT = 3.0
-
-        /**
-         * Pairs in the current spec palette (APP_SPEC §10.3) that fail WCAG AA.
-         * Tracked in GitHub issue "Design tokens: fix colour pairs that fail WCAG AA contrast".
-         */
-        val KNOWN_FAILURES = buildSet {
-            val lightGrounds = listOf(
-                "background.canvas", "background.sunken", "surface.card",
-                "surface.raised", "surface.sheet", "surface.quiet",
-            )
-            for (g in lightGrounds) {
-                add("light content.tertiary on $g")
-                add("light money.credit on $g")
-                add("light money.owed on $g")
-                add("light status.positive on $g")
-                add("light status.caution on $g")
-                add("light border.strong on $g")
-            }
-            for (g in listOf("background.sunken", "surface.quiet")) {
-                add("light status.critical on $g")
-                add("light status.info on $g")
-            }
-            add("light content.onAccent on accent.primary")
-            for (g in listOf("surface.sheet", "surface.quiet")) {
-                add("dark content.tertiary on $g")
-            }
-            for (g in listOf("surface.card", "surface.raised", "surface.sheet", "surface.quiet")) {
-                add("dark border.strong on $g")
-            }
-        }
 
         fun contrast(a: Color, b: Color): Double {
             val la = luminance(a)
