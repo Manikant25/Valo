@@ -1,5 +1,6 @@
 package com.manikant.valo.feature.home.impl
 
+import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.datastore.AppPreferences
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.datastore.LockTimeout
@@ -34,6 +35,7 @@ class HomeViewModelTest {
         override suspend fun setAppLockEnabled(enabled: Boolean) = Unit
         override suspend fun setLockTimeout(timeout: LockTimeout) = Unit
         override suspend fun setPrivacyMode(enabled: Boolean) = Unit
+        override suspend fun setNumberingStyle(style: NumberingStyle?) = Unit
         override suspend fun setOnboardingStep(step: OnboardingStep) = Unit
         override suspend fun completeOnboarding() = Unit
     }

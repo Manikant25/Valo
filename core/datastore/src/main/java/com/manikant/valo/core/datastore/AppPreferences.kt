@@ -1,5 +1,7 @@
 package com.manikant.valo.core.datastore
 
+import com.manikant.valo.core.common.money.NumberingStyle
+
 /**
  * Small app settings kept in DataStore (PROJECT.md §5). The defaults are what a fresh install sees.
  * Money data never lives here: it belongs in the encrypted database.
@@ -9,6 +11,11 @@ data class AppPreferences(
     val appLock: AppLockSettings = AppLockSettings(),
     /** T-04: amounts show as "₹ ••••" until press-and-hold. */
     val privacyMode: Boolean = false,
+    /**
+     * How amounts are grouped and abbreviated (lakh and crore, or million and billion). `null`
+     * until the user picks one: the app then follows the device region.
+     */
+    val numberingStyle: NumberingStyle? = null,
     val onboarding: OnboardingProgress = OnboardingProgress(),
 )
 
