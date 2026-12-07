@@ -77,19 +77,19 @@ fun valoTypography(fontFamily: FontFamily = MuktaFontFamily, lineHeightFactor: F
         fontFeatureSettings = if (tabular) TABULAR_FIGURES else null,
     )
     return ValoTypography(
-        displayAmount = style(40, 48, FontWeight.SemiBold, tabular = true),
-        headlineLg = style(28, 36, FontWeight.SemiBold),
-        headlineSm = style(22, 28, FontWeight.SemiBold),
-        titleMd = style(18, 24, FontWeight.Medium),
-        titleSm = style(16, 22, FontWeight.Medium),
-        bodyLg = style(16, 24, FontWeight.Normal),
-        bodyMd = style(14, 20, FontWeight.Normal),
-        labelLg = style(14, 20, FontWeight.Medium),
-        labelSm = style(12, 16, FontWeight.Medium),
-        caption = style(12, 16, FontWeight.Normal),
-        amountLg = style(22, 28, FontWeight.SemiBold, tabular = true),
-        amountMd = style(16, 22, FontWeight.Medium, tabular = true),
-        amountSm = style(13, 18, FontWeight.Medium, tabular = true),
+        displayAmount = style(size = 40, lineHeight = 48, FontWeight.SemiBold, tabular = true),
+        headlineLg = style(size = 28, lineHeight = 36, FontWeight.SemiBold),
+        headlineSm = style(size = 22, lineHeight = 28, FontWeight.SemiBold),
+        titleMd = style(size = 18, lineHeight = 24, FontWeight.Medium),
+        titleSm = style(size = 16, lineHeight = 22, FontWeight.Medium),
+        bodyLg = style(size = 16, lineHeight = 24, FontWeight.Normal),
+        bodyMd = style(size = 14, lineHeight = 20, FontWeight.Normal),
+        labelLg = style(size = 14, lineHeight = 20, FontWeight.Medium),
+        labelSm = style(size = 12, lineHeight = 16, FontWeight.Medium),
+        caption = style(size = 12, lineHeight = 16, FontWeight.Normal),
+        amountLg = style(size = 22, lineHeight = 28, FontWeight.SemiBold, tabular = true),
+        amountMd = style(size = 16, lineHeight = 22, FontWeight.Medium, tabular = true),
+        amountSm = style(size = 13, lineHeight = 18, FontWeight.Medium, tabular = true),
     )
 }
 

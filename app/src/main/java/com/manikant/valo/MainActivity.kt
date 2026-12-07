@@ -73,7 +73,7 @@ class MainActivity : ComponentActivity() {
      */
     private fun SplashScreenViewProvider.iconViewOrNull(): View? = try {
         iconView
-    } catch (e: NullPointerException) {
+    } catch (ignored: NullPointerException) {
         null
     }
 
