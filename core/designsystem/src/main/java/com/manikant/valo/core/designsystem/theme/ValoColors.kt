@@ -7,6 +7,10 @@ import androidx.compose.ui.graphics.Color
 /**
  * Semantic colour roles (APP_SPEC §10.3). Every role has a light and a dark value.
  * Read them through `ValoTheme.colors`, e.g. `ValoTheme.colors.content.primary`.
+ *
+ * Every text role meets WCAG AA (4.5:1) and every input border, focus ring and accent fill meets
+ * 3:1 on every background and surface, in both themes; `ColorContrastTest` enforces this.
+ * [LightValoColors] departs from the spec table where the spec value fell short; see its KDoc.
  */
 @Immutable
 data class ValoColors(
@@ -142,6 +146,19 @@ data class ValoColors(
     )
 }
 
+/**
+ * Light theme. Differs from the APP_SPEC §10.3 table where a spec value failed WCAG AA:
+ * - `status.*` and `money.credit` / `money.owed` use the 700 step of their scale instead of the
+ *   500 step. They colour text (amounts, "Over budget"), and the 500 steps only reach 2.7–4.5:1 on
+ *   `background.sunken`. The 500 steps stay in [ValoPalette] for large fills such as chart bars.
+ * - `accent.primary` is bronze.700 with white text (6.34:1) instead of bronze.500 (3.79:1), and
+ *   `accent.pressed` moves down a step to bronze.900. Dark text on bronze.500 would pass too
+ *   (4.96:1), but it leaves no room for a darker pressed state, and Material draws `primary` as
+ *   text in text buttons and tabs, where bronze.500 is only 3.3:1. Bronze.500 stays the brand
+ *   colour of Valo's scales, the splash and the focus ring.
+ * - `content.tertiary` and `border.strong` are darker (see [ValoPalette.SandTertiary] and
+ *   [ValoPalette.SandBorderStrong]).
+ */
 val LightValoColors: ValoColors = with(ValoPalette) {
     val contentPrimary = NearBlack
     val contentTertiary = SandTertiary
@@ -156,26 +173,31 @@ val LightValoColors: ValoColors = with(ValoPalette) {
             onAccent = White,
             inverse = Sand50,
         ),
-        border = ValoColors.Borders(subtle = SandBorderSubtle, card = SandBorderCard, strong = Sand500, focus = Bronze500),
+        border = ValoColors.Borders(
+            subtle = SandBorderSubtle,
+            card = SandBorderCard,
+            strong = SandBorderStrong,
+            focus = Bronze500,
+        ),
         accent = ValoColors.Accent(
-            primary = Bronze500,
-            pressed = Bronze700,
+            primary = Bronze700,
+            pressed = Bronze900,
             container = Bronze50,
             onContainer = Bronze900,
             onInverse = Bronze300,
         ),
         brand = ValoColors.Brand(ink = Ink700),
         status = ValoColors.Status(
-            positive = Moss500,
+            positive = Moss700,
             positiveContainer = Moss50,
-            caution = Amber500,
+            caution = Amber700,
             cautionContainer = Amber50,
-            critical = Brick500,
+            critical = Brick700,
             criticalContainer = Brick50,
-            info = Sky500,
+            info = Sky700,
             infoContainer = Sky50,
         ),
-        money = ValoColors.Money(debit = contentPrimary, credit = Moss500, transfer = contentTertiary, owed = Amber500),
+        money = ValoColors.Money(debit = contentPrimary, credit = Moss700, transfer = contentTertiary, owed = Amber700),
         channel = ValoColors.Channels(
             card = PlumLight,
             upi = SkyCatLight,
@@ -198,6 +220,11 @@ val LightValoColors: ValoColors = with(ValoPalette) {
     )
 }
 
+/**
+ * Dark theme. Matches the APP_SPEC §10.3 table except `content.tertiary` and `border.strong`,
+ * which are a little lighter so they pass on `surface.sheet` and `surface.quiet` (see
+ * [ValoPalette.NightContentTertiary] and [ValoPalette.NightBorderStrong]).
+ */
 val DarkValoColors: ValoColors = with(ValoPalette) {
     val contentPrimary = Ink50
     val contentTertiary = NightContentTertiary
