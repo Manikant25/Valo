@@ -19,11 +19,12 @@ DEFAULT_START = date(2026, 1, 1)
 
 
 def generate(*, seed: int = DEFAULT_SEED, days: int = DEFAULT_DAYS, start: date = DEFAULT_START,
-             personas: list[str] | None = None, catalogue: Catalogue | None = None) -> tuple[dict[str, dict], dict[str, list[dict]]]:
+             personas: list[str] | None = None, catalogue: Catalogue | None = None,
+             noise: bool = True) -> tuple[dict[str, dict], dict[str, list[dict]]]:
     catalogue = catalogue or load()
     keys = personas or list(PERSONAS)
     ledgers = {k: simulate(PERSONAS[k], seed, start, days) for k in keys}
-    messages = {k: build_messages(ledgers[k], catalogue, seed) for k in keys}
+    messages = {k: build_messages(ledgers[k], catalogue, seed, noise=noise) for k in keys}
     return ledgers, messages
 
 
@@ -50,9 +51,9 @@ def manifest(ledgers: dict, messages: dict, catalogue: Catalogue, seed: int, day
 
 
 def write_fixtures(out: Path, *, seed: int = DEFAULT_SEED, days: int = DEFAULT_DAYS, start: date = DEFAULT_START,
-                   personas: list[str] | None = None) -> dict:
+                   personas: list[str] | None = None, noise: bool = True) -> dict:
     catalogue = load()
-    ledgers, messages = generate(seed=seed, days=days, start=start, personas=personas, catalogue=catalogue)
+    ledgers, messages = generate(seed=seed, days=days, start=start, personas=personas, catalogue=catalogue, noise=noise)
     for k in ledgers:
         write_document(out / k / "ledger.json", ledgers[k])
         write_jsonl(out / k / "messages.jsonl", messages[k])

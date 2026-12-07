@@ -20,9 +20,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--start", type=date.fromisoformat, default=DEFAULT_START, help="first day, YYYY-MM-DD (fixed; never the clock)")
     ap.add_argument("--out", type=Path, default=EVALS_DIR / "fixtures")
     ap.add_argument("--persona", action="append", choices=sorted(PERSONAS), help="repeatable; default: all four")
+    ap.add_argument("--no-noise", action="store_true", help="skip OTPs, promos and scams")
     args = ap.parse_args(argv)
 
-    man = write_fixtures(args.out, seed=args.seed, days=args.days, start=args.start, personas=args.persona)
+    man = write_fixtures(args.out, seed=args.seed, days=args.days, start=args.start, personas=args.persona, noise=not args.no_noise)
     summary = {k: {"transactions": v["transactions"], "messages": v["messages"]} for k, v in man["personas"].items()}
     print(json.dumps({"out": str(args.out), "personas": summary}))
     return 0

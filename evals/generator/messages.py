@@ -15,6 +15,7 @@ from datetime import date, timedelta
 
 from .catalogue import Catalogue
 from .dates import parse_iso
+from .noise import build_noise
 from .render import LedgerView, compatible, render_cycle, render_entry, render_mandate
 
 # per-mille chance that an app notification is posted for a payment
@@ -22,7 +23,7 @@ NOTIFY_WITH_SMS = 400      # the payment also has a bank/card SMS (duplicate acr
 NOTIFY_WITHOUT_SMS = 850   # the notification is the only trace (UPI Lite, BNPL)
 
 
-def build_messages(ledger: dict, catalogue: Catalogue, seed: int) -> list[dict]:
+def build_messages(ledger: dict, catalogue: Catalogue, seed: int, *, noise: bool = True) -> list[dict]:
     view = LedgerView(ledger)
     rng = random.Random(f"valo-messages:{seed}:{ledger['persona']}")
     seen = [f for f in catalogue.select(split="seen", noise=False)]
@@ -53,6 +54,9 @@ def build_messages(ledger: dict, catalogue: Catalogue, seed: int) -> list[dict]:
                     msg = render_mandate(f, m, view, rng, entry=e)
                     if start <= parse_iso(msg["received_at"]).date() < end:
                         out.append(msg)
+
+    if noise:
+        out.extend(build_noise(ledger, view, catalogue, seed))
 
     out.sort(key=lambda m: (m["received_at"], m["format_id"], m["text"]))
     prefix = ledger["persona"][:3]
