@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.manikant.valo.core.common.money.NumberingStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,6 +44,12 @@ internal class DataStoreAppPreferencesRepository(private val dataStore: DataStor
         dataStore.edit { it[Keys.PRIVACY_MODE] = enabled }
     }
 
+    override suspend fun setNumberingStyle(style: NumberingStyle?) {
+        dataStore.edit {
+            if (style == null) it.remove(Keys.NUMBERING_STYLE) else it[Keys.NUMBERING_STYLE] = style.storageKey
+        }
+    }
+
     override suspend fun setOnboardingStep(step: OnboardingStep) {
         dataStore.edit { it[Keys.ONBOARDING_STEP] = step.storageKey }
     }
@@ -60,6 +67,7 @@ internal class DataStoreAppPreferencesRepository(private val dataStore: DataStor
         val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
         val LOCK_TIMEOUT = stringPreferencesKey("app_lock_timeout")
         val PRIVACY_MODE = booleanPreferencesKey("privacy_mode")
+        val NUMBERING_STYLE = stringPreferencesKey("numbering_style")
         val ONBOARDING_STEP = stringPreferencesKey("onboarding_step")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
@@ -77,6 +85,7 @@ private fun Preferences.toAppPreferences(): AppPreferences {
                 ?: defaults.appLock.timeout,
         ),
         privacyMode = this[keys.PRIVACY_MODE] ?: defaults.privacyMode,
+        numberingStyle = NumberingStyle.entries.byKey(this[keys.NUMBERING_STYLE]) { it.storageKey },
         onboarding = OnboardingProgress(
             currentStep = OnboardingStep.entries.byKey(this[keys.ONBOARDING_STEP]) { it.storageKey }
                 ?: defaults.onboarding.currentStep,
@@ -84,6 +93,16 @@ private fun Preferences.toAppPreferences(): AppPreferences {
         ),
     )
 }
+
+/**
+ * `NumberingStyle` lives in `:core:common`, which knows nothing about storage, so its on-disk keys
+ * are defined here. Like the other enums, they never change when a constant is renamed.
+ */
+internal val NumberingStyle.storageKey: String
+    get() = when (this) {
+        NumberingStyle.Indian -> "indian"
+        NumberingStyle.International -> "international"
+    }
 
 private inline fun <T> List<T>.byKey(key: String?, storageKey: (T) -> String): T? =
     key?.let { k -> firstOrNull { storageKey(it) == k } }
