@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.valo.android.application)
     alias(libs.plugins.valo.android.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.baselineprofile)
 }
 
 android {
@@ -15,15 +16,40 @@ android {
 
     buildTypes {
         release {
+            // R8 shrinking, optimisation and resource shrinking for all code. The template's
+            // packageScope limited optimisation to androidx/kotlin/kotlinx and skipped Valo's own code.
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
 }
 
+androidComponents {
+    // The baselineprofile plugin records profiles on "nonMinified*" copies of release. AGP 9's
+    // optimization block is copied with them and keeps R8 on, which would record obfuscated names.
+    // Turn it off after the plugin has created those build types, so profiles use real names that
+    // R8 then maps for the actual release build.
+    finalizeDsl { android ->
+        android.buildTypes
+            .filter { it.name.startsWith("nonMinified") }
+            .forEach { it.optimization.enable = false }
+    }
+}
+
+// Baseline + Startup Profiles from :benchmarks (see BaselineProfileGenerator). Both flavors share
+// the startup path, so the profile is merged into src/main. Generation is manual, not part of builds.
+baselineProfile {
+    mergeIntoMain = true
+    saveInSrc = true
+    automaticGenerationDuringBuild = false
+    dexLayoutOptimization = true
+}
+
 dependencies {
+    baselineProfile(projects.benchmarks)
+    implementation(libs.androidx.profileinstaller)
+
     implementation(projects.core.designsystem)
     implementation(projects.features.home.api)
     implementation(projects.features.home.impl)

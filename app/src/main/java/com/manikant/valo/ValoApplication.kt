@@ -1,0 +1,53 @@
+package com.manikant.valo
+
+import android.app.Application
+import android.os.StrictMode
+import com.manikant.valo.core.designsystem.theme.warmUpValoFonts
+
+/**
+ * Keep [onCreate] cheap: everything here runs before the first frame. Heavy work belongs in a
+ * splash StartupTask (off the main thread, capped at 1.5 s) or behind lazy initialisation.
+ */
+class ValoApplication : Application() {
+
+    override fun onCreate() {
+        super.onCreate()
+        if (BuildConfig.DEBUG) enableStrictMode()
+        warmUpFontsInBackground()
+    }
+
+    /**
+     * Compose lays out the first frame behind the splash, right after MainActivity.onCreate, and
+     * loading the four font files there costs tens of milliseconds on the main thread. Starting the
+     * load here, on its own thread, gives it a head start of the whole activity launch, so the first
+     * text layout finds the fonts already cached.
+     */
+    private fun warmUpFontsInBackground() {
+        Thread({ warmUpValoFonts(this) }, "ValoFontWarmUp").start()
+    }
+
+    /**
+     * Debug builds log disk and network access on the main thread, plus leaked closeables and
+     * activities, so startup regressions show up in Logcat (tag StrictMode) during development.
+     */
+    private fun enableStrictMode() {
+        StrictMode.setThreadPolicy(
+            StrictMode.ThreadPolicy.Builder()
+                .detectDiskReads()
+                .detectDiskWrites()
+                .detectNetwork()
+                .detectCustomSlowCalls()
+                .penaltyLog()
+                .build(),
+        )
+        StrictMode.setVmPolicy(
+            StrictMode.VmPolicy.Builder()
+                .detectLeakedClosableObjects()
+                .detectLeakedSqlLiteObjects()
+                .detectActivityLeaks()
+                .detectLeakedRegistrationObjects()
+                .penaltyLog()
+                .build(),
+        )
+    }
+}

@@ -39,6 +39,10 @@ gradlePlugin {
             id = libs.plugins.valo.android.feature.api.get().pluginId
             implementationClass = "AndroidFeatureApiConventionPlugin"
         }
+        register("androidTest") {
+            id = libs.plugins.valo.android.test.get().pluginId
+            implementationClass = "AndroidTestConventionPlugin"
+        }
         register("androidFeatureImpl") {
             id = libs.plugins.valo.android.feature.impl.get().pluginId
             implementationClass = "AndroidFeatureImplConventionPlugin"

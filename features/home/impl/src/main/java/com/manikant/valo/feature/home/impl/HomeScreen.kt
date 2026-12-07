@@ -1,5 +1,6 @@
 package com.manikant.valo.feature.home.impl
 
+import androidx.activity.compose.ReportDrawn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,9 +15,13 @@ import androidx.compose.foundation.Image
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import com.manikant.valo.core.designsystem.R as DesignR
 import com.manikant.valo.core.designsystem.component.ValoCard
@@ -30,8 +35,13 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
  */
 @Composable
 internal fun HomeScreen(modifier: Modifier = Modifier) {
+    // Time to full display: Home has no async content yet. When the S3 snapshot arrives, switch to
+    // ReportDrawnWhen { snapshotLoaded }.
+    ReportDrawn()
     Column(
         modifier = modifier
+            .semantics { testTagsAsResourceId = true }
+            .testTag(HOME_TEST_TAG)
             .fillMaxSize()
             .background(ValoTheme.colors.background.canvas)
             .safeDrawingPadding()
@@ -64,6 +74,9 @@ internal fun HomeScreen(modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** Used by :benchmarks to detect that Home is on screen. */
+internal const val HOME_TEST_TAG = "home"
 
 /** Valo's companion size in the Home header (APP_SPEC §1). */
 private val COMPANION_SIZE = 56.dp
