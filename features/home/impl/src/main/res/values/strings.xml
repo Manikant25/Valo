@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_placeholder_title">Your money map is on its way</string>
+    <string name="home_placeholder_body">I\'ll show what you spent, what you owe and what\'s safe to spend today, all worked out on this phone.</string>
+</resources>

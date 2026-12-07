@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The working name lives only here, so renaming before launch is a one-line change. -->
+    <string name="app_name" translatable="false">Valo</string>
+</resources>

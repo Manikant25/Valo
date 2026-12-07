@@ -1,0 +1,77 @@
+package com.manikant.valo.feature.home.impl
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.Image
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.manikant.valo.core.designsystem.R as DesignR
+import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
+import com.manikant.valo.core.designsystem.preview.ValoPreviews
+import com.manikant.valo.core.designsystem.theme.ValoTheme
+
+/**
+ * Placeholder for H-01 Home. It proves the wiring (splash → NavHost → feature module → design
+ * tokens). The money map, Owed card and safe-to-spend arrive in S3.
+ */
+@Composable
+internal fun HomeScreen(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(ValoTheme.colors.background.canvas)
+            .safeDrawingPadding()
+            .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.xxl),
+        verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),
+    ) {
+        Image(
+            painter = painterResource(DesignR.drawable.ic_valo_mark),
+            contentDescription = null,
+            modifier = Modifier
+                .size(COMPANION_SIZE)
+                .align(Alignment.Start),
+        )
+        Text(
+            text = stringResource(DesignR.string.app_name),
+            style = ValoTheme.typography.headlineLg,
+            color = ValoTheme.colors.brand.ink,
+        )
+        ValoCard(Modifier.fillMaxWidth()) {
+            Text(
+                text = stringResource(R.string.home_placeholder_title),
+                style = ValoTheme.typography.titleMd,
+            )
+            Spacer(Modifier.height(ValoTheme.spacing.xs))
+            Text(
+                text = stringResource(R.string.home_placeholder_body),
+                style = ValoTheme.typography.bodyMd,
+                color = ValoTheme.colors.content.secondary,
+            )
+        }
+    }
+}
+
+/** Valo's companion size in the Home header (APP_SPEC §1). */
+private val COMPANION_SIZE = 56.dp
+
+@ValoPreviews
+@Composable
+private fun HomeScreenPreview() {
+    ValoPreviewTheme {
+        HomeScreen()
+    }
+}

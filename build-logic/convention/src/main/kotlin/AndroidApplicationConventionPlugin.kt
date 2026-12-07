@@ -1,0 +1,58 @@
+import com.android.build.api.dsl.ApplicationExtension
+import com.manikant.valo.buildlogic.JAVA_VERSION
+import com.manikant.valo.buildlogic.configureKotlinAndroid
+import com.manikant.valo.buildlogic.libs
+import com.manikant.valo.buildlogic.version
+import org.gradle.api.Plugin
+import org.gradle.api.Project
+import org.gradle.kotlin.dsl.configure
+
+/**
+ * `valo.android.application`: the `:app` module.
+ *
+ * Adds the two distribution flavors from PROJECT.md §13:
+ * - `play`: the Play Store build. Contains no SMS code and no SMS permission.
+ * - `full`: the direct-APK build with SMS capture. Separate application ID so both can be installed.
+ */
+class AndroidApplicationConventionPlugin : Plugin<Project> {
+    override fun apply(target: Project) = with(target) {
+        pluginManager.apply("com.android.application")
+
+        extensions.configure<ApplicationExtension> {
+            compileSdk {
+                version = release(libs.version("compileSdk").toInt()) {
+                    minorApiLevel = libs.version("compileSdkMinor").toInt()
+                }
+            }
+            defaultConfig {
+                minSdk = libs.version("minSdk").toInt()
+                targetSdk = libs.version("targetSdk").toInt()
+                testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+            }
+            compileOptions {
+                sourceCompatibility = JAVA_VERSION
+                targetCompatibility = JAVA_VERSION
+            }
+            flavorDimensions += DISTRIBUTION
+            productFlavors {
+                create("play") {
+                    dimension = DISTRIBUTION
+                    isDefault = true
+                }
+                create("full") {
+                    dimension = DISTRIBUTION
+                    applicationIdSuffix = ".full"
+                    versionNameSuffix = "-full"
+                }
+            }
+            buildFeatures {
+                buildConfig = true
+            }
+        }
+        configureKotlinAndroid()
+    }
+
+    private companion object {
+        const val DISTRIBUTION = "distribution"
+    }
+}
