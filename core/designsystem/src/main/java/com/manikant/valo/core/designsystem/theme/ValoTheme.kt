@@ -1,14 +1,22 @@
 package com.manikant.valo.core.designsystem.theme
 
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import com.manikant.valo.core.designsystem.util.ANIMATOR_DURATION_SCALE_URI
 import com.manikant.valo.core.designsystem.util.isReduceMotionEnabled
 
 /**
@@ -61,7 +69,8 @@ fun ValoTheme(
     } else {
         ValoSpacing.Phone
     }
-    val motion = ValoMotion(reduceMotion = rememberReduceMotion())
+    val reduceMotion = rememberReduceMotion()
+    val motion = remember(reduceMotion) { ValoMotion(reduceMotion = reduceMotion) }
     val shapes = remember { ValoShapes() }
     val colorScheme = remember(colors) { colors.toMaterialColorScheme() }
     val materialTypography = remember(typography) { typography.toMaterialTypography() }
@@ -83,10 +92,27 @@ fun ValoTheme(
     }
 }
 
+/**
+ * Tracks the system animator duration scale. A content observer updates the value when the user
+ * changes it while the app is open, so character loops stop without recreating the activity.
+ */
 @Composable
 private fun rememberReduceMotion(): Boolean {
     val context = LocalContext.current
-    return remember(context) { context.isReduceMotionEnabled() }
+    var reduceMotion by remember(context) { mutableStateOf(context.isReduceMotionEnabled()) }
+    DisposableEffect(context) {
+        val resolver = context.contentResolver
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                reduceMotion = context.isReduceMotionEnabled()
+            }
+        }
+        resolver.registerContentObserver(ANIMATOR_DURATION_SCALE_URI, false, observer)
+        // Re-read in case the setting changed between composition and registration.
+        reduceMotion = context.isReduceMotionEnabled()
+        onDispose { resolver.unregisterContentObserver(observer) }
+    }
+    return reduceMotion
 }
 
 private const val TABLET_MIN_WIDTH_DP = 600
