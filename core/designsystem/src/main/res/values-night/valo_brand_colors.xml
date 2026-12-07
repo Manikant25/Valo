@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="valo_canvas">#0B1416</color>
+    <color name="valo_character_scale">#D9955A</color>
+    <color name="valo_character_scale_shade">#A86A33</color>
+    <color name="valo_character_face">#E8C9A4</color>
+    <color name="valo_character_eye">#0B1416</color>
+    <color name="valo_character_eye_highlight">#FFFFFF</color>
+    <color name="valo_character_blush">#C98272</color>
+    <color name="valo_character_glint">#F4DCC0</color>
+</resources>

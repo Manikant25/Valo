@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Colour resources for XML-only surfaces (window/splash background, launcher icon, splash icon).
+    They mirror roles in ValoColors.kt (APP_SPEC §10.3); keep both in sync.
+    Night values are in values-night/.
+-->
+<resources>
+    <!-- background.canvas -->
+    <color name="valo_canvas">#FAF8F4</color>
+    <!-- character.scale / character.scaleShade -->
+    <color name="valo_character_scale">#B87333</color>
+    <color name="valo_character_scale_shade">#8A5222</color>
+    <!-- character.face / .eye / .eyeHighlight / .blush -->
+    <color name="valo_character_face">#F4DCC0</color>
+    <color name="valo_character_eye">#1B1A17</color>
+    <color name="valo_character_eye_highlight">#FFFFFF</color>
+    <color name="valo_character_blush">#EBA58F</color>
+    <!-- Highlight that sweeps across the scales during the splash shimmer (bronze.100). -->
+    <color name="valo_character_glint">#F4DCC0</color>
+</resources>

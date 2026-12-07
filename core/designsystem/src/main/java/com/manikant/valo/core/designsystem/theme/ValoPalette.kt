@@ -1,0 +1,112 @@
+package com.manikant.valo.core.designsystem.theme
+
+import androidx.compose.ui.graphics.Color
+
+/**
+ * Raw colour scales (APP_SPEC §10.2). Never used directly by features: they read the semantic
+ * roles in [ValoColors] instead. This is the only place in the codebase allowed to hold hex values.
+ */
+internal object ValoPalette {
+    // ink: teal-slate, brand
+    val Ink50 = Color(0xFFEEF4F4)
+    val Ink100 = Color(0xFFD5E3E4)
+    val Ink300 = Color(0xFF8FB0B3)
+    val Ink500 = Color(0xFF3E6E74)
+    val Ink700 = Color(0xFF1E4A50)
+    val Ink900 = Color(0xFF0C2226)
+
+    // bronze: Valo's scales, accent
+    val Bronze50 = Color(0xFFFBF1E6)
+    val Bronze100 = Color(0xFFF4DCC0)
+    val Bronze300 = Color(0xFFE2A86E)
+    val Bronze500 = Color(0xFFB87333)
+    val Bronze700 = Color(0xFF8A5222)
+    val Bronze900 = Color(0xFF4D2C10)
+
+    // sand: warm neutrals
+    val Sand50 = Color(0xFFFAF8F4)
+    val Sand100 = Color(0xFFF2EEE6)
+    val Sand300 = Color(0xFFD9D2C4)
+    val Sand500 = Color(0xFFA39A88)
+    val Sand700 = Color(0xFF5F584C)
+    val Sand900 = Color(0xFF23201B)
+
+    // moss: positive
+    val Moss50 = Color(0xFFEAF6EF)
+    val Moss100 = Color(0xFFCBEAD8)
+    val Moss300 = Color(0xFF7CC6A0)
+    val Moss500 = Color(0xFF2E8B5F)
+    val Moss700 = Color(0xFF1D6243)
+    val Moss900 = Color(0xFF0C3121)
+
+    // amber: caution
+    val Amber50 = Color(0xFFFFF4E0)
+    val Amber100 = Color(0xFFFFE2B0)
+    val Amber300 = Color(0xFFF7B955)
+    val Amber500 = Color(0xFFC98100)
+    val Amber700 = Color(0xFF8F5B00)
+    val Amber900 = Color(0xFF4A2F00)
+
+    // brick: critical
+    val Brick50 = Color(0xFFFCEBEA)
+    val Brick100 = Color(0xFFF8CFCC)
+    val Brick300 = Color(0xFFEB8A83)
+    val Brick500 = Color(0xFFC8372D)
+    val Brick700 = Color(0xFF93231B)
+    val Brick900 = Color(0xFF4E100B)
+
+    // sky: info
+    val Sky50 = Color(0xFFEAF3FC)
+    val Sky100 = Color(0xFFCFE3F8)
+    val Sky300 = Color(0xFF86B6EA)
+    val Sky500 = Color(0xFF2F74C0)
+    val Sky700 = Color(0xFF1F5290)
+    val Sky900 = Color(0xFF0D2848)
+
+    // Categorical (payment channels): light / dark pairs
+    val PlumLight = Color(0xFF7B4FA8)
+    val PlumDark = Color(0xFFB79BD9)
+    val SkyCatLight = Color(0xFF2F74C0)
+    val SkyCatDark = Color(0xFF86B6EA)
+    val InkCatLight = Color(0xFF3E6E74)
+    val InkCatDark = Color(0xFF8FB0B3)
+    val TealLight = Color(0xFF2A9D8F)
+    val TealDark = Color(0xFF7FD1C6)
+    val RoseLight = Color(0xFFC2577A)
+    val RoseDark = Color(0xFFE89AB3)
+    val OliveLight = Color(0xFF7A8B3A)
+    val OliveDark = Color(0xFFBACB7E)
+
+    // Theme-specific values from the semantic role table (§10.3) that are not on a scale.
+    val White = Color(0xFFFFFFFF)
+    val Black = Color(0xFF000000)
+    val NearBlack = Color(0xFF1B1A17)
+    val SandTertiary = Color(0xFF8A8273)
+    val SandDisabled = Color(0xFFBDB5A6)
+    val SandBorderSubtle = Color(0xFFECE6DB)
+    val SandBorderCard = Color(0xFFE2DBCD)
+    val Blush = Color(0xFFEBA58F)
+
+    val NightCanvas = Color(0xFF0B1416)
+    val NightSunken = Color(0xFF070E10)
+    val NightCard = Color(0xFF132124)
+    val NightRaised = Color(0xFF1A2B2F)
+    val NightSheet = Color(0xFF1F3236)
+    val NightQuiet = Color(0xFF223438)
+    val NightContentSecondary = Color(0xFFA8BDBF)
+    val NightContentTertiary = Color(0xFF7D9497)
+    val NightContentDisabled = Color(0xFF4A5F62)
+    val NightOnAccent = Color(0xFF1B0F04)
+    val NightBorderSubtle = Color(0xFF1F3034)
+    val NightBorderCard = Color(0xFF26393D)
+    val NightBorderStrong = Color(0xFF4E6A6E)
+    val NightAccentContainer = Color(0xFF3A2412)
+    val NightPositiveContainer = Color(0xFF12301F)
+    val NightCautionContainer = Color(0xFF3A2700)
+    val NightCriticalContainer = Color(0xFF3D1210)
+    val NightInfoContainer = Color(0xFF0F2540)
+    val NightScale = Color(0xFFD9955A)
+    val NightScaleShade = Color(0xFFA86A33)
+    val NightFace = Color(0xFFE8C9A4)
+    val NightBlush = Color(0xFFC98272)
+}
