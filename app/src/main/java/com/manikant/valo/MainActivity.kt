@@ -2,37 +2,71 @@ package com.manikant.valo
 
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.animation.doOnEnd
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.splashscreen.SplashScreenViewProvider
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.designsystem.util.isReduceMotionEnabled
 import com.manikant.valo.navigation.ValoNavHost
 import com.manikant.valo.startup.StartupViewModel
+import com.manikant.valo.theme.AppThemeMode
+import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class MainActivity : ComponentActivity() {
 
     private val startupViewModel: StartupViewModel by viewModel()
+    private val appThemeMode: AppThemeMode by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        splashScreen.setKeepOnScreenCondition { !startupViewModel.isReady.value }
+        // Read here, not lazily in the condition, so the startup tasks begin before the first frame.
+        val isReady = startupViewModel.isReady
+        splashScreen.setKeepOnScreenCondition { !isReady.value }
         splashScreen.setOnExitAnimationListener(::animateSplashExit)
 
         enableEdgeToEdge()
         setContent {
-            ValoTheme {
+            ValoTheme(themeMode = appThemeMode.themeMode) {
+                WindowFollowsTheme()
                 ValoNavHost()
             }
+        }
+    }
+
+    /**
+     * The window background and system bar icons come from the platform's night mode, which only
+     * matches the device setting. When the user picks Light or Dark in Valo, repaint both from the
+     * resolved theme, so the bars stay readable and transitions never show the other canvas.
+     */
+    @Composable
+    private fun WindowFollowsTheme() {
+        val colors = ValoTheme.colors
+        val dark = colors.isDark
+        val canvas = colors.background.canvas.toArgb()
+        DisposableEffect(dark, canvas) {
+            val barStyle = if (dark) {
+                SystemBarStyle.dark(Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+            }
+            enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+            window.setBackgroundDrawable(canvas.toDrawable())
+            onDispose {}
         }
     }
 
