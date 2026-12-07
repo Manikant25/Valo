@@ -12,10 +12,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.manikant.valo.core.common.money.AmountKind
+import com.manikant.valo.core.common.money.AmountWords
 import com.manikant.valo.core.common.money.Currency
-import com.manikant.valo.core.common.money.IndianAmountWords
-import com.manikant.valo.core.common.money.IndianMoneyFormat
 import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.common.money.MoneyFormat
+import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.designsystem.component.LocalPrivacyMode
 import com.manikant.valo.core.designsystem.component.maskedAmount
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
@@ -25,9 +26,10 @@ import com.manikant.valo.core.ui.R
 import com.manikant.valo.core.designsystem.component.AmountText as FormattedAmountText
 
 /**
- * Shows [amount] by APP_SPEC §10.8: Indian grouping, minor units (paise) only when non-zero, optional [compact]
- * lakh and crore, the sign and colour for its [kind], tabular figures and privacy-mode masking.
- * Screen readers hear it in words ("minus rupees four hundred fifty").
+ * Shows [amount] by APP_SPEC §10.8: digits grouped by [numbering], minor units only when
+ * non-zero, optional [compact] units (L and Cr, or K, M and B), the sign and colour for its
+ * [kind], tabular figures and privacy-mode masking. Screen readers hear it in words in the same
+ * numbering ("minus rupees four hundred fifty").
  *
  * Colours come from the `money.*` roles only: debit is `money.debit` (never red), credit
  * `money.credit`, a transfer `money.transfer` with "(not counted)". [AmountKind.Neutral] uses the
@@ -42,9 +44,10 @@ fun AmountText(
     style: TextStyle = ValoTheme.typography.amountMd,
     color: Color = kind.color(),
     hidden: Boolean = LocalPrivacyMode.current,
+    numbering: NumberingStyle = NumberingStyle.Indian,
 ) {
-    val formatted = remember(amount, kind, compact) { IndianMoneyFormat.format(amount, kind, compact) }
-    val words = remember(amount) { IndianAmountWords.spoken(amount) }
+    val formatted = remember(amount, kind, compact, numbering) { MoneyFormat.format(amount, numbering, kind, compact) }
+    val words = remember(amount, numbering) { AmountWords.spoken(amount, numbering) }
     val text = if (kind == AmountKind.Transfer) {
         "$formatted ${stringResource(R.string.amount_not_counted)}"
     } else {
