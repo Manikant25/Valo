@@ -1,5 +1,6 @@
 package com.manikant.valo.theme
 
+import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.datastore.ThemePreference
 import com.manikant.valo.core.designsystem.theme.ThemeMode
@@ -13,7 +14,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The stored settings that change how every screen is drawn: the theme mode that `ValoTheme`
- * collects, and privacy mode for `LocalPrivacyMode`.
+ * collects, privacy mode for `LocalPrivacyMode` and the numbering style for `LocalNumberingStyle`.
  *
  * It starts reading preferences in [scope] as soon as it is created (when the splash asks for
  * [LoadDisplayPreferencesTask]), off the main thread. The splash waits for that first read, so the
@@ -28,10 +29,14 @@ class DisplayPreferences(preferences: AppPreferencesRepository, scope: Coroutine
     // for a moment rather than showing for a moment on a phone that has privacy mode on.
     private val privacy = MutableStateFlow(true)
 
+    // `null` until read, and while the user hasn't chosen: the UI then uses the device default.
+    private val numbering = MutableStateFlow<NumberingStyle?>(null)
+
     private val firstRead = CompletableDeferred<Unit>()
 
     val themeMode: StateFlow<ThemeMode> = theme.asStateFlow()
     val privacyMode: StateFlow<Boolean> = privacy.asStateFlow()
+    val numberingStyle: StateFlow<NumberingStyle?> = numbering.asStateFlow()
 
     init {
         scope.launch {
@@ -39,6 +44,7 @@ class DisplayPreferences(preferences: AppPreferencesRepository, scope: Coroutine
                 // Set the values before signalling, so a waiting splash never clears on the defaults.
                 theme.value = stored.theme.toThemeMode()
                 privacy.value = stored.privacyMode
+                numbering.value = stored.numberingStyle
                 firstRead.complete(Unit)
             }
         }
@@ -48,7 +54,7 @@ class DisplayPreferences(preferences: AppPreferencesRepository, scope: Coroutine
     suspend fun awaitFirstRead() = firstRead.await()
 }
 
-/** Keeps the splash up until the stored theme and privacy mode are known. */
+/** Keeps the splash up until the stored theme, privacy mode and numbering style are known. */
 class LoadDisplayPreferencesTask(private val displayPreferences: DisplayPreferences) : StartupTask {
     override suspend fun run() = displayPreferences.awaitFirstRead()
 }

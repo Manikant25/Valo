@@ -58,6 +58,7 @@ dependencies {
 
     implementation(projects.core.datastore)
     implementation(projects.core.designsystem)
+    implementation(projects.core.ui)
     implementation(projects.features.home.api)
     implementation(projects.features.home.impl)
 
