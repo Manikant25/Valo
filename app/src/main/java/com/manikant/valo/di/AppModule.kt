@@ -2,6 +2,7 @@ package com.manikant.valo.di
 
 import android.util.Log
 import com.manikant.valo.core.datastore.dataStoreModule
+import com.manikant.valo.feature.home.impl.homeModule
 import com.manikant.valo.startup.StartupLogger
 import com.manikant.valo.startup.StartupTask
 import com.manikant.valo.startup.StartupViewModel
@@ -52,4 +53,5 @@ val appModule = module {
 val valoModules: List<Module> = listOf(
     appModule,
     dataStoreModule,
+    homeModule,
 )

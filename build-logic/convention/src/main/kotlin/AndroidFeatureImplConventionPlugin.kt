@@ -6,8 +6,9 @@ import org.gradle.api.Project
 import org.gradle.kotlin.dsl.dependencies
 
 /**
- * `valo.android.feature.impl`: a feature's screens, ViewModels and navigation entry.
- * Gets the design system, navigation and lifecycle-aware Compose APIs.
+ * `valo.android.feature.impl`: a feature's screens, ViewModels, navigation entry and Koin module.
+ * Gets the design system, navigation, lifecycle-aware Compose APIs and Koin (`koinViewModel()`),
+ * plus `koin-test` so each feature can `verify()` its own module.
  *
  * Dependency rule (PROJECT.md §13): an `:impl` module may depend on other features' `:api`
  * modules only. `:app` wires the impls together.
@@ -24,6 +25,13 @@ class AndroidFeatureImplConventionPlugin : Plugin<Project> {
             add("implementation", libs.library("androidx-navigation-compose"))
             add("implementation", libs.library("androidx-lifecycle-runtime-compose"))
             add("implementation", libs.library("androidx-lifecycle-viewmodel-compose"))
+
+            val koinBom = platform(libs.library("koin-bom"))
+            add("implementation", koinBom)
+            add("implementation", libs.library("koin-core"))
+            add("implementation", libs.library("koin-compose-viewmodel"))
+            add("testImplementation", koinBom)
+            add("testImplementation", libs.library("koin-test"))
         }
     }
 }
