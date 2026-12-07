@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash icon: Valo's scales shimmer once, top to bottom, in 860 ms (APP_SPEC §3). -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:drawable="@drawable/ic_valo_mark_splash">
+    <target android:name="glint0">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="0.65" android:startOffset="0" android:duration="150" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0.65" android:valueTo="0" android:duration="150" android:interpolator="@android:interpolator/fast_out_slow_in" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="glint1">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="0.65" android:startOffset="80" android:duration="150" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0.65" android:valueTo="0" android:duration="150" android:interpolator="@android:interpolator/fast_out_slow_in" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="glint2">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="0.65" android:startOffset="160" android:duration="150" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0.65" android:valueTo="0" android:duration="150" android:interpolator="@android:interpolator/fast_out_slow_in" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="glint3">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="0.65" android:startOffset="240" android:duration="150" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0.65" android:valueTo="0" android:duration="150" android:interpolator="@android:interpolator/fast_out_slow_in" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="glint4">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="0.65" android:startOffset="320" android:duration="150" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0.65" android:valueTo="0" android:duration="150" android:interpolator="@android:interpolator/fast_out_slow_in" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="glint5">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="0.65" android:startOffset="400" android:duration="150" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0.65" android:valueTo="0" android:duration="150" android:interpolator="@android:interpolator/fast_out_slow_in" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="glint6">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="0.65" android:startOffset="480" android:duration="150" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0.65" android:valueTo="0" android:duration="150" android:interpolator="@android:interpolator/fast_out_slow_in" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="glint7">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="0.65" android:startOffset="560" android:duration="150" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0.65" android:valueTo="0" android:duration="150" android:interpolator="@android:interpolator/fast_out_slow_in" />
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>

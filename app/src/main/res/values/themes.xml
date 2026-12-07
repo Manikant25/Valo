@@ -6,4 +6,13 @@
     <style name="Theme.Valo" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/valo_canvas</item>
     </style>
+
+    <!-- Launch theme (APP_SPEC §3): canvas background with Valo curled into a bronze ball whose
+         scales shimmer once. Colours switch with values-night, so dark mode has its own palette. -->
+    <style name="Theme.Valo.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/valo_canvas</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/avd_valo_splash</item>
+        <item name="windowSplashScreenAnimationDuration">860</item>
+        <item name="postSplashScreenTheme">@style/Theme.Valo</item>
+    </style>
 </resources>
