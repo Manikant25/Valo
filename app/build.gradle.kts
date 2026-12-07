@@ -15,9 +15,10 @@ android {
 
     buildTypes {
         release {
+            // R8 shrinking, optimisation and resource shrinking for all code. The template's
+            // packageScope limited optimisation to androidx/kotlin/kotlinx and skipped Valo's own code.
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
