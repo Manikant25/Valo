@@ -80,6 +80,8 @@ class ColorContrastTest {
             Triple("content.onAccent", c.content.onAccent, "accent.pressed" to c.accent.pressed),
             Triple("accent.onContainer", c.accent.onContainer, "accent.container" to c.accent.container),
             Triple("content.inverse", c.content.inverse, "content.primary" to c.content.primary),
+            // Material's inversePrimary on inverseSurface: snackbar action labels.
+            Triple("accent.onInverse", c.accent.onInverse, "content.primary" to c.content.primary),
             Triple("content.primary", c.content.primary, "status.positiveContainer" to c.status.positiveContainer),
             Triple("content.primary", c.content.primary, "status.cautionContainer" to c.status.cautionContainer),
             Triple("content.primary", c.content.primary, "status.criticalContainer" to c.status.criticalContainer),

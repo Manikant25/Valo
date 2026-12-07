@@ -14,7 +14,8 @@ internal fun ValoColors.toMaterialColorScheme(): ColorScheme {
         onPrimary = content.onAccent,
         primaryContainer = accent.container,
         onPrimaryContainer = accent.onContainer,
-        inversePrimary = accent.pressed,
+        // Drawn on inverseSurface (snackbar actions), so it must contrast with content.primary.
+        inversePrimary = accent.onInverse,
         secondary = brand.ink,
         onSecondary = content.inverse,
         secondaryContainer = surface.quiet,

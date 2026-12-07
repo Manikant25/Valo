@@ -77,6 +77,11 @@ data class ValoColors(
         /** Tonal buttons, highlights. */
         val container: Color,
         val onContainer: Color,
+        /**
+         * Accent on inverse surfaces (`content.primary` as background), e.g. snackbar actions.
+         * Not in the spec table; added so Material's `inversePrimary` stays readable.
+         */
+        val onInverse: Color,
     )
 
     @Immutable
@@ -152,7 +157,13 @@ val LightValoColors: ValoColors = with(ValoPalette) {
             inverse = Sand50,
         ),
         border = ValoColors.Borders(subtle = SandBorderSubtle, card = SandBorderCard, strong = Sand500, focus = Bronze500),
-        accent = ValoColors.Accent(primary = Bronze500, pressed = Bronze700, container = Bronze50, onContainer = Bronze900),
+        accent = ValoColors.Accent(
+            primary = Bronze500,
+            pressed = Bronze700,
+            container = Bronze50,
+            onContainer = Bronze900,
+            onInverse = Bronze300,
+        ),
         brand = ValoColors.Brand(ink = Ink700),
         status = ValoColors.Status(
             positive = Moss500,
@@ -212,6 +223,7 @@ val DarkValoColors: ValoColors = with(ValoPalette) {
             pressed = Bronze100,
             container = NightAccentContainer,
             onContainer = Bronze100,
+            onInverse = Bronze700,
         ),
         brand = ValoColors.Brand(ink = Ink300),
         status = ValoColors.Status(
