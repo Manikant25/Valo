@@ -16,6 +16,7 @@ import com.manikant.valo.core.common.money.IndianAmountWords
 import com.manikant.valo.core.common.money.IndianMoneyFormat
 import com.manikant.valo.core.common.money.Paise
 import com.manikant.valo.core.designsystem.component.LocalPrivacyMode
+import com.manikant.valo.core.designsystem.component.maskedAmount
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -57,6 +58,7 @@ fun AmountText(
     FormattedAmountText(
         text = text,
         spokenText = spoken,
+        maskedText = maskedAmount(IndianMoneyFormat.RUPEE),
         modifier = modifier,
         color = color,
         style = style,
