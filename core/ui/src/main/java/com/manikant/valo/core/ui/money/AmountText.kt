@@ -12,9 +12,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.manikant.valo.core.common.money.AmountKind
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.IndianAmountWords
 import com.manikant.valo.core.common.money.IndianMoneyFormat
-import com.manikant.valo.core.common.money.Paise
+import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.designsystem.component.LocalPrivacyMode
 import com.manikant.valo.core.designsystem.component.maskedAmount
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
@@ -24,7 +25,7 @@ import com.manikant.valo.core.ui.R
 import com.manikant.valo.core.designsystem.component.AmountText as FormattedAmountText
 
 /**
- * Shows [amount] by APP_SPEC §10.8: Indian grouping, paise only when non-zero, optional [compact]
+ * Shows [amount] by APP_SPEC §10.8: Indian grouping, minor units (paise) only when non-zero, optional [compact]
  * lakh and crore, the sign and colour for its [kind], tabular figures and privacy-mode masking.
  * Screen readers hear it in words ("minus rupees four hundred fifty").
  *
@@ -34,7 +35,7 @@ import com.manikant.valo.core.designsystem.component.AmountText as FormattedAmou
  */
 @Composable
 fun AmountText(
-    amount: Paise,
+    amount: Money,
     modifier: Modifier = Modifier,
     kind: AmountKind = AmountKind.Neutral,
     compact: Boolean = false,
@@ -58,7 +59,7 @@ fun AmountText(
     FormattedAmountText(
         text = text,
         spokenText = spoken,
-        maskedText = maskedAmount(IndianMoneyFormat.RUPEE),
+        maskedText = maskedAmount(amount.currency.symbol),
         modifier = modifier,
         color = color,
         style = style,
@@ -78,7 +79,7 @@ private fun AmountKind.color(): Color = when (this) {
 
 /** One preview per state, each in light, dark, Hindi and large font. */
 internal data class AmountTextPreviewState(
-    val amount: Paise,
+    val amount: Money,
     val kind: AmountKind = AmountKind.Neutral,
     val compact: Boolean = false,
     val hidden: Boolean = false,
@@ -86,15 +87,15 @@ internal data class AmountTextPreviewState(
 
 internal class AmountTextPreviewStates : PreviewParameterProvider<AmountTextPreviewState> {
     override val values = sequenceOf(
-        AmountTextPreviewState(Paise.ofRupees(46_800)),
-        AmountTextPreviewState(Paise.ofRupees(-1_200)),
-        AmountTextPreviewState(Paise(148_050)),
-        AmountTextPreviewState(Paise.ofRupees(450), AmountKind.Debit),
-        AmountTextPreviewState(Paise.ofRupees(2_000), AmountKind.Credit),
-        AmountTextPreviewState(Paise.ofRupees(10_000), AmountKind.Transfer),
-        AmountTextPreviewState(Paise.ofRupees(150_000), compact = true),
-        AmountTextPreviewState(Paise.ofRupees(23_000_000), AmountKind.Debit, compact = true),
-        AmountTextPreviewState(Paise.ofRupees(2_000), AmountKind.Credit, hidden = true),
+        AmountTextPreviewState(Money.ofMajor(46_800, Currency.INR)),
+        AmountTextPreviewState(Money.ofMajor(-1_200, Currency.INR)),
+        AmountTextPreviewState(Money(148_050, Currency.INR)),
+        AmountTextPreviewState(Money.ofMajor(450, Currency.INR), AmountKind.Debit),
+        AmountTextPreviewState(Money.ofMajor(2_000, Currency.INR), AmountKind.Credit),
+        AmountTextPreviewState(Money.ofMajor(10_000, Currency.INR), AmountKind.Transfer),
+        AmountTextPreviewState(Money.ofMajor(150_000, Currency.INR), compact = true),
+        AmountTextPreviewState(Money.ofMajor(23_000_000, Currency.INR), AmountKind.Debit, compact = true),
+        AmountTextPreviewState(Money.ofMajor(2_000, Currency.INR), AmountKind.Credit, hidden = true),
     )
 }
 
