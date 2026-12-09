@@ -31,6 +31,7 @@ include(":benchmarks")
 
 include(":capture:notifications")
 include(":capture:quickadd")
+include(":capture:sms")
 include(":capture:statements")
 
 include(":core:common")
