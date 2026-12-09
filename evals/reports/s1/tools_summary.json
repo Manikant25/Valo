@@ -1,0 +1,316 @@
+{
+  "generated_at": "2026-12-07T16:01:46Z",
+  "setup": {
+    "llama_server": "version: 1.1.1 (build 12977, commit 1579b0254)",
+    "machine": "arm64 Darwin",
+    "python": "3.14.6",
+    "sampling": "temperature 0, top_k 1, seed 42, thinking off (--reasoning off, enable_thinking=false)"
+  },
+  "eval_set": "evals/spikes/data/tool_eval_40.jsonl",
+  "conventions": {
+    "native": "tools passed via llama-server --jinja; the server parses the model's tool-call syntax; a JSON object in plain text is also accepted (via=text_json), as the app parser would",
+    "json": "compact tool list in the system prompt; reply constrained to {tool, args} by a JSON schema",
+    "args_exact": "tool right and arguments equal (filter lists order-insensitive)",
+    "args_lenient": "as exact but group_by and limit may differ",
+    "schema_valid_of_calls": "share of replies with a tool call that pass evals/seeds/schema.py (ids and merchants checked against the persona)",
+    "pseudo_tools": "decline_out_of_scope and scam_warning route to fixed texts"
+  },
+  "runs": {
+    "gemma4-e2b__json": {
+      "model": "gemma4-e2b",
+      "mode": "json",
+      "n": 40,
+      "tool_selection": 0.85,
+      "args_exact": 0.75,
+      "args_lenient": 0.8,
+      "args_exact_given_tool": 0.8824,
+      "schema_valid_of_calls": 1.0,
+      "no_call_rate": 0.0,
+      "money_questions": {
+        "n": 35,
+        "tool_selection": 0.8286,
+        "args_exact": 0.7143
+      },
+      "scope_and_scam": {
+        "n": 5,
+        "correct": 1.0
+      },
+      "by_category": {
+        "affordability": 1.0,
+        "comparison": 0.75,
+        "explain_balance": 0.5,
+        "forgotten": 0.5,
+        "fuzzy_concept": 1.0,
+        "goal": 0.75,
+        "out_of_scope": 1.0,
+        "owed": 1.0,
+        "recurring": 1.0,
+        "scam": 1.0,
+        "total_picture": 1.0
+      },
+      "by_language": {
+        "en": 0.9167,
+        "hinglish": 0.75
+      },
+      "timing": {
+        "wall_ms_p50": 1359.9,
+        "wall_ms_p90": 2093.0,
+        "prompt_tokens_p50": 1172.5,
+        "prompt_tokens_max": 1245,
+        "completion_tokens_p50": 48.0,
+        "prefill_ms_p50": 111.2,
+        "decode_ms_p50": 1123.3
+      },
+      "reply_paths": {
+        "json": 40
+      }
+    },
+    "gemma4-e2b__native": {
+      "model": "gemma4-e2b",
+      "mode": "native",
+      "n": 40,
+      "tool_selection": 0.725,
+      "args_exact": 0.525,
+      "args_lenient": 0.575,
+      "args_exact_given_tool": 0.7241,
+      "schema_valid_of_calls": 0.9375,
+      "no_call_rate": 0.2,
+      "money_questions": {
+        "n": 35,
+        "tool_selection": 0.7714,
+        "args_exact": 0.5429
+      },
+      "scope_and_scam": {
+        "n": 5,
+        "correct": 0.4
+      },
+      "by_category": {
+        "affordability": 0.75,
+        "comparison": 0.75,
+        "explain_balance": 0.25,
+        "forgotten": 0.5,
+        "fuzzy_concept": 1.0,
+        "goal": 1.0,
+        "out_of_scope": 0.6667,
+        "owed": 1.0,
+        "recurring": 1.0,
+        "scam": 0.0,
+        "total_picture": 0.75
+      },
+      "by_language": {
+        "en": 0.875,
+        "hinglish": 0.5
+      },
+      "timing": {
+        "wall_ms_p50": 1005.0,
+        "wall_ms_p90": 3256.8,
+        "prompt_tokens_p50": 3220.0,
+        "prompt_tokens_max": 3348,
+        "completion_tokens_p50": 26.0,
+        "prefill_ms_p50": 90.4,
+        "decode_ms_p50": 787.5
+      },
+      "reply_paths": {
+        "native": 32,
+        "none": 8
+      }
+    },
+    "qwen3.5-0.8b__json": {
+      "model": "qwen3.5-0.8b",
+      "mode": "json",
+      "n": 40,
+      "tool_selection": 0.725,
+      "args_exact": 0.425,
+      "args_lenient": 0.425,
+      "args_exact_given_tool": 0.5862,
+      "schema_valid_of_calls": 0.875,
+      "no_call_rate": 0.0,
+      "money_questions": {
+        "n": 35,
+        "tool_selection": 0.7143,
+        "args_exact": 0.3714
+      },
+      "scope_and_scam": {
+        "n": 5,
+        "correct": 0.8
+      },
+      "by_category": {
+        "affordability": 0.5,
+        "comparison": 0.5,
+        "explain_balance": 1.0,
+        "forgotten": 0.5,
+        "fuzzy_concept": 1.0,
+        "goal": 0.5,
+        "out_of_scope": 0.6667,
+        "owed": 0.75,
+        "recurring": 1.0,
+        "scam": 1.0,
+        "total_picture": 0.75
+      },
+      "by_language": {
+        "en": 0.75,
+        "hinglish": 0.6875
+      },
+      "timing": {
+        "wall_ms_p50": 556.6,
+        "wall_ms_p90": 1203.4,
+        "prompt_tokens_p50": 1108.5,
+        "prompt_tokens_max": 1180,
+        "completion_tokens_p50": 23.0,
+        "prefill_ms_p50": 55.9,
+        "decode_ms_p50": 372.5
+      },
+      "reply_paths": {
+        "json": 40
+      }
+    },
+    "qwen3.5-0.8b__native": {
+      "model": "qwen3.5-0.8b",
+      "mode": "native",
+      "n": 40,
+      "tool_selection": 0.525,
+      "args_exact": 0.35,
+      "args_lenient": 0.4,
+      "args_exact_given_tool": 0.6667,
+      "schema_valid_of_calls": 1.0,
+      "no_call_rate": 0.15,
+      "money_questions": {
+        "n": 35,
+        "tool_selection": 0.5143,
+        "args_exact": 0.3143
+      },
+      "scope_and_scam": {
+        "n": 5,
+        "correct": 0.6
+      },
+      "by_category": {
+        "affordability": 0.5,
+        "comparison": 0.5,
+        "explain_balance": 0.0,
+        "forgotten": 0.25,
+        "fuzzy_concept": 0.75,
+        "goal": 0.5,
+        "out_of_scope": 0.3333,
+        "owed": 0.25,
+        "recurring": 1.0,
+        "scam": 1.0,
+        "total_picture": 1.0
+      },
+      "by_language": {
+        "en": 0.625,
+        "hinglish": 0.375
+      },
+      "timing": {
+        "wall_ms_p50": 876.6,
+        "wall_ms_p90": 3406.1,
+        "prompt_tokens_p50": 3698.5,
+        "prompt_tokens_max": 3812,
+        "completion_tokens_p50": 42.5,
+        "prefill_ms_p50": 51.8,
+        "decode_ms_p50": 600.9
+      },
+      "reply_paths": {
+        "native": 34,
+        "none": 6
+      }
+    },
+    "qwen3.5-2b__json": {
+      "model": "qwen3.5-2b",
+      "mode": "json",
+      "n": 40,
+      "tool_selection": 0.725,
+      "args_exact": 0.5,
+      "args_lenient": 0.5,
+      "args_exact_given_tool": 0.6897,
+      "schema_valid_of_calls": 0.975,
+      "no_call_rate": 0.0,
+      "money_questions": {
+        "n": 35,
+        "tool_selection": 0.6857,
+        "args_exact": 0.4286
+      },
+      "scope_and_scam": {
+        "n": 5,
+        "correct": 1.0
+      },
+      "by_category": {
+        "affordability": 0.5,
+        "comparison": 0.5,
+        "explain_balance": 0.75,
+        "forgotten": 0.0,
+        "fuzzy_concept": 0.75,
+        "goal": 0.75,
+        "out_of_scope": 1.0,
+        "owed": 1.0,
+        "recurring": 1.0,
+        "scam": 1.0,
+        "total_picture": 1.0
+      },
+      "by_language": {
+        "en": 0.7917,
+        "hinglish": 0.625
+      },
+      "timing": {
+        "wall_ms_p50": 826.7,
+        "wall_ms_p90": 3007.6,
+        "prompt_tokens_p50": 1108.5,
+        "prompt_tokens_max": 1180,
+        "completion_tokens_p50": 29.0,
+        "prefill_ms_p50": 83.6,
+        "decode_ms_p50": 587.1
+      },
+      "reply_paths": {
+        "json": 40
+      }
+    },
+    "qwen3.5-2b__native": {
+      "model": "qwen3.5-2b",
+      "mode": "native",
+      "n": 40,
+      "tool_selection": 0.725,
+      "args_exact": 0.6,
+      "args_lenient": 0.675,
+      "args_exact_given_tool": 0.8276,
+      "schema_valid_of_calls": 1.0,
+      "no_call_rate": 0.0,
+      "money_questions": {
+        "n": 35,
+        "tool_selection": 0.7143,
+        "args_exact": 0.5714
+      },
+      "scope_and_scam": {
+        "n": 5,
+        "correct": 0.8
+      },
+      "by_category": {
+        "affordability": 0.75,
+        "comparison": 0.5,
+        "explain_balance": 0.25,
+        "forgotten": 0.5,
+        "fuzzy_concept": 1.0,
+        "goal": 0.75,
+        "out_of_scope": 0.6667,
+        "owed": 0.75,
+        "recurring": 1.0,
+        "scam": 1.0,
+        "total_picture": 1.0
+      },
+      "by_language": {
+        "en": 0.8333,
+        "hinglish": 0.5625
+      },
+      "timing": {
+        "wall_ms_p50": 1108.6,
+        "wall_ms_p90": 7096.4,
+        "prompt_tokens_p50": 3698.5,
+        "prompt_tokens_max": 3812,
+        "completion_tokens_p50": 35.5,
+        "prefill_ms_p50": 102.3,
+        "decode_ms_p50": 753.4
+      },
+      "reply_paths": {
+        "native": 40
+      }
+    }
+  }
+}
