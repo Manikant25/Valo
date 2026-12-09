@@ -1,0 +1,61 @@
+package com.manikant.valo.domain.ledger
+
+import com.manikant.valo.core.model.InstrumentType
+import com.manikant.valo.core.model.TxnKind
+
+/**
+ * Words in merchant or payee text that give a debit's kind away when the parser only said
+ * "purchase": `ZENO ATM BLR`, `SMS ALERT CHARGES`, `upilite@paykite`, `amber.bill@amber`.
+ */
+internal object KindCues {
+
+    /** A load of UPI Lite or a wallet, and which one. */
+    data class Topup(val type: InstrumentType, val provider: String?)
+
+    private val ATM = word("""atm|cash\s*wdl|cash\s*withdrawal""")
+    private val INTEREST = word("""interest|int\.?\s*pd|finance\s+charges?""")
+    private val FEE = word("""chrgs?|charges?|fees?|penalty|gst""")
+    private val EMI = word("""emi|loan""")
+    private val CARD_BILL = word("""credit\s*card|card\s*bill|cc\s*bill|cc\s*payment|card\s*payment""")
+    private val UPI_LITE_NAME = word("""upi\s*lite""")
+    private val WALLET_NAME = Regex("""^(.+?)\s+wallet$""", RegexOption.IGNORE_CASE)
+
+    private val LITE_VPA_PREFIXES = listOf("upilite")
+    private val WALLET_VPA_PREFIXES = listOf("addmoney", "loadmoney")
+
+    private fun word(pattern: String) = Regex("""(?<![a-z0-9])(?:$pattern)(?![a-z0-9])""", RegexOption.IGNORE_CASE)
+
+    /** A load of UPI Lite or a wallet: `upilite@paykite`, `addmoney@pocketly`, "UPI Lite", "Pocketly Wallet". */
+    fun topup(payee: String): Topup? {
+        val vpa = Counterparty.vpaParts(payee)
+        val name = payee.trim()
+        return when {
+            vpa != null -> topupVpa(vpa.first, vpa.second)
+            UPI_LITE_NAME.matches(name) -> Topup(InstrumentType.UPI_LITE, null)
+            else -> WALLET_NAME.matchEntire(name)?.let { Topup(InstrumentType.WALLET, it.groupValues[1]) }
+        }
+    }
+
+    private fun topupVpa(local: String, handle: String): Topup? = when {
+        LITE_VPA_PREFIXES.any(local::startsWith) -> Topup(InstrumentType.UPI_LITE, handle)
+        WALLET_VPA_PREFIXES.any(local::startsWith) -> Topup(InstrumentType.WALLET, handle)
+        else -> null
+    }
+
+    fun isAtm(payee: String): Boolean = !Counterparty.isVpa(payee) && ATM.containsMatchIn(payee)
+
+    /** A biller ID or name that pays a card bill: `amber.bill@amber`, "Kestrel Bank Credit Card". */
+    fun isCardBill(payee: String): Boolean {
+        val vpa = Counterparty.vpaParts(payee) ?: return CARD_BILL.containsMatchIn(payee)
+        return vpa.first.split('.', '-', '_').any { it == "bill" || it.endsWith("cardbill") || it == "ccpay" }
+    }
+
+    /** The kind a debit printed as [payee] has, when the words alone settle it. Fees, interest and EMIs only. */
+    fun charge(payee: String): TxnKind? = when {
+        Counterparty.isVpa(payee) -> null
+        INTEREST.containsMatchIn(payee) -> TxnKind.INTEREST
+        FEE.containsMatchIn(payee) -> TxnKind.FEE
+        EMI.containsMatchIn(payee) -> TxnKind.EMI
+        else -> null
+    }
+}
