@@ -33,6 +33,7 @@ koinBom = "4.2.2"
 # KotlinX
 kotlinxCoroutines = "1.9.0"
 kotlinxSerialization = "1.11.0"
+kotlinxDatetime = "0.7.1"
 
 # Test
 junit = "4.13.2"
@@ -70,6 +71,7 @@ koin-test = { group = "io.insert-koin", name = "koin-test" }
 
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
+kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinxDatetime" }
 kotlinx-serialization-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
 
 androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark" }
