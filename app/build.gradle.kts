@@ -56,8 +56,10 @@ dependencies {
     baselineProfile(projects.benchmarks)
     implementation(libs.androidx.profileinstaller)
 
+    implementation(projects.core.database)
     implementation(projects.core.datastore)
     implementation(projects.core.designsystem)
+    implementation(projects.core.security)
     implementation(projects.core.ui)
     implementation(projects.features.home.api)
     implementation(projects.features.home.impl)
