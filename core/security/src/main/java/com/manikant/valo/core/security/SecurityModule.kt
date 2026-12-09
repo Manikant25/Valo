@@ -15,7 +15,7 @@ private const val DATABASE_KEY_FILE = "database.key.wrapped"
 
 /** Nothing here touches the disk or the Keystore until the key is first asked for. */
 val securityModule = module {
-    single {
+    single<DatabaseKeySource> {
         val context = androidContext()
         DatabaseKeyStore(
             storage = FileWrappedKeyStorage { File(context.noBackupFilesDir, DATABASE_KEY_FILE) },

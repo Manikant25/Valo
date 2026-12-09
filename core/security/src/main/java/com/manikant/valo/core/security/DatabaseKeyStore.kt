@@ -18,17 +18,10 @@ class DatabaseKeyStore(
     private val storage: WrappedKeyStorage,
     private val wrapper: AesGcmKeyWrapper,
     private val random: SecureRandom,
-) {
+) : DatabaseKeySource {
 
-    /**
-     * Returns a new copy of the passphrase; the caller should clear it (`fill(0)`) once used.
-     *
-     * With no stored key: creates and stores one if [createIfMissing], else throws
-     * [DatabaseKeyException] with [Reason.NO_STORED_KEY]. Pass `false` when a database already
-     * exists, since a new key couldn't open it.
-     */
     @Synchronized
-    fun passphrase(createIfMissing: Boolean): ByteArray {
+    override fun passphrase(createIfMissing: Boolean): ByteArray {
         val stored = storage.read()
         return when {
             stored != null -> wrapper.unwrap(stored, PURPOSE)
