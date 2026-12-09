@@ -1,0 +1,54 @@
+package com.manikant.valo.capture.statements
+
+import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.model.Statement
+
+/** The outcome of reading one statement file. Nothing reaches the ledger unless it is [Imported]. */
+sealed interface StatementImportResult {
+
+    /** Read completely, and opening + credits − debits = closing. */
+    data class Imported(val statement: Statement) : StatementImportResult
+
+    data class Rejected(val problem: StatementProblem) : StatementImportResult
+}
+
+/**
+ * Why a statement was rejected. [row] numbers count CSV records from 1, header and preamble
+ * included, so they match the row numbers a spreadsheet app shows for files without line breaks
+ * inside cells.
+ */
+sealed interface StatementProblem {
+
+    /** No row has every mapped column; the mapping is wrong or this isn't a statement. */
+    data class HeaderNotFound(val missingColumns: List<String>) : StatementProblem
+
+    data class BadDate(val row: Int, val text: String) : StatementProblem
+
+    data class BadAmount(val row: Int, val column: String, val text: String) : StatementProblem
+
+    /** Both the debit and the credit column have an amount, or neither has. */
+    data class AmbiguousAmount(val row: Int) : StatementProblem
+
+    /** A `Dr`/`Cr` column value that is neither. */
+    data class BadIndicator(val row: Int, val text: String) : StatementProblem
+
+    /** A transaction-like row after the table had ended (a row whose date cell wasn't a date). */
+    data class RowAfterTable(val row: Int) : StatementProblem
+
+    /** The running balance doesn't follow from the amounts in either row order. */
+    data class RunningBalanceBroken(val row: Int) : StatementProblem
+
+    data object NoTransactions : StatementProblem
+
+    /** No balance column and no opening and closing balances given: the statement can't be checked. */
+    data object BalancesUnknown : StatementProblem
+
+    /** Opening + credits − debits ≠ closing: something was read wrongly. */
+    data class DoesNotBalance(val expectedClosing: Money, val closing: Money) : StatementProblem
+
+    /** The file is larger than the importer reads. */
+    data class TooLarge(val limitBytes: Long) : StatementProblem
+
+    /** The file couldn't be opened or isn't UTF-8 text. */
+    data object Unreadable : StatementProblem
+}

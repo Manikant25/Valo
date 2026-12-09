@@ -29,6 +29,8 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 include(":app")
 include(":benchmarks")
 
+include(":capture:statements")
+
 include(":core:common")
 include(":core:datastore")
 include(":core:model")
