@@ -29,6 +29,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 include(":app")
 include(":benchmarks")
 
+include(":capture:quickadd")
 include(":capture:statements")
 
 include(":core:common")
