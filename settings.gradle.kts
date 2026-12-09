@@ -30,6 +30,7 @@ include(":app")
 include(":benchmarks")
 
 include(":core:common")
+include(":core:database")
 include(":core:datastore")
 include(":core:model")
 include(":core:designsystem")
