@@ -32,12 +32,16 @@ jobs:
         run: ./gradlew spotlessCheck detekt :build-logic:convention:detekt checkModuleGraph :build-logic:convention:test :lint-rules:test --stacktrace
 
       - name: Build, unit tests and lint
-        # :core:common and :core:model are plain JVM modules, so their tests and lint run under `test` and `lint`.
+        # :core:common, :core:model and :capture:quickadd are plain JVM modules, so their tests and lint run
+        # under `test` and `lint`. checkSmsPermissions: no SMS permission in any play variant's manifest.
         run: >-
           ./gradlew assembleDebug testDebugUnitTest testPlayDebugUnitTest lintPlayDebug
           :core:designsystem:lintDebug :core:datastore:lintDebug :core:ui:lintDebug
           :features:home:impl:lintDebug :core:common:test :core:common:lint
-          :core:model:test :core:model:lint --stacktrace
+          :core:model:test :core:model:lint
+          :capture:quickadd:test :capture:quickadd:lint :capture:notifications:lintDebug
+          :capture:statements:lintDebug :capture:sms:lintDebug
+          :app:checkSmsPermissions --stacktrace
 
       - name: Upload reports
         if: failure()
