@@ -33,6 +33,7 @@ include(":core:common")
 include(":core:database")
 include(":core:datastore")
 include(":core:model")
+include(":core:security")
 include(":core:designsystem")
 include(":core:ui")
 
