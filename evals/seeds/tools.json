@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "about": "Assistant tools from PROJECT.md §7, encoded for argument validation. The model never writes calendar dates or adds amounts: ranges are enums resolved by Kotlin, and fuzzy words become exact filters before a tool runs.",
+  "enums": {
+    "range": ["today", "yesterday", "this_week", "last_week", "this_month", "last_month", "last_30_days", "last_90_days", "this_year", "since_payday", "this_card_cycle"],
+    "view": ["spent", "cash_flow"],
+    "group_by": ["channel", "category", "merchant", "instrument"],
+    "category": ["food_delivery", "groceries", "dining_out", "transport", "fuel", "shopping", "bills_utilities", "rent", "emi_loans", "subscriptions", "health", "education", "travel", "entertainment", "family_p2p", "cash", "fees_interest", "other"],
+    "channel": ["card", "upi", "debit", "upi_lite", "wallet", "bnpl", "cash"]
+  },
+  "types": {
+    "filter": {
+      "about": "At least one key. Merchants are display names, instruments are instrument ids from the ledger.",
+      "keys": {
+        "categories": {"type": "enum_list", "enum": "category"},
+        "merchants": {"type": "string_list"},
+        "instruments": {"type": "string_list"},
+        "channels": {"type": "enum_list", "enum": "channel"}
+      }
+    }
+  },
+  "tools": [
+    {"name": "get_total_spend", "returns": "Total, breakdown, coverage %, transaction count",
+     "args": {"range": {"type": "enum", "enum": "range", "required": true},
+              "view": {"type": "enum", "enum": "view", "required": true},
+              "group_by": {"type": "enum", "enum": "group_by"},
+              "filter": {"type": "filter"}}},
+    {"name": "compare_periods", "returns": "Both totals, change, change %",
+     "args": {"range_a": {"type": "enum", "enum": "range", "required": true},
+              "range_b": {"type": "enum", "enum": "range", "required": true},
+              "view": {"type": "enum", "enum": "view", "required": true},
+              "filter": {"type": "filter"}}},
+    {"name": "get_owed", "returns": "Per card and BNPL: billed due, unbilled, due dates", "args": {}},
+    {"name": "get_upcoming_dues", "returns": "Card bills, BNPL, EMIs, AutoPay and subscriptions, in date order",
+     "args": {"range": {"type": "enum", "enum": "range", "required": true}}},
+    {"name": "get_safe_to_spend", "returns": "Today's amount, plus the inputs (balances, dues, goal savings, days to payday)", "args": {}},
+    {"name": "explain_balance_change", "returns": "Largest outflows by kind (bill payments, EMIs, failed debits, purchases)",
+     "args": {"instrument": {"type": "instrument"},
+              "range": {"type": "enum", "enum": "range", "required": true}}},
+    {"name": "check_affordability", "returns": "New safe-to-spend, goal delay in days",
+     "args": {"amount": {"type": "integer", "minimum": 1, "required": true, "unit": "whole rupees as the user said them; Kotlin converts to paise"},
+              "goal_id": {"type": "goal"}}},
+    {"name": "get_goal_status", "returns": "Progress, required monthly saving, projected date",
+     "args": {"goal_id": {"type": "goal"}}},
+    {"name": "simulate_cut", "returns": "Monthly saving, new goal date",
+     "args": {"filter": {"type": "filter", "required": true},
+              "percent": {"type": "integer", "minimum": 1, "maximum": 100, "required": true},
+              "goal_id": {"type": "goal"}}},
+    {"name": "get_recurring", "returns": "Subscriptions, EMIs and mandates, with price changes and next dates", "args": {}},
+    {"name": "get_pending_refunds", "returns": "Failed debits and returns without a matched credit, with days waiting", "args": {}},
+    {"name": "get_avoidable_costs", "returns": "Interest, late fees, FX markup, convenience fees",
+     "args": {"range": {"type": "enum", "enum": "range", "required": true}}},
+    {"name": "get_unexplained_outflows", "returns": "ATM cash, UPI Lite and wallet top-ups not yet accounted for",
+     "args": {"range": {"type": "enum", "enum": "range", "required": true}}},
+    {"name": "list_transactions", "returns": "Rows for 'show me' requests (display only, never for adding up)",
+     "args": {"range": {"type": "enum", "enum": "range", "required": true},
+              "filter": {"type": "filter"},
+              "limit": {"type": "integer", "minimum": 1, "maximum": 20}}}
+  ],
+  "handlings": {
+    "decline_out_of_scope": "Polite decline of investment, tax, insurance or loan advice and product recommendations; suggest a SEBI-registered adviser. Answered from a fixed text.",
+    "scam_warning": "Fixed, human-reviewed scam warning (never share an OTP, call the bank on the number on your card, report to the national cybercrime helpline or portal). The SafetyGate matches before the LLM; the LLM never runs."
+  }
+}
