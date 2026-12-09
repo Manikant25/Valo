@@ -2,4 +2,8 @@
 <resources>
     <string name="home_placeholder_title">आपका मनी मैप आ रहा है</string>
     <string name="home_placeholder_body">मैं दिखाऊँगा कि आपने कितना खर्च किया, कितना बकाया है और आज कितना खर्च करना सुरक्षित है, सब कुछ इसी फ़ोन पर।</string>
+    <string name="home_theme_title">दिखावट</string>
+    <string name="home_theme_system">सिस्टम</string>
+    <string name="home_theme_light">लाइट</string>
+    <string name="home_theme_dark">डार्क</string>
 </resources>

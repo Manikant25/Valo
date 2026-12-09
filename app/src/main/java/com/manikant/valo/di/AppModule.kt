@@ -1,0 +1,57 @@
+package com.manikant.valo.di
+
+import android.util.Log
+import com.manikant.valo.core.datastore.dataStoreModule
+import com.manikant.valo.feature.home.impl.homeModule
+import com.manikant.valo.startup.StartupLogger
+import com.manikant.valo.startup.StartupTask
+import com.manikant.valo.startup.StartupViewModel
+import com.manikant.valo.theme.DisplayPreferences
+import com.manikant.valo.theme.LoadDisplayPreferencesTask
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import org.koin.core.module.Module
+import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.viewModel
+import org.koin.core.qualifier.named
+import org.koin.dsl.bind
+import org.koin.dsl.module
+
+/** `Dispatchers.Default`, injected so tests can swap in a test dispatcher. */
+val DefaultDispatcher = named("DefaultDispatcher")
+
+/** Process-wide scope for work that outlives any screen, such as observing preferences. */
+val ApplicationScope = named("ApplicationScope")
+
+/**
+ * `:app`'s own definitions. Startup work is contributed as `StartupTask` bindings and collected
+ * with `getAll()`, so adding a task never touches [StartupViewModel]. Koin gives no ordering
+ * guarantee for `getAll()`: each task must be independent of the others.
+ */
+val appModule = module {
+    single<CoroutineDispatcher>(DefaultDispatcher) { Dispatchers.Default }
+    single(ApplicationScope) { CoroutineScope(SupervisorJob() + get<CoroutineDispatcher>(DefaultDispatcher)) }
+    single<StartupLogger> { StartupLogger { Log.w("Startup", it) } }
+    single { DisplayPreferences(preferences = get(), scope = get(ApplicationScope)) }
+
+    factoryOf(::LoadDisplayPreferencesTask) bind StartupTask::class
+    viewModel {
+        StartupViewModel(
+            tasks = getAll<StartupTask>(),
+            workDispatcher = get(DefaultDispatcher),
+            logger = get(),
+        )
+    }
+}
+
+/**
+ * The whole graph, started in `ValoApplication`: `:app` plus one module per core and `:impl`
+ * module. Definitions are lazy, so listing a module here costs nothing until something asks for it.
+ */
+val valoModules: List<Module> = listOf(
+    appModule,
+    dataStoreModule,
+    homeModule,
+)

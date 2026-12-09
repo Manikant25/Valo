@@ -2,4 +2,7 @@
 <resources>
     <!-- The working name lives only here, so renaming before launch is a one-line change. -->
     <string name="app_name" translatable="false">Valo</string>
+    <!-- Privacy mode: what a screen reader hears instead of a masked amount, and its reveal action. -->
+    <string name="amount_hidden">Amount hidden</string>
+    <string name="amount_reveal">Show amount</string>
 </resources>

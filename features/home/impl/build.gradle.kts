@@ -8,5 +8,8 @@ android {
 
 dependencies {
     implementation(projects.features.home.api)
+    implementation(projects.core.datastore)
     implementation(libs.androidx.activity.compose)
+
+    testImplementation(libs.kotlinx.coroutines.test)
 }

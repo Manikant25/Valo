@@ -56,6 +56,7 @@ dependencies {
     baselineProfile(projects.benchmarks)
     implementation(libs.androidx.profileinstaller)
 
+    implementation(projects.core.datastore)
     implementation(projects.core.designsystem)
     implementation(projects.features.home.api)
     implementation(projects.features.home.impl)
@@ -67,8 +68,12 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
+    implementation(platform(libs.koin.bom))
+    implementation(libs.koin.android)
 
     testImplementation(libs.junit)
+    testImplementation(platform(libs.koin.bom))
+    testImplementation(libs.koin.test)
     testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

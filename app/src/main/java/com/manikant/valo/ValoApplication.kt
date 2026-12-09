@@ -4,6 +4,9 @@ import android.app.Application
 import android.os.StrictMode
 import android.util.Log
 import com.manikant.valo.core.designsystem.theme.warmUpValoFonts
+import com.manikant.valo.di.valoModules
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.startKoin
 
 /**
  * Keep [onCreate] cheap: everything here runs before the first frame. Heavy work belongs in a
@@ -15,6 +18,18 @@ class ValoApplication : Application() {
         super.onCreate()
         if (BuildConfig.DEBUG) enableStrictMode()
         warmUpFontsInBackground()
+        startDependencyInjection()
+    }
+
+    /**
+     * Koin only records the definitions here (well under a millisecond); every definition is
+     * created on first use. Nothing that touches disk may be declared `createdAtStart`.
+     */
+    private fun startDependencyInjection() {
+        startKoin {
+            androidContext(this@ValoApplication)
+            modules(valoModules)
+        }
     }
 
     /**
