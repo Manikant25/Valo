@@ -48,6 +48,7 @@ class ValoDatabaseProvider(
         }
         return Room.databaseBuilder(context, ValoDatabase::class.java, ValoDatabase.FILE_NAME)
             .openHelperFactory(SupportOpenHelperFactory(rawKey))
+            .addMigrations(*ValoMigrations.ALL)
             .build()
     }
 

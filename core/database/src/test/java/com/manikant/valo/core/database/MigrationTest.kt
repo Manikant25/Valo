@@ -1,0 +1,96 @@
+package com.manikant.valo.core.database
+
+import androidx.room.Room
+import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.manikant.valo.core.database.mapper.toModel
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Upgrades from every exported schema version to the current one, on the JVM (Robolectric).
+ *
+ * Adding version n + 1: write `MIGRATION_n_n+1` in [ValoMigrations], then add a `migrateFrom<n>`
+ * case below that creates version n, inserts rows with that version's SQL, migrates and reads
+ * them back through the DAOs. [everyOlderVersionMigratesToTheCurrentSchema] already covers the
+ * schema itself for every version.
+ */
+@RunWith(AndroidJUnit4::class)
+class MigrationTest {
+
+    @get:Rule
+    val helper = MigrationTestHelper(
+        InstrumentationRegistry.getInstrumentation(),
+        ValoDatabase::class.java,
+        emptyList(),
+        FrameworkSQLiteOpenHelperFactory(),
+    )
+
+    private val opened = mutableListOf<ValoDatabase>()
+
+    @After
+    fun closeDatabases() = opened.forEach { it.close() }
+
+    @Test
+    fun everySchemaVersionIsExported() {
+        val assets = InstrumentationRegistry.getInstrumentation().context.assets
+        val exported = assets.list(ValoDatabase::class.java.name).orEmpty().toSet()
+        assertEquals((1..ValoDatabase.VERSION).map { "$it.json" }.toSet(), exported)
+    }
+
+    @Test
+    fun everyOlderVersionMigratesToTheCurrentSchema() {
+        for (version in 1 until ValoDatabase.VERSION) {
+            val name = "migrate-from-$version.db"
+            helper.createDatabase(name, version).close()
+            // Validates every table, column, index and foreign key against the current export.
+            helper.runMigrationsAndValidate(name, ValoDatabase.VERSION, true, *ValoMigrations.ALL).close()
+        }
+    }
+
+    /** Version 1 data, written as raw SQL the way an old app wrote it, read by today's code. */
+    @Test
+    fun version1DataIsReadableByTheCurrentDatabase() = runTest {
+        helper.createDatabase(TEST_DB, 1).apply {
+            execSQL(
+                "INSERT INTO instruments (id, type, issuer, last4, label, funded_by, statement_day, due_day, " +
+                    "confirmed_by_user) VALUES ('savings', 'BANK_ACCOUNT', 'Kestrel Bank', '8535', " +
+                    "'Kestrel ••8535', NULL, NULL, NULL, 1)",
+            )
+            execSQL(
+                "INSERT INTO transactions (id, instrument_id, kind, amount_minor, currency, direction, " +
+                    "occurred_at, merchant_id, counterparty, category_id, ref_no, balance_after_minor, " +
+                    "confidence, note) VALUES ('t1', 'savings', 'PURCHASE', 148050, 'INR', 'DEBIT', " +
+                    "1772323200000, NULL, NULL, 'groceries', '412345678901', NULL, 0.9, NULL)",
+            )
+            execSQL(
+                "INSERT INTO txn_sources (transaction_id, source_type, raw_ref, parsed_by) " +
+                    "VALUES ('t1', 'SMS', 'raw-1', 'TEMPLATE')",
+            )
+            close()
+        }
+
+        val database = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            ValoDatabase::class.java,
+            TEST_DB,
+        ).addMigrations(*ValoMigrations.ALL).build().also(opened::add)
+
+        val stored = database.transactionDao().getWithSources("t1")!!
+        assertEquals(148_050L, stored.transaction.toModel().amount.minor)
+        assertEquals("groceries", stored.transaction.categoryId)
+        assertEquals(listOf("raw-1"), stored.sources.map { it.rawRef })
+        assertEquals("8535", database.instrumentDao().getById("savings")!!.toModel().last4)
+    }
+
+    private companion object {
+        const val TEST_DB = "migration-test.db"
+    }
+}

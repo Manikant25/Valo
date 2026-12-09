@@ -10,6 +10,8 @@ android {
         // Robolectric runs the DAO and migration tests on the JVM; it needs the merged resources.
         unitTests.isIncludeAndroidResources = true
     }
+    // The migration tests read every exported schema version as an asset (test APKs only).
+    sourceSets.getByName("test").assets.directories.add("$projectDir/schemas")
 }
 
 dependencies {
