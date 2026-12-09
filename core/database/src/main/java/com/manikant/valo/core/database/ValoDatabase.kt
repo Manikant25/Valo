@@ -2,6 +2,15 @@ package com.manikant.valo.core.database
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import com.manikant.valo.core.database.dao.BudgetDao
+import com.manikant.valo.core.database.dao.CardCycleDao
+import com.manikant.valo.core.database.dao.GoalDao
+import com.manikant.valo.core.database.dao.InstrumentDao
+import com.manikant.valo.core.database.dao.LearnedTemplateDao
+import com.manikant.valo.core.database.dao.MerchantDao
+import com.manikant.valo.core.database.dao.RuleDao
+import com.manikant.valo.core.database.dao.TransactionDao
+import com.manikant.valo.core.database.dao.UserNoteDao
 import com.manikant.valo.core.database.entity.BudgetEntity
 import com.manikant.valo.core.database.entity.CardCycleEntity
 import com.manikant.valo.core.database.entity.GoalEntity
@@ -36,6 +45,23 @@ import com.manikant.valo.core.database.entity.UserNoteEntity
     ],
 )
 abstract class ValoDatabase : RoomDatabase() {
+    abstract fun instrumentDao(): InstrumentDao
+
+    abstract fun transactionDao(): TransactionDao
+
+    abstract fun cardCycleDao(): CardCycleDao
+
+    abstract fun merchantDao(): MerchantDao
+
+    abstract fun ruleDao(): RuleDao
+
+    abstract fun learnedTemplateDao(): LearnedTemplateDao
+
+    abstract fun goalDao(): GoalDao
+
+    abstract fun budgetDao(): BudgetDao
+
+    abstract fun userNoteDao(): UserNoteDao
 
     companion object {
         const val VERSION = 1
