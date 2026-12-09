@@ -1,5 +1,6 @@
 package com.manikant.valo.di
 
+import android.content.Context
 import com.manikant.valo.startup.StartupTask
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -25,8 +26,9 @@ class KoinGraphTest {
     private companion object {
         /**
          * For a `List<T>` parameter verify() requires a binding of `T`. Startup tasks come from
-         * `getAll()`, which may legitimately return none.
+         * `getAll()`, which may legitimately return none. `Context` is bound by `androidContext()`
+         * when Koin starts in `ValoApplication`, which this graph check doesn't run.
          */
-        val MAY_HAVE_NO_BINDINGS = listOf(StartupTask::class)
+        val MAY_HAVE_NO_BINDINGS = listOf(StartupTask::class, Context::class)
     }
 }

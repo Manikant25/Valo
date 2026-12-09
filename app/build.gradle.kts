@@ -56,6 +56,10 @@ dependencies {
     baselineProfile(projects.benchmarks)
     implementation(libs.androidx.profileinstaller)
 
+    implementation(projects.capture.notifications)
+    implementation(projects.capture.statements)
+    // SMS only in the direct-APK build: the play flavor has no SMS code or permission (checkSmsPermissions).
+    fullImplementation(projects.capture.sms)
     implementation(projects.core.datastore)
     implementation(projects.core.designsystem)
     implementation(projects.core.ui)

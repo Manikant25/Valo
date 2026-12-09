@@ -1,6 +1,6 @@
 package com.manikant.valo.capture.statements
 
-import android.content.ContentResolver
+import android.content.Context
 import android.net.Uri
 import com.manikant.valo.capture.statements.csv.CsvStatementFormat
 import com.manikant.valo.capture.statements.csv.CsvStatementParser
@@ -19,7 +19,9 @@ import java.nio.charset.CodingErrorAction
  * Reading happens on [ioDispatcher]. The file is read whole, up to [MAX_BYTES], and must be UTF-8
  * (with or without a byte-order mark), which is what bank portals and spreadsheet apps export.
  */
-class StatementImporter(private val contentResolver: ContentResolver, private val ioDispatcher: CoroutineDispatcher) {
+class StatementImporter(context: Context, private val ioDispatcher: CoroutineDispatcher) {
+
+    private val contentResolver = context.contentResolver
 
     suspend fun importCsv(
         uri: Uri,
