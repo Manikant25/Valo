@@ -45,8 +45,11 @@ class NotificationSource(private val context: Context, private val allowList: Pa
         notification.toRawMessage()?.let { messages.tryEmit(it) }
     }
 
-    /** Cheap check before the listener copies any notification text. */
-    internal fun isAllowed(packageName: String): Boolean =
+    /**
+     * Cheap check before the listener copies any notification text. Runs for every notification
+     * on the device, so the default SMS app is looked up only for allow-listed packages.
+     */
+    internal fun isAllowed(packageName: String): Boolean = packageName in allowList.packages &&
         allowList.isAllowed(packageName, Telephony.Sms.getDefaultSmsPackage(context))
 
     private companion object {
