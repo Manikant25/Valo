@@ -17,8 +17,9 @@ import com.manikant.valo.core.model.TxnLink
  *    transfer is the user (name) or their UPI handle, the payee of a bill payment is that card's
  *    biller, so the next one is recognised even when its other leg never arrives.
  * 2. **Single legs**: own payees and payers, UPI Lite and wallet loads, ATM descriptors, biller
- *    IDs, a payee-less credit to a card (a bill payment) or a merchant credit to a card (a
- *    refund: cards don't earn income), and fee, interest and EMI wording on a "purchase".
+ *    IDs, a payee-less credit to a card (a bill payment) or to UPI Lite or a wallet (a top-up), a
+ *    merchant credit to a card (a refund: cards don't earn income), and fee, interest and EMI
+ *    wording on a "purchase".
  * 3. **Links** ([LinkMatcher]): reversal → failed debit, refund → purchase.
  *
  * Failed debits, reversals, fees, interest, EMIs and refunds are taken from the parser, which
@@ -112,23 +113,21 @@ class KindClassifier(private val registry: InstrumentRegistry, private val confi
     private fun creditKind(credit: TxnCandidate): TxnKind {
         val own = registry.ownParties
         val fromSelf = credit.counterparties.any { own.isOwner(it) || own.instrumentFor(it) != null }
+        val payment = credit.counterparties.isEmpty() || fromSelf
         val generic = credit.kindHint == TxnKind.PURCHASE || credit.kindHint == TxnKind.INCOME
+        val type = typeOf(credit.instrumentId)
         return when {
-            typeOf(credit.instrumentId) in TransferMatcher.LIABILITIES -> when {
-                credit.counterparties.isEmpty() || fromSelf -> TxnKind.CARD_BILL_PAYMENT
-                generic -> TxnKind.REFUND
-                else -> credit.kindHint
-            }
-
+            type in TransferMatcher.LIABILITIES && payment -> TxnKind.CARD_BILL_PAYMENT
+            type in TransferMatcher.LIABILITIES && generic -> TxnKind.REFUND
+            type in TransferMatcher.PAYABLE && payment -> TxnKind.TOPUP
             fromSelf -> TxnKind.INTERNAL_TRANSFER
-
-            generic && credit.counterparties.any { KindCues.charge(it) == TxnKind.INTEREST } -> TxnKind.INTEREST
-
-            generic -> TxnKind.INCOME
-
+            generic -> interestOrIncome(credit)
             else -> credit.kindHint
         }
     }
+
+    private fun interestOrIncome(credit: TxnCandidate): TxnKind =
+        if (credit.counterparties.any { KindCues.charge(it) == TxnKind.INTEREST }) TxnKind.INTEREST else TxnKind.INCOME
 
     /** An own BNPL account, wallet or UPI Lite that [payee] names: "LaterLane", `laterlane.bill@laterlane`. */
     private fun providerOf(payee: String) = registry.instruments

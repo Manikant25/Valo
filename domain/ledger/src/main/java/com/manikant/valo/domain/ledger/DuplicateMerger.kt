@@ -43,21 +43,29 @@ internal class DuplicateMerger(private val config: LedgerConfig) {
 
     private fun fits(draft: Draft, observation: Observation): Boolean {
         val bothFailed = (draft.kindHint == TxnKind.FAILED) == (observation.kindHint == TxnKind.FAILED)
-        if (!bothFailed || !sameInstrument(draft, observation)) return false
+        val bothReferenced = draft.refNo != null && observation.refNo != null
+        if (!bothFailed || !sameInstrument(draft, observation, bothReferenced)) return false
         val gap = draft.gapTo(observation)
-        return if (draft.refNo != null && observation.refNo != null) {
+        return if (bothReferenced) {
             sameReference(draft.refNo, observation.refNo) && gap <= config.sameReferenceWindow
         } else {
             observation.sourceType !in draft.sourceTypes && gap <= config.duplicateWindow
         }
     }
 
-    private fun sameInstrument(draft: Draft, observation: Observation): Boolean {
+    /**
+     * Same id, else the same instrument type. A source that names no instrument at all ("AutoPay
+     * payment successful, UPI Ref …") can still merge, but only on a shared reference.
+     */
+    private fun sameInstrument(draft: Draft, observation: Observation, bothReferenced: Boolean): Boolean {
         val mine = draft.instrumentId
         val theirs = observation.instrument.instrumentId
-        if (mine != null && theirs != null) return mine == theirs
         val myType = draft.instrumentType
         val theirType = observation.instrument.type
-        return myType != null && myType == theirType
+        return when {
+            mine != null && theirs != null -> mine == theirs
+            myType != null && theirType != null -> myType == theirType
+            else -> bothReferenced
+        }
     }
 }

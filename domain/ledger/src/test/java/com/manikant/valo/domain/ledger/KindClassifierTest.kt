@@ -224,6 +224,21 @@ class KindClassifierTest {
     }
 
     @Test
+    fun `a full refund keeps its purchase even when an earlier partial refund could have taken it`() {
+        val first = txn("p1", "2026-06-01 10:00:00", 3_000_00).paying("bazaarly@amber")
+        val second = txn("p2", "2026-06-10 10:00:00", 5_064_00).paying("bazaarly@amber")
+        val partial = txn("r1", "2026-06-12 10:00:00", 1_000_00).credit().hinted(TxnKind.REFUND).paying("BAZAARLY")
+        val full = txn("r2", "2026-06-19 10:00:00", 5_064_00).credit().hinted(TxnKind.REFUND).paying("BAZAARLY")
+
+        val result = classifier.classify(listOf(first, second, partial, full))
+
+        assertEquals(
+            setOf(TxnLink("r1", "p1", LinkType.REFUND_OF), TxnLink("r2", "p2", LinkType.REFUND_OF)),
+            result.links.toSet(),
+        )
+    }
+
+    @Test
     fun `a UPI Lite purchase refunded to the funding account is linked`() {
         val lite = registry.provided(InstrumentType.UPI_LITE, "paykite")
         registry.inferFundedBy(lite.id, "i-8744")

@@ -1,6 +1,7 @@
 package com.manikant.valo.domain.ledger
 
 import com.manikant.valo.core.model.CardCycle
+import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.SourceType
@@ -108,6 +109,48 @@ class InstrumentRegistryTest {
         resolve(registry, Msg("m3", "2026-01-03 10:00:00", 100_00, last4 = "8440", body = "Zenora Debit Card XX8440"))
         registry.inferDebitCardFunding()
         assertNull(registry.instrument("i-8440")!!.fundedBy)
+    }
+
+    @Test
+    fun `a notification that prints no number resolves to the account of the bank it names`() {
+        val registry = InstrumentRegistry()
+        registry.numbered("8535", InstrumentType.BANK_ACCOUNT, "KSTRBK")
+        registry.numbered("2158", InstrumentType.BANK_ACCOUNT, "TIDEBK")
+        val match =
+            resolve(registry, notification("m1", "2026-01-06 10:32:20", 1_240_00, "Kestrel Bank A/c", "LaterLane"))
+        assertEquals("i-8535", match.instrumentId)
+    }
+
+    @Test
+    fun `an app's name and its SMS sender code are one provider`() {
+        val registry = InstrumentRegistry()
+        val app = resolve(
+            registry,
+            Msg(
+                "m1",
+                "2026-01-03 17:00:00",
+                100_00,
+                direction = Direction.CREDIT,
+                last4 = null,
+                source = SourceType.NOTIFICATION,
+                sender = "Pocketly",
+                body = "₹100 added to your Pocketly Wallet",
+            ),
+        )
+        val sms = resolve(
+            registry,
+            Msg(
+                "m2",
+                "2026-01-03 17:13:36",
+                20_00,
+                last4 = null,
+                merchant = "City Metro Rail",
+                sender = "BZ-PCKTLY-T",
+                body = "Rs.20.00 paid to City Metro Rail from your Pocketly Wallet on 03-Jan-26",
+            ),
+        )
+        assertEquals(app.instrumentId, sms.instrumentId)
+        assertEquals(InstrumentType.WALLET, sms.type)
     }
 
     @Test

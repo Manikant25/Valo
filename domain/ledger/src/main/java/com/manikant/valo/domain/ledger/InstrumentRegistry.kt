@@ -43,14 +43,26 @@ class InstrumentRegistry(known: Collection<Instrument> = emptyList(), ownerNames
     /**
      * The instrument [extraction] describes, discovering it on first sight. A message without
      * last-4 digits that names an account or card (a UPI app's "From Zenora Bank A/c") resolves
-     * to a type only; the reconciler takes the instrument from the SMS it duplicates.
+     * to the one known instrument of that type from the bank it names, else to a type only; the
+     * reconciler then takes the instrument from the SMS it duplicates.
      */
     fun resolve(message: RawMessage, extraction: ExtractedTransaction): InstrumentMatch {
         val cue = MessageHints.instrumentType(message.body, extraction.merchant)
         val last4 = extraction.accountLast4
         val found = when {
             last4 != null -> numbered(last4, InstrumentNames.numberedType(cue), MessageHints.issuerCode(message.sender))
+
             cue != null && cue in InstrumentNames.PROVIDED_TYPES -> provided(cue, MessageHints.providerKey(message))
+
+            cue != null -> MessageHints.issuerNamed(
+                message.body,
+                extraction.merchant,
+                byId.values.filter {
+                    it.type ==
+                        cue
+                },
+            )
+
             else -> null
         }
         found?.let { log.record(it.id, message) }
@@ -72,6 +84,7 @@ class InstrumentRegistry(known: Collection<Instrument> = emptyList(), ownerNames
         val key = if (type == InstrumentType.UPI_HANDLE) provider.lowercase() else Counterparty.compact(provider)
         val sameType = byId.values.filter { it.type == type }
         val existing = sameType.firstOrNull { InstrumentNames.providerOf(it) == key }
+            ?: sameType.firstOrNull { sameProvider(InstrumentNames.providerOf(it), key, type) }
             ?: sameType.singleOrNull()?.takeIf { type == InstrumentType.UPI_LITE || type == InstrumentType.CASH }
         return existing ?: add(InstrumentNames.provided(type, key))
     }
@@ -123,3 +136,8 @@ class InstrumentRegistry(known: Collection<Instrument> = emptyList(), ownerNames
         return instrument
     }
 }
+
+/** The app name and the SMS sender code of one provider ("Pocketly", "PCKTLY") are the same provider. */
+private fun sameProvider(known: String?, key: String, type: InstrumentType): Boolean =
+    known != null && type != InstrumentType.UPI_HANDLE &&
+        (MessageHints.abbreviates(known, key) || MessageHints.abbreviates(key, known))

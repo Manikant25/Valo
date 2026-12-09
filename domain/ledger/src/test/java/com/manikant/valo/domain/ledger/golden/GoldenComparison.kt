@@ -74,7 +74,9 @@ class GoldenComparison(
             "kind ${txn.kind} != ${expected.kind}".takeIf { txn.kind != expected.kind },
             "direction ${txn.direction}".takeIf { txn.direction != expected.direction },
             "amount ${txn.amount.minor} != ${expected.amount.minor}".takeIf { txn.amount != expected.amount },
-            "instrument $instrument != ${expected.instrumentId}".takeIf { instrument != expected.instrumentId },
+            "instrument $instrument != ${expected.instrumentId}".takeIf {
+                instrument != expected.instrumentId && instrument != expected.via
+            },
         )
         problems.takeIf { it.isNotEmpty() }?.let { "${expected.id}/${txn.id}: ${it.joinToString("; ")}" }
     }

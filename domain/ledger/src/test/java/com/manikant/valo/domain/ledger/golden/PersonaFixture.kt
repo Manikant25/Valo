@@ -38,6 +38,8 @@ class PersonaFixture(
         val id: String,
         val at: Instant,
         val instrumentId: String,
+        /** The card a debit-card payment went through; [instrumentId] is the account it debited. */
+        val via: String?,
         val kind: TxnKind,
         val direction: Direction,
         val amount: Money,
@@ -137,6 +139,7 @@ class PersonaFixture(
             id = o.string("id")!!,
             at = Instant.parse(o.string("at")!!),
             instrumentId = o.string("instrument_id")!!,
+            via = o.string("via_instrument_id"),
             kind = TxnKind.valueOf(o.string("kind")!!),
             direction = Direction.valueOf(o.string("direction")!!),
             amount = inr(o.long("amount_paise")!!),

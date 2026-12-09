@@ -11,10 +11,11 @@ internal data class TransferPair(val debit: TxnCandidate, val credit: TxnCandida
  * Finds both legs of money moving between the user's own instruments:
  * 1. a debit and a credit on different instruments with the same reference and amount (IMPS,
  *    NEFT and UPI print the same RRN on both sides);
- * 2. a card or BNPL credit with no payee ("credited to your card") and an account debit of the
- *    same amount: a bill-like one (biller ID, "credit card", a payee that paid this card before)
- *    within [LedgerConfig.billPaymentWindow], else any purchase-like one within
- *    [LedgerConfig.looseTransferWindow].
+ * 2. a payee-less credit to a card, BNPL account, UPI Lite or wallet ("credited to your card",
+ *    "₹500 added to UPI Lite") and an account debit of the same amount: one that looks like
+ *    paying it (biller ID, "credit card", a UPI Lite or wallet load, a payee that paid this
+ *    instrument before) within [LedgerConfig.billPaymentWindow], else any purchase-like one
+ *    within [LedgerConfig.looseTransferWindow].
  *
  * The pair's kind follows the receiving instrument: card or BNPL → bill payment, UPI Lite or
  * wallet → top-up, cash → ATM withdrawal, anything else → internal transfer.
@@ -35,7 +36,7 @@ internal class TransferMatcher(private val registry: InstrumentRegistry, private
             pairs += TransferPair(debit, credit, kindInto(typeOf(credit)))
         }
         credits.forEach { credit -> take(credit) { byReference(it, debits) } }
-        credits.forEach { credit -> take(credit) { byBillPayment(it, debits) } }
+        credits.forEach { credit -> take(credit) { byPayment(it, debits) } }
         return pairs
     }
 
@@ -47,18 +48,20 @@ internal class TransferMatcher(private val registry: InstrumentRegistry, private
             .minWithOrNull(compareBy({ gap(it, credit) }, { it.id }))
     }
 
-    private fun byBillPayment(credit: TxnCandidate, debits: List<TxnCandidate>): TxnCandidate? {
-        val looksLikePayment = credit.counterparties.isEmpty() || credit.kindHint == TxnKind.CARD_BILL_PAYMENT
-        if (typeOf(credit) !in LIABILITIES || !looksLikePayment) return null
-        val near = debits.filter { sameMoney(it, credit) && typeOf(it) !in LIABILITIES }
+    private fun byPayment(credit: TxnCandidate, debits: List<TxnCandidate>): TxnCandidate? {
+        val looksLikePayment = credit.counterparties.isEmpty() || credit.kindHint in OWN_MOVE_HINTS
+        if (typeOf(credit) !in PAYABLE || !looksLikePayment) return null
+        val near = debits.filter { sameMoney(it, credit) && typeOf(it) !in PAYABLE }
         val order = compareBy<TxnCandidate>({ gap(it, credit) }, { it.id })
         val billLike = near.filter { gap(it, credit) <= config.billPaymentWindow && billLike(it, credit.instrumentId) }
         val loose = near.filter { gap(it, credit) <= config.looseTransferWindow && it.kindHint in LOOSE_HINTS }
         return billLike.minWithOrNull(order) ?: loose.minWithOrNull(order)
     }
 
-    private fun billLike(debit: TxnCandidate, cardId: String): Boolean = debit.kindHint == TxnKind.CARD_BILL_PAYMENT ||
-        debit.counterparties.any { KindCues.isCardBill(it) || registry.ownParties.instrumentFor(it) == cardId }
+    private fun billLike(debit: TxnCandidate, payableId: String): Boolean = debit.kindHint in OWN_MOVE_HINTS ||
+        debit.counterparties.any {
+            KindCues.isCardBill(it) || KindCues.topup(it) != null || registry.ownParties.instrumentFor(it) == payableId
+        }
 
     private fun sameMoney(a: TxnCandidate, b: TxnCandidate) = a.amount == b.amount
 
@@ -79,7 +82,13 @@ internal class TransferMatcher(private val registry: InstrumentRegistry, private
 
         val LIABILITIES = setOf(InstrumentType.CREDIT_CARD, InstrumentType.BNPL)
 
-        private val LOOSE_HINTS = setOf(TxnKind.PURCHASE, TxnKind.INTERNAL_TRANSFER, TxnKind.CARD_BILL_PAYMENT)
+        /** Instruments the user pays into from an account: card and BNPL bills, UPI Lite and wallet loads. */
+        val PAYABLE = LIABILITIES + setOf(InstrumentType.UPI_LITE, InstrumentType.WALLET)
+
+        private val OWN_MOVE_HINTS = setOf(TxnKind.CARD_BILL_PAYMENT, TxnKind.TOPUP)
+
+        private val LOOSE_HINTS =
+            setOf(TxnKind.PURCHASE, TxnKind.INTERNAL_TRANSFER, TxnKind.CARD_BILL_PAYMENT, TxnKind.TOPUP)
 
         /** The kind of money moving into an own instrument of [type]. */
         fun kindInto(type: InstrumentType?): TxnKind = when (type) {

@@ -221,6 +221,32 @@ class ReconcilerTest {
         assertTrue(ledger.links.isEmpty())
     }
 
+    @Test
+    fun `a notification that names no instrument merges with the SMS only on a shared reference`() {
+        val autopay = Msg(
+            "app", "2026-01-20 08:01:43", 119_00, last4 = null, merchant = "TuneBox", ref = "602008678684",
+            source = SourceType.NOTIFICATION, sender = "PayKite",
+            body = "AutoPay payment successful\n₹119 paid to TuneBox",
+        )
+        val bank = Msg("bank", "2026-01-20 08:02:34", 119_00, merchant = "TUNEBOX", ref = "602008678684")
+        assertEquals("i-8744", reconcile(autopay, bank).only().instrumentId)
+        assertEquals(2, reconcile(autopay.copy(ref = null), bank).transactions.size)
+    }
+
+    @Test
+    fun `a UPI Lite top-up is both legs when the Lite credit is notified too`() {
+        val added = Msg(
+            "added", "2026-01-01 11:56:37", 500_00, direction = Direction.CREDIT, kind = TxnKind.INCOME, last4 = null,
+            source = SourceType.NOTIFICATION, sender = "PayKite",
+            body = "₹500 added to UPI Lite\nUPI Lite balance: ₹509",
+        )
+        val debit = Msg("debit", "2026-01-01 11:57:27", 500_00, merchant = "upilite@paykite", ref = "600111307648")
+        val ledger = reconcile(added, debit)
+        assertEquals(listOf(TxnKind.TOPUP, TxnKind.TOPUP), ledger.transactions.map { it.kind })
+        assertEquals(LinkType.TRANSFER_PAIR, ledger.links.single().linkType)
+        assertEquals("i-8744", ledger.instruments.single { it.type == InstrumentType.UPI_LITE }.fundedBy)
+    }
+
     private fun line(id: String, date: LocalDate, paise: Long, description: String, ref: String?) =
         StatementLine(id, date, description, inr(paise), Direction.DEBIT, ref, balanceAfter = null)
 

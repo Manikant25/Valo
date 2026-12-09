@@ -1,5 +1,6 @@
 package com.manikant.valo.domain.ledger
 
+import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
@@ -16,13 +17,18 @@ internal object MessageHints {
     /** Segments of an Android package name that never name the app. */
     private val PACKAGE_NOISE = setOf("com", "in", "co", "net", "org", "app", "android", "mobile", "upi")
 
+    private val WORD = Regex("""[A-Za-z]{3,}""")
+
+    /** How much of a sender code is compared with the issuer's name. */
+    private const val CODE_PREFIX = 3
+
     /** First match wins, so the more specific phrases come first. */
     private val TYPE_CUES: List<Pair<Regex, InstrumentType>> = listOf(
         cue("""credit\s*card""") to InstrumentType.CREDIT_CARD,
         cue("""debit\s*card""") to InstrumentType.DEBIT_CARD,
         cue("""upi\s+lite""") to InstrumentType.UPI_LITE,
         cue("""wallet""") to InstrumentType.WALLET,
-        cue("""pay\s*later|postpaid|your\s+bill""") to InstrumentType.BNPL,
+        cue("""pay\s*later|postpaid|your\s+(?:[a-z]+\s+)?bill""") to InstrumentType.BNPL,
         cue("""a/c|acct|account""") to InstrumentType.BANK_ACCOUNT,
     )
 
@@ -52,7 +58,34 @@ internal object MessageHints {
      * Bank Credit Card from Zenora Bank A/c" is an account debit, not a card one.
      */
     fun instrumentType(body: String, merchant: String?): InstrumentType? {
-        val text = if (merchant.isNullOrBlank()) body else body.replace(merchant, " ", ignoreCase = true)
+        val text = withoutPayee(body, merchant)
         return TYPE_CUES.firstOrNull { (regex, _) -> regex.containsMatchIn(text) }?.second
     }
+
+    /**
+     * The one of [candidates] whose issuer code the text names in words: SMS sender codes
+     * abbreviate the bank's name ("KSTRBK" → "Kestrel Bank"), so a word starting with the code's
+     * first letter that contains its first three letters in order names it. Used only when the
+     * message prints no number ("From Amberline Bank RuPay Credit Card").
+     */
+    fun issuerNamed(body: String, merchant: String?, candidates: List<Instrument>): Instrument? {
+        val words = WORD.findAll(withoutPayee(body, merchant)).map { it.value.lowercase() }.toList()
+        return candidates.filter { instrument ->
+            val code = instrument.issuer?.lowercase()?.take(CODE_PREFIX)?.takeIf { it.length == CODE_PREFIX }
+            code != null && words.any { it.first() == code.first() && it.containsInOrder(code) }
+        }.singleOrNull()
+    }
+
+    /** Whether [code] abbreviates [name] the way SMS sender codes do: `pcktly` → `pocketly`, `ltrlne` → `laterlane`. */
+    fun abbreviates(code: String, name: String): Boolean =
+        code.isNotEmpty() && name.isNotEmpty() && code.first() == name.first() && name.containsInOrder(code)
+
+    private fun String.containsInOrder(letters: String): Boolean {
+        var next = 0
+        forEach { if (next < letters.length && it == letters[next]) next++ }
+        return next == letters.length
+    }
+
+    private fun withoutPayee(body: String, merchant: String?): String =
+        if (merchant.isNullOrBlank()) body else body.replace(merchant, " ", ignoreCase = true)
 }

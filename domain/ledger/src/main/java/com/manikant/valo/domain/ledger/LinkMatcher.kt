@@ -41,25 +41,34 @@ internal class LinkMatcher(private val registry: InstrumentRegistry, private val
 
     fun refunds(ordered: List<TxnCandidate>, kinds: Map<String, TxnKind>): List<TxnLink> {
         val purchases = ordered.filter { it.direction == Direction.DEBIT && kinds[it.id] == TxnKind.PURCHASE }
+        val refunds = ordered.filter { it.direction == Direction.CREDIT && kinds[it.id] == TxnKind.REFUND }
         val refunded = mutableMapOf<String, Money>()
-        fun remaining(purchase: TxnCandidate) =
-            purchase.amount - (refunded[purchase.id] ?: Money.zero(purchase.amount.currency))
-        return ordered.filter {
-            it.direction == Direction.CREDIT && kinds[it.id] == TxnKind.REFUND
-        }.mapNotNull { refund ->
-            val candidates = purchases.filter {
-                sameFamily(it, refund) && precedes(it, refund, config.refundWindow) &&
-                    remaining(it) >= refund.amount && sameParty(it, refund)
-            }
-            val purchase = candidates.firstOrNull { sameReference(it.refNo, refund.refNo) }
-                ?: candidates.lastOrNull { it.amount == refund.amount }
-                ?: candidates.lastOrNull()
-            purchase?.let {
-                refunded[it.id] = (refunded[it.id] ?: Money.zero(it.amount.currency)) + refund.amount
-                TxnLink(refund.id, it.id, LinkType.REFUND_OF)
+        val links = mutableMapOf<String, TxnLink>()
+        // Certain matches first, so a partial refund's guess never takes a purchase a full refund names.
+        val picks = listOf<(TxnCandidate, List<TxnCandidate>) -> TxnCandidate?>(
+            { refund, open -> open.firstOrNull { sameReference(it.refNo, refund.refNo) } },
+            { refund, open -> open.lastOrNull { it.amount == refund.amount } },
+            { _, open -> open.lastOrNull() },
+        )
+        picks.forEach { pick ->
+            refunds.filter { it.id !in links }.forEach { refund ->
+                pick(refund, refundable(refund, purchases, refunded))?.let { purchase ->
+                    refunded[purchase.id] = (refunded[purchase.id] ?: zero(purchase)) + refund.amount
+                    links[refund.id] = TxnLink(refund.id, purchase.id, LinkType.REFUND_OF)
+                }
             }
         }
+        return refunds.mapNotNull { links[it.id] }
     }
+
+    /** Earlier purchases from the same merchant, in the same funding family, with enough left to refund. */
+    private fun refundable(refund: TxnCandidate, purchases: List<TxnCandidate>, refunded: Map<String, Money>) =
+        purchases.filter {
+            sameFamily(it, refund) && precedes(it, refund, config.refundWindow) &&
+                it.amount - (refunded[it.id] ?: zero(it)) >= refund.amount && sameParty(it, refund)
+        }
+
+    private fun zero(candidate: TxnCandidate) = Money.zero(candidate.amount.currency)
 
     private fun precedes(earlier: TxnCandidate, later: TxnCandidate, window: kotlin.time.Duration): Boolean =
         earlier.occurredAt <= later.occurredAt && later.occurredAt - earlier.occurredAt <= window
