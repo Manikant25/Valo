@@ -37,7 +37,7 @@ jobs:
           ./gradlew assembleDebug testDebugUnitTest testPlayDebugUnitTest lintPlayDebug
           :core:designsystem:lintDebug :core:datastore:lintDebug :core:ui:lintDebug
           :features:home:impl:lintDebug :core:common:test :core:common:lint
-          :core:model:test :core:model:lint --stacktrace
+          :core:model:test :core:model:lint :domain:ledger:test :domain:ledger:lint --stacktrace
 
       - name: Upload reports
         if: failure()
