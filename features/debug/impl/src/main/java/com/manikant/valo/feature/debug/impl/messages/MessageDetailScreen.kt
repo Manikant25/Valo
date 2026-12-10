@@ -148,7 +148,7 @@ private fun SourcesSection(view: TransactionView, onMessage: (String) -> Unit) {
             val text = "${stringResource(
                 row.source.sourceType.label(),
             )} · ${stringResource(row.source.parsedBy.label())}"
-            Column(clickableIf(row.messageId) { onMessage(it) }) {
+            Column(Modifier.clickableIf(row.messageId) { onMessage(it) }) {
                 Text(text, style = ValoTheme.typography.bodyMd)
                 Note(row.source.rawRef)
             }
@@ -162,7 +162,7 @@ private fun LinksSection(view: TransactionView, onMessage: (String) -> Unit) {
         if (view.links.isEmpty()) Note(stringResource(R.string.debug_message_no_links))
         view.links.forEachIndexed { index, link ->
             if (index > 0) HorizontalDivider(color = ValoTheme.colors.border.subtle)
-            Column(clickableIf(link.otherMessageId) { onMessage(it) }) {
+            Column(Modifier.clickableIf(link.otherMessageId) { onMessage(it) }) {
                 Text(stringResource(link.type.label(link.outgoing)), style = ValoTheme.typography.titleSm)
                 link.other?.let { other ->
                     AmountLine(
@@ -189,7 +189,7 @@ private fun LinksSection(view: TransactionView, onMessage: (String) -> Unit) {
 }
 
 /** Clickable only when there is a message to open. */
-private fun clickableIf(messageId: String?, onClick: (String) -> Unit): Modifier =
-    if (messageId == null) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().clickable { onClick(messageId) }
+private fun Modifier.clickableIf(messageId: String?, onClick: (String) -> Unit): Modifier =
+    if (messageId == null) fillMaxWidth() else fillMaxWidth().clickable { onClick(messageId) }
 
 private const val PERCENT = 100

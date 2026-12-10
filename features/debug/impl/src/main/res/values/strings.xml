@@ -36,8 +36,6 @@
     <string name="debug_ok">✓</string>
     <string name="debug_not_ok">✗</string>
     <string name="debug_none">—</string>
-    <string name="debug_yes">Yes</string>
-    <string name="debug_no">No</string>
     <string name="debug_cancel">Cancel</string>
 
     <!-- Data sources -->
