@@ -6,6 +6,7 @@ import com.manikant.valo.capture.statements.statementsModule
 import com.manikant.valo.core.database.databaseModule
 import com.manikant.valo.core.datastore.dataStoreModule
 import com.manikant.valo.core.security.securityModule
+import com.manikant.valo.debug.DeveloperScreens
 import com.manikant.valo.feature.home.impl.homeModule
 import com.manikant.valo.startup.StartupLogger
 import com.manikant.valo.startup.StartupTask
@@ -54,8 +55,9 @@ val appModule = module {
 
 /**
  * The whole graph, started in `ValoApplication`: `:app` plus one module per core, capture and
- * `:impl` module, plus the flavor's own ([flavorModules]: the SMS source in `full`). Definitions
- * are lazy, so listing a module here costs nothing until something asks for it.
+ * `:impl` module, plus the flavor's own ([flavorModules]: the SMS source in `full`) and, in debug
+ * builds, the developer screens' ([DeveloperScreens.modules]). Definitions are lazy, so listing a
+ * module here costs nothing until something asks for it.
  */
 val valoModules: List<Module> = listOf(
     appModule,
@@ -65,4 +67,4 @@ val valoModules: List<Module> = listOf(
     notificationsModule,
     statementsModule,
     homeModule,
-) + flavorModules
+) + flavorModules + DeveloperScreens.modules

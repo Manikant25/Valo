@@ -47,6 +47,8 @@ include(":domain:engines")
 include(":domain:ingest")
 include(":domain:ledger")
 
+include(":features:debug:api")
+include(":features:debug:impl")
 include(":features:home:api")
 include(":features:home:impl")
 

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Developer screens (T-11), debug builds only. English only: they are for whoever builds Valo. -->
+<resources>
+    <string name="debug_entry_title">Developer</string>
+    <string name="debug_entry_body">Debug build only. Follow messages through the pipeline into the ledger and the monthly views.</string>
+    <string name="debug_back">Back</string>
+
+    <!-- Hub -->
+    <string name="debug_hub_title">Developer</string>
+    <string name="debug_hub_dataset_empty">No data yet. Load a persona or read this phone\'s messages.</string>
+    <string name="debug_hub_dataset_persona">Generator persona: %1$s</string>
+    <string name="debug_hub_dataset_real">Real capture on this phone</string>
+    <string name="debug_hub_dataset_restored">Ledger restored from the encrypted database. Messages aren\'t stored, so their traces start again with the next load or backfill.</string>
+    <string name="debug_hub_sources">Data sources</string>
+    <string name="debug_hub_sources_body">Load a persona, capture on this phone, clear all data</string>
+    <string name="debug_hub_messages">Messages</string>
+    <string name="debug_hub_review">Review queue</string>
+    <string name="debug_hub_accounts">Accounts</string>
+    <string name="debug_hub_month">Month view</string>
+    <string name="debug_hub_month_body">Spent, Cash flow, Owed and coverage, checked against the truth</string>
+    <string name="debug_hub_import">Import statement</string>
+    <string name="debug_hub_import_body">CSV or PDF, with a password if it has one</string>
+    <string name="debug_count_messages">%1$d messages</string>
+    <string name="debug_count_review">%1$d waiting</string>
+    <string name="debug_count_accounts">%1$d instruments · %2$d transactions</string>
+
+    <!-- Progress -->
+    <string name="debug_activity_restoring">Reading the stored ledger…</string>
+    <string name="debug_activity_loading">Replaying the persona… %1$d messages</string>
+    <string name="debug_activity_reading">Reading the inbox… %1$d messages</string>
+    <string name="debug_activity_processing">Running %1$d messages through the pipeline…</string>
+    <string name="debug_activity_rebuilding">Rebuilding the ledger…</string>
+    <string name="debug_activity_importing">Importing the statement…</string>
+    <string name="debug_activity_clearing">Deleting everything…</string>
+
+    <string name="debug_ok">✓</string>
+    <string name="debug_not_ok">✗</string>
+    <string name="debug_none">—</string>
+    <string name="debug_yes">Yes</string>
+    <string name="debug_no">No</string>
+    <string name="debug_cancel">Cancel</string>
+
+    <!-- Labels -->
+    <string name="debug_outcome_accepted">Accepted</string>
+    <string name="debug_outcome_notice">Notice</string>
+    <string name="debug_outcome_review">Needs review</string>
+    <string name="debug_outcome_confirmed">Confirmed</string>
+    <string name="debug_outcome_dismissed">Dismissed</string>
+    <string name="debug_outcome_dropped">Dropped</string>
+    <string name="debug_outcome_duplicate">Duplicate</string>
+    <string name="debug_class_transaction">Transaction</string>
+    <string name="debug_class_otp">OTP</string>
+    <string name="debug_class_promo">Promo</string>
+    <string name="debug_class_statement">Statement or reminder</string>
+    <string name="debug_class_mandate">Mandate</string>
+    <string name="debug_class_balance">Balance info</string>
+    <string name="debug_class_collect">Collect request</string>
+    <string name="debug_class_scam">Scam</string>
+    <string name="debug_class_other">Other</string>
+    <string name="debug_origin_fixture">Persona</string>
+    <string name="debug_origin_backfill">Inbox</string>
+    <string name="debug_origin_live">Live</string>
+    <string name="debug_source_sms">SMS</string>
+    <string name="debug_source_notification">Notification</string>
+    <string name="debug_source_statement">Statement</string>
+    <string name="debug_source_share">Shared text</string>
+    <string name="debug_source_quick_add">Quick add</string>
+    <string name="debug_parser_template">Built-in template</string>
+    <string name="debug_parser_learned">Learned template</string>
+    <string name="debug_parser_llm">On-device model</string>
+    <string name="debug_parser_statement">Statement line</string>
+    <string name="debug_parser_user">You, in review</string>
+    <string name="debug_direction_debit">Debit</string>
+    <string name="debug_direction_credit">Credit</string>
+    <string name="debug_kind_purchase">Purchase</string>
+    <string name="debug_kind_income">Income</string>
+    <string name="debug_kind_transfer">Internal transfer</string>
+    <string name="debug_kind_bill">Card bill payment</string>
+    <string name="debug_kind_topup">Top-up</string>
+    <string name="debug_kind_atm">ATM withdrawal</string>
+    <string name="debug_kind_refund">Refund</string>
+    <string name="debug_kind_reversal">Reversal</string>
+    <string name="debug_kind_fee">Fee</string>
+    <string name="debug_kind_interest">Interest</string>
+    <string name="debug_kind_emi">EMI</string>
+    <string name="debug_kind_failed">Failed payment</string>
+    <string name="debug_type_account">Bank account</string>
+    <string name="debug_type_debit_card">Debit card</string>
+    <string name="debug_type_credit_card">Credit card</string>
+    <string name="debug_type_upi">UPI handle</string>
+    <string name="debug_type_upi_lite">UPI Lite</string>
+    <string name="debug_type_wallet">Wallet</string>
+    <string name="debug_type_bnpl">Pay later</string>
+    <string name="debug_type_cash">Cash</string>
+    <string name="debug_link_transfer">Other leg of the transfer</string>
+    <string name="debug_link_refund_of">Refund of</string>
+    <string name="debug_link_refunded_by">Refunded by</string>
+    <string name="debug_link_reversal_of">Reversal of</string>
+    <string name="debug_link_reversed_by">Reversed by</string>
+    <string name="debug_link_bill">Pays the card cycle</string>
+    <string name="debug_reason_no_parser">No template reads this format, and there is no model yet</string>
+    <string name="debug_reason_unclassified">No rule recognised it, but it mentions money</string>
+    <string name="debug_reason_not_transaction">The model says no money moved</string>
+    <string name="debug_reason_unreadable">The model\'s answer couldn\'t be read</string>
+    <string name="debug_reason_outcome">The text says failed or reversed, the reading says otherwise</string>
+    <string name="debug_reason_amount">The amount isn\'t in the text</string>
+    <string name="debug_reason_date">The date isn\'t in the text</string>
+    <string name="debug_reason_balance">The balance isn\'t in the text</string>
+    <string name="debug_reason_account">The account digits aren\'t in the text</string>
+    <string name="debug_reason_merchant">The merchant isn\'t in the text</string>
+    <string name="debug_reason_reference">The reference isn\'t in the text</string>
+    <string name="debug_reason_chain">The balance doesn\'t follow from the messages around it</string>
+    <string name="debug_reason_confidence">Confidence is below the review threshold</string>
+</resources>
