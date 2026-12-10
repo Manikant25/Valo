@@ -1,0 +1,212 @@
+package com.manikant.valo.domain.ledger.merchant
+
+import com.manikant.valo.core.model.Direction
+import com.manikant.valo.core.model.Transaction
+import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.ledger.ReconciledLedger
+import com.manikant.valo.domain.ledger.inr
+import com.manikant.valo.domain.ledger.ist
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MerchantResolverTest {
+
+    private val resolver = MerchantResolver()
+
+    private fun purchase(vararg printed: String) = resolver.resolve(printed.toList(), TxnKind.PURCHASE, Direction.DEBIT)
+
+    @Test
+    fun `the seed dictionary names common merchants however they are printed`() {
+        listOf("SWIGGY*BLR", "PAYU*SWIGGY", "Bundl Technologies Pvt Ltd", "swiggy.food@okicici").forEach {
+            val resolution = purchase(it)
+            assertEquals(it, "swiggy", resolution.merchantId)
+            assertEquals(it, Categories.FOOD_DELIVERY, resolution.categoryId)
+            assertEquals(it, ResolutionSource.DICTIONARY, resolution.source)
+        }
+        assertEquals("swiggyinstamart", purchase("SWIGGYINSTAMAR*BLR").merchantId)
+        assertEquals(Categories.GROCERIES, purchase("Swiggy Instamart").categoryId)
+        assertEquals(Categories.TRANSPORT, purchase("ANI TECHNOLOGIES PVT LTD").categoryId)
+        assertEquals(Categories.FUEL, purchase("INDIAN OIL PETROL PUMP 1234567").categoryId)
+        assertEquals("amazon", purchase("AMZN PAY*IN").merchantId)
+    }
+
+    @Test
+    fun `short dictionary keys only match exactly`() {
+        assertEquals("ola", purchase("OLA").merchantId)
+        assertEquals(ResolutionSource.UNKNOWN, purchase("Olam Traders").source)
+    }
+
+    @Test
+    fun `a user's rule beats the dictionary and matches truncated printings`() {
+        val rule = MerchantResolver.ruleFromCorrection("r1", "Udupi Tiffin House", Categories.DINING_OUT)
+        val withRule = MerchantResolver(rules = listOf(rule))
+        listOf("UDUPITIFFINHOU*JPR", "udupitiffin@paykite", "UDUPI TIFFIN HOUSE").forEach {
+            val resolution = withRule.resolve(listOf(it), TxnKind.PURCHASE, Direction.DEBIT)
+            assertEquals(it, Categories.DINING_OUT, resolution.categoryId)
+            assertEquals(it, "r1", resolution.ruleId)
+            assertEquals(it, "k-udupitiffinhouse", resolution.merchantId)
+        }
+        val swiggyAsGroceries = withRule.withRule(
+            MerchantResolver.ruleFromCorrection("r2", "Swiggy", Categories.GROCERIES),
+        )
+        assertEquals(
+            Categories.GROCERIES,
+            swiggyAsGroceries.resolve(listOf("SWIGGY*BLR"), TxnKind.PURCHASE, Direction.DEBIT).categoryId,
+        )
+    }
+
+    @Test
+    fun `the newest correction wins`() {
+        val older = MerchantResolver.ruleFromCorrection("old", "QuickBasket", Categories.SHOPPING)
+        val newer = MerchantResolver.ruleFromCorrection("new", "QUICKBASKET*BLR", Categories.GROCERIES)
+        val resolution = MerchantResolver(
+            rules = listOf(older, newer),
+        ).resolve(listOf("QuickBasket"), TxnKind.PURCHASE, Direction.DEBIT)
+        assertEquals("new", resolution.ruleId)
+        assertEquals(Categories.GROCERIES, resolution.categoryId)
+    }
+
+    @Test
+    fun `the kind fixes the category of EMIs, fees, interest and ATM cash`() {
+        val emi = resolver.resolve(listOf("Bajaj Finance"), TxnKind.EMI, Direction.DEBIT)
+        assertEquals(Categories.EMI_LOANS, emi.categoryId)
+        val shopEmi = resolver.resolve(listOf("Croma"), TxnKind.EMI, Direction.DEBIT)
+        assertEquals("croma", shopEmi.merchantId)
+        assertEquals(Categories.EMI_LOANS, shopEmi.categoryId)
+        assertEquals(
+            Categories.FEES_INTEREST,
+            resolver.resolve(listOf("SMS ALERT CHARGES"), TxnKind.FEE, Direction.DEBIT).categoryId,
+        )
+        assertEquals(
+            Categories.FEES_INTEREST,
+            resolver.resolve(listOf("FINANCE CHARGES"), TxnKind.INTEREST, Direction.DEBIT).categoryId,
+        )
+        assertEquals(
+            Categories.CASH,
+            resolver.resolve(listOf("ATM WDL"), TxnKind.ATM_WITHDRAWAL, Direction.DEBIT).categoryId,
+        )
+        assertNull(resolver.resolve(listOf("INT.PD SAVINGS"), TxnKind.INTEREST, Direction.CREDIT).categoryId)
+    }
+
+    @Test
+    fun `income and moves between own instruments get no category`() {
+        assertNull(resolver.resolve(listOf("ACME INFOTECH PVT LTD"), TxnKind.INCOME, Direction.CREDIT).categoryId)
+        val bill = resolver.resolve(listOf("amber.bill@amber"), TxnKind.CARD_BILL_PAYMENT, Direction.DEBIT)
+        assertNull(bill.categoryId)
+        assertNull(bill.merchantId)
+    }
+
+    @Test
+    fun `refunds, failed debits and reversals keep the merchant's category`() {
+        assertEquals(
+            Categories.GROCERIES,
+            resolver.resolve(listOf("BLINKIT"), TxnKind.REFUND, Direction.CREDIT).categoryId,
+        )
+        assertEquals(
+            Categories.GROCERIES,
+            resolver.resolve(listOf("BLINKIT"), TxnKind.FAILED, Direction.DEBIT).categoryId,
+        )
+    }
+
+    @Test
+    fun `people paid by UPI are told apart from businesses`() {
+        assertTrue(purchase("Ravi Kumar", "ravikumar.rent@zenora").isPerson)
+        assertTrue(purchase("anil.sharma61@tapsy").isPerson)
+        assertFalse(purchase("Annapurna Kirana Store").isPerson)
+        assertFalse(purchase("Sharma Chai Tapri").isPerson)
+        assertFalse(purchase("NORTHWIND STUDIO").isPerson)
+        assertFalse(purchase("Swiggy").isPerson)
+    }
+
+    @Test
+    fun `printings of one unknown merchant share an id across the ledger`() {
+        val ledger = ledger(
+            txn("t1", listOf("HIGHWAYFUELS*BLR", "HIGHWAY FUELS")),
+            txn("t2", listOf("Highway Fuels")),
+            txn("t3", listOf("HIGHWAYFUEL*BLR")),
+            txn("t4", listOf("Imran Shaikh", "imranmilk@tapsy")),
+            txn("t5", listOf("imranmilk@tapsy")),
+        )
+        val categorized = resolver.categorize(ledger)
+        val ids = categorized.transactions.associate { it.id to it.merchantId }
+        assertEquals(setOf("k-highwayfuels"), setOf(ids["t1"], ids["t2"], ids["t3"]))
+        assertEquals(setOf("k-imranshaikh"), setOf(ids["t4"], ids["t5"]))
+        assertTrue(categorized.transactions.all { it.categoryId == null })
+    }
+
+    @Test
+    fun `unknown merchants and payees become label requests, and an accepted label becomes a rule`() = runBlocking {
+        val ledger = ledger(
+            txn("t1", listOf("Ravi Kumar", "ravikumar.rent@zenora"), paise = 24_000_00, at = "2026-01-05 09:00:00"),
+            txn("t2", listOf("ravikumar.rent@zenora"), paise = 24_000_00, at = "2026-02-05 09:00:00"),
+            txn("t3", listOf("QUICKBASKET*BLR"), paise = 946_00),
+            txn("t4", listOf("SWIGGY*BLR"), paise = 300_00),
+        )
+        val requests = resolver.labelRequests(ledger)
+        assertEquals(listOf("k-ravikumar", "k-quickbasket"), requests.map { it.merchantId })
+        val rent = requests.first()
+        assertTrue(rent.isPerson)
+        assertEquals(2, rent.count)
+        assertEquals(inr(48_000_00), rent.total)
+        assertEquals(listOf(5, 5), rent.daysOfMonth)
+
+        val labeler = FakeMerchantLabeler { request ->
+            val category = if (request.isPerson) Categories.RENT else Categories.GROCERIES
+            LabelSuggestion(request.merchantId, category, confidence = 0.8f)
+        }
+        val suggestions = labeler.label(requests)
+        val rules = suggestions.map { suggestion ->
+            suggestion.toRule(
+                requests.first {
+                    it.merchantId ==
+                        suggestion.merchantId
+                },
+            )
+        }
+        val labelled = MerchantResolver(rules = rules).categorize(ledger).transactions.associate {
+            it.id to
+                it.categoryId
+        }
+        assertEquals(
+            mapOf(
+                "t1" to Categories.RENT,
+                "t2" to Categories.RENT,
+                "t3" to Categories.GROCERIES,
+                "t4" to Categories.FOOD_DELIVERY,
+            ),
+            labelled,
+        )
+        assertTrue(MerchantResolver(rules = rules).labelRequests(ledger).isEmpty())
+    }
+
+    private fun txn(id: String, printed: List<String>, paise: Long = 100_00, at: String = "2026-01-10 12:00:00") =
+        id to Transaction(
+            id = id,
+            instrumentId = "i-8744",
+            kind = TxnKind.PURCHASE,
+            amount = inr(paise),
+            direction = Direction.DEBIT,
+            occurredAt = ist(at),
+            merchantId = null,
+            counterparty = printed.first(),
+            categoryId = null,
+            refNo = null,
+            balanceAfter = null,
+            confidence = 1f,
+            note = null,
+        ) to printed
+
+    private fun ledger(vararg txns: Pair<Pair<String, Transaction>, List<String>>) = ReconciledLedger(
+        instruments = emptyList(),
+        transactions = txns.map { it.first.second },
+        sources = emptyList(),
+        links = emptyList(),
+        cycles = emptyList(),
+        rejectedStatements = emptyList(),
+        printedCounterparties = txns.associate { it.first.first to it.second },
+    )
+}
