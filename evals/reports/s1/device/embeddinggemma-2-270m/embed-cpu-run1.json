@@ -1,0 +1,150 @@
+{
+    "suite": "embed",
+    "run": 1,
+    "backend": "cpu",
+    "model": "embeddinggemma-2-text-270m.litertlm",
+    "modelBytes": 164626432,
+    "runtime": "com.google.ai.edge.litertlm:litertlm-android:0.20.1",
+    "device": {
+        "manufacturer": "samsung",
+        "model": "SM-F936B",
+        "soc": "SM8475",
+        "android": "16",
+        "sdk": 36,
+        "totalRamMb": 11251
+    },
+    "startedAtMs": 1796880317186,
+    "llm": null,
+    "battery": null,
+    "embed": {
+        "loadMs": 1272.982083,
+        "dimensions": 768,
+        "strings": 1000,
+        "oneByOneMs": 124234.075109,
+        "batchMs": 128510.491826,
+        "batchSize": 32,
+        "queries": 50,
+        "top1Hits": 12,
+        "top5Hits": 23,
+        "examples": [
+            {
+                "query": "kestrelbasket.pay@zenora",
+                "expected": "Kestrel Basket",
+                "top3": [
+                    "kestrelbasket.pay@kestrel",
+                    "pebblebasket.pay@zenora",
+                    "saffronbasket.pay@zenora"
+                ]
+            },
+            {
+                "query": "LUMOTELECOM*CHN",
+                "expected": "Lumo Telecom",
+                "top3": [
+                    "Lumo Telecom",
+                    "LUMOSTORES*CHN",
+                    "PAVOTELECOM*BLR"
+                ]
+            },
+            {
+                "query": "BANYANKITCHEN*HYD",
+                "expected": "Banyan Kitchen",
+                "top3": [
+                    "CORALKITCHEN*HYD",
+                    "BANYANMART*HYD",
+                    "TIFFINKITCHEN*HYD"
+                ]
+            },
+            {
+                "query": "NOVAPHARMA*PUN",
+                "expected": "Nova Pharma",
+                "top3": [
+                    "KESTRELPHARMA*PUN",
+                    "TARAPHARMA*PUN",
+                    "Nova Pharma"
+                ]
+            },
+            {
+                "query": "TARACINEMAS*HYD",
+                "expected": "Tara Cinemas",
+                "top3": [
+                    "TARACLINIC*HYD",
+                    "LUMOCINEMAS*HYD",
+                    "CORALCINEMAS*HYD"
+                ]
+            },
+            {
+                "query": "coralrides.pay@zenora",
+                "expected": "Coral Rides",
+                "top3": [
+                    "monsoonrides.pay@zenora",
+                    "ridepharma.pay@zenora",
+                    "kestreltravels.pay@zenora"
+                ]
+            },
+            {
+                "query": "lotusstores.pay@zenora",
+                "expected": "Lotus Stores",
+                "top3": [
+                    "novastores.pay@zenora",
+                    "lotusstores.pay@tidewell",
+                    "lotussalon.pay@zenora"
+                ]
+            },
+            {
+                "query": "tulsiclinic.pay@kestrel",
+                "expected": "Tulsi Clinic",
+                "top3": [
+                    "mangoclinic.pay@kestrel",
+                    "monsoonclinic.pay@kestrel",
+                    "pebbleclinic.pay@kestrel"
+                ]
+            },
+            {
+                "query": "MONSOONSALON*HYD",
+                "expected": "Monsoon Salon",
+                "top3": [
+                    "MONSOONCLINIC*HYD",
+                    "MONSOONBAZAAR*HYD",
+                    "MONSOONSTORES*HYD"
+                ]
+            },
+            {
+                "query": "saffronbooks.pay@kestrel",
+                "expected": "Saffron Books",
+                "top3": [
+                    "kestrelbooks.pay@kestrel",
+                    "saffronmart.pay@kestrel",
+                    "orchidbooks.pay@kestrel"
+                ]
+            }
+        ]
+    },
+    "memory": {
+        "peakRssMb": 595.828125,
+        "peakPssMb": 531.640625,
+        "peakPssAnonMb": 367.7353515625,
+        "peakPssFileMb": 127.8876953125,
+        "vmHwmMb": 596.32421875,
+        "snapshots": [
+            {
+                "label": "after_load",
+                "totalPssMb": 422.65234375,
+                "nativeHeapMb": 328.6640625,
+                "graphicsMb": 12.91796875,
+                "javaHeapMb": 10.65625,
+                "codeMb": 21.8359375,
+                "rssMb": 496.08203125
+            },
+            {
+                "label": "after_embed",
+                "totalPssMb": 531.640625,
+                "nativeHeapMb": 340.9296875,
+                "graphicsMb": 29.98828125,
+                "javaHeapMb": 16.67578125,
+                "codeMb": 21.953125,
+                "rssMb": 588.3046875
+            }
+        ]
+    },
+    "error": null
+}
