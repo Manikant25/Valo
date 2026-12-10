@@ -1,0 +1,93 @@
+{
+    "suite": "decode",
+    "run": 1,
+    "backend": "gpu",
+    "model": "gemma-4-E2B-it.litertlm",
+    "modelBytes": 2588147712,
+    "runtime": "com.google.ai.edge.litertlm:litertlm-android:0.20.1",
+    "device": {
+        "manufacturer": "samsung",
+        "model": "SM-F936B",
+        "soc": "SM8475",
+        "android": "16",
+        "sdk": 36,
+        "totalRamMb": 11251
+    },
+    "startedAtMs": 1796887977922,
+    "speculativeDecoding": "on",
+    "cacheCleared": false,
+    "cacheBytesBefore": 3510136064,
+    "modelInfo": {
+        "type": "LLM",
+        "speculativeDecodingSupport": true,
+        "textBackends": [
+            "CPU",
+            "GPU"
+        ],
+        "maxContextTokens": 4096,
+        "minRuntimeVersion": null,
+        "error": null
+    },
+    "load": null,
+    "decode": {
+        "loadMs": 6397.039164,
+        "fresh": {
+            "label": "decode_fresh",
+            "ttftMs": 2255.113645,
+            "totalMs": 9720.532236,
+            "chunks": 68,
+            "decodeTokensPerSecond": 25.85253561436901,
+            "runtimePrefillTokens": 1232,
+            "runtimeDecodeTokens": 194,
+            "runtimeTtftMs": 1584.839377,
+            "runtimePrefillTokensPerSecond": 798.4802199323029,
+            "runtimeDecodeTokensPerSecond": 23.861660342532108,
+            "output": "This month, you have spent ₹38,420 across 94 transactions, which is 96% coverage. Your top spending categories were food delivery at ₹7,860, groceries at ₹6,240, and transport at ₹4,115. Regarding what you owe, your Kestrel card has ₹21,480 billed and ₹6,905 unbilled, and your LaterLane has ₹2,999 due. For your goals, the 'goa-trip' is at 62% progress (₹31,000 of ₹50,000) and is on track for May. The 'laptop-fund' is at 35% progress (₹28,000 of ₹80,000) and is currently 2 months behind. You might want to look at your laptop fund progress."
+        },
+        "forked": {
+            "label": "decode_forked",
+            "ttftMs": 400.039375,
+            "totalMs": 8368.875361,
+            "chunks": 70,
+            "decodeTokensPerSecond": 24.47032419070797,
+            "runtimePrefillTokens": 39,
+            "runtimeDecodeTokens": 196,
+            "runtimeTtftMs": 1519.6143035,
+            "runtimePrefillTokensPerSecond": 179.46290562482025,
+            "runtimeDecodeTokensPerSecond": 24.11352488662627,
+            "output": "This month, you have spent ₹38,420 across 94 transactions, which is 96% coverage. Your top spending categories this month are food delivery at ₹7,860, groceries at ₹6,240, and transport at ₹4,115. Regarding what you owe, your Kestrel card has ₹21,480 billed and ₹6,905 unbilled, and your LaterLane has ₹2,999 due. For your goals, the 'goa-trip' is at 62% progress (₹31,000 of ₹50,000) and is on track for May. The 'laptop-fund' is at 35% progress (₹28,000 of ₹80,000) and is currently 2 months behind. You might want to look at your laptop fund progress."
+        },
+        "errors": []
+    },
+    "llm": null,
+    "battery": null,
+    "embed": null,
+    "memory": {
+        "peakRssMb": 819.9140625,
+        "peakPssMb": 2283.328125,
+        "peakPssAnonMb": 296.8984375,
+        "peakPssFileMb": 427.61328125,
+        "vmHwmMb": 821.82421875,
+        "snapshots": [
+            {
+                "label": "after_load",
+                "totalPssMb": 2111.30859375,
+                "nativeHeapMb": 275.62109375,
+                "graphicsMb": 1482.21484375,
+                "javaHeapMb": 9.89453125,
+                "codeMb": 39.69921875,
+                "rssMb": 717.2109375
+            },
+            {
+                "label": "after_decode",
+                "totalPssMb": 2283.328125,
+                "nativeHeapMb": 274.5859375,
+                "graphicsMb": 1552.62890625,
+                "javaHeapMb": 10.6171875,
+                "codeMb": 40.23828125,
+                "rssMb": 818.6328125
+            }
+        ]
+    },
+    "error": null
+}

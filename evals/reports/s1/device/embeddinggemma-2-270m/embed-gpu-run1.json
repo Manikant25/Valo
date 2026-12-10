@@ -1,0 +1,166 @@
+{
+    "suite": "embed",
+    "run": 1,
+    "backend": "gpu",
+    "model": "embeddinggemma-2-text-270m.litertlm",
+    "modelBytes": 164626432,
+    "runtime": "com.google.ai.edge.litertlm:litertlm-android:0.20.1",
+    "device": {
+        "manufacturer": "samsung",
+        "model": "SM-F936B",
+        "soc": "SM8475",
+        "android": "16",
+        "sdk": 36,
+        "totalRamMb": 11251
+    },
+    "startedAtMs": 1796888140853,
+    "speculativeDecoding": "default",
+    "cacheCleared": false,
+    "cacheBytesBefore": 3510712344,
+    "modelInfo": {
+        "type": "EMBEDDING",
+        "speculativeDecodingSupport": null,
+        "textBackends": [
+            "CPU",
+            "GPU"
+        ],
+        "maxContextTokens": 8192,
+        "minRuntimeVersion": null,
+        "error": null
+    },
+    "load": null,
+    "decode": null,
+    "llm": null,
+    "battery": null,
+    "embed": {
+        "loadMs": 5153.133539,
+        "dimensions": 768,
+        "strings": 1000,
+        "oneByOneMs": 86468.634811,
+        "batchMs": 107095.235376,
+        "batchSize": 32,
+        "queries": 50,
+        "top1Hits": 12,
+        "top5Hits": 23,
+        "examples": [
+            {
+                "query": "kestrelbasket.pay@zenora",
+                "expected": "Kestrel Basket",
+                "top3": [
+                    "kestrelbasket.pay@kestrel",
+                    "pebblebasket.pay@zenora",
+                    "saffronbasket.pay@zenora"
+                ]
+            },
+            {
+                "query": "LUMOTELECOM*CHN",
+                "expected": "Lumo Telecom",
+                "top3": [
+                    "Lumo Telecom",
+                    "LUMOSTORES*CHN",
+                    "PAVOTELECOM*BLR"
+                ]
+            },
+            {
+                "query": "BANYANKITCHEN*HYD",
+                "expected": "Banyan Kitchen",
+                "top3": [
+                    "CORALKITCHEN*HYD",
+                    "BANYANMART*HYD",
+                    "TIFFINKITCHEN*HYD"
+                ]
+            },
+            {
+                "query": "NOVAPHARMA*PUN",
+                "expected": "Nova Pharma",
+                "top3": [
+                    "KESTRELPHARMA*PUN",
+                    "Nova Pharma",
+                    "TARAPHARMA*PUN"
+                ]
+            },
+            {
+                "query": "TARACINEMAS*HYD",
+                "expected": "Tara Cinemas",
+                "top3": [
+                    "TARACLINIC*HYD",
+                    "LUMOCINEMAS*HYD",
+                    "EMBERCINEMAS*HYD"
+                ]
+            },
+            {
+                "query": "coralrides.pay@zenora",
+                "expected": "Coral Rides",
+                "top3": [
+                    "monsoonrides.pay@zenora",
+                    "ridepharma.pay@zenora",
+                    "tulsirides.pay@zenora"
+                ]
+            },
+            {
+                "query": "lotusstores.pay@zenora",
+                "expected": "Lotus Stores",
+                "top3": [
+                    "novastores.pay@zenora",
+                    "lotusstores.pay@tidewell",
+                    "lotussalon.pay@zenora"
+                ]
+            },
+            {
+                "query": "tulsiclinic.pay@kestrel",
+                "expected": "Tulsi Clinic",
+                "top3": [
+                    "mangoclinic.pay@kestrel",
+                    "monsoonclinic.pay@kestrel",
+                    "pebbleclinic.pay@kestrel"
+                ]
+            },
+            {
+                "query": "MONSOONSALON*HYD",
+                "expected": "Monsoon Salon",
+                "top3": [
+                    "MONSOONCLINIC*HYD",
+                    "MONSOONBAZAAR*HYD",
+                    "MONSOONSTORES*HYD"
+                ]
+            },
+            {
+                "query": "saffronbooks.pay@kestrel",
+                "expected": "Saffron Books",
+                "top3": [
+                    "kestrelbooks.pay@kestrel",
+                    "orchidbooks.pay@kestrel",
+                    "saffronmart.pay@kestrel"
+                ]
+            }
+        ]
+    },
+    "memory": {
+        "peakRssMb": 482.34375,
+        "peakPssMb": 623.962890625,
+        "peakPssAnonMb": 237.7548828125,
+        "peakPssFileMb": 148.689453125,
+        "vmHwmMb": 483.66796875,
+        "snapshots": [
+            {
+                "label": "after_load",
+                "totalPssMb": 597.4443359375,
+                "nativeHeapMb": 202.6640625,
+                "graphicsMb": 227.0234375,
+                "javaHeapMb": 10.26171875,
+                "codeMb": 39.2421875,
+                "rssMb": 457.68359375
+            },
+            {
+                "label": "after_embed",
+                "totalPssMb": 623.962890625,
+                "nativeHeapMb": 199.62890625,
+                "graphicsMb": 244.09375,
+                "javaHeapMb": 15.87890625,
+                "codeMb": 38.48828125,
+                "rssMb": 467.4453125
+            }
+        ]
+    },
+    "error": null
+}

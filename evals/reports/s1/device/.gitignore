@@ -1,0 +1,4 @@
+# run_bench.sh also saves a logcat extract and, for battery runs, the full batterystats dump
+# next to each result. They are for debugging a run and stay local; the JSON files are the record.
+*.log
+*.batterystats.txt

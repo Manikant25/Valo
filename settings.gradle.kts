@@ -43,6 +43,9 @@ include(":core:security")
 include(":core:designsystem")
 include(":core:ui")
 
+include(":ai:llm")
+include(":ai:llm-litertlm")
+
 include(":domain:engines")
 include(":domain:ingest")
 include(":domain:ledger")
@@ -53,3 +56,5 @@ include(":features:home:api")
 include(":features:home:impl")
 
 include(":lint-rules")
+
+include(":spikes:llm-bench")

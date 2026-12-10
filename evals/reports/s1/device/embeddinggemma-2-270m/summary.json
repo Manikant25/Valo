@@ -1,0 +1,536 @@
+{
+  "device": {
+    "manufacturer": "samsung",
+    "model": "SM-F936B",
+    "soc": "SM8475",
+    "android": "16",
+    "sdk": 36,
+    "totalRamMb": 11251
+  },
+  "runtime": "com.google.ai.edge.litertlm:litertlm-android:0.20.1",
+  "results": {
+    "embed-cpu": {
+      "model": "embeddinggemma-2-text-270m.litertlm",
+      "model_bytes": 164626432,
+      "speculative_decoding": "default",
+      "model_info": null,
+      "runs_ok": 3,
+      "errors": [],
+      "dimensions": 768,
+      "load_ms": {
+        "median": 769.61,
+        "min": 729.2,
+        "max": 1272.98,
+        "n": 3
+      },
+      "embed_1000_one_by_one_ms": {
+        "median": 118968.98,
+        "min": 116119.64,
+        "max": 124234.08,
+        "n": 3
+      },
+      "embed_1000_batched_ms": {
+        "median": 128510.49,
+        "min": 124949.04,
+        "max": 130771.41,
+        "n": 3
+      },
+      "nn_top1": [
+        "12/50",
+        "12/50",
+        "12/50"
+      ],
+      "nn_top5": [
+        "23/50",
+        "23/50",
+        "23/50"
+      ],
+      "examples": [
+        {
+          "query": "kestrelbasket.pay@zenora",
+          "expected": "Kestrel Basket",
+          "top3": [
+            "kestrelbasket.pay@kestrel",
+            "pebblebasket.pay@zenora",
+            "saffronbasket.pay@zenora"
+          ]
+        },
+        {
+          "query": "LUMOTELECOM*CHN",
+          "expected": "Lumo Telecom",
+          "top3": [
+            "Lumo Telecom",
+            "LUMOSTORES*CHN",
+            "PAVOTELECOM*BLR"
+          ]
+        },
+        {
+          "query": "BANYANKITCHEN*HYD",
+          "expected": "Banyan Kitchen",
+          "top3": [
+            "CORALKITCHEN*HYD",
+            "BANYANMART*HYD",
+            "TIFFINKITCHEN*HYD"
+          ]
+        },
+        {
+          "query": "NOVAPHARMA*PUN",
+          "expected": "Nova Pharma",
+          "top3": [
+            "KESTRELPHARMA*PUN",
+            "TARAPHARMA*PUN",
+            "Nova Pharma"
+          ]
+        },
+        {
+          "query": "TARACINEMAS*HYD",
+          "expected": "Tara Cinemas",
+          "top3": [
+            "TARACLINIC*HYD",
+            "LUMOCINEMAS*HYD",
+            "CORALCINEMAS*HYD"
+          ]
+        },
+        {
+          "query": "coralrides.pay@zenora",
+          "expected": "Coral Rides",
+          "top3": [
+            "monsoonrides.pay@zenora",
+            "ridepharma.pay@zenora",
+            "kestreltravels.pay@zenora"
+          ]
+        },
+        {
+          "query": "lotusstores.pay@zenora",
+          "expected": "Lotus Stores",
+          "top3": [
+            "novastores.pay@zenora",
+            "lotusstores.pay@tidewell",
+            "lotussalon.pay@zenora"
+          ]
+        },
+        {
+          "query": "tulsiclinic.pay@kestrel",
+          "expected": "Tulsi Clinic",
+          "top3": [
+            "mangoclinic.pay@kestrel",
+            "monsoonclinic.pay@kestrel",
+            "pebbleclinic.pay@kestrel"
+          ]
+        },
+        {
+          "query": "MONSOONSALON*HYD",
+          "expected": "Monsoon Salon",
+          "top3": [
+            "MONSOONCLINIC*HYD",
+            "MONSOONBAZAAR*HYD",
+            "MONSOONSTORES*HYD"
+          ]
+        },
+        {
+          "query": "saffronbooks.pay@kestrel",
+          "expected": "Saffron Books",
+          "top3": [
+            "kestrelbooks.pay@kestrel",
+            "saffronmart.pay@kestrel",
+            "orchidbooks.pay@kestrel"
+          ]
+        }
+      ],
+      "memory": {
+        "peak_rss_mb": {
+          "median": 595.83,
+          "min": 585.88,
+          "max": 596.87,
+          "n": 3
+        },
+        "peak_pss_mb": {
+          "median": 531.64,
+          "min": 526.23,
+          "max": 533.06,
+          "n": 3
+        },
+        "peak_pss_anon_mb": {
+          "median": 367.74,
+          "min": 366.41,
+          "max": 378.33,
+          "n": 3
+        },
+        "peak_pss_file_mb": {
+          "median": 125.01,
+          "min": 123.66,
+          "max": 127.89,
+          "n": 3
+        },
+        "vm_hwm_mb": {
+          "median": 596.32,
+          "min": 591.98,
+          "max": 605.96,
+          "n": 3
+        },
+        "host_dumpsys_peak_total_pss_mb": {
+          "median": 531.85,
+          "min": 528.34,
+          "max": 533.25,
+          "n": 3
+        },
+        "graphics_mb_max_snapshot": {
+          "median": 29.99,
+          "min": 29.99,
+          "max": 29.99,
+          "n": 3
+        },
+        "host_min_mem_available_mb": {
+          "median": 4079.54,
+          "min": 4025.64,
+          "max": 4122.88,
+          "n": 3
+        }
+      },
+      "device_state": [
+        {
+          "run": 1,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            46.1,
+            51.4
+          ],
+          "skin_temp_c": [
+            42.7,
+            44.0
+          ],
+          "battery_temp_c": [
+            40.5,
+            41
+          ],
+          "battery_level_pct": [
+            46,
+            48
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 4506
+        },
+        {
+          "run": 2,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            43.2,
+            48.8
+          ],
+          "skin_temp_c": [
+            41.4,
+            43.9
+          ],
+          "battery_temp_c": [
+            40.4,
+            41.3
+          ],
+          "battery_level_pct": [
+            48,
+            49
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 4906
+        },
+        {
+          "run": 3,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            43.5,
+            48.5
+          ],
+          "skin_temp_c": [
+            41.7,
+            44.1
+          ],
+          "battery_temp_c": [
+            40.7,
+            41.4
+          ],
+          "battery_level_pct": [
+            50,
+            51
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 4627
+        }
+      ]
+    },
+    "embed-gpu": {
+      "model": "embeddinggemma-2-text-270m.litertlm",
+      "model_bytes": 164626432,
+      "speculative_decoding": "default",
+      "model_info": {
+        "type": "EMBEDDING",
+        "speculativeDecodingSupport": null,
+        "textBackends": [
+          "CPU",
+          "GPU"
+        ],
+        "maxContextTokens": 8192,
+        "minRuntimeVersion": null,
+        "error": null
+      },
+      "runs_ok": 3,
+      "errors": [],
+      "dimensions": 768,
+      "load_ms": {
+        "median": 1498.62,
+        "min": 1431.09,
+        "max": 5153.13,
+        "n": 3
+      },
+      "embed_1000_one_by_one_ms": {
+        "median": 83622.62,
+        "min": 80391.17,
+        "max": 86468.63,
+        "n": 3
+      },
+      "embed_1000_batched_ms": {
+        "median": 106539.45,
+        "min": 100823.57,
+        "max": 107095.24,
+        "n": 3
+      },
+      "nn_top1": [
+        "12/50",
+        "12/50",
+        "12/50"
+      ],
+      "nn_top5": [
+        "23/50",
+        "23/50",
+        "23/50"
+      ],
+      "examples": [
+        {
+          "query": "kestrelbasket.pay@zenora",
+          "expected": "Kestrel Basket",
+          "top3": [
+            "kestrelbasket.pay@kestrel",
+            "pebblebasket.pay@zenora",
+            "saffronbasket.pay@zenora"
+          ]
+        },
+        {
+          "query": "LUMOTELECOM*CHN",
+          "expected": "Lumo Telecom",
+          "top3": [
+            "Lumo Telecom",
+            "LUMOSTORES*CHN",
+            "PAVOTELECOM*BLR"
+          ]
+        },
+        {
+          "query": "BANYANKITCHEN*HYD",
+          "expected": "Banyan Kitchen",
+          "top3": [
+            "CORALKITCHEN*HYD",
+            "BANYANMART*HYD",
+            "TIFFINKITCHEN*HYD"
+          ]
+        },
+        {
+          "query": "NOVAPHARMA*PUN",
+          "expected": "Nova Pharma",
+          "top3": [
+            "KESTRELPHARMA*PUN",
+            "Nova Pharma",
+            "TARAPHARMA*PUN"
+          ]
+        },
+        {
+          "query": "TARACINEMAS*HYD",
+          "expected": "Tara Cinemas",
+          "top3": [
+            "TARACLINIC*HYD",
+            "LUMOCINEMAS*HYD",
+            "EMBERCINEMAS*HYD"
+          ]
+        },
+        {
+          "query": "coralrides.pay@zenora",
+          "expected": "Coral Rides",
+          "top3": [
+            "monsoonrides.pay@zenora",
+            "ridepharma.pay@zenora",
+            "tulsirides.pay@zenora"
+          ]
+        },
+        {
+          "query": "lotusstores.pay@zenora",
+          "expected": "Lotus Stores",
+          "top3": [
+            "novastores.pay@zenora",
+            "lotusstores.pay@tidewell",
+            "lotussalon.pay@zenora"
+          ]
+        },
+        {
+          "query": "tulsiclinic.pay@kestrel",
+          "expected": "Tulsi Clinic",
+          "top3": [
+            "mangoclinic.pay@kestrel",
+            "monsoonclinic.pay@kestrel",
+            "pebbleclinic.pay@kestrel"
+          ]
+        },
+        {
+          "query": "MONSOONSALON*HYD",
+          "expected": "Monsoon Salon",
+          "top3": [
+            "MONSOONCLINIC*HYD",
+            "MONSOONBAZAAR*HYD",
+            "MONSOONSTORES*HYD"
+          ]
+        },
+        {
+          "query": "saffronbooks.pay@kestrel",
+          "expected": "Saffron Books",
+          "top3": [
+            "kestrelbooks.pay@kestrel",
+            "orchidbooks.pay@kestrel",
+            "saffronmart.pay@kestrel"
+          ]
+        }
+      ],
+      "memory": {
+        "peak_rss_mb": {
+          "median": 441.78,
+          "min": 434.45,
+          "max": 482.34,
+          "n": 3
+        },
+        "peak_pss_mb": {
+          "median": 589.15,
+          "min": 586.24,
+          "max": 623.96,
+          "n": 3
+        },
+        "peak_pss_anon_mb": {
+          "median": 200.2,
+          "min": 197.17,
+          "max": 237.75,
+          "n": 3
+        },
+        "peak_pss_file_mb": {
+          "median": 148.41,
+          "min": 143.91,
+          "max": 148.69,
+          "n": 3
+        },
+        "vm_hwm_mb": {
+          "median": 448.7,
+          "min": 443.62,
+          "max": 483.67,
+          "n": 3
+        },
+        "host_dumpsys_peak_total_pss_mb": {
+          "median": 591.83,
+          "min": 586.65,
+          "max": 624.53,
+          "n": 3
+        },
+        "graphics_mb_max_snapshot": {
+          "median": 244.09,
+          "min": 244.09,
+          "max": 244.09,
+          "n": 3
+        },
+        "host_min_mem_available_mb": {
+          "median": 4714.01,
+          "min": 4544.73,
+          "max": 4910.86,
+          "n": 3
+        }
+      },
+      "device_state": [
+        {
+          "run": 1,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            50.3,
+            50.9
+          ],
+          "skin_temp_c": [
+            45.0,
+            45.4
+          ],
+          "battery_temp_c": [
+            42.7,
+            43
+          ],
+          "battery_level_pct": [
+            81,
+            82
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 5743
+        },
+        {
+          "run": 2,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            46.5,
+            50.6
+          ],
+          "skin_temp_c": [
+            44.0,
+            45.5
+          ],
+          "battery_temp_c": [
+            42.8,
+            43
+          ],
+          "battery_level_pct": [
+            82,
+            83
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 5613
+        },
+        {
+          "run": 3,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            46.2,
+            50.0
+          ],
+          "skin_temp_c": [
+            43.9,
+            45.3
+          ],
+          "battery_temp_c": [
+            42.6,
+            43.1
+          ],
+          "battery_level_pct": [
+            83,
+            84
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 5379
+        }
+      ]
+    }
+  },
+  "runs_without_result": []
+}

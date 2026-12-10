@@ -1,0 +1,498 @@
+{
+  "device": {
+    "manufacturer": "samsung",
+    "model": "SM-F936B",
+    "soc": "SM8475",
+    "android": "16",
+    "sdk": 36,
+    "totalRamMb": 11251
+  },
+  "runtime": "com.google.ai.edge.litertlm:litertlm-android:0.20.1",
+  "results": {
+    "llm-cpu-Qwen3.5-0.8B_mixed48_h1024": {
+      "model": "Qwen3.5-0.8B_mixed48_h1024.litertlm",
+      "model_bytes": 486539264,
+      "speculative_decoding": "default",
+      "model_info": {
+        "type": "LLM",
+        "speculativeDecodingSupport": false,
+        "textBackends": [
+          "CPU",
+          "GPU"
+        ],
+        "maxContextTokens": 4096,
+        "minRuntimeVersion": "0.20.0",
+        "error": null
+      },
+      "runs_ok": 3,
+      "errors": [],
+      "load_ms": {
+        "median": 1978.7,
+        "min": 1711.86,
+        "max": 3701.62,
+        "n": 3
+      },
+      "load_ms_cold": null,
+      "load_ms_warm": {
+        "median": 1978.7,
+        "min": 1711.86,
+        "max": 3701.62,
+        "n": 3
+      },
+      "warmup_ms": {
+        "median": 1215.42,
+        "min": 994.32,
+        "max": 1263.98,
+        "n": 3
+      },
+      "cold_prompt_tokens": {
+        "median": 1170,
+        "min": 1170,
+        "max": 1170,
+        "n": 3
+      },
+      "cold_ttft_ms": {
+        "median": 15171.42,
+        "min": 14020.83,
+        "max": 15283.81,
+        "n": 3
+      },
+      "cold_ttft_runtime_ms": {
+        "median": 15096.53,
+        "min": 13967.72,
+        "max": 15224.35,
+        "n": 3
+      },
+      "prefill_tokens_per_s_runtime": {
+        "median": 77.73,
+        "min": 77.07,
+        "max": 84.0,
+        "n": 3
+      },
+      "prefix_prefill_ms": {
+        "median": 17065.78,
+        "min": 16430.53,
+        "max": 20350.09,
+        "n": 3
+      },
+      "warm_ttft_ms": {
+        "median": 969.15,
+        "min": 957.88,
+        "max": 1181.79,
+        "n": 3
+      },
+      "decode_tokens": {
+        "median": 256,
+        "min": 256,
+        "max": 256,
+        "n": 3
+      },
+      "decode_tokens_per_s_wall": {
+        "median": 17.8,
+        "min": 17.0,
+        "max": 18.65,
+        "n": 3
+      },
+      "decode_tokens_per_s_runtime": {
+        "median": 17.76,
+        "min": 16.93,
+        "max": 18.59,
+        "n": 3
+      },
+      "extraction_constrained_ms": {
+        "median": 6278.36,
+        "min": 6009.46,
+        "max": 6437.65,
+        "n": 3
+      },
+      "extraction_free_ms": {
+        "median": 8908.82,
+        "min": 8802.13,
+        "max": 9241.75,
+        "n": 3
+      },
+      "extraction_constrained_accuracy": {
+        "fields_correct": 120,
+        "fields_total": 162,
+        "valid_json": 18,
+        "messages": 18
+      },
+      "extraction_free_accuracy": {
+        "fields_correct": 120,
+        "fields_total": 162,
+        "valid_json": 18,
+        "messages": 18
+      },
+      "memory": {
+        "peak_rss_mb": {
+          "median": 2174.85,
+          "min": 2173.54,
+          "max": 2199.4,
+          "n": 3
+        },
+        "peak_pss_mb": {
+          "median": 2085.43,
+          "min": 2084.95,
+          "max": 2110.07,
+          "n": 3
+        },
+        "peak_pss_anon_mb": {
+          "median": 1569.04,
+          "min": 1566.18,
+          "max": 1569.08,
+          "n": 3
+        },
+        "peak_pss_file_mb": {
+          "median": 510.12,
+          "min": 509.61,
+          "max": 537.62,
+          "n": 3
+        },
+        "vm_hwm_mb": {
+          "median": 2175.14,
+          "min": 2174.94,
+          "max": 2201.21,
+          "n": 3
+        },
+        "host_dumpsys_peak_total_pss_mb": {
+          "median": 2123.96,
+          "min": 2123.32,
+          "max": 2148.84,
+          "n": 3
+        },
+        "graphics_mb_max_snapshot": {
+          "median": 39.27,
+          "min": 39.27,
+          "max": 39.27,
+          "n": 3
+        },
+        "host_min_mem_available_mb": {
+          "median": 3901.58,
+          "min": 3846.09,
+          "max": 4088.16,
+          "n": 3
+        }
+      },
+      "device_state": [
+        {
+          "run": 1,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            50.1,
+            52.8
+          ],
+          "skin_temp_c": [
+            45.1,
+            46.1
+          ],
+          "battery_temp_c": [
+            42.9,
+            43.2
+          ],
+          "battery_level_pct": [
+            84,
+            85
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 5019
+        },
+        {
+          "run": 2,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            46.3,
+            52.3
+          ],
+          "skin_temp_c": [
+            44.1,
+            46.0
+          ],
+          "battery_temp_c": [
+            43,
+            43.2
+          ],
+          "battery_level_pct": [
+            85,
+            85
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 5737
+        },
+        {
+          "run": 3,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            46.0,
+            54.0
+          ],
+          "skin_temp_c": [
+            43.8,
+            46.1
+          ],
+          "battery_temp_c": [
+            42.9,
+            43.1
+          ],
+          "battery_level_pct": [
+            85,
+            85
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 5836
+        }
+      ]
+    },
+    "llm-gpu-Qwen3.5-0.8B_mixed48_h1024": {
+      "model": "Qwen3.5-0.8B_mixed48_h1024.litertlm",
+      "model_bytes": 486539264,
+      "speculative_decoding": "default",
+      "model_info": {
+        "type": "LLM",
+        "speculativeDecodingSupport": false,
+        "textBackends": [
+          "CPU",
+          "GPU"
+        ],
+        "maxContextTokens": 4096,
+        "minRuntimeVersion": "0.20.0",
+        "error": null
+      },
+      "runs_ok": 3,
+      "errors": [],
+      "load_ms": {
+        "median": 1597.57,
+        "min": 1596.29,
+        "max": 4758.39,
+        "n": 3
+      },
+      "load_ms_cold": null,
+      "load_ms_warm": {
+        "median": 1597.57,
+        "min": 1596.29,
+        "max": 4758.39,
+        "n": 3
+      },
+      "warmup_ms": {
+        "median": 990.64,
+        "min": 931.68,
+        "max": 1020.7,
+        "n": 3
+      },
+      "cold_prompt_tokens": {
+        "median": 1170,
+        "min": 1170,
+        "max": 1170,
+        "n": 3
+      },
+      "cold_ttft_ms": {
+        "median": 1754.14,
+        "min": 1696.04,
+        "max": 1767.73,
+        "n": 3
+      },
+      "cold_ttft_runtime_ms": {
+        "median": 1645.58,
+        "min": 1611.85,
+        "max": 1692.67,
+        "n": 3
+      },
+      "prefill_tokens_per_s_runtime": {
+        "median": 722.07,
+        "min": 701.02,
+        "max": 736.22,
+        "n": 3
+      },
+      "prefix_prefill_ms": {
+        "median": 1456.78,
+        "min": 1440.07,
+        "max": 1555.05,
+        "n": 3
+      },
+      "warm_ttft_ms": {
+        "median": 1217.82,
+        "min": 1175.63,
+        "max": 1237.58,
+        "n": 3
+      },
+      "decode_tokens": {
+        "median": 256,
+        "min": 256,
+        "max": 256,
+        "n": 3
+      },
+      "decode_tokens_per_s_wall": {
+        "median": 39.73,
+        "min": 37.42,
+        "max": 42.75,
+        "n": 3
+      },
+      "decode_tokens_per_s_runtime": {
+        "median": 39.51,
+        "min": 37.19,
+        "max": 42.44,
+        "n": 3
+      },
+      "extraction_constrained_ms": {
+        "median": 6425.27,
+        "min": 6096.8,
+        "max": 6483.61,
+        "n": 3
+      },
+      "extraction_free_ms": {
+        "median": 6760.3,
+        "min": 6625.54,
+        "max": 7216.88,
+        "n": 3
+      },
+      "extraction_constrained_accuracy": {
+        "fields_correct": 4,
+        "fields_total": 162,
+        "valid_json": 6,
+        "messages": 18
+      },
+      "extraction_free_accuracy": {
+        "fields_correct": 0,
+        "fields_total": 162,
+        "valid_json": 0,
+        "messages": 18
+      },
+      "memory": {
+        "peak_rss_mb": {
+          "median": 1217.95,
+          "min": 1215.49,
+          "max": 1232.63,
+          "n": 3
+        },
+        "peak_pss_mb": {
+          "median": 1570.58,
+          "min": 1569.98,
+          "max": 1587.01,
+          "n": 3
+        },
+        "peak_pss_anon_mb": {
+          "median": 782.97,
+          "min": 780.11,
+          "max": 786.45,
+          "n": 3
+        },
+        "peak_pss_file_mb": {
+          "median": 324.55,
+          "min": 324.08,
+          "max": 329.29,
+          "n": 3
+        },
+        "vm_hwm_mb": {
+          "median": 1217.95,
+          "min": 1216.16,
+          "max": 1232.7,
+          "n": 3
+        },
+        "host_dumpsys_peak_total_pss_mb": {
+          "median": 2193.83,
+          "min": 2083.0,
+          "max": 2208.78,
+          "n": 3
+        },
+        "graphics_mb_max_snapshot": {
+          "median": 957.68,
+          "min": 957.68,
+          "max": 957.68,
+          "n": 3
+        },
+        "host_min_mem_available_mb": {
+          "median": 4182.36,
+          "min": 3995.76,
+          "max": 4266.24,
+          "n": 3
+        }
+      },
+      "device_state": [
+        {
+          "run": 1,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            43.0,
+            50.5
+          ],
+          "skin_temp_c": [
+            39.9,
+            44.6
+          ],
+          "battery_temp_c": [
+            38.1,
+            40.4
+          ],
+          "battery_level_pct": [
+            78,
+            78
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 5329
+        },
+        {
+          "run": 2,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            44.7,
+            52.9
+          ],
+          "skin_temp_c": [
+            42.1,
+            45.3
+          ],
+          "battery_temp_c": [
+            40.3,
+            41.2
+          ],
+          "battery_level_pct": [
+            78,
+            78
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 5880
+        },
+        {
+          "run": 3,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            45.0,
+            53.0
+          ],
+          "skin_temp_c": [
+            42.8,
+            45.5
+          ],
+          "battery_temp_c": [
+            41,
+            41.7
+          ],
+          "battery_level_pct": [
+            78,
+            79
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 5752
+        }
+      ]
+    }
+  },
+  "runs_without_result": []
+}
