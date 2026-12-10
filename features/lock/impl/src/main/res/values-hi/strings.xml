@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_title">ऐप लॉक</string>
+    <string name="lock_empty_title">ऐप लॉक जल्द आ रहा है</string>
+    <string name="lock_empty_body">कोई भी राशि दिखने से पहले आप फ़िंगरप्रिंट, चेहरे या स्क्रीन लॉक से वालो खोल सकेंगे।</string>
+</resources>

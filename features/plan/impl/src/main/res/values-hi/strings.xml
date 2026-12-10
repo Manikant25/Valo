@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_empty_title">अभी कोई लक्ष्य या बजट नहीं</string>
+    <string name="plan_empty_body">आपके लक्ष्य, बजट, आने वाले बिल और सब्सक्रिप्शन यहाँ होंगे, साथ में यह भी कि हर एक कैसा चल रहा है।</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">सेटिंग्स</string>
+    <string name="settings_empty_title">सेटिंग्स जल्द आ रही हैं</string>
+    <string name="settings_empty_body">सुरक्षा, कैटेगरी और नियम, और आपके डेटा के कंट्रोल यहाँ होंगे। अभी के लिए थीम होम पर बदल सकते हैं।</string>
+</resources>

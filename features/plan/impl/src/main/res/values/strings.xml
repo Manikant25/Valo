@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_empty_title">No goals or budgets yet</string>
+    <string name="plan_empty_body">Your goals, budgets, upcoming bills and subscriptions will live here, with how each one is pacing.</string>
+</resources>

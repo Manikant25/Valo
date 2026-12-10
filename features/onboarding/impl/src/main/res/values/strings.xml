@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_title">Welcome</string>
+    <string name="onboarding_empty_title">Setup is on its way</string>
+    <string name="onboarding_empty_body">I\'ll walk you through choosing a language, keeping your data private and finding your accounts.</string>
+</resources>

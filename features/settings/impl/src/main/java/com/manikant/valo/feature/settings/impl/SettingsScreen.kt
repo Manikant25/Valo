@@ -1,0 +1,64 @@
+package com.manikant.valo.feature.settings.impl
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.manikant.valo.core.designsystem.component.EmptyState
+import com.manikant.valo.core.designsystem.component.ValoScaffold
+import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
+import com.manikant.valo.core.designsystem.preview.ValoPreviews
+import com.manikant.valo.core.designsystem.theme.ValoTheme
+
+/**
+ * T-01 Settings (APP_SPEC §8.7), as a shell: what will be here, and no made-up data. Debug builds
+ * pass [developerEntry], the card that opens T-11 Developer; release builds have neither the card
+ * nor its text.
+ */
+@Composable
+internal fun SettingsScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    developerEntry: (@Composable () -> Unit)? = null,
+) {
+    ValoScaffold(
+        title = stringResource(R.string.settings_title),
+        onBack = onBack,
+        modifier = modifier.testTag(SETTINGS_TEST_TAG),
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(padding)
+                .padding(bottom = ValoTheme.spacing.xxl),
+            verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),
+        ) {
+            EmptyState(
+                title = stringResource(R.string.settings_empty_title),
+                body = stringResource(R.string.settings_empty_body),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (developerEntry != null) {
+                Box(Modifier.padding(horizontal = ValoTheme.spacing.gutter)) { developerEntry() }
+            }
+        }
+    }
+}
+
+/** Lets UI tests find the screen. */
+const val SETTINGS_TEST_TAG = "settings"
+
+@ValoPreviews
+@Composable
+private fun SettingsScreenPreview() {
+    ValoPreviewTheme { SettingsScreen(onBack = {}) }
+}

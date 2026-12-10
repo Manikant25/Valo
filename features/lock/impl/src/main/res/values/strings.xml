@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_title">App lock</string>
+    <string name="lock_empty_title">App lock is on its way</string>
+    <string name="lock_empty_body">You\'ll be able to unlock Valo with your fingerprint, face or screen lock before any amount shows.</string>
+</resources>

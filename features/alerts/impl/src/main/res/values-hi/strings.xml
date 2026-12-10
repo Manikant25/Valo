@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alerts_title">अलर्ट</string>
+    <string name="alerts_empty_title">अभी कोई अलर्ट नहीं</string>
+    <string name="alerts_empty_body">खर्च की रफ़्तार, ड्यू-डेट रिमाइंडर, रिफ़ंड और स्कैम चेतावनियाँ यहाँ जमा होंगी।</string>
+</resources>

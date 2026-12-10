@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accounts_empty_title">No accounts yet</string>
+    <string name="accounts_empty_body">The bank accounts, cards, UPI handles and wallets I find will be listed here, with what each one holds or owes.</string>
+</resources>

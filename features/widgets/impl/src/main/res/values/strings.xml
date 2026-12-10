@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widgets_title">Home-screen widget</string>
+    <string name="widgets_empty_title">The widget is on its way</string>
+    <string name="widgets_empty_body">You\'ll be able to add Valo to your home screen and see today\'s safe-to-spend at a glance, hidden while the phone is locked.</string>
+</resources>

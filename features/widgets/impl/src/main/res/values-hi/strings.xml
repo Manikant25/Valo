@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widgets_title">होम-स्क्रीन विजेट</string>
+    <string name="widgets_empty_title">विजेट जल्द आ रहा है</string>
+    <string name="widgets_empty_body">आप वालो को होम स्क्रीन पर जोड़कर आज का सुरक्षित खर्च एक नज़र में देख सकेंगे, फ़ोन लॉक होने पर यह छिपा रहेगा।</string>
+</resources>
