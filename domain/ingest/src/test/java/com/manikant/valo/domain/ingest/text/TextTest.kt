@@ -1,0 +1,80 @@
+package com.manikant.valo.domain.ingest.text
+
+import com.manikant.valo.domain.ingest.TestMessages.DAY
+import com.manikant.valo.domain.ingest.TestMessages.inr
+import kotlinx.datetime.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AmountTextTest {
+
+    @Test
+    fun `finds amounts in both groupings, with currency markers glued on`() {
+        val text = "Rs.13,437.49 credited. Avl Lmt Rs.1,42,632.00. INR500 and ₹2,031.34 and 123,456.78"
+        assertEquals(
+            listOf(inr(13437, 49), inr(142632), inr(500), inr(2031, 34), inr(123456, 78)),
+            AmountText.tokens(text).map { it.money },
+        )
+    }
+
+    @Test
+    fun `account masks and references are not amounts`() {
+        val tokens = AmountText.tokens("A/c XX8744 Txn ID PK2650588083 Rs 99").map { it.money }
+        assertEquals(listOf(inr(99)), tokens)
+        assertFalse(AmountText.contains("A/c XX8744", inr(8744)))
+    }
+
+    @Test
+    fun `parse reads one amount or nothing`() {
+        assertEquals(inr(1700), AmountText.parse("1,700.00"))
+        assertNull(AmountText.parse("1,5"))
+        assertNull(AmountText.parse("12.345"))
+        assertNull(AmountText.parse("-5"))
+    }
+}
+
+class DateTextTest {
+
+    @Test
+    fun `reads every date style the formats use`() {
+        val expected = LocalDate(2026, 3, 5)
+        listOf(
+            "05-03-26", "05/03/2026", "05/03/26", "05-03-2026", "05Mar26", "05-Mar-26", "05-MAR-26",
+            "05 Mar 2026", "5 Mar", "Mar 05, 2026", "2026-03-05",
+        ).forEach { assertEquals(it, expected, DateText.parse(it, DAY)) }
+    }
+
+    @Test
+    fun `a date without a year never lands more than a day after the message`() {
+        assertEquals(LocalDate(2026, 3, 21), DateText.parse("21 Mar", DAY))
+        assertEquals(LocalDate(2025, 12, 30), DateText.parse("30 Dec", DAY))
+    }
+
+    @Test
+    fun `phone numbers, times and impossible dates are not dates`() {
+        assertTrue(DateText.spans("Call 1800-555-0101 at 10:04", DAY).isEmpty())
+        assertNull(DateText.parse("31-02-26", DAY))
+        assertNull(DateText.parse("on 05-03-26", DAY))
+    }
+
+    @Test
+    fun `finds a date inside a card alert's timestamp`() {
+        val spans = DateText.spans("spent at TRENDORA*PUN on 2026-02-04:21:12:01. Avl Lmt", DAY)
+        assertEquals(listOf(LocalDate(2026, 2, 4)), spans.map { it.date })
+    }
+}
+
+class SendersTest {
+
+    @Test
+    fun `header codes, phone numbers and app keys`() {
+        assertEquals("ZENBNK", Senders.headerCode("CP-ZENBNK-T"))
+        assertEquals("ZENBNK", Senders.key("AD-ZENBNK"))
+        assertEquals("paykite", Senders.key("PayKite"))
+        assertTrue(Senders.isPhoneNumber("+915546407684"))
+        assertFalse(Senders.isHeader("+915546407684"))
+    }
+}
