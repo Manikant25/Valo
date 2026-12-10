@@ -87,21 +87,22 @@ internal class LiteRtSession(
             "jsonSchema needs a session opened with SessionOptions(constrainedOutput = true)"
         }
         return flow {
-            val turn = begin("generate")
+            val turn = begin(GENERATE)
             val events = Channel<TurnEvent>(Channel.UNLIMITED)
             val callback = object : NativeTurnCallback {
                 override fun onText(text: String) {
                     events.trySend(TurnEvent.Text(text))
                 }
 
+                // The turn ends before the collector hears of it, so the session is idle by then.
                 override fun onDone() {
-                    events.trySend(TurnEvent.Done)
                     end(turn)
+                    events.trySend(TurnEvent.Done)
                 }
 
                 override fun onError(error: Throwable) {
-                    events.trySend(TurnEvent.Failed(error))
                     end(turn)
+                    events.trySend(TurnEvent.Failed(error))
                 }
             }
             runCatching { conversation.send(prompt, options, callback) }
@@ -149,6 +150,7 @@ internal class LiteRtSession(
     suspend fun shutdown() {
         if (!closed.compareAndSet(false, true)) return
         owner.remove(this)
+        // A turn is cancelled; a fork or token count is short, so it is only waited for.
         running.get()?.let { cancelAndWait(it) }
         // If the runtime never confirmed, closing is a risk either way; holding the conversation
         // would also keep the engine (gigabytes) alive, so close it.
@@ -156,7 +158,7 @@ internal class LiteRtSession(
     }
 
     private suspend fun cancelAndWait(operation: Operation) {
-        runCatching { conversation.cancel() }
+        if (operation.name == GENERATE) runCatching { conversation.cancel() }
         withTimeoutOrNull(cancelTimeoutMillis) { operation.finished.await() }
     }
 
@@ -182,5 +184,9 @@ internal class LiteRtSession(
 
     private fun end(operation: Operation) {
         if (running.compareAndSet(operation, null)) operation.finished.complete(Unit)
+    }
+
+    private companion object {
+        const val GENERATE = "generate"
     }
 }

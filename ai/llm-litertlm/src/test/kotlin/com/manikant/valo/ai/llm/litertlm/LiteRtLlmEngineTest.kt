@@ -43,12 +43,16 @@ class LiteRtLlmEngineTest {
 
     @Test
     fun `a turn streams text and leaves the session idle`() = runTest {
-        val engine = engine().apply { load() }
+        val factory = FakeNativeEngineFactory()
+        val engine = engine(factory).apply { load() }
         engine.openSession().use { session ->
             assertEquals("Hello there", session.generate("hi").toList().joinToString("") { it.text })
             assertEquals("Hello there", session.generate("again").toList().joinToString("") { it.text })
         }
         engine.unload()
+
+        // A turn that ran to the end is never cancelled.
+        assertEquals(listOf("c0 send", "c0 send", "c0 closed", "engine closed"), factory.log.snapshot())
     }
 
     @Test
