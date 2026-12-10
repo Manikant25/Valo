@@ -218,12 +218,13 @@ class EndToEndDryRunTest {
         const val MAX_LISTED = 5
 
         /**
-         * Floors just under what was measured (v1: 89.8% and 99.3%; v0: 98.2%), in tenths of a percent: a drop
-         * means a template, the validator or the ledger regressed. The gap left with
-         * confirmations is UPI refunds to an account, whose text reads like any other credit.
+         * Floors just under what was measured (v1: 90.6% and 100%; v0: 99.2%), in tenths of a percent: a drop
+         * means a template, the validator or the ledger regressed. Templates only, the v1 transactions left
+         * wrong are transfer legs whose other leg is a format without a template (it waits for review):
+         * the user's own name is learned once that leg is confirmed or its statement imported.
          */
-        const val TEMPLATES_ONLY_FLOOR = 895
-        const val WITH_CONFIRMATIONS_FLOOR = 990
-        const val V0_TEMPLATES_ONLY_FLOOR = 980
+        const val TEMPLATES_ONLY_FLOOR = 905
+        const val WITH_CONFIRMATIONS_FLOOR = 1000
+        const val V0_TEMPLATES_ONLY_FLOOR = 990
     }
 }
