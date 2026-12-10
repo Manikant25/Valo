@@ -25,6 +25,11 @@ data class LedgerConfig(
     val looseTransferWindow: Duration = 30.minutes,
     /** A refund is linked to a purchase at most this much older. */
     val refundWindow: Duration = 90.days,
+    /**
+     * A credit that reads like income is a refund only when a purchase from the same payer is at
+     * most this much older (a return plus the merchant's refund time); see [RefundEvidence].
+     */
+    val inferredRefundWindow: Duration = 45.days,
     /** A reversal is linked to a failed debit at most this much older. */
     val reversalWindow: Duration = 15.days,
     /** A statement line matches a captured transaction dated at most this many days apart. */

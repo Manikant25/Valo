@@ -16,6 +16,7 @@ internal object KindCues {
     private val INTEREST = word("""interest|int\.?\s*pd|finance\s+charges?""")
     private val FEE = word("""chrgs?|charges?|fees?|penalty|gst""")
     private val EMI = word("""emi|loan""")
+    private val INCOME = word("""salary|sal\s+cr|payroll|stipend|pension|dividend|wages""")
     private val CARD_BILL = word("""credit\s*card|card\s*bill|cc\s*bill|cc\s*payment|card\s*payment""")
     private val UPI_LITE_NAME = word("""upi\s*lite""")
     private val WALLET_NAME = Regex("""^(.+?)\s+wallet$""", RegexOption.IGNORE_CASE)
@@ -49,6 +50,9 @@ internal object KindCues {
         val vpa = Counterparty.vpaParts(payee) ?: return CARD_BILL.containsMatchIn(payee)
         return vpa.first.split('.', '-', '_').any { it == "bill" || it.endsWith("cardbill") || it == "ccpay" }
     }
+
+    /** A payer whose words say the money is earned, never refunded: "ACME SALARY", "PENSION". */
+    fun isIncome(payer: String): Boolean = !Counterparty.isVpa(payer) && INCOME.containsMatchIn(payer)
 
     /** The kind a debit printed as [payee] has, when the words alone settle it. Fees, interest and EMIs only. */
     fun charge(payee: String): TxnKind? = when {
