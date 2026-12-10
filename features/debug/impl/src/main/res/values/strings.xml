@@ -121,6 +121,21 @@
     <string name="debug_field_id">Id</string>
     <string name="debug_field_paid">Paid so far</string>
 
+    <!-- Accounts -->
+    <string name="debug_accounts_empty">No instruments yet.</string>
+    <string name="debug_accounts_type">Type</string>
+    <string name="debug_accounts_issuer">Issuer</string>
+    <string name="debug_accounts_funded_by">Funded by</string>
+    <string name="debug_accounts_unconfirmed">Inferred from messages; the user hasn\'t confirmed it.</string>
+    <string name="debug_accounts_transactions">Transactions</string>
+    <string name="debug_accounts_balance">Balance</string>
+    <string name="debug_accounts_net">Net since the first transaction</string>
+    <string name="debug_accounts_ledger">Ledger (%1$d)</string>
+    <string name="debug_accounts_anchored">Running balance pinned to the latest balance a message printed. ✗ marks a printed balance that differs: a message is missing or misread before it.</string>
+    <string name="debug_accounts_unanchored">No printed balance to pin to (or a card, whose messages print the limit), so this is the net movement since the first transaction; negative is owed.</string>
+    <string name="debug_accounts_mismatches">%1$d printed balances differ from the running balance.</string>
+    <string name="debug_accounts_running">Running balance</string>
+
     <!-- Labels -->
     <string name="debug_outcome_accepted">Accepted</string>
     <string name="debug_outcome_notice">Notice</string>

@@ -16,4 +16,10 @@ internal object DebugRoutes {
 
     @Serializable
     data class Message(val id: String)
+
+    @Serializable
+    data object Accounts
+
+    @Serializable
+    data class Account(val id: String)
 }

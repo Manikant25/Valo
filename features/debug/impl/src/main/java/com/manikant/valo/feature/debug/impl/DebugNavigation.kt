@@ -17,6 +17,7 @@ import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.feature.debug.api.DebugRoute
+import com.manikant.valo.feature.debug.impl.accounts.accountsDestinations
 import com.manikant.valo.feature.debug.impl.hub.HubActions
 import com.manikant.valo.feature.debug.impl.hub.HubScreen
 import com.manikant.valo.feature.debug.impl.hub.HubViewModel
@@ -40,13 +41,14 @@ fun NavGraphBuilder.debugScreens(navController: NavController) {
                     onSources = { navController.navigate(DebugRoutes.Sources) },
                     onMessages = { navController.navigate(DebugRoutes.Messages) },
                     onReview = {},
-                    onAccounts = {},
+                    onAccounts = { navController.navigate(DebugRoutes.Accounts) },
                     onMonth = {},
                     onImport = {},
                 ),
             )
         }
         sourcesDestination(onBack = navController::popBackStack)
+        accountsDestinations(navController)
         messagesDestinations(navController)
     }
 }
