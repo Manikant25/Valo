@@ -1,0 +1,88 @@
+package com.manikant.valo.domain.ingest.templates
+
+import com.manikant.valo.core.model.Direction
+import com.manikant.valo.core.model.ParsedBy
+import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.ingest.MessageNotice
+import com.manikant.valo.domain.ingest.TestMessages.DAY
+import com.manikant.valo.domain.ingest.TestMessages.inr
+import com.manikant.valo.domain.ingest.TestMessages.notification
+import com.manikant.valo.domain.ingest.TestMessages.sms
+import com.manikant.valo.domain.ingest.TestMessages.upiDebit
+import kotlinx.datetime.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class TemplateParserTest {
+
+    private val parser = TemplateParser()
+
+    @Test
+    fun `reads every field of a UPI debit alert`() {
+        val message = sms(upiDebit("1,292.50", "46,536.97"))
+        val extraction = (parser.parse(message, DAY) as TemplateMatch.Transaction).extraction
+        assertEquals(inr(1292, 50), extraction.amount)
+        assertEquals(Direction.DEBIT, extraction.direction)
+        assertEquals("8744", extraction.accountLast4)
+        assertEquals("tiffintrail.pay@zenora", extraction.merchant)
+        assertEquals("607913128383", extraction.refNo)
+        assertEquals(inr(46536, 97), extraction.balance)
+        assertEquals(LocalDate(2026, 3, 20), extraction.date)
+        assertEquals(ParsedBy.TEMPLATE, extraction.parsedBy)
+        assertEquals(message.id, extraction.rawMessageId)
+    }
+
+    @Test
+    fun `the rail label and the refund wording give the kind`() {
+        val interest = sms(
+            "ZENORA: A/c XX8744 credited with INR 1,204.00 on 31-Mar-26 by INT.PD. Ref 600210721189. " +
+                "Avl Bal INR 47,740.97",
+        )
+        val read = (parser.parse(interest, DAY) as TemplateMatch.Transaction).extraction
+        assertEquals(TxnKind.INTEREST to null, read.kind to read.merchant)
+        val refund = sms(
+            "Rs.2,016.90 credited to your Kestrel Bank Credit Card xx2376 on 04-NOV-26 as refund from QUICKBASKET. " +
+                "Avl Lmt Rs.1,39,342.15",
+        )
+        assertEquals(TxnKind.REFUND, (parser.parse(refund, DAY) as TemplateMatch.Transaction).extraction.kind)
+        val payment = sms(
+            "Rs.13,437.49 credited to your Kestrel Bank Credit Card xx2376 on 26-OCT-26. Avl Lmt Rs.1,42,632.00",
+        )
+        assertEquals(TxnKind.INCOME, (parser.parse(payment, DAY) as TemplateMatch.Transaction).extraction.kind)
+    }
+
+    @Test
+    fun `a perfect bank alert from a phone number is not trusted`() {
+        assertNull(parser.parse(sms(upiDebit("292.00", "46536.97"), sender = "+915546407684"), DAY))
+    }
+
+    @Test
+    fun `a field that doesn't read means no match, not a guess`() {
+        assertNull(parser.parse(sms(upiDebit("2,92.00", "46536.97")), DAY))
+        assertNull(parser.parse(sms(upiDebit("292.00", "46536.97").replace("20-03-26", "31-02-26")), DAY))
+        assertNull(parser.parse(sms(upiDebit("292.00", "46536.97") + " Extra text."), DAY))
+    }
+
+    @Test
+    fun `notification formats match notifications only`() {
+        val body = "Payment successful\n₹194 paid to Udupi Tiffin House\nFrom Zenora Bank A/c · UPI Ref 600210513469"
+        val read = (parser.parse(notification(body), DAY) as TemplateMatch.Transaction).extraction
+        assertEquals(inr(194) to "Udupi Tiffin House", read.amount to read.merchant)
+        assertNull(read.date)
+        assertNull(parser.parse(sms(body), DAY))
+    }
+
+    @Test
+    fun `a card statement becomes a notice for the card cycle`() {
+        val message = sms(
+            "Kestrel Bank Credit Card XX2376 statement generated. Total Amt Due: Rs.28,373.51. " +
+                "Min Amt Due: Rs.1,418.67. " +
+                "Payment Due Date: 09-APR-26. Pay on time to avoid charges.",
+            sender = "CP-KSTRBK-S",
+        )
+        val notice = (parser.parse(message, DAY) as TemplateMatch.Notice).notice
+        val expected = MessageNotice.CardStatement("2376", DAY, inr(28373, 51), inr(1418, 67), LocalDate(2026, 4, 9))
+        assertEquals(expected, notice)
+    }
+}

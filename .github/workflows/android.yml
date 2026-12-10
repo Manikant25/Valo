@@ -41,7 +41,7 @@ jobs:
           :features:home:impl:lintDebug :core:common:test :core:common:lint
           :core:model:test :core:model:lint
           :core:database:lintDebug :core:security:lintDebug :core:database:assembleDebugAndroidTest
-          :domain:ledger:test :domain:ledger:lint
+          :domain:ledger:test :domain:ledger:lint :domain:ingest:test :domain:ingest:lint
           :domain:engines:test :domain:engines:lint
           :capture:quickadd:test :capture:quickadd:lint :capture:notifications:lintDebug
           :capture:statements:lintDebug :capture:sms:lintDebug
