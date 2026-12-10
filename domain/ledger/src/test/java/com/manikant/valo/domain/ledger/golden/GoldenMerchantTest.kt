@@ -37,14 +37,7 @@ class GoldenMerchantTest(private val persona: String) {
         reconciled.truthOf[txn.id]?.singleOrNull()?.let { txn.id to truth.getValue(it) }
     }
 
-    /** One correction per merchant: its display name and the category of its purchases (or its EMIs). */
-    private val rules: List<Rule> = fixture.transactions
-        .filter { it.merchantKey != null && it.category != null && it.kind in MERCHANT_KINDS }
-        .groupBy { it.merchantKey!! }
-        .map { (key, txns) ->
-            val typical = txns.firstOrNull { it.kind == TxnKind.PURCHASE } ?: txns.first()
-            MerchantResolver.ruleFromCorrection(key, typical.merchant!!, typical.category)
-        }
+    private val rules: List<Rule> = FixtureCorrections.oneRulePerMerchant(fixture)
 
     @Test
     fun `with one correction per merchant, every category and merchant is right`() {
@@ -107,8 +100,7 @@ class GoldenMerchantTest(private val persona: String) {
     }
 
     companion object {
-        private val MERCHANT_KINDS =
-            setOf(TxnKind.PURCHASE, TxnKind.EMI, TxnKind.REFUND, TxnKind.FAILED, TxnKind.REVERSAL)
+        private val MERCHANT_KINDS = FixtureCorrections.MERCHANT_KINDS
         private val PERSON_CATEGORIES = setOf(Categories.FAMILY_P2P, Categories.RENT)
 
         @JvmStatic

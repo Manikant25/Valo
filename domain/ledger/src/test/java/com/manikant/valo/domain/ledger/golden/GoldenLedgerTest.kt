@@ -40,7 +40,13 @@ class GoldenLedgerTest(
     private val comparison: GoldenComparison by lazy { reconcile() }
 
     private fun reconcile(): GoldenComparison {
-        val kindOf: (TxnKind, Direction) -> TxnKind = if (mode == BLIND) ::blind else { kind, _ -> kind }
+        val kindOf: (TxnKind, Direction) -> TxnKind = if (mode ==
+            BLIND
+        ) {
+            FixtureCorrections::blind
+        } else {
+            { kind, _ -> kind }
+        }
         val statements = if (sources == WITH_STATEMENTS) FixtureStatements.load(persona, root) else emptyList()
         val reconciled = FixtureLedger.reconcile(fixture, statements, kindOf)
         assertEquals("rejected statements", emptyList<String>(), reconciled.ledger.rejectedStatements)
@@ -112,8 +118,7 @@ class GoldenLedgerTest(
         private const val TRANSFER_TARGET = 99
         private const val DUPLICATE_TARGET = 98
 
-        private val OWN_MOVES =
-            setOf(TxnKind.INTERNAL_TRANSFER, TxnKind.CARD_BILL_PAYMENT, TxnKind.TOPUP, TxnKind.ATM_WITHDRAWAL)
+        private val OWN_MOVES = FixtureCorrections.OWN_MOVES
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0} {1} {2} {3}")
@@ -122,13 +127,6 @@ class GoldenLedgerTest(
             PersonaFixture.PERSONAS.flatMap { persona ->
                 listOf("truth", BLIND).flatMap { mode -> sources.map { arrayOf(version, persona, mode, it) } }
             }
-        }
-
-        /** What an extractor that can't see the money map would say. */
-        private fun blind(kind: TxnKind, direction: Direction): TxnKind = when {
-            kind !in OWN_MOVES -> kind
-            direction == Direction.DEBIT -> TxnKind.PURCHASE
-            else -> TxnKind.INCOME
         }
     }
 }
