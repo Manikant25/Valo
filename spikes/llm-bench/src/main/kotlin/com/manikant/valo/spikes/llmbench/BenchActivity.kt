@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -29,6 +30,15 @@ data class RunEnvelope(
     val runtime: String,
     val device: DeviceInfo,
     val startedAtMs: Long,
+    /** "on", "off" or "default" (the runtime decides). */
+    val speculativeDecoding: String = "default",
+    /** True when the runtime's cache dir was emptied before this run (a cold load). */
+    val cacheCleared: Boolean = false,
+    /** Bytes in the runtime's cache dir before loading: 0 means nothing was cached. */
+    val cacheBytesBefore: Long = 0,
+    val modelInfo: ModelInfoReport? = null,
+    val load: LoadRunResult? = null,
+    val decode: DecodeRunResult? = null,
     val llm: LlmRunResult? = null,
     val battery: BatteryRunResult? = null,
     val embed: EmbedRunResult? = null,
@@ -39,8 +49,11 @@ data class RunEnvelope(
 /**
  * Runs one benchmark suite in a fresh process and writes `files/results/<out>`. Started by
  * `scripts/run_bench.sh` with `adb shell am start`; models are read from `files/models/` (pushed
- * with adb, never bundled). Extras: `suite` (llm, battery, embed, or init to only create the
- * model folder before the first push), `model`, `backend` (cpu, gpu), `run`, `out`.
+ * with adb, never bundled). Extras: `suite` (llm, battery, embed, load for load time only,
+ * decode for decode speed only, or init to only create the model folder before the first push),
+ * `model`, `backend` (cpu, gpu), `run`, `out`, `spec` (on, off; speculative decoding, default
+ * leaves the runtime's choice), `freshCache` (empty the runtime's cache dir first, for a cold
+ * load) and `delayS` (seconds to wait before starting, e.g. to unplug for a battery run).
  */
 class BenchActivity : Activity() {
 
@@ -61,40 +74,52 @@ class BenchActivity : Activity() {
     }
 
     private fun start() {
-        val suite = intent.getStringExtra("suite") ?: "llm"
-        val modelName = intent.getStringExtra("model") ?: DEFAULT_MODEL
-        val backend = if (intent.getStringExtra("backend") == "gpu") LiteRtBackend.Gpu else LiteRtBackend.Cpu
-        val run = intent.getIntExtra("run", 1)
-        val out = intent.getStringExtra("out") ?: "$suite-${backend.name.lowercase()}-run$run.json"
+        val request = RunRequest.from(intent, DEFAULT_MODEL)
         // The app must create its model folder itself: files that adb pushes into a folder the
         // shell user created are not readable by the app.
         val modelDir = File(getExternalFilesDir(null), "models").apply { mkdirs() }
-        val modelFile = File(modelDir, modelName)
-        if (suite == "init") {
+        val modelFile = File(modelDir, request.modelName)
+        if (request.suite == "init") {
             log("BENCH_READY $modelDir")
             return
         }
-        log("suite=$suite model=$modelName backend=$backend run=$run")
+        log("$request")
 
         scope.launch {
+            if (request.delaySeconds > 0) {
+                log("starting in ${request.delaySeconds} s")
+                delay(request.delaySeconds * MS_PER_SECOND)
+            }
+            if (request.freshCache) cacheDir.listFiles()?.forEach { it.deleteRecursively() }
             val memory = MemoryProbe(scope).also { it.start() }
-            val envelope = RunEnvelope(
-                suite = suite,
-                run = run,
-                backend = backend.name.lowercase(),
-                model = modelName,
-                modelBytes = modelFile.length(),
-                runtime = RUNTIME,
-                device = DeviceInfo.read(this@BenchActivity),
-                startedAtMs = System.currentTimeMillis(),
-            )
-            val result = runCatching {
-                check(modelFile.isFile) { "Model not found: $modelFile" }
-                runSuite(envelope, modelFile, backend, memory)
-            }.getOrElse { envelope.copy(error = it.stackTraceToString()) }
-            write(out, result.copy(memory = memory.stop()))
+            val envelope = envelope(request, modelFile)
+            val result = try {
+                runCatching {
+                    check(modelFile.isFile) { "Model not found: $modelFile" }
+                    RuntimeKnobs.setSpeculativeDecoding(request.speculativeDecoding)
+                    runSuite(envelope, modelFile, request.backend, memory)
+                }.getOrElse { envelope.copy(error = it.stackTraceToString()) }
+            } finally {
+                RuntimeKnobs.reset()
+            }
+            write(request.out, result.copy(memory = memory.stop()))
         }
     }
+
+    private fun envelope(request: RunRequest, modelFile: File) = RunEnvelope(
+        suite = request.suite,
+        run = request.run,
+        backend = request.backend.name.lowercase(),
+        model = request.modelName,
+        modelBytes = modelFile.length(),
+        runtime = RUNTIME,
+        device = DeviceInfo.read(this),
+        startedAtMs = System.currentTimeMillis(),
+        speculativeDecoding = request.speculativeLabel,
+        cacheCleared = request.freshCache,
+        cacheBytesBefore = cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() },
+        modelInfo = if (modelFile.isFile) RuntimeKnobs.modelInfo(modelFile.absolutePath) else null,
+    )
 
     private suspend fun runSuite(
         envelope: RunEnvelope,
@@ -104,6 +129,10 @@ class BenchActivity : Activity() {
     ): RunEnvelope {
         val assets = BenchAssets(this)
         return when (envelope.suite) {
+            "load" -> envelope.copy(load = LoadBench(memory, ::log).run(engine(modelFile, backend)))
+
+            "decode" -> envelope.copy(decode = DecodeBench(assets, memory, ::log).run(engine(modelFile, backend)))
+
             "llm" -> envelope.copy(llm = LlmBench(assets, memory, ::log).run(engine(modelFile, backend)))
 
             "battery" -> envelope.copy(
@@ -142,6 +171,7 @@ class BenchActivity : Activity() {
         const val TAG = "LlmBench"
         const val DEFAULT_MODEL = "gemma-4-E2B-it.litertlm"
         const val RUNTIME = "com.google.ai.edge.litertlm:litertlm-android:0.20.1"
+        const val MS_PER_SECOND = 1000L
         val json = Json {
             prettyPrint = true
             encodeDefaults = true
