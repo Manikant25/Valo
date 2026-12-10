@@ -32,9 +32,10 @@ class Reconciler(private val registry: InstrumentRegistry, private val config: L
         }.sortedWith(compareBy({ it.message.receivedAt }, { it.message.id }))
         val drafts = DuplicateMerger(config).merge(arrivals.map(::observe)).toMutableList()
         drafts.filter { it.instrumentId == null }.forEach { it.assignInstrument(fallbackInstrument(it.instrumentType)) }
+        // Before statements: an account statement prints the payments made with its debit card.
+        registry.inferDebitCardFunding()
         val rejected = StatementMatcher(registry, config).attach(statements, drafts)
         val classification = KindClassifier(registry, config).classify(drafts.map { it.toCandidate() })
-        registry.inferDebitCardFunding()
         registry.inferCycleDays(cycles)
         val ordered = drafts.sortedWith(compareBy({ it.occurredAt }, { it.id }))
         val transactions = ordered.map { it.toTransaction(classification.kinds.getValue(it.id)) }
@@ -65,7 +66,7 @@ class Reconciler(private val registry: InstrumentRegistry, private val config: L
             direction = extraction.direction,
             at = clampToStatedDate(message.receivedAt, extraction.date),
             refNo = extraction.refNo?.trim()?.ifEmpty { null },
-            counterparty = extraction.merchant?.trim()?.ifEmpty { null },
+            counterparties = listOfNotNull(extraction.merchant?.trim()?.ifEmpty { null }),
             balance = extraction.balance,
             confidence = extraction.confidence,
             kindHint = extraction.kind,

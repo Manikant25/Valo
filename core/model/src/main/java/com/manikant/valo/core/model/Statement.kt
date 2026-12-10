@@ -19,7 +19,10 @@ data class StatementLine(
     }
 }
 
-/** An imported statement for one instrument. */
+/**
+ * An imported statement for one instrument. Balances are what the user holds: a card or BNPL
+ * statement, which prints the amount owed, has negative balances (₹1,240 owed is −₹1,240).
+ */
 data class Statement(
     val id: String,
     val instrumentLast4: String?,
@@ -28,6 +31,11 @@ data class Statement(
     val openingBalance: Money,
     val closingBalance: Money,
     val lines: List<StatementLine>,
+    /**
+     * The instrument the user imported it for, when they picked one; it wins over
+     * [instrumentLast4]. Needed for instruments without a number, such as a BNPL account.
+     */
+    val instrumentId: String? = null,
 ) {
     /**
      * Opening balance + credits − debits must equal the closing balance (PROJECT §6). A statement
