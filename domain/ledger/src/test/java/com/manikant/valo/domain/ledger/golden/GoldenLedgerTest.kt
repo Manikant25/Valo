@@ -16,8 +16,9 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 /**
- * Golden-file tests against generator v0 (`evals/fixtures`): every persona's inbox, read as a
- * perfect extractor would read it, must reconcile to the ground-truth ledger: the same
+ * Golden-file tests against generator v1 (`evals/fixtures/v1`, 12 months) and v0
+ * (`evals/fixtures`, 90 days): every persona's inbox, read as a perfect extractor would read it,
+ * must reconcile to the ground-truth ledger: the same
  * transactions (duplicates merged, nothing merged wrongly), kinds, instruments, links, card
  * cycle payments and monthly money leaving the money map.
  *
@@ -28,9 +29,9 @@ import org.junit.runners.Parameterized
  *   and the ledger must recognise them from structure alone. This is the G2 measurement.
  */
 @RunWith(Parameterized::class)
-class GoldenLedgerTest(private val persona: String, private val mode: String) {
+class GoldenLedgerTest(private val version: String, private val persona: String, private val mode: String) {
 
-    private val fixture = PersonaFixture.load(persona, PersonaFixture.fixturesDir(FIXTURE_VERSION))
+    private val fixture = PersonaFixture.load(persona, PersonaFixture.fixturesDir(version.takeUnless { it == V0 }))
 
     private val comparison: GoldenComparison by lazy { reconcile() }
 
@@ -97,8 +98,8 @@ class GoldenLedgerTest(private val persona: String, private val mode: String) {
         val ownMoves = comparison.recognition(OWN_MOVES)
         val duplicates = comparison.duplicateMerging()
         println(
-            "G2 $persona/$mode: internal transfers ${rate(transfers)}, all own-instrument moves ${rate(ownMoves)}, " +
-                "duplicates merged ${rate(duplicates)}",
+            "G2 $version/$persona/$mode: internal transfers ${rate(transfers)}, " +
+                "all own-instrument moves ${rate(ownMoves)}, duplicates merged ${rate(duplicates)}",
         )
         assertTrue("internal transfers ${rate(transfers)}", transfers.first * 100 >= transfers.second * TRANSFER_TARGET)
         assertTrue("duplicates ${rate(duplicates)}", duplicates.first * 100 >= duplicates.second * DUPLICATE_TARGET)
@@ -113,8 +114,9 @@ class GoldenLedgerTest(private val persona: String, private val mode: String) {
     companion object {
         private const val BLIND = "blind"
 
-        /** Generator v0 (`evals/fixtures`). Generator v1 keeps the schema: set "v1" to run on `evals/fixtures/v1`. */
-        private val FIXTURE_VERSION: String? = null
+        /** Generator v0 lives in `evals/fixtures` itself; later versions in `evals/fixtures/<version>`. */
+        private const val V0 = "v0"
+        private val VERSIONS = listOf("v1", V0)
         private const val TRANSFER_TARGET = 99
         private const val DUPLICATE_TARGET = 98
 
@@ -122,9 +124,9 @@ class GoldenLedgerTest(private val persona: String, private val mode: String) {
             setOf(TxnKind.INTERNAL_TRANSFER, TxnKind.CARD_BILL_PAYMENT, TxnKind.TOPUP, TxnKind.ATM_WITHDRAWAL)
 
         @JvmStatic
-        @Parameterized.Parameters(name = "{0} {1}")
-        fun cases(): List<Array<String>> = PersonaFixture.PERSONAS.flatMap {
-            listOf(arrayOf(it, "truth"), arrayOf(it, BLIND))
+        @Parameterized.Parameters(name = "{0} {1} {2}")
+        fun cases(): List<Array<String>> = VERSIONS.flatMap { version ->
+            PersonaFixture.PERSONAS.flatMap { listOf(arrayOf(version, it, "truth"), arrayOf(version, it, BLIND)) }
         }
 
         /** What an extractor that can't see the money map would say. */
