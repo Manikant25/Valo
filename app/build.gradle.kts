@@ -43,6 +43,40 @@ androidComponents {
     }
 }
 
+/**
+ * Copies the synthetic generator's v1 personas (`evals/fixtures/v1`) under `fixtures/v1/` for the
+ * debug screens' "Load persona". Synthetic data only, and only in debug builds: release APKs carry
+ * no fixtures, and nothing is copied into the source tree.
+ */
+abstract class PackageFixtureAssets : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val fixtures: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @get:Inject
+    abstract val fileSystem: FileSystemOperations
+
+    @TaskAction
+    fun copy() {
+        fileSystem.sync {
+            from(fixtures) { into("fixtures/v1") }
+            into(outputDirectory)
+        }
+    }
+}
+
+val packageFixtureAssets = tasks.register<PackageFixtureAssets>("packageFixtureAssets") {
+    fixtures.set(rootProject.layout.projectDirectory.dir("evals/fixtures/v1"))
+    outputDirectory.set(layout.buildDirectory.dir("generated/fixtureAssets"))
+}
+
+androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
+    variant.sources.assets?.addGeneratedSourceDirectory(packageFixtureAssets, PackageFixtureAssets::outputDirectory)
+}
+
 // Baseline + Startup Profiles from :benchmarks (see BaselineProfileGenerator). Both flavors share
 // the startup path, so the profile is merged into src/main. Generation is manual, not part of builds.
 baselineProfile {
