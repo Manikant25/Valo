@@ -29,13 +29,25 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 include(":app")
 include(":benchmarks")
 
+include(":capture:notifications")
+include(":capture:quickadd")
+include(":capture:sms")
+include(":capture:statements")
+
 include(":core:common")
+include(":core:database")
 include(":core:datastore")
+include(":core:model")
+include(":core:security")
 include(":core:designsystem")
 include(":core:ui")
 
 include(":ai:llm")
 include(":ai:llm-litertlm")
+
+include(":domain:engines")
+include(":domain:ingest")
+include(":domain:ledger")
 
 include(":features:home:api")
 include(":features:home:impl")

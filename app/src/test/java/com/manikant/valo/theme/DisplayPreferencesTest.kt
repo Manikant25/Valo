@@ -1,5 +1,6 @@
 package com.manikant.valo.theme
 
+import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.datastore.AppPreferences
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.datastore.LockTimeout
@@ -43,6 +44,10 @@ class DisplayPreferencesTest {
             writes += "privacy=$enabled"
             stored.update { it?.copy(privacyMode = enabled) }
         }
+        override suspend fun setNumberingStyle(style: NumberingStyle?) {
+            writes += "numbering=$style"
+            stored.update { it?.copy(numberingStyle = style) }
+        }
         override suspend fun setOnboardingStep(step: OnboardingStep) {
             writes += "step=$step"
         }
@@ -67,12 +72,17 @@ class DisplayPreferencesTest {
         runCurrent()
         assertFalse(task.isCompleted)
 
-        stored.value = AppPreferences(theme = ThemePreference.Dark, privacyMode = false)
+        stored.value = AppPreferences(
+            theme = ThemePreference.Dark,
+            privacyMode = false,
+            numberingStyle = NumberingStyle.International,
+        )
         runCurrent()
 
         assertTrue(task.isCompleted)
         assertEquals(ThemeMode.Dark, display.themeMode.value)
         assertFalse(display.privacyMode.value)
+        assertEquals(NumberingStyle.International, display.numberingStyle.value)
     }
 
     @Test

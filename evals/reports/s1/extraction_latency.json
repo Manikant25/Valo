@@ -1,0 +1,80 @@
+{
+  "gemma4-e2b": {
+    "setup": {
+      "llama_server": "version: 1.1.1 (build 12977, commit 1579b0254)",
+      "machine": "arm64 Darwin",
+      "python": "3.14.6",
+      "sampling": "temperature 0, top_k 1, seed 42, thinking off (--reasoning off, enable_thinking=false)",
+      "model": "gemma4-e2b",
+      "gguf": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "quant": "Q4_K_M",
+      "params": "E2B (~2.3B effective)",
+      "server_slots": 1
+    },
+    "n": 30,
+    "condition": "grammar on, generic examples, one slot, sequential, fixed prefix cached",
+    "system_prompt_tokens": 637,
+    "full_prompt_tokens_p50": 1617.0,
+    "uncached_prompt_tokens_first_call": 1638,
+    "wall_ms_p50": 1201.3,
+    "wall_ms_p90": 1329.0,
+    "prompt_tokens_p50": 1617.0,
+    "prompt_tokens_max": 1638,
+    "completion_tokens_p50": 119.0,
+    "prefill_ms_p50": 67.0,
+    "decode_ms_p50": 1127.3,
+    "first_call_wall_ms": 1720.7
+  },
+  "qwen3.5-2b": {
+    "setup": {
+      "llama_server": "version: 1.1.1 (build 12977, commit 1579b0254)",
+      "machine": "arm64 Darwin",
+      "python": "3.14.6",
+      "sampling": "temperature 0, top_k 1, seed 42, thinking off (--reasoning off, enable_thinking=false)",
+      "model": "qwen3.5-2b",
+      "gguf": "Qwen3.5-2B-Q4_K_M.gguf",
+      "quant": "Q4_K_M",
+      "params": "2B",
+      "server_slots": 1
+    },
+    "n": 30,
+    "condition": "grammar on, generic examples, one slot, sequential, fixed prefix cached",
+    "system_prompt_tokens": 639,
+    "full_prompt_tokens_p50": 1605.0,
+    "uncached_prompt_tokens_first_call": 1623,
+    "wall_ms_p50": 776.5,
+    "wall_ms_p90": 877.9,
+    "prompt_tokens_p50": 1605.0,
+    "prompt_tokens_max": 1629,
+    "completion_tokens_p50": 90.0,
+    "prefill_ms_p50": 84.7,
+    "decode_ms_p50": 687.8,
+    "first_call_wall_ms": 1690.0
+  },
+  "qwen3.5-0.8b": {
+    "setup": {
+      "llama_server": "version: 1.1.1 (build 12977, commit 1579b0254)",
+      "machine": "arm64 Darwin",
+      "python": "3.14.6",
+      "sampling": "temperature 0, top_k 1, seed 42, thinking off (--reasoning off, enable_thinking=false)",
+      "model": "qwen3.5-0.8b",
+      "gguf": "Qwen3.5-0.8B-Q4_K_M.gguf",
+      "quant": "Q4_K_M",
+      "params": "0.8B",
+      "server_slots": 1
+    },
+    "n": 30,
+    "condition": "grammar on, generic examples, one slot, sequential, fixed prefix cached",
+    "system_prompt_tokens": 639,
+    "full_prompt_tokens_p50": 1605.0,
+    "uncached_prompt_tokens_first_call": 1623,
+    "wall_ms_p50": 475.6,
+    "wall_ms_p90": 532.4,
+    "prompt_tokens_p50": 1605.0,
+    "prompt_tokens_max": 1629,
+    "completion_tokens_p50": 93.0,
+    "prefill_ms_p50": 43.3,
+    "decode_ms_p50": 433.2,
+    "first_call_wall_ms": 938.2
+  }
+}

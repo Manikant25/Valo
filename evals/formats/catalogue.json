@@ -3,7 +3,7 @@
   "about": [
     "Structure of Indian bank, card, UPI, UPI Lite, wallet, BNPL, mandate and statement messages, written from public descriptions of common sender formats.",
     "No raw message is stored: every amount, account, name, reference number, date, phone number and URL is a {placeholder}. Institution names, sender headers, apps and merchants are filled in by the generator from a fictional world (evals/generator/world.py).",
-    "split=seen: the 10 financial formats generator v0 renders into the persona fixtures (and the noise formats used there). split=heldout: formats kept out of fixtures and few-shot examples; only the extraction eval set renders them.",
+    "split=seen: the 10 financial formats generator v0 renders into the persona fixtures (and the noise formats used there). split=heldout: formats kept out of the v0 fixtures and few-shot examples; the S1 extraction eval set renders them. Generator v1 (fixtures/v1) also renders the 25 held-out formats for special cases (evals/generator/messages_v1.py PROMOTED_HELDOUT); the other held-out formats, layout variants of seen formats and held-out noise, are reserved and never appear in any fixture.",
     "Optional segments are written [[ ... ]] and are dropped when a placeholder inside them has no value for the ledger entry (for example no counterparty on a card bill payment credit)."
   ],
   "truth_fields": {

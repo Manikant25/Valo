@@ -1,0 +1,551 @@
+{
+    "suite": "llm",
+    "run": 1,
+    "backend": "gpu",
+    "model": "Qwen3.5-0.8B_mixed48_h1024.litertlm",
+    "modelBytes": 486539264,
+    "runtime": "com.google.ai.edge.litertlm:litertlm-android:0.20.1",
+    "device": {
+        "manufacturer": "samsung",
+        "model": "SM-F936B",
+        "soc": "SM8475",
+        "android": "16",
+        "sdk": 36,
+        "totalRamMb": 11251
+    },
+    "startedAtMs": 1796901126467,
+    "speculativeDecoding": "default",
+    "cacheCleared": false,
+    "cacheBytesBefore": 5254961184,
+    "modelInfo": {
+        "type": "LLM",
+        "speculativeDecodingSupport": false,
+        "textBackends": [
+            "CPU",
+            "GPU"
+        ],
+        "maxContextTokens": 4096,
+        "minRuntimeVersion": "0.20.0",
+        "error": null
+    },
+    "load": null,
+    "decode": null,
+    "llm": {
+        "loadMs": 4758.394946,
+        "warmupMs": 1020.702448,
+        "coldPrompt": {
+            "label": "cold_prompt",
+            "ttftMs": 1754.137239,
+            "totalMs": 3282.254842,
+            "chunks": 64,
+            "decodeTokensPerSecond": 41.22719342825344,
+            "runtimePrefillTokens": 1170,
+            "runtimeDecodeTokens": 64,
+            "runtimeTtftMs": 1645.577963,
+            "runtimePrefillTokensPerSecond": 722.0693307272679,
+            "runtimeDecodeTokensPerSecond": 39.62759097101265,
+            "output": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+        },
+        "prefixPrefillMs": 1456.780677,
+        "warmPrompts": [
+            {
+                "label": "warm_prompt_0",
+                "ttftMs": 285.996822,
+                "totalMs": 1824.175988,
+                "chunks": 64,
+                "decodeTokensPerSecond": 40.957517428759665,
+                "runtimePrefillTokens": 20,
+                "runtimeDecodeTokens": 64,
+                "runtimeTtftMs": 1434.34822175,
+                "runtimePrefillTokensPerSecond": 96.20655578312736,
+                "runtimeDecodeTokensPerSecond": 39.88186038282574,
+                "output": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+            },
+            {
+                "label": "warm_prompt_1",
+                "ttftMs": 1175.63427,
+                "totalMs": 2677.093332,
+                "chunks": 64,
+                "decodeTokensPerSecond": 41.959185964139195,
+                "runtimePrefillTokens": 24,
+                "runtimeDecodeTokens": 64,
+                "runtimeTtftMs": 1433.76667,
+                "runtimePrefillTokensPerSecond": 21.78034775031392,
+                "runtimeDecodeTokensPerSecond": 40.8288183783985,
+                "output": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+            },
+            {
+                "label": "warm_prompt_2",
+                "ttftMs": 2790.215311,
+                "totalMs": 4336.425363,
+                "chunks": 64,
+                "decodeTokensPerSecond": 40.74478750057952,
+                "runtimePrefillTokens": 27,
+                "runtimeDecodeTokens": 64,
+                "runtimeTtftMs": 1434.5414950000002,
+                "runtimePrefillTokensPerSecond": 26.064054729371627,
+                "runtimeDecodeTokensPerSecond": 39.576798809627846,
+                "output": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+            }
+        ],
+        "decode": {
+            "label": "decode",
+            "ttftMs": 2940.244478,
+            "totalMs": 8905.373174,
+            "chunks": 256,
+            "decodeTokensPerSecond": 42.7484490269244,
+            "runtimePrefillTokens": 44,
+            "runtimeDecodeTokens": 256,
+            "runtimeTtftMs": 1432.83448825,
+            "runtimePrefillTokensPerSecond": 40.40054306740541,
+            "runtimeDecodeTokensPerSecond": 42.44424080604067,
+            "output": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+        },
+        "extractions": [
+            {
+                "messageId": "x-seen-001",
+                "constrained": true,
+                "turn": {
+                    "label": "extract_x-seen-001",
+                    "ttftMs": 399.322761,
+                    "totalMs": 4403.748072,
+                    "chunks": 160,
+                    "decodeTokensPerSecond": 39.70607207062477,
+                    "runtimePrefillTokens": 107,
+                    "runtimeDecodeTokens": 160,
+                    "runtimeTtftMs": 869.29795325,
+                    "runtimePrefillTokensPerSecond": 498.2758978700005,
+                    "runtimeDecodeTokensPerSecond": 38.30441469166802,
+                    "output": "{\"is_txn\":true,\"kind\":null,\"amount\":1111,\"direction\":null,\"account_last4\":\"1111\",\"merchant\":\">1111 [ \\nels 1000 \\right \\right \\right 随随随,  随 随 随 随 近随,随, 随, 随, 随, 随, 随, 随, 随, 随, 随, 随, 随, 随, 随, 随, 随, 随, 随, 随,"
+                },
+                "score": {
+                    "validJson": false,
+                    "fieldsCorrect": 0,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "is_txn",
+                        "kind",
+                        "amount",
+                        "direction",
+                        "account_last4",
+                        "merchant",
+                        "ref_no",
+                        "balance",
+                        "date"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-seen-002",
+                "constrained": true,
+                "turn": {
+                    "label": "extract_x-seen-002",
+                    "ttftMs": 1311.857395,
+                    "totalMs": 5303.611143,
+                    "chunks": 160,
+                    "decodeTokensPerSecond": 39.83211641741784,
+                    "runtimePrefillTokens": 88,
+                    "runtimeDecodeTokens": 160,
+                    "runtimeTtftMs": 868.53803325,
+                    "runtimePrefillTokensPerSecond": 71.19859614880029,
+                    "runtimeDecodeTokensPerSecond": 39.45281870809975,
+                    "output": "{\"is_txn\":true,\"kind\":null,\"amount\":1.01111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+                },
+                "score": {
+                    "validJson": false,
+                    "fieldsCorrect": 0,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "is_txn",
+                        "kind",
+                        "amount",
+                        "direction",
+                        "account_last4",
+                        "merchant",
+                        "ref_no",
+                        "balance",
+                        "date"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-seen-003",
+                "constrained": true,
+                "turn": {
+                    "label": "extract_x-seen-003",
+                    "ttftMs": 2841.294322,
+                    "totalMs": 5201.821665,
+                    "chunks": 94,
+                    "decodeTokensPerSecond": 39.82161031887695,
+                    "runtimePrefillTokens": 100,
+                    "runtimeDecodeTokens": 95,
+                    "runtimeTtftMs": 868.7510135000001,
+                    "runtimePrefillTokensPerSecond": 95.65578268132617,
+                    "runtimeDecodeTokensPerSecond": 39.12407210369962,
+                    "output": "{\"is_txn\":false,\"kind\":null,\"amount\":444,\"direction\":null,\"account_last4\":\"4442\",\"merchant\":null,\"ref_no\":null,\"balance\":null,\"date\":\"4444-44-44\"}"
+                },
+                "score": {
+                    "validJson": true,
+                    "fieldsCorrect": 0,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "is_txn",
+                        "kind",
+                        "amount",
+                        "direction",
+                        "account_last4",
+                        "merchant",
+                        "ref_no",
+                        "balance",
+                        "date"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-heldout-003",
+                "constrained": true,
+                "turn": {
+                    "label": "extract_x-heldout-003",
+                    "ttftMs": 3008.922238,
+                    "totalMs": 7172.909528,
+                    "chunks": 160,
+                    "decodeTokensPerSecond": 38.18455459310492,
+                    "runtimePrefillTokens": 113,
+                    "runtimeDecodeTokens": 160,
+                    "runtimeTtftMs": 869.6097215000001,
+                    "runtimePrefillTokensPerSecond": 106.68309407566176,
+                    "runtimeDecodeTokensPerSecond": 37.852377833879004,
+                    "output": "{\"is_txn\":false,\"kind\":\"EMI\",\"amount\":null,\"direction\":\"CREDIT\",\"account_last4\":\"1000\",\"merchant\":\"1004,  半半半半.  半半半  半半半  半半半 半  半半  半  半 半  半 半  半  半  半  半 水平的半半半半半半半半半半半半半半半半半\n半半半半半半半半半半的半半"
+                },
+                "score": {
+                    "validJson": false,
+                    "fieldsCorrect": 0,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "is_txn",
+                        "kind",
+                        "amount",
+                        "direction",
+                        "account_last4",
+                        "merchant",
+                        "ref_no",
+                        "balance",
+                        "date"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-heldout-007",
+                "constrained": true,
+                "turn": {
+                    "label": "extract_x-heldout-007",
+                    "ttftMs": 2794.836979,
+                    "totalMs": 6925.190935,
+                    "chunks": 125,
+                    "decodeTokensPerSecond": 38.49549014292759,
+                    "runtimePrefillTokens": 91,
+                    "runtimeDecodeTokens": 160,
+                    "runtimeTtftMs": 869.41247275,
+                    "runtimePrefillTokensPerSecond": 87.29248369133953,
+                    "runtimeDecodeTokensPerSecond": 38.137122262404915,
+                    "output": "{\"is_txn\":true,\"kind\":null,\"amount\":null,\"direction\":null,\"account_last4\":null,\"merchant\":null,\"ref_no\":\"天堂 上下right uberuberuberuberuber resources (left and resources uberuberuber resources上下上下 非非非竭竭 项数非非竭上下 非随项近 非项近 非项首都天堂 非首都忍近近阕阕����������������������������������"
+                },
+                "score": {
+                    "validJson": false,
+                    "fieldsCorrect": 0,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "is_txn",
+                        "kind",
+                        "amount",
+                        "direction",
+                        "account_last4",
+                        "merchant",
+                        "ref_no",
+                        "balance",
+                        "date"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-heldout-008",
+                "constrained": true,
+                "turn": {
+                    "label": "extract_x-heldout-008",
+                    "ttftMs": 2783.807343,
+                    "totalMs": 6889.979112,
+                    "chunks": 160,
+                    "decodeTokensPerSecond": 38.72219891052493,
+                    "runtimePrefillTokens": 95,
+                    "runtimeDecodeTokens": 160,
+                    "runtimeTtftMs": 869.23809225,
+                    "runtimePrefillTokensPerSecond": 92.43810212592464,
+                    "runtimeDecodeTokensPerSecond": 38.39244629847636,
+                    "output": "{\"is_txn\":true,\"kind\":null,\"amount\":1,\"direction\":null,\"account_last4\":null,\"merchant\":null,\"ref_no\":\"group  group:  group  group  group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group group"
+                },
+                "score": {
+                    "validJson": false,
+                    "fieldsCorrect": 0,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "is_txn",
+                        "kind",
+                        "amount",
+                        "direction",
+                        "account_last4",
+                        "merchant",
+                        "ref_no",
+                        "balance",
+                        "date"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-seen-001",
+                "constrained": false,
+                "turn": {
+                    "label": "extract_x-seen-001",
+                    "ttftMs": 277.852031,
+                    "totalMs": 4072.345259,
+                    "chunks": 160,
+                    "decodeTokensPerSecond": 41.902828769523374,
+                    "runtimePrefillTokens": 107,
+                    "runtimeDecodeTokens": 160,
+                    "runtimeTtftMs": 866.68414775,
+                    "runtimePrefillTokensPerSecond": 508.6462953571845,
+                    "runtimeDecodeTokensPerSecond": 41.50636602215639,
+                    "output": "第四个（第七（第六，0，，方向 (第五，方向方向牌牌方向和服务里的话，内我小可你内意只能聚自要加加加加\n#加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加加加/ 加"
+                },
+                "score": {
+                    "validJson": false,
+                    "fieldsCorrect": 0,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "is_txn",
+                        "kind",
+                        "amount",
+                        "direction",
+                        "account_last4",
+                        "merchant",
+                        "ref_no",
+                        "balance",
+                        "date"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-seen-002",
+                "constrained": false,
+                "turn": {
+                    "label": "extract_x-seen-002",
+                    "ttftMs": 1317.072812,
+                    "totalMs": 5162.910467,
+                    "chunks": 160,
+                    "decodeTokensPerSecond": 41.343398828414664,
+                    "runtimePrefillTokens": 88,
+                    "runtimeDecodeTokens": 160,
+                    "runtimeTtftMs": 867.0279345,
+                    "runtimePrefillTokensPerSecond": 70.78805724164596,
+                    "runtimeDecodeTokensPerSecond": 40.92242995645786,
+                    "output": "左，- ->- -左-   闪-\n  anguo-\n\n -صلصل -w 身11 闪11\n 王113.  要面 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 "
+                },
+                "score": {
+                    "validJson": false,
+                    "fieldsCorrect": 0,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "is_txn",
+                        "kind",
+                        "amount",
+                        "direction",
+                        "account_last4",
+                        "merchant",
+                        "ref_no",
+                        "balance",
+                        "date"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-seen-003",
+                "constrained": false,
+                "turn": {
+                    "label": "extract_x-seen-003",
+                    "ttftMs": 2965.938697,
+                    "totalMs": 6788.211768,
+                    "chunks": 160,
+                    "decodeTokensPerSecond": 41.59828380822663,
+                    "runtimePrefillTokens": 100,
+                    "runtimeDecodeTokens": 160,
+                    "runtimeTtftMs": 866.919554,
+                    "runtimePrefillTokensPerSecond": 94.86833461010299,
+                    "runtimeDecodeTokensPerSecond": 41.104737470177945,
+                    "output": "  20 T. 5\n42: 固定的;  sat; fixed;  check.\n前に探了, 初情初 初 初  非初  初   非初 初 初                                                                                                            "
+                },
+                "score": {
+                    "validJson": false,
+                    "fieldsCorrect": 0,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "is_txn",
+                        "kind",
+                        "amount",
+                        "direction",
+                        "account_last4",
+                        "merchant",
+                        "ref_no",
+                        "balance",
+                        "date"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-heldout-003",
+                "constrained": false,
+                "turn": {
+                    "label": "extract_x-heldout-003",
+                    "ttftMs": 2960.492759,
+                    "totalMs": 6856.766351,
+                    "chunks": 160,
+                    "decodeTokensPerSecond": 40.808222586438944,
+                    "runtimePrefillTokens": 113,
+                    "runtimeDecodeTokens": 160,
+                    "runtimeTtftMs": 867.3631457500001,
+                    "runtimePrefillTokensPerSecond": 105.75866566571425,
+                    "runtimeDecodeTokensPerSecond": 40.368666340748554,
+                    "output": "y.终式0000000，犹豫了0平台参数参数参数参数年轻参数都参数都参数参数每一每一参数能昂昂参参参要参参，，参昂参参，参参参参参参参资源，参昂参参速，参参参参参参参参参参多参参参参参参参参参参，参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参参"
+                },
+                "score": {
+                    "validJson": false,
+                    "fieldsCorrect": 0,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "is_txn",
+                        "kind",
+                        "amount",
+                        "direction",
+                        "account_last4",
+                        "merchant",
+                        "ref_no",
+                        "balance",
+                        "date"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-heldout-007",
+                "constrained": false,
+                "turn": {
+                    "label": "extract_x-heldout-007",
+                    "ttftMs": 2941.329426,
+                    "totalMs": 6732.386039,
+                    "chunks": 160,
+                    "decodeTokensPerSecond": 41.94081392896361,
+                    "runtimePrefillTokens": 91,
+                    "runtimeDecodeTokens": 160,
+                    "runtimeTtftMs": 866.74179825,
+                    "runtimePrefillTokensPerSecond": 87.75157829048517,
+                    "runtimeDecodeTokensPerSecond": 41.40728370999103,
+                    "output": "自\n|\n\n方向：\n本系统5者方向鉴定内容为系统确认\n因此系统\n1.对复述确认确认套\n\n*11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 1"
+                },
+                "score": {
+                    "validJson": false,
+                    "fieldsCorrect": 0,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "is_txn",
+                        "kind",
+                        "amount",
+                        "direction",
+                        "account_last4",
+                        "merchant",
+                        "ref_no",
+                        "balance",
+                        "date"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-heldout-008",
+                "constrained": false,
+                "turn": {
+                    "label": "extract_x-heldout-008",
+                    "ttftMs": 3014.251614,
+                    "totalMs": 6850.105675,
+                    "chunks": 160,
+                    "decodeTokensPerSecond": 41.451003471844544,
+                    "runtimePrefillTokens": 95,
+                    "runtimeDecodeTokens": 160,
+                    "runtimeTtftMs": 867.00189275,
+                    "runtimePrefillTokensPerSecond": 84.93171657615665,
+                    "runtimeDecodeTokensPerSecond": 40.96608703878988,
+                    "output": "段随下 Denken_ 平面了明天 天堂的天堂 Downs_ 近近近随\n\n近近 Downs近随 Downs\n天堂-随随 Downs 天堂充满随随随随近随近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近近"
+                },
+                "score": {
+                    "validJson": false,
+                    "fieldsCorrect": 0,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "is_txn",
+                        "kind",
+                        "amount",
+                        "direction",
+                        "account_last4",
+                        "merchant",
+                        "ref_no",
+                        "balance",
+                        "date"
+                    ]
+                }
+            }
+        ]
+    },
+    "battery": null,
+    "embed": null,
+    "memory": {
+        "peakRssMb": 1232.6328125,
+        "peakPssMb": 1587.005859375,
+        "peakPssAnonMb": 782.9658203125,
+        "peakPssFileMb": 329.2890625,
+        "vmHwmMb": 1232.703125,
+        "snapshots": [
+            {
+                "label": "after_load",
+                "totalPssMb": 1327.4130859375,
+                "nativeHeapMb": 188.609375,
+                "graphicsMb": 922.4375,
+                "javaHeapMb": 10.8203125,
+                "codeMb": 45.15625,
+                "rssMb": 491.22265625
+            },
+            {
+                "label": "after_cold_prompt",
+                "totalPssMb": 1335.3818359375,
+                "nativeHeapMb": 169.83203125,
+                "graphicsMb": 939.8515625,
+                "javaHeapMb": 11.5703125,
+                "codeMb": 46.51953125,
+                "rssMb": 482.296875
+            },
+            {
+                "label": "after_decode",
+                "totalPssMb": 1582.0185546875,
+                "nativeHeapMb": 399.67578125,
+                "graphicsMb": 956.921875,
+                "javaHeapMb": 11.8515625,
+                "codeMb": 46.00390625,
+                "rssMb": 712.34765625
+            },
+            {
+                "label": "after_extraction",
+                "totalPssMb": 1587.005859375,
+                "nativeHeapMb": 402.3828125,
+                "graphicsMb": 957.68359375,
+                "javaHeapMb": 11.859375,
+                "codeMb": 46.52734375,
+                "rssMb": 716.11328125
+            }
+        ]
+    },
+    "error": null
+}

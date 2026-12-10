@@ -1,0 +1,63 @@
+{
+    "suite": "llm",
+    "run": 2,
+    "backend": "cpu",
+    "model": "gemma-4-E2B-it.litertlm",
+    "modelBytes": 2588147712,
+    "runtime": "com.google.ai.edge.litertlm:litertlm-android:0.20.1",
+    "device": {
+        "manufacturer": "samsung",
+        "model": "SM-F936B",
+        "soc": "SM8475",
+        "android": "16",
+        "sdk": 36,
+        "totalRamMb": 11251
+    },
+    "startedAtMs": 1796883645298,
+    "speculativeDecoding": "on",
+    "cacheCleared": false,
+    "cacheBytesBefore": 846047872,
+    "modelInfo": {
+        "type": "LLM",
+        "speculativeDecodingSupport": true,
+        "textBackends": [
+            "CPU",
+            "GPU"
+        ],
+        "maxContextTokens": 4096,
+        "minRuntimeVersion": null,
+        "error": null
+    },
+    "load": null,
+    "llm": null,
+    "battery": null,
+    "embed": null,
+    "memory": {
+        "peakRssMb": 2218.4375,
+        "peakPssMb": 2134.880859375,
+        "peakPssAnonMb": 983.1884765625,
+        "peakPssFileMb": 1148.1904296875,
+        "vmHwmMb": 2254.6484375,
+        "snapshots": [
+            {
+                "label": "after_load",
+                "totalPssMb": 581.130859375,
+                "nativeHeapMb": 355.78125,
+                "graphicsMb": 12.91796875,
+                "javaHeapMb": 10.4296875,
+                "codeMb": 22.734375,
+                "rssMb": 652.0625
+            },
+            {
+                "label": "after_cold_prompt",
+                "totalPssMb": 2118.2958984375,
+                "nativeHeapMb": 924.24609375,
+                "graphicsMb": 21.453125,
+                "javaHeapMb": 10.41015625,
+                "codeMb": 23.54296875,
+                "rssMb": 2180.83203125
+            }
+        ]
+    },
+    "error": "com.google.ai.edge.litertlm.LiteRtLmJniException: Status Code: 2. Message: ERROR: [third_party/odml/litert_lm/runtime/executor/llm_litert_compiled_model_executor.cc:1527]\n└ ERROR: [third_party/odml/litert_lm/runtime/executor/llm_litert_compiled_model_executor.cc:962]\n└ Failed to invoke the compiled model\n\tat com.google.ai.edge.litertlm.Conversation$JniMessageCallbackImpl.onError(Conversation.kt:723)\n"
+}

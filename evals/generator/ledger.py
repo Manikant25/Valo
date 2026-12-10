@@ -362,13 +362,20 @@ class Simulator:
 
         for rule in self.p.get("card_emis", []):
             if day.day == rule["day"]:
-                months = (day.year - self.start.year) * 12 + day.month - self.start.month
+                base = date.fromisoformat(rule["from_month"] + "-01") if "from_month" in rule else self.start
+                months = (day.year - base.year) * 12 + day.month - base.month
                 n = rule["first_installment"] + months
-                if n <= rule["of"]:
+                if 0 <= months and n <= rule["of"]:
                     self.schedule(day, 2, self.randint(0, 59), self.randint(0, 59),
                                   lambda rule=rule, n=n: self.post(rule["card"], "EMI", "DEBIT", _rs(rule["amount_rs"]), "card",
                                                                    party_key=rule["party"], category="emi_loans",
                                                                    installment=f"{n}/{rule['of']}", check=False))
+
+        for rule in self.p.get("card_fees", []):
+            if day.month == rule["month"] and day.day == rule["day"]:
+                self.schedule(day, 0, 20, 0, lambda rule=rule: self.post(rule["card"], "FEE", "DEBIT", rule["amount_paise"], "charge",
+                                                                       merchant=rule["merchant"], category="fees_interest",
+                                                                       check=False))
 
         for mnd in self.mandates:
             if day.day == mnd["day_of_month"] and date.fromisoformat(mnd["created_on"]) < day:

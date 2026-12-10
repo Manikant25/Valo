@@ -28,20 +28,24 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.designsystem.theme.withTabularFigures
 
 /**
- * Privacy mode (T-04): every [AmountText] below shows "₹ ••••" until press-and-hold. `:app`
+ * Privacy mode (T-04): every [AmountText] below shows "₹ ••••" (or its own currency symbol) until
+ * press-and-hold. `:app`
  * provides it from the stored setting; screen sharing will turn it on too (APP_SPEC §10.8).
  */
 val LocalPrivacyMode = compositionLocalOf { false }
 
-/** What a masked amount shows. The same for every amount, so nothing about its size or sign leaks. */
-const val MASKED_AMOUNT = "₹ ••••"
+/**
+ * What a masked amount shows: the currency symbol and four dots, the same for every amount in
+ * that currency, so nothing about its size or sign leaks.
+ */
+fun maskedAmount(currencySymbol: String): String = "$currencySymbol ••••"
 
 /**
  * An already formatted amount (APP_SPEC §10.7). The design system knows nothing about money types:
- * `:core:ui` formats `Paise` and passes [text] and [spokenText] here. This handles the visual rules:
+ * `:core:ui` formats `Money` and passes [text], [spokenText] and [maskedText] here. This handles the visual rules:
  * tabular figures, a single line, and privacy-mode masking.
  *
- * While [hidden], the amount shows as [MASKED_AMOUNT] in a neutral colour (a credit's colour would
+ * While [hidden], the amount shows as [maskedText] in a neutral colour (a credit's colour would
  * give its direction away). Pressing and holding for the long-press timeout reveals it until
  * release. Screen readers hear "Amount hidden" with a "Show amount" action that toggles it.
  */
@@ -49,6 +53,7 @@ const val MASKED_AMOUNT = "₹ ••••"
 fun AmountText(
     text: String,
     spokenText: String,
+    maskedText: String,
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
     style: TextStyle = ValoTheme.typography.amountMd,
@@ -59,7 +64,7 @@ fun AmountText(
     val hiddenDescription = stringResource(R.string.amount_hidden)
     val revealLabel = stringResource(R.string.amount_reveal)
     Text(
-        text = if (masked) MASKED_AMOUNT else text,
+        text = if (masked) maskedText else text,
         modifier = modifier
             .then(if (hidden) Modifier.pressAndHoldToReveal(revealed) else Modifier)
             .semantics {
@@ -109,9 +114,25 @@ private fun AmountTextPreview() {
             modifier = Modifier.padding(ValoTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
         ) {
-            AmountText(text = "₹46,800", spokenText = "", style = ValoTheme.typography.amountLg)
-            AmountText(text = "+₹2,000", spokenText = "", color = ValoTheme.colors.money.credit)
-            AmountText(text = "+₹2,000", spokenText = "", color = ValoTheme.colors.money.credit, hidden = true)
+            AmountText(
+                text = "₹46,800",
+                spokenText = "",
+                maskedText = maskedAmount("₹"),
+                style = ValoTheme.typography.amountLg,
+            )
+            AmountText(
+                text = "+₹2,000",
+                spokenText = "",
+                maskedText = maskedAmount("₹"),
+                color = ValoTheme.colors.money.credit,
+            )
+            AmountText(
+                text = "+₹2,000",
+                spokenText = "",
+                maskedText = maskedAmount("₹"),
+                color = ValoTheme.colors.money.credit,
+                hidden = true,
+            )
         }
     }
 }
@@ -124,6 +145,7 @@ private fun AmountTextPrivacyModePreview() {
             AmountText(
                 text = "₹46,800",
                 spokenText = "",
+                maskedText = maskedAmount("₹"),
                 modifier = Modifier.padding(ValoTheme.spacing.lg),
                 style = ValoTheme.typography.amountLg,
             )

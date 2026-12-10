@@ -22,6 +22,8 @@ android {
 
 dependencies {
     implementation(projects.ai.llmLitertlm)
+    // Direct access for the runtime switches the Valo engine doesn't expose (see RuntimeKnobs).
+    implementation(libs.litertlm.android)
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)

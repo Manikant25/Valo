@@ -1,0 +1,971 @@
+{
+  "generated_at": "2026-12-07T16:03:07Z",
+  "about": "Persona inboxes replayed in time order. Template miss -> extractor; a verified extraction becomes a regex template for the sender. Precision is over amount, direction, account_last4, merchant, ref_no, balance and date (kind is not a template field).",
+  "oracle_confirmed": {
+    "salaried": {
+      "messages": 273,
+      "txn_messages": 223,
+      "templates_learned": 22,
+      "llm_calls": 72,
+      "llm_calls_on_txn_messages": 22,
+      "template_hits": 201,
+      "coverage_of_txn_messages": 0.9013,
+      "precision_all_fields_but_kind": 1.0,
+      "non_txn_matched_by_template": 0,
+      "by_format": {
+        "bank_credit_a": {
+          "txn_messages": 13,
+          "template_hits": 7,
+          "template_correct": 7
+        },
+        "bank_debit_generic_a": {
+          "txn_messages": 20,
+          "template_hits": 14,
+          "template_correct": 14
+        },
+        "bank_upi_debit_a": {
+          "txn_messages": 55,
+          "template_hits": 54,
+          "template_correct": 54
+        },
+        "bank_upi_failed_a": {
+          "txn_messages": 2,
+          "template_hits": 1,
+          "template_correct": 1
+        },
+        "card_credit_a": {
+          "txn_messages": 10,
+          "template_hits": 7,
+          "template_correct": 7
+        },
+        "card_spend_a": {
+          "txn_messages": 68,
+          "template_hits": 66,
+          "template_correct": 66
+        },
+        "upi_app_paid_notif_a": {
+          "txn_messages": 55,
+          "template_hits": 52,
+          "template_correct": 52
+        }
+      }
+    },
+    "freelancer": {
+      "messages": 231,
+      "txn_messages": 183,
+      "templates_learned": 18,
+      "llm_calls": 66,
+      "llm_calls_on_txn_messages": 18,
+      "template_hits": 165,
+      "coverage_of_txn_messages": 0.9016,
+      "precision_all_fields_but_kind": 1.0,
+      "non_txn_matched_by_template": 0,
+      "by_format": {
+        "bank_credit_a": {
+          "txn_messages": 12,
+          "template_hits": 5,
+          "template_correct": 5
+        },
+        "bank_debit_generic_a": {
+          "txn_messages": 13,
+          "template_hits": 8,
+          "template_correct": 8
+        },
+        "bank_upi_debit_a": {
+          "txn_messages": 86,
+          "template_hits": 85,
+          "template_correct": 85
+        },
+        "bank_upi_failed_a": {
+          "txn_messages": 2,
+          "template_hits": 1,
+          "template_correct": 1
+        },
+        "card_credit_a": {
+          "txn_messages": 7,
+          "template_hits": 5,
+          "template_correct": 5
+        },
+        "card_spend_a": {
+          "txn_messages": 38,
+          "template_hits": 37,
+          "template_correct": 37
+        },
+        "upi_app_paid_notif_a": {
+          "txn_messages": 25,
+          "template_hits": 24,
+          "template_correct": 24
+        }
+      }
+    },
+    "student": {
+      "messages": 290,
+      "txn_messages": 259,
+      "templates_learned": 9,
+      "llm_calls": 40,
+      "llm_calls_on_txn_messages": 9,
+      "template_hits": 250,
+      "coverage_of_txn_messages": 0.9653,
+      "precision_all_fields_but_kind": 1.0,
+      "non_txn_matched_by_template": 0,
+      "by_format": {
+        "bank_credit_a": {
+          "txn_messages": 13,
+          "template_hits": 10,
+          "template_correct": 10
+        },
+        "bank_debit_generic_a": {
+          "txn_messages": 7,
+          "template_hits": 5,
+          "template_correct": 5
+        },
+        "bank_upi_debit_a": {
+          "txn_messages": 80,
+          "template_hits": 79,
+          "template_correct": 79
+        },
+        "bank_upi_failed_a": {
+          "txn_messages": 2,
+          "template_hits": 1,
+          "template_correct": 1
+        },
+        "upi_app_paid_notif_a": {
+          "txn_messages": 157,
+          "template_hits": 155,
+          "template_correct": 155
+        }
+      }
+    },
+    "family": {
+      "messages": 232,
+      "txn_messages": 190,
+      "templates_learned": 24,
+      "llm_calls": 66,
+      "llm_calls_on_txn_messages": 24,
+      "template_hits": 166,
+      "coverage_of_txn_messages": 0.8737,
+      "precision_all_fields_but_kind": 1.0,
+      "non_txn_matched_by_template": 0,
+      "by_format": {
+        "bank_credit_a": {
+          "txn_messages": 11,
+          "template_hits": 5,
+          "template_correct": 5
+        },
+        "bank_debit_generic_a": {
+          "txn_messages": 28,
+          "template_hits": 20,
+          "template_correct": 20
+        },
+        "bank_upi_debit_a": {
+          "txn_messages": 66,
+          "template_hits": 64,
+          "template_correct": 64
+        },
+        "bank_upi_failed_a": {
+          "txn_messages": 2,
+          "template_hits": 1,
+          "template_correct": 1
+        },
+        "bnpl_spend_notif_a": {
+          "txn_messages": 19,
+          "template_hits": 17,
+          "template_correct": 17
+        },
+        "card_credit_a": {
+          "txn_messages": 3,
+          "template_hits": 1,
+          "template_correct": 1
+        },
+        "card_spend_a": {
+          "txn_messages": 36,
+          "template_hits": 35,
+          "template_correct": 35
+        },
+        "upi_app_paid_notif_a": {
+          "txn_messages": 25,
+          "template_hits": 23,
+          "template_correct": 23
+        }
+      }
+    },
+    "total": {
+      "messages": 1026,
+      "txn_messages": 855,
+      "templates_learned": 73,
+      "llm_calls": 244,
+      "llm_calls_on_txn_messages": 73,
+      "template_hits": 782,
+      "coverage_of_txn_messages": 0.9146,
+      "precision_all_fields_but_kind": 1.0,
+      "non_txn_matched_by_template": 0,
+      "by_format": {
+        "bank_credit_a": {
+          "txn_messages": 49,
+          "template_hits": 27,
+          "template_correct": 27
+        },
+        "bank_debit_generic_a": {
+          "txn_messages": 68,
+          "template_hits": 47,
+          "template_correct": 47
+        },
+        "bank_upi_debit_a": {
+          "txn_messages": 287,
+          "template_hits": 282,
+          "template_correct": 282
+        },
+        "bank_upi_failed_a": {
+          "txn_messages": 8,
+          "template_hits": 4,
+          "template_correct": 4
+        },
+        "bnpl_spend_notif_a": {
+          "txn_messages": 19,
+          "template_hits": 17,
+          "template_correct": 17
+        },
+        "card_credit_a": {
+          "txn_messages": 20,
+          "template_hits": 13,
+          "template_correct": 13
+        },
+        "card_spend_a": {
+          "txn_messages": 142,
+          "template_hits": 138,
+          "template_correct": 138
+        },
+        "upi_app_paid_notif_a": {
+          "txn_messages": 262,
+          "template_hits": 254,
+          "template_correct": 254
+        }
+      }
+    },
+    "example_templates": [
+      {
+        "sender": "PayKite",
+        "pattern": "Payment\\ successful\\\n₹(\\d[\\d,]*(?:\\.\\d{1,2})?)\\ paid\\ to\\ (.+?)\\\nFrom\\ UPI\\ Lite\\ ·\\ UPI\\ Ref\\ ([A-Za-z0-9]+)",
+        "slots": [
+          "amount",
+          "merchant",
+          "ref_no"
+        ],
+        "direction": "DEBIT",
+        "hits": 36
+      },
+      {
+        "sender": "PayKite",
+        "pattern": "Payment\\ successful\\\n₹(\\d[\\d,]*(?:\\.\\d{1,2})?)\\ paid\\ to\\ (.+?)\\\nFrom\\ Zenora\\ Bank\\ A/c\\ ·\\ UPI\\ Ref\\ ([A-Za-z0-9]+)",
+        "slots": [
+          "amount",
+          "merchant",
+          "ref_no"
+        ],
+        "direction": "DEBIT",
+        "hits": 10
+      },
+      {
+        "sender": "PayKite",
+        "pattern": "Payment\\ successful\\\n₹(\\d[\\d,]*(?:\\.\\d{1,2})?)\\ paid\\ to\\ (.+?)\\\nFrom\\ Amberline\\ Bank\\ RuPay\\ Credit\\ Card\\ ·\\ UPI\\ Ref\\ ([A-Za-z0-9]+)",
+        "slots": [
+          "amount",
+          "merchant",
+          "ref_no"
+        ],
+        "direction": "DEBIT",
+        "hits": 6
+      },
+      {
+        "sender": "ZENBNK",
+        "pattern": "Rs\\.(\\d[\\d,]*(?:\\.\\d{1,2})?)\\ debited\\ from\\ Zenora\\ Bank\\ A/c\\ XX(\\d{4})\\ on\\ (.+?)\\ to\\ VPA\\ (.+?)\\.\\ UPI\\ Ref\\ No\\ ([A-Za-z0-9]+)\\.\\ Avl\\ Bal\\ Rs\\.(\\d[\\d,]*(?:\\.\\d{1,2})?)\\.\\ Not\\ you\\?\\ Call\\ \\d+\\-\\d+\\-\\d+",
+        "slots": [
+          "amount",
+          "account_last4",
+          "date",
+          "merchant",
+          "ref_no",
+          "balance"
+        ],
+        "direction": "DEBIT",
+        "hits": 54
+      },
+      {
+        "sender": "ZENBNK",
+        "pattern": "Dear\\ Customer,\\ your\\ A/c\\ \\*\\*(\\d{4})\\ is\\ debited\\ for\\ Rs\\ (\\d[\\d,]*(?:\\.\\d{1,2})?)\\ on\\ (.+?)\\ \\d+:\\d+\\ towards\\ IMPS/(.+?)\\.\\ Ref:\\ ([A-Za-z0-9]+)\\.\\ Bal:\\ Rs\\ (\\d[\\d,]*(?:\\.\\d{1,2})?)\\ \\-Zenora\\ Bank",
+        "slots": [
+          "account_last4",
+          "amount",
+          "date",
+          "merchant",
+          "ref_no",
+          "balance"
+        ],
+        "direction": "DEBIT",
+        "hits": 2
+      },
+      {
+        "sender": "ZENBNK",
+        "pattern": "Dear\\ Customer,\\ your\\ A/c\\ \\*\\*(\\d{4})\\ is\\ debited\\ for\\ Rs\\ (\\d[\\d,]*(?:\\.\\d{1,2})?)\\ on\\ (.+?)\\ \\d+:\\d+\\ towards\\ POS/(.+?)\\.\\ Ref:\\ ([A-Za-z0-9]+)\\.\\ Bal:\\ Rs\\ (\\d[\\d,]*(?:\\.\\d{1,2})?)\\ \\-Zenora\\ Bank",
+        "slots": [
+          "account_last4",
+          "amount",
+          "date",
+          "merchant",
+          "ref_no",
+          "balance"
+        ],
+        "direction": "DEBIT",
+        "hits": 7
+      }
+    ]
+  },
+  "setup": {
+    "llama_server": "version: 1.1.1 (build 12977, commit 1579b0254)",
+    "machine": "arm64 Darwin",
+    "python": "3.14.6",
+    "sampling": "temperature 0, top_k 1, seed 42, thinking off (--reasoning off, enable_thinking=false)",
+    "model": "gemma4-e2b",
+    "gguf": "gemma-4-E2B-it-Q4_K_M.gguf",
+    "quant": "Q4_K_M",
+    "params": "E2B (~2.3B effective)"
+  },
+  "llm_user_confirmed": {
+    "salaried": {
+      "messages": 273,
+      "txn_messages": 223,
+      "templates_learned": 18,
+      "llm_calls": 80,
+      "llm_calls_on_txn_messages": 30,
+      "template_hits": 193,
+      "coverage_of_txn_messages": 0.8655,
+      "precision_all_fields_but_kind": 1.0,
+      "non_txn_matched_by_template": 0,
+      "by_format": {
+        "bank_credit_a": {
+          "txn_messages": 13,
+          "template_hits": 7,
+          "template_correct": 7
+        },
+        "bank_debit_generic_a": {
+          "txn_messages": 20,
+          "template_hits": 6,
+          "template_correct": 6
+        },
+        "bank_upi_debit_a": {
+          "txn_messages": 55,
+          "template_hits": 54,
+          "template_correct": 54
+        },
+        "bank_upi_failed_a": {
+          "txn_messages": 2,
+          "template_hits": 1,
+          "template_correct": 1
+        },
+        "card_credit_a": {
+          "txn_messages": 10,
+          "template_hits": 7,
+          "template_correct": 7
+        },
+        "card_spend_a": {
+          "txn_messages": 68,
+          "template_hits": 66,
+          "template_correct": 66
+        },
+        "upi_app_paid_notif_a": {
+          "txn_messages": 55,
+          "template_hits": 52,
+          "template_correct": 52
+        }
+      }
+    },
+    "freelancer": {
+      "messages": 231,
+      "txn_messages": 183,
+      "templates_learned": 14,
+      "llm_calls": 66,
+      "llm_calls_on_txn_messages": 18,
+      "template_hits": 165,
+      "coverage_of_txn_messages": 0.9016,
+      "precision_all_fields_but_kind": 1.0,
+      "non_txn_matched_by_template": 0,
+      "by_format": {
+        "bank_credit_a": {
+          "txn_messages": 12,
+          "template_hits": 5,
+          "template_correct": 5
+        },
+        "bank_debit_generic_a": {
+          "txn_messages": 13,
+          "template_hits": 8,
+          "template_correct": 8
+        },
+        "bank_upi_debit_a": {
+          "txn_messages": 86,
+          "template_hits": 85,
+          "template_correct": 85
+        },
+        "bank_upi_failed_a": {
+          "txn_messages": 2,
+          "template_hits": 1,
+          "template_correct": 1
+        },
+        "card_credit_a": {
+          "txn_messages": 7,
+          "template_hits": 5,
+          "template_correct": 5
+        },
+        "card_spend_a": {
+          "txn_messages": 38,
+          "template_hits": 37,
+          "template_correct": 37
+        },
+        "upi_app_paid_notif_a": {
+          "txn_messages": 25,
+          "template_hits": 24,
+          "template_correct": 24
+        }
+      }
+    },
+    "student": {
+      "messages": 290,
+      "txn_messages": 259,
+      "templates_learned": 8,
+      "llm_calls": 43,
+      "llm_calls_on_txn_messages": 12,
+      "template_hits": 247,
+      "coverage_of_txn_messages": 0.9537,
+      "precision_all_fields_but_kind": 1.0,
+      "non_txn_matched_by_template": 0,
+      "by_format": {
+        "bank_credit_a": {
+          "txn_messages": 13,
+          "template_hits": 10,
+          "template_correct": 10
+        },
+        "bank_debit_generic_a": {
+          "txn_messages": 7,
+          "template_hits": 2,
+          "template_correct": 2
+        },
+        "bank_upi_debit_a": {
+          "txn_messages": 80,
+          "template_hits": 79,
+          "template_correct": 79
+        },
+        "bank_upi_failed_a": {
+          "txn_messages": 2,
+          "template_hits": 1,
+          "template_correct": 1
+        },
+        "upi_app_paid_notif_a": {
+          "txn_messages": 157,
+          "template_hits": 155,
+          "template_correct": 155
+        }
+      }
+    },
+    "family": {
+      "messages": 232,
+      "txn_messages": 190,
+      "templates_learned": 17,
+      "llm_calls": 92,
+      "llm_calls_on_txn_messages": 50,
+      "template_hits": 140,
+      "coverage_of_txn_messages": 0.7368,
+      "precision_all_fields_but_kind": 1.0,
+      "non_txn_matched_by_template": 0,
+      "by_format": {
+        "bank_credit_a": {
+          "txn_messages": 11,
+          "template_hits": 5,
+          "template_correct": 5
+        },
+        "bank_debit_generic_a": {
+          "txn_messages": 28,
+          "template_hits": 11,
+          "template_correct": 11
+        },
+        "bank_upi_debit_a": {
+          "txn_messages": 66,
+          "template_hits": 64,
+          "template_correct": 64
+        },
+        "bank_upi_failed_a": {
+          "txn_messages": 2,
+          "template_hits": 1,
+          "template_correct": 1
+        },
+        "bnpl_spend_notif_a": {
+          "txn_messages": 19,
+          "template_hits": 0,
+          "template_correct": 0
+        },
+        "card_credit_a": {
+          "txn_messages": 3,
+          "template_hits": 1,
+          "template_correct": 1
+        },
+        "card_spend_a": {
+          "txn_messages": 36,
+          "template_hits": 35,
+          "template_correct": 35
+        },
+        "upi_app_paid_notif_a": {
+          "txn_messages": 25,
+          "template_hits": 23,
+          "template_correct": 23
+        }
+      }
+    },
+    "total": {
+      "messages": 1026,
+      "txn_messages": 855,
+      "templates_learned": 57,
+      "llm_calls": 281,
+      "llm_calls_on_txn_messages": 110,
+      "template_hits": 745,
+      "coverage_of_txn_messages": 0.8713,
+      "precision_all_fields_but_kind": 1.0,
+      "non_txn_matched_by_template": 0,
+      "by_format": {
+        "bank_credit_a": {
+          "txn_messages": 49,
+          "template_hits": 27,
+          "template_correct": 27
+        },
+        "bank_debit_generic_a": {
+          "txn_messages": 68,
+          "template_hits": 27,
+          "template_correct": 27
+        },
+        "bank_upi_debit_a": {
+          "txn_messages": 287,
+          "template_hits": 282,
+          "template_correct": 282
+        },
+        "bank_upi_failed_a": {
+          "txn_messages": 8,
+          "template_hits": 4,
+          "template_correct": 4
+        },
+        "bnpl_spend_notif_a": {
+          "txn_messages": 19,
+          "template_hits": 0,
+          "template_correct": 0
+        },
+        "card_credit_a": {
+          "txn_messages": 20,
+          "template_hits": 13,
+          "template_correct": 13
+        },
+        "card_spend_a": {
+          "txn_messages": 142,
+          "template_hits": 138,
+          "template_correct": 138
+        },
+        "upi_app_paid_notif_a": {
+          "txn_messages": 262,
+          "template_hits": 254,
+          "template_correct": 254
+        }
+      }
+    },
+    "example_templates": [
+      {
+        "sender": "PayKite",
+        "pattern": "Payment\\ successful\\\n₹(\\d[\\d,]*(?:\\.\\d{1,2})?)\\ paid\\ to\\ (.+?)\\\nFrom\\ UPI\\ Lite\\ ·\\ UPI\\ Ref\\ ([A-Za-z0-9]+)",
+        "slots": [
+          "amount",
+          "merchant",
+          "ref_no"
+        ],
+        "direction": "DEBIT",
+        "hits": 36
+      },
+      {
+        "sender": "PayKite",
+        "pattern": "Payment\\ successful\\\n₹(\\d[\\d,]*(?:\\.\\d{1,2})?)\\ paid\\ to\\ (.+?)\\\nFrom\\ Zenora\\ Bank\\ A/c\\ ·\\ UPI\\ Ref\\ ([A-Za-z0-9]+)",
+        "slots": [
+          "amount",
+          "merchant",
+          "ref_no"
+        ],
+        "direction": "DEBIT",
+        "hits": 10
+      },
+      {
+        "sender": "PayKite",
+        "pattern": "Payment\\ successful\\\n₹(\\d[\\d,]*(?:\\.\\d{1,2})?)\\ paid\\ to\\ (.+?)\\\nFrom\\ Amberline\\ Bank\\ RuPay\\ Credit\\ Card\\ ·\\ UPI\\ Ref\\ ([A-Za-z0-9]+)",
+        "slots": [
+          "amount",
+          "merchant",
+          "ref_no"
+        ],
+        "direction": "DEBIT",
+        "hits": 6
+      },
+      {
+        "sender": "ZENBNK",
+        "pattern": "Rs\\.(\\d[\\d,]*(?:\\.\\d{1,2})?)\\ debited\\ from\\ Zenora\\ Bank\\ A/c\\ XX(\\d{4})\\ on\\ (.+?)\\ to\\ VPA\\ (.+?)\\.\\ UPI\\ Ref\\ No\\ ([A-Za-z0-9]+)\\.\\ Avl\\ Bal\\ Rs\\.(\\d[\\d,]*(?:\\.\\d{1,2})?)\\.\\ Not\\ you\\?\\ Call\\ \\d+\\-\\d+\\-\\d+",
+        "slots": [
+          "amount",
+          "account_last4",
+          "date",
+          "merchant",
+          "ref_no",
+          "balance"
+        ],
+        "direction": "DEBIT",
+        "hits": 54
+      },
+      {
+        "sender": "ZENBNK",
+        "pattern": "Dear\\ Customer,\\ your\\ A/c\\ \\*\\*(\\d{4})\\ is\\ debited\\ for\\ Rs\\ (\\d[\\d,]*(?:\\.\\d{1,2})?)\\ on\\ (.+?)\\ \\d+:\\d+\\ towards\\ IMPS/(.+?)\\.\\ Ref:\\ ([A-Za-z0-9]+)\\.\\ Bal:\\ Rs\\ (\\d[\\d,]*(?:\\.\\d{1,2})?)\\ \\-Zenora\\ Bank",
+        "slots": [
+          "account_last4",
+          "amount",
+          "date",
+          "merchant",
+          "ref_no",
+          "balance"
+        ],
+        "direction": "DEBIT",
+        "hits": 2
+      },
+      {
+        "sender": "ZENBNK",
+        "pattern": "Dear\\ Customer,\\ your\\ A/c\\ \\*\\*(\\d{4})\\ is\\ debited\\ for\\ Rs\\ (\\d[\\d,]*(?:\\.\\d{1,2})?)\\ on\\ (.+?)\\ \\d+:\\d+\\ towards\\ ATM/(.+?)\\.\\ Ref:\\ ([A-Za-z0-9]+)\\.\\ Bal:\\ Rs\\ (\\d[\\d,]*(?:\\.\\d{1,2})?)\\ \\-Zenora\\ Bank",
+        "slots": [
+          "account_last4",
+          "amount",
+          "date",
+          "merchant",
+          "ref_no",
+          "balance"
+        ],
+        "direction": "DEBIT",
+        "hits": 2
+      }
+    ]
+  },
+  "llm_validator_only": {
+    "salaried": {
+      "messages": 273,
+      "txn_messages": 223,
+      "templates_learned": 19,
+      "llm_calls": 69,
+      "llm_calls_on_txn_messages": 19,
+      "template_hits": 204,
+      "coverage_of_txn_messages": 0.9148,
+      "precision_all_fields_but_kind": 0.9265,
+      "non_txn_matched_by_template": 0,
+      "by_format": {
+        "bank_credit_a": {
+          "txn_messages": 13,
+          "template_hits": 7,
+          "template_correct": 7
+        },
+        "bank_debit_generic_a": {
+          "txn_messages": 20,
+          "template_hits": 17,
+          "template_correct": 2
+        },
+        "bank_upi_debit_a": {
+          "txn_messages": 55,
+          "template_hits": 54,
+          "template_correct": 54
+        },
+        "bank_upi_failed_a": {
+          "txn_messages": 2,
+          "template_hits": 1,
+          "template_correct": 1
+        },
+        "card_credit_a": {
+          "txn_messages": 10,
+          "template_hits": 7,
+          "template_correct": 7
+        },
+        "card_spend_a": {
+          "txn_messages": 68,
+          "template_hits": 66,
+          "template_correct": 66
+        },
+        "upi_app_paid_notif_a": {
+          "txn_messages": 55,
+          "template_hits": 52,
+          "template_correct": 52
+        }
+      }
+    },
+    "freelancer": {
+      "messages": 231,
+      "txn_messages": 183,
+      "templates_learned": 18,
+      "llm_calls": 66,
+      "llm_calls_on_txn_messages": 18,
+      "template_hits": 165,
+      "coverage_of_txn_messages": 0.9016,
+      "precision_all_fields_but_kind": 1.0,
+      "non_txn_matched_by_template": 0,
+      "by_format": {
+        "bank_credit_a": {
+          "txn_messages": 12,
+          "template_hits": 5,
+          "template_correct": 5
+        },
+        "bank_debit_generic_a": {
+          "txn_messages": 13,
+          "template_hits": 8,
+          "template_correct": 8
+        },
+        "bank_upi_debit_a": {
+          "txn_messages": 86,
+          "template_hits": 85,
+          "template_correct": 85
+        },
+        "bank_upi_failed_a": {
+          "txn_messages": 2,
+          "template_hits": 1,
+          "template_correct": 1
+        },
+        "card_credit_a": {
+          "txn_messages": 7,
+          "template_hits": 5,
+          "template_correct": 5
+        },
+        "card_spend_a": {
+          "txn_messages": 38,
+          "template_hits": 37,
+          "template_correct": 37
+        },
+        "upi_app_paid_notif_a": {
+          "txn_messages": 25,
+          "template_hits": 24,
+          "template_correct": 24
+        }
+      }
+    },
+    "student": {
+      "messages": 290,
+      "txn_messages": 259,
+      "templates_learned": 8,
+      "llm_calls": 39,
+      "llm_calls_on_txn_messages": 8,
+      "template_hits": 251,
+      "coverage_of_txn_messages": 0.9691,
+      "precision_all_fields_but_kind": 0.9761,
+      "non_txn_matched_by_template": 0,
+      "by_format": {
+        "bank_credit_a": {
+          "txn_messages": 13,
+          "template_hits": 10,
+          "template_correct": 10
+        },
+        "bank_debit_generic_a": {
+          "txn_messages": 7,
+          "template_hits": 6,
+          "template_correct": 0
+        },
+        "bank_upi_debit_a": {
+          "txn_messages": 80,
+          "template_hits": 79,
+          "template_correct": 79
+        },
+        "bank_upi_failed_a": {
+          "txn_messages": 2,
+          "template_hits": 1,
+          "template_correct": 1
+        },
+        "upi_app_paid_notif_a": {
+          "txn_messages": 157,
+          "template_hits": 155,
+          "template_correct": 155
+        }
+      }
+    },
+    "family": {
+      "messages": 232,
+      "txn_messages": 190,
+      "templates_learned": 21,
+      "llm_calls": 63,
+      "llm_calls_on_txn_messages": 21,
+      "template_hits": 169,
+      "coverage_of_txn_messages": 0.8895,
+      "precision_all_fields_but_kind": 0.8284,
+      "non_txn_matched_by_template": 0,
+      "by_format": {
+        "bank_credit_a": {
+          "txn_messages": 11,
+          "template_hits": 5,
+          "template_correct": 5
+        },
+        "bank_debit_generic_a": {
+          "txn_messages": 28,
+          "template_hits": 22,
+          "template_correct": 11
+        },
+        "bank_upi_debit_a": {
+          "txn_messages": 66,
+          "template_hits": 64,
+          "template_correct": 64
+        },
+        "bank_upi_failed_a": {
+          "txn_messages": 2,
+          "template_hits": 1,
+          "template_correct": 1
+        },
+        "bnpl_spend_notif_a": {
+          "txn_messages": 19,
+          "template_hits": 18,
+          "template_correct": 0
+        },
+        "card_credit_a": {
+          "txn_messages": 3,
+          "template_hits": 1,
+          "template_correct": 1
+        },
+        "card_spend_a": {
+          "txn_messages": 36,
+          "template_hits": 35,
+          "template_correct": 35
+        },
+        "upi_app_paid_notif_a": {
+          "txn_messages": 25,
+          "template_hits": 23,
+          "template_correct": 23
+        }
+      }
+    },
+    "total": {
+      "messages": 1026,
+      "txn_messages": 855,
+      "templates_learned": 66,
+      "llm_calls": 237,
+      "llm_calls_on_txn_messages": 66,
+      "template_hits": 789,
+      "coverage_of_txn_messages": 0.9228,
+      "precision_all_fields_but_kind": 0.9366,
+      "non_txn_matched_by_template": 0,
+      "by_format": {
+        "bank_credit_a": {
+          "txn_messages": 49,
+          "template_hits": 27,
+          "template_correct": 27
+        },
+        "bank_debit_generic_a": {
+          "txn_messages": 68,
+          "template_hits": 53,
+          "template_correct": 21
+        },
+        "bank_upi_debit_a": {
+          "txn_messages": 287,
+          "template_hits": 282,
+          "template_correct": 282
+        },
+        "bank_upi_failed_a": {
+          "txn_messages": 8,
+          "template_hits": 4,
+          "template_correct": 4
+        },
+        "bnpl_spend_notif_a": {
+          "txn_messages": 19,
+          "template_hits": 18,
+          "template_correct": 0
+        },
+        "card_credit_a": {
+          "txn_messages": 20,
+          "template_hits": 13,
+          "template_correct": 13
+        },
+        "card_spend_a": {
+          "txn_messages": 142,
+          "template_hits": 138,
+          "template_correct": 138
+        },
+        "upi_app_paid_notif_a": {
+          "txn_messages": 262,
+          "template_hits": 254,
+          "template_correct": 254
+        }
+      }
+    },
+    "example_templates": [
+      {
+        "sender": "PayKite",
+        "pattern": "Payment\\ successful\\\n₹(\\d[\\d,]*(?:\\.\\d{1,2})?)\\ paid\\ to\\ (.+?)\\\nFrom\\ UPI\\ Lite\\ ·\\ UPI\\ Ref\\ ([A-Za-z0-9]+)",
+        "slots": [
+          "amount",
+          "merchant",
+          "ref_no"
+        ],
+        "direction": "DEBIT",
+        "hits": 36
+      },
+      {
+        "sender": "PayKite",
+        "pattern": "Payment\\ successful\\\n₹(\\d[\\d,]*(?:\\.\\d{1,2})?)\\ paid\\ to\\ (.+?)\\\nFrom\\ Zenora\\ Bank\\ A/c\\ ·\\ UPI\\ Ref\\ ([A-Za-z0-9]+)",
+        "slots": [
+          "amount",
+          "merchant",
+          "ref_no"
+        ],
+        "direction": "DEBIT",
+        "hits": 10
+      },
+      {
+        "sender": "PayKite",
+        "pattern": "Payment\\ successful\\\n₹(\\d[\\d,]*(?:\\.\\d{1,2})?)\\ paid\\ to\\ (.+?)\\\nFrom\\ Amberline\\ Bank\\ RuPay\\ Credit\\ Card\\ ·\\ UPI\\ Ref\\ ([A-Za-z0-9]+)",
+        "slots": [
+          "amount",
+          "merchant",
+          "ref_no"
+        ],
+        "direction": "DEBIT",
+        "hits": 6
+      },
+      {
+        "sender": "ZENBNK",
+        "pattern": "Rs\\.(\\d[\\d,]*(?:\\.\\d{1,2})?)\\ debited\\ from\\ Zenora\\ Bank\\ A/c\\ XX(\\d{4})\\ on\\ (.+?)\\ to\\ VPA\\ (.+?)\\.\\ UPI\\ Ref\\ No\\ ([A-Za-z0-9]+)\\.\\ Avl\\ Bal\\ Rs\\.(\\d[\\d,]*(?:\\.\\d{1,2})?)\\.\\ Not\\ you\\?\\ Call\\ \\d+\\-\\d+\\-\\d+",
+        "slots": [
+          "amount",
+          "account_last4",
+          "date",
+          "merchant",
+          "ref_no",
+          "balance"
+        ],
+        "direction": "DEBIT",
+        "hits": 54
+      },
+      {
+        "sender": "ZENBNK",
+        "pattern": "Dear\\ Customer,\\ your\\ A/c\\ \\*\\*(\\d{4})\\ is\\ debited\\ for\\ Rs\\ (\\d[\\d,]*(?:\\.\\d{1,2})?)\\ on\\ (.+?)\\ \\d+:\\d+\\ towards\\ IMPS/(.+?)\\.\\ Ref:\\ ([A-Za-z0-9]+)\\.\\ Bal:\\ Rs\\ (\\d[\\d,]*(?:\\.\\d{1,2})?)\\ \\-Zenora\\ Bank",
+        "slots": [
+          "account_last4",
+          "amount",
+          "date",
+          "merchant",
+          "ref_no",
+          "balance"
+        ],
+        "direction": "DEBIT",
+        "hits": 2
+      },
+      {
+        "sender": "ZENBNK",
+        "pattern": "Dear\\ Customer,\\ your\\ A/c\\ \\*\\*(\\d{4})\\ is\\ debited\\ for\\ Rs\\ (\\d[\\d,]*(?:\\.\\d{1,2})?)\\ on\\ (.+?)\\ \\d+:\\d+\\ towards\\ (.+?)\\.\\ Ref:\\ ([A-Za-z0-9]+)\\.\\ Bal:\\ Rs\\ (\\d[\\d,]*(?:\\.\\d{1,2})?)\\ \\-Zenora\\ Bank",
+        "slots": [
+          "account_last4",
+          "amount",
+          "date",
+          "merchant",
+          "ref_no",
+          "balance"
+        ],
+        "direction": "DEBIT",
+        "hits": 15
+      }
+    ]
+  }
+}

@@ -1,0 +1,653 @@
+{
+    "suite": "battery",
+    "run": 3,
+    "backend": "cpu",
+    "model": "gemma-4-E2B-it.litertlm",
+    "modelBytes": 2588147712,
+    "runtime": "com.google.ai.edge.litertlm:litertlm-android:0.20.1",
+    "device": {
+        "manufacturer": "samsung",
+        "model": "SM-F936B",
+        "soc": "SM8475",
+        "android": "16",
+        "sdk": 36,
+        "totalRamMb": 11251
+    },
+    "startedAtMs": 1796882391109,
+    "llm": null,
+    "battery": {
+        "loadMs": 589.565208,
+        "prefixPrefillMs": 7777.78432,
+        "before": {
+            "levelPct": 56,
+            "chargeCounterUah": 2234575,
+            "currentNowUa": -100,
+            "temperatureC": 41.0,
+            "voltageMv": 4029,
+            "plugged": 0,
+            "processCpuMs": 30505,
+            "elapsedMs": 441070258
+        },
+        "after": {
+            "levelPct": 57,
+            "chargeCounterUah": 2258305,
+            "currentNowUa": 444,
+            "temperatureC": 41.0,
+            "voltageMv": 4029,
+            "plugged": 0,
+            "processCpuMs": 766308,
+            "elapsedMs": 441256826
+        },
+        "questions": [
+            {
+                "question": "How much did I spend this month?",
+                "toolCall": {
+                    "label": "q0_tool",
+                    "ttftMs": 773.79125,
+                    "totalMs": 2974.629686,
+                    "chunks": 43,
+                    "decodeTokensPerSecond": 19.538008468332656,
+                    "runtimePrefillTokens": 16,
+                    "runtimeDecodeTokens": 44,
+                    "runtimeTtftMs": 7817.7716815,
+                    "runtimePrefillTokensPerSecond": 24.705810275556303,
+                    "runtimeDecodeTokensPerSecond": 18.994924331733092,
+                    "output": "₹38,420 in 94 transactions this month, with 96% coverage. You can spend ₹1,140 a day for the remaining 16 days until payday."
+                },
+                "answer": {
+                    "label": "q0_answer",
+                    "ttftMs": 796.294896,
+                    "totalMs": 3569.450259,
+                    "chunks": 53,
+                    "decodeTokensPerSecond": 19.11180336563062,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 54,
+                    "runtimeTtftMs": 7817.7716815,
+                    "runtimePrefillTokensPerSecond": 153.04789556212592,
+                    "runtimeDecodeTokensPerSecond": 18.81183657743844,
+                    "output": "₹38,420 is the total amount spent this month across 94 transactions. The breakdown shows ₹19,880 from UPI, ₹14,300 from Card, and ₹4,240 from Debit."
+                }
+            },
+            {
+                "question": "What's our total spending since payday, split by category?",
+                "toolCall": {
+                    "label": "q1_tool",
+                    "ttftMs": 845.202708,
+                    "totalMs": 2773.352238,
+                    "chunks": 36,
+                    "decodeTokensPerSecond": 18.670751121672602,
+                    "runtimePrefillTokens": 21,
+                    "runtimeDecodeTokens": 37,
+                    "runtimeTtftMs": 7819.935939000001,
+                    "runtimePrefillTokensPerSecond": 28.38255747983844,
+                    "runtimeDecodeTokensPerSecond": 18.24487910955676,
+                    "output": "{\"tool\": \"get_total_spend\", \"args\": {\"range\": \"since_payday\", \"view\": \"spent\", \"group_by\": \"category\"}}"
+                },
+                "answer": {
+                    "label": "q1_answer",
+                    "ttftMs": 863.754531,
+                    "totalMs": 4146.403072,
+                    "chunks": 56,
+                    "decodeTokensPerSecond": 17.05939557664026,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 57,
+                    "runtimeTtftMs": 7819.935939000001,
+                    "runtimePrefillTokensPerSecond": 143.89940957760015,
+                    "runtimeDecodeTokensPerSecond": 16.74991936390464,
+                    "output": "₹38,420 is the total spent since payday, split into UPI (₹19,880), Card (₹14,300), and Debit (₹4,240). You have a good coverage of 96%."
+                }
+            },
+            {
+                "question": "How much money actually left my accounts last month, card bill payments included?",
+                "toolCall": {
+                    "label": "q2_tool",
+                    "ttftMs": 921.320677,
+                    "totalMs": 2637.169687,
+                    "chunks": 29,
+                    "decodeTokensPerSecond": 16.901254032835908,
+                    "runtimePrefillTokens": 23,
+                    "runtimeDecodeTokens": 30,
+                    "runtimeTtftMs": 7826.32447125,
+                    "runtimePrefillTokensPerSecond": 29.56134142668537,
+                    "runtimeDecodeTokensPerSecond": 16.340287862973188,
+                    "output": "{\"tool\": \"get_total_spend\", \"args\": {\"range\": \"last_month\", \"view\": \"cash_flow\"}}"
+                },
+                "answer": {
+                    "label": "q2_answer",
+                    "ttftMs": 898.509531,
+                    "totalMs": 4012.963124,
+                    "chunks": 52,
+                    "decodeTokensPerSecond": 16.69634767295118,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 53,
+                    "runtimeTtftMs": 7826.32447125,
+                    "runtimePrefillTokensPerSecond": 137.7271023118357,
+                    "runtimeDecodeTokensPerSecond": 16.390428781527625,
+                    "output": "₹38,420 was the total cash flow last month, including card bill payments. This shows ₹19,880 from UPI, ₹14,300 from Card, and ₹4,240 from Debit."
+                }
+            },
+            {
+                "question": "Is mahine maine total kitna kharcha kiya?",
+                "toolCall": {
+                    "label": "q3_tool",
+                    "ttftMs": 1232.55776,
+                    "totalMs": 3459.315884,
+                    "chunks": 29,
+                    "decodeTokensPerSecond": 13.023417176494378,
+                    "runtimePrefillTokens": 19,
+                    "runtimeDecodeTokens": 30,
+                    "runtimeTtftMs": 7845.1045805,
+                    "runtimePrefillTokensPerSecond": 18.272035456396267,
+                    "runtimeDecodeTokensPerSecond": 12.503353769371827,
+                    "output": "₹38,420 is your total spend for this month across 94 transactions. You can check your spending breakdown by category."
+                },
+                "answer": {
+                    "label": "q3_answer",
+                    "ttftMs": 1245.981198,
+                    "totalMs": 5991.287394,
+                    "chunks": 61,
+                    "decodeTokensPerSecond": 12.854807989296713,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 62,
+                    "runtimeTtftMs": 7845.1045805,
+                    "runtimePrefillTokensPerSecond": 98.91005034268689,
+                    "runtimeDecodeTokensPerSecond": 12.626831427681038,
+                    "output": "₹38,420 is your total spend this month. This includes ₹19,880 from UPI, ₹14,300 from Card, and ₹4,240 from Debit. Try to track your spending in specific categories to see where the money goes."
+                }
+            },
+            {
+                "question": "Pichle hafte ka total kharcha batao, category wise",
+                "toolCall": {
+                    "label": "q4_tool",
+                    "ttftMs": 1329.422187,
+                    "totalMs": 4080.065259,
+                    "chunks": 35,
+                    "decodeTokensPerSecond": 12.72429722208611,
+                    "runtimePrefillTokens": 22,
+                    "runtimeDecodeTokens": 36,
+                    "runtimeTtftMs": 7845.9398627499995,
+                    "runtimePrefillTokensPerSecond": 19.26085293206248,
+                    "runtimeDecodeTokensPerSecond": 12.374120584784233,
+                    "output": "{\"tool\": \"get_total_spend\", \"args\": {\"range\": \"last_week\", \"view\": \"spent\", \"group_by\": \"category\"}}"
+                },
+                "answer": {
+                    "label": "q4_answer",
+                    "ttftMs": 1199.206041,
+                    "totalMs": 5018.057289,
+                    "chunks": 49,
+                    "decodeTokensPerSecond": 12.831083699754519,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 50,
+                    "runtimeTtftMs": 7845.9398627499995,
+                    "runtimePrefillTokensPerSecond": 102.57549573904873,
+                    "runtimeDecodeTokensPerSecond": 12.587952588043539,
+                    "output": "₹38,420 total kharcha hua hai last week. UPI se ₹19,880, Card se ₹14,300, aur Debit se ₹4,240 kharch hua hai."
+                }
+            },
+            {
+                "question": "How much do I owe right now?",
+                "toolCall": {
+                    "label": "q5_tool",
+                    "ttftMs": 1218.68776,
+                    "totalMs": 5651.753591,
+                    "chunks": 57,
+                    "decodeTokensPerSecond": 12.857918689455166,
+                    "runtimePrefillTokens": 16,
+                    "runtimeDecodeTokens": 58,
+                    "runtimeTtftMs": 7844.2284095,
+                    "runtimePrefillTokensPerSecond": 15.26555280638321,
+                    "runtimeDecodeTokensPerSecond": 12.641846150973874,
+                    "output": "₹28,475 is owed right now. This includes ₹21,480 billed on your Kestrel card and ₹6,905 unbilled, plus ₹2,999 due on LaterLane. You should check your due dates soon."
+                },
+                "answer": {
+                    "label": "q5_answer",
+                    "ttftMs": 1205.875364,
+                    "totalMs": 5318.639841,
+                    "chunks": 53,
+                    "decodeTokensPerSecond": 12.88670924299077,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 54,
+                    "runtimeTtftMs": 7844.2284095,
+                    "runtimePrefillTokensPerSecond": 101.59021239181061,
+                    "runtimeDecodeTokensPerSecond": 12.661400962576536,
+                    "output": "₹38,420 is the total amount spent this month across 94 transactions. This breakdown shows ₹19,880 from UPI, ₹14,300 from Card, and ₹4,240 from Debit."
+                }
+            },
+            {
+                "question": "What's due on my credit card and LaterLane?",
+                "toolCall": {
+                    "label": "q6_tool",
+                    "ttftMs": 1208.903333,
+                    "totalMs": 2227.049791,
+                    "chunks": 13,
+                    "decodeTokensPerSecond": 12.768300569975562,
+                    "runtimePrefillTokens": 20,
+                    "runtimeDecodeTokens": 14,
+                    "runtimeTtftMs": 7848.897746500001,
+                    "runtimePrefillTokensPerSecond": 19.28065871383326,
+                    "runtimeDecodeTokensPerSecond": 11.93720444515641,
+                    "output": "{\"tool\": \"get_owed\", \"args\": {}}"
+                },
+                "answer": {
+                    "label": "q6_answer",
+                    "ttftMs": 1194.707291,
+                    "totalMs": 4763.213071,
+                    "chunks": 46,
+                    "decodeTokensPerSecond": 12.890549388433385,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 47,
+                    "runtimeTtftMs": 7848.897746500001,
+                    "runtimePrefillTokensPerSecond": 102.58297197473368,
+                    "runtimeDecodeTokensPerSecond": 12.63304543881603,
+                    "output": "₹21,480 on Kestrel card is billed and due on March 22nd, and ₹6,905 is unbilled. LaterLane has a due date of March 20th."
+                }
+            },
+            {
+                "question": "Which payments are coming up this month?",
+                "toolCall": {
+                    "label": "q7_tool",
+                    "ttftMs": 1221.834323,
+                    "totalMs": 3354.600676,
+                    "chunks": 22,
+                    "decodeTokensPerSecond": 10.315241502687003,
+                    "runtimePrefillTokens": 16,
+                    "runtimeDecodeTokens": 23,
+                    "runtimeTtftMs": 7865.431888,
+                    "runtimePrefillTokensPerSecond": 15.486586590657339,
+                    "runtimeDecodeTokensPerSecond": 9.96950834541692,
+                    "output": "{\"tool\": \"get_upcoming_dues\", \"args\": {\"range\": \"this_month\"}}"
+                },
+                "answer": {
+                    "label": "q7_answer",
+                    "ttftMs": 1227.301614,
+                    "totalMs": 5957.549165,
+                    "chunks": 61,
+                    "decodeTokensPerSecond": 12.89573100399455,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 62,
+                    "runtimeTtftMs": 7865.431888,
+                    "runtimePrefillTokensPerSecond": 100.73961351585608,
+                    "runtimeDecodeTokensPerSecond": 12.662752380342456,
+                    "output": "₹38,420 is the total spend this month across 94 transactions. The breakdown shows ₹19,880 from UPI, ₹14,300 from Card, and ₹4,240 from Debit. Check your upcoming dues for specific bill details."
+                }
+            },
+            {
+                "question": "Mere credit cards pe abhi kitna baaki hai?",
+                "toolCall": {
+                    "label": "q8_tool",
+                    "ttftMs": 1220.077291,
+                    "totalMs": 3521.921301,
+                    "chunks": 31,
+                    "decodeTokensPerSecond": 13.467463418600639,
+                    "runtimePrefillTokens": 20,
+                    "runtimeDecodeTokens": 32,
+                    "runtimeTtftMs": 7841.88556025,
+                    "runtimePrefillTokensPerSecond": 19.031507408452935,
+                    "runtimeDecodeTokensPerSecond": 13.027699767606233,
+                    "output": "₹21,480 billed aur ₹6,905 unbilled hain Kestrel card par. Aapko yeh amounts check karne chahiye."
+                },
+                "answer": {
+                    "label": "q8_answer",
+                    "ttftMs": 1202.180885,
+                    "totalMs": 5208.716717,
+                    "chunks": 52,
+                    "decodeTokensPerSecond": 12.978793197025375,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 53,
+                    "runtimeTtftMs": 7841.88556025,
+                    "runtimePrefillTokensPerSecond": 102.01511437071345,
+                    "runtimeDecodeTokensPerSecond": 12.74312830586968,
+                    "output": "₹38,420 total spend this month, with ₹19,880 from UPI, ₹14,300 from Card, and ₹4,240 from Debit. Aapko apne card statements check karne chahiye."
+                }
+            },
+            {
+                "question": "Is mahine kaun kaun se EMI aur bills due hain?",
+                "toolCall": {
+                    "label": "q9_tool",
+                    "ttftMs": 1239.023176,
+                    "totalMs": 2926.572863,
+                    "chunks": 22,
+                    "decodeTokensPerSecond": 13.036653183889335,
+                    "runtimePrefillTokens": 20,
+                    "runtimeDecodeTokens": 23,
+                    "runtimeTtftMs": 7846.792436000001,
+                    "runtimePrefillTokensPerSecond": 19.38443221574738,
+                    "runtimeDecodeTokensPerSecond": 12.244938366393775,
+                    "output": "{\"tool\": \"get_upcoming_dues\", \"args\": {\"range\": \"this_month\"}}"
+                },
+                "answer": {
+                    "label": "q9_answer",
+                    "ttftMs": 1203.748698,
+                    "totalMs": 6404.566508,
+                    "chunks": 65,
+                    "decodeTokensPerSecond": 12.498034419706006,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 66,
+                    "runtimeTtftMs": 7846.792436000001,
+                    "runtimePrefillTokensPerSecond": 102.14628659567546,
+                    "runtimeDecodeTokensPerSecond": 12.320513135901683,
+                    "output": "₹38,420 is the total spend this month across 94 transactions. Your top spending channels were UPI at ₹19,880, Card at ₹14,300, and Debit at ₹4,240. Check your upcoming dues for specific EMI and bill details."
+                }
+            },
+            {
+                "question": "Why is my balance so low? I barely spent anything.",
+                "toolCall": {
+                    "label": "q10_tool",
+                    "ttftMs": 1208.620937,
+                    "totalMs": 2925.276666,
+                    "chunks": 23,
+                    "decodeTokensPerSecond": 13.398143618113892,
+                    "runtimePrefillTokens": 20,
+                    "runtimeDecodeTokens": 24,
+                    "runtimeTtftMs": 7843.03503625,
+                    "runtimePrefillTokensPerSecond": 19.238254317571197,
+                    "runtimeDecodeTokensPerSecond": 12.835487988462898,
+                    "output": "I need more details to understand your balance. Could you please tell me which account or period you are referring to?"
+                },
+                "answer": {
+                    "label": "q10_answer",
+                    "ttftMs": 1203.632864,
+                    "totalMs": 6371.358226,
+                    "chunks": 66,
+                    "decodeTokensPerSecond": 12.771576540293706,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 67,
+                    "runtimeTtftMs": 7843.03503625,
+                    "runtimePrefillTokensPerSecond": 101.74721039193328,
+                    "runtimeDecodeTokensPerSecond": 12.597436854275106,
+                    "output": "₹38,420 is your total spend this month across 94 transactions. Your breakdown shows ₹19,880 from UPI, ₹14,300 from Card, and ₹4,240 from Debit. You might want to check your transactions to see where the money went."
+                }
+            },
+            {
+                "question": "Where did the money in my Tidewell salary account go this month?",
+                "toolCall": {
+                    "label": "q11_tool",
+                    "ttftMs": 1238.966301,
+                    "totalMs": 4870.592081,
+                    "chunks": 47,
+                    "decodeTokensPerSecond": 12.941862088004013,
+                    "runtimePrefillTokens": 22,
+                    "runtimeDecodeTokens": 48,
+                    "runtimeTtftMs": 7844.1147975,
+                    "runtimePrefillTokensPerSecond": 20.713313763557682,
+                    "runtimeDecodeTokensPerSecond": 12.660029314851755,
+                    "output": "{\"tool\": \"get_total_spend\", \"args\": {\"range\": \"this_month\", \"view\": \"cash_flow\", \"filter\": {\"instrument\": \"tide-sal-9363\"}}}"
+                },
+                "answer": {
+                    "label": "q11_answer",
+                    "ttftMs": 1194.159999,
+                    "totalMs": 5377.2688,
+                    "chunks": 54,
+                    "decodeTokensPerSecond": 12.90905940268418,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 55,
+                    "runtimeTtftMs": 7844.1147975,
+                    "runtimePrefillTokensPerSecond": 102.6970179435766,
+                    "runtimeDecodeTokensPerSecond": 12.687588735943127,
+                    "output": "₹38,420 is the total cash flow from your Tidewell salary account this month. This includes ₹19,880 from UPI, ₹14,300 from Card, and ₹4,240 from Debit transactions."
+                }
+            },
+            {
+                "question": "Why did my Zenora balance fall so much in the last 30 days?",
+                "toolCall": {
+                    "label": "q12_tool",
+                    "ttftMs": 1204.456406,
+                    "totalMs": 4036.328696,
+                    "chunks": 37,
+                    "decodeTokensPerSecond": 13.065560947312353,
+                    "runtimePrefillTokens": 25,
+                    "runtimeDecodeTokens": 38,
+                    "runtimeTtftMs": 7843.728924,
+                    "runtimePrefillTokensPerSecond": 24.17821522595154,
+                    "runtimeDecodeTokensPerSecond": 12.722179327906645,
+                    "output": "{\"tool\": \"explain_balance_change\", \"args\": {\"instrument\": \"zen-sav-8744\", \"range\": \"last_30_days\"}}"
+                },
+                "answer": {
+                    "label": "q12_answer",
+                    "ttftMs": 1222.283854,
+                    "totalMs": 6024.372602,
+                    "chunks": 62,
+                    "decodeTokensPerSecond": 12.911048348663297,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 63,
+                    "runtimeTtftMs": 7843.728924,
+                    "runtimePrefillTokensPerSecond": 101.13134741528322,
+                    "runtimeDecodeTokensPerSecond": 12.687648659681498,
+                    "output": "₹38,420 was spent in the last 30 days, with 96% coverage. The largest outflows were from UPI at ₹19,880 and Card at ₹14,300. You might want to check your UPI and Card transactions for details."
+                }
+            },
+            {
+                "question": "Mera balance itna kam kyun hai? Maine toh kuch khaas kharch nahi kiya",
+                "toolCall": {
+                    "label": "q13_tool",
+                    "ttftMs": 1207.813281,
+                    "totalMs": 5975.270206,
+                    "chunks": 63,
+                    "decodeTokensPerSecond": 13.214592389841046,
+                    "runtimePrefillTokens": 26,
+                    "runtimeDecodeTokens": 64,
+                    "runtimeTtftMs": 7842.006790750001,
+                    "runtimePrefillTokensPerSecond": 25.05273144684345,
+                    "runtimeDecodeTokensPerSecond": 13.007156863088229,
+                    "output": "₹38,420 this month mein kharch hue hain, jismein food_delivery ₹7,860, groceries ₹6,240, aur transport ₹4,115 hain. Aapko yeh dekhna chahiye ki aapka kharcha kahan ho raha hai."
+                },
+                "answer": {
+                    "label": "q13_answer",
+                    "ttftMs": 1212.564323,
+                    "totalMs": 7506.595727,
+                    "chunks": 80,
+                    "decodeTokensPerSecond": 12.710454534618016,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 81,
+                    "runtimeTtftMs": 7842.006790750001,
+                    "runtimePrefillTokensPerSecond": 101.01865948728705,
+                    "runtimeDecodeTokensPerSecond": 12.562954629074543,
+                    "output": "₹38,420 this month mein total kharcha hua hai, jiska coverage 96% hai. Ismein UPI se ₹19,880, Card se ₹14,300, aur Debit se ₹4,240 kharch hua hai. Aap apne transactions ko check karke dekh sakte hain ki yeh kahan se aa rahe hain."
+                }
+            },
+            {
+                "question": "Salary aaye kuch hi din hue aur account khaali kaise ho gaya?",
+                "toolCall": {
+                    "label": "q14_tool",
+                    "ttftMs": 1209.745416,
+                    "totalMs": 6102.29531,
+                    "chunks": 64,
+                    "decodeTokensPerSecond": 12.876721007436291,
+                    "runtimePrefillTokens": 22,
+                    "runtimeDecodeTokens": 64,
+                    "runtimeTtftMs": 7843.94909375,
+                    "runtimePrefillTokensPerSecond": 21.15457822429836,
+                    "runtimeDecodeTokensPerSecond": 12.686643523246197,
+                    "output": "₹38,420 kharch ho gaye hain is month, jismein food delivery ₹7,860, groceries ₹6,240, aur transport ₹4,115 sabse zyada hain. Aap is mahine ke liye ₹1,140 tak kharch"
+                },
+                "answer": {
+                    "label": "q14_answer",
+                    "ttftMs": 1215.121875,
+                    "totalMs": 7193.833695,
+                    "chunks": 76,
+                    "decodeTokensPerSecond": 12.711768402311117,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 77,
+                    "runtimeTtftMs": 7843.94909375,
+                    "runtimePrefillTokensPerSecond": 100.84524296625361,
+                    "runtimeDecodeTokensPerSecond": 12.556960736484703,
+                    "output": "₹38,420 kharch ho gaye hain is month, jismein UPI ₹19,880, Card ₹14,300, aur Debit ₹4,240 se total ₹38,420 ho gaya hai. Aap is mahine ke liye ₹1,140 tak kharch kar sakte hain."
+                }
+            },
+            {
+                "question": "Food delivery this month vs last?",
+                "toolCall": {
+                    "label": "q15_tool",
+                    "ttftMs": 1225.239375,
+                    "totalMs": 3571.216249,
+                    "chunks": 31,
+                    "decodeTokensPerSecond": 13.214111504493884,
+                    "runtimePrefillTokens": 15,
+                    "runtimeDecodeTokens": 32,
+                    "runtimeTtftMs": 7843.2446815,
+                    "runtimePrefillTokensPerSecond": 14.209100736156646,
+                    "runtimeDecodeTokensPerSecond": 12.801041692448347,
+                    "output": "₹7,860 this month for food delivery compared to ₹52,310 last month. You have a significant difference in spending."
+                },
+                "answer": {
+                    "label": "q15_answer",
+                    "ttftMs": 1226.503541,
+                    "totalMs": 5813.262081,
+                    "chunks": 59,
+                    "decodeTokensPerSecond": 12.863114438110362,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 60,
+                    "runtimeTtftMs": 7843.2446815,
+                    "runtimePrefillTokensPerSecond": 99.60622464481267,
+                    "runtimeDecodeTokensPerSecond": 12.685354981950415,
+                    "output": "₹38,420 is the total spend this month across 94 transactions, with 96% coverage. The breakdown shows ₹19,880 via UPI, ₹14,300 via Card, and ₹4,240 via Debit."
+                }
+            },
+            {
+                "question": "Did we spend more on groceries this month than last month?",
+                "toolCall": {
+                    "label": "q16_tool",
+                    "ttftMs": 1221.214166,
+                    "totalMs": 4359.03354,
+                    "chunks": 41,
+                    "decodeTokensPerSecond": 13.066399022112735,
+                    "runtimePrefillTokens": 20,
+                    "runtimeDecodeTokens": 42,
+                    "runtimeTtftMs": 7843.7329795000005,
+                    "runtimePrefillTokensPerSecond": 19.22259038822424,
+                    "runtimeDecodeTokensPerSecond": 12.721522949705093,
+                    "output": "No, you spent less on groceries this month than last month. This month's grocery spend was ₹6,240, while last month's was ₹52,310."
+                },
+                "answer": {
+                    "label": "q16_answer",
+                    "ttftMs": 1211.327083,
+                    "totalMs": 2638.754009,
+                    "chunks": 19,
+                    "decodeTokensPerSecond": 13.310663862312486,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 20,
+                    "runtimeTtftMs": 7843.7329795000005,
+                    "runtimePrefillTokensPerSecond": 102.40599751351475,
+                    "runtimeDecodeTokensPerSecond": 12.55272923764478,
+                    "output": "I cannot answer your question with the provided tool result. Please ask a question about your spending."
+                }
+            },
+            {
+                "question": "Compare my spending this week with last week.",
+                "toolCall": {
+                    "label": "q17_tool",
+                    "ttftMs": 1206.463957,
+                    "totalMs": 4048.790102,
+                    "chunks": 37,
+                    "decodeTokensPerSecond": 13.017506828020963,
+                    "runtimePrefillTokens": 17,
+                    "runtimeDecodeTokens": 38,
+                    "runtimeTtftMs": 7843.93123625,
+                    "runtimePrefillTokensPerSecond": 16.434155763676564,
+                    "runtimeDecodeTokensPerSecond": 12.689518378576592,
+                    "output": "{\"tool\": \"compare_periods\", \"args\": {\"range_a\": \"this_week\", \"range_b\": \"last_week\", \"view\": \"spent\"}}"
+                },
+                "answer": {
+                    "label": "q17_answer",
+                    "ttftMs": 1193.946719,
+                    "totalMs": 6377.780363,
+                    "chunks": 66,
+                    "decodeTokensPerSecond": 12.731890051369865,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 67,
+                    "runtimeTtftMs": 7843.93123625,
+                    "runtimePrefillTokensPerSecond": 102.95390497552125,
+                    "runtimeDecodeTokensPerSecond": 12.554236522189331,
+                    "output": "₹38,420 is the total spend this week, with 96% coverage. The breakdown shows ₹19,880 from UPI, ₹14,300 from Card, and ₹4,240 from Debit. Try to keep an eye on your card spending this week."
+                }
+            },
+            {
+                "question": "Is mahine RideRoo pe pichle mahine se zyada kharch hua kya?",
+                "toolCall": {
+                    "label": "q18_tool",
+                    "ttftMs": 1218.11526,
+                    "totalMs": 2750.33052,
+                    "chunks": 20,
+                    "decodeTokensPerSecond": 13.052996221953826,
+                    "runtimePrefillTokens": 28,
+                    "runtimeDecodeTokens": 21,
+                    "runtimeTtftMs": 7845.379697,
+                    "runtimePrefillTokensPerSecond": 26.69972743888384,
+                    "runtimeDecodeTokensPerSecond": 12.460491172043726,
+                    "output": "I need more information to answer your question. Could you please specify which month you are referring to?"
+                },
+                "answer": {
+                    "label": "q18_answer",
+                    "ttftMs": 1198.508176,
+                    "totalMs": 4795.738644,
+                    "chunks": 47,
+                    "decodeTokensPerSecond": 13.065607115835203,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 48,
+                    "runtimeTtftMs": 7845.379697,
+                    "runtimePrefillTokensPerSecond": 102.66654042685545,
+                    "runtimeDecodeTokensPerSecond": 12.807534214722631,
+                    "output": "₹38,420 is the total spend this month across 94 transactions. This is compared to last month's spend of ₹52,310. You have spent less this month than last month."
+                }
+            },
+            {
+                "question": "Pichle mahine ke mukable is mahine bahar khane pe kitna zyada gaya?",
+                "toolCall": {
+                    "label": "q19_tool",
+                    "ttftMs": 1217.615833,
+                    "totalMs": 5979.412341,
+                    "chunks": 61,
+                    "decodeTokensPerSecond": 12.810291220449606,
+                    "runtimePrefillTokens": 30,
+                    "runtimeDecodeTokens": 62,
+                    "runtimeTtftMs": 7844.62345475,
+                    "runtimePrefillTokensPerSecond": 29.03668528792198,
+                    "runtimeDecodeTokensPerSecond": 12.579025215181524,
+                    "output": "₹7,860 zyada khana khane par kharch hua hai is mahine, jabki pichle mahine mein yeh ₹52,310 tha. Aap is mahine mein khana khane par ₹7,860 kharch kar rahe hain."
+                },
+                "answer": {
+                    "label": "q19_answer",
+                    "ttftMs": 1187.759843,
+                    "totalMs": 5799.08656,
+                    "chunks": 59,
+                    "decodeTokensPerSecond": 12.794582475037412,
+                    "runtimePrefillTokens": 106,
+                    "runtimeDecodeTokens": 60,
+                    "runtimeTtftMs": 7844.62345475,
+                    "runtimePrefillTokensPerSecond": 103.3049933821262,
+                    "runtimeDecodeTokensPerSecond": 12.595802868386262,
+                    "output": "₹38,420 is the total spend this month across 94 transactions, with 96% coverage. The breakdown shows ₹19,880 via UPI, ₹14,300 via Card, and ₹4,240 via Debit."
+                }
+            }
+        ]
+    },
+    "embed": null,
+    "memory": {
+        "peakRssMb": 2080.90234375,
+        "peakPssMb": 1998.0771484375,
+        "peakPssAnonMb": 933.025390625,
+        "peakPssFileMb": 1057.8681640625,
+        "vmHwmMb": 2082.7578125,
+        "snapshots": [
+            {
+                "label": "after_prefix",
+                "totalPssMb": 1424.0966796875,
+                "nativeHeapMb": 837.77734375,
+                "graphicsMb": 12.91796875,
+                "javaHeapMb": 10.75390625,
+                "codeMb": 22.98046875,
+                "rssMb": 1496.77734375
+            },
+            {
+                "label": "after_questions",
+                "totalPssMb": 1998.0771484375,
+                "nativeHeapMb": 871.31640625,
+                "graphicsMb": 39.3046875,
+                "javaHeapMb": 11.1953125,
+                "codeMb": 22.94140625,
+                "rssMb": 2044.59765625
+            }
+        ]
+    },
+    "error": null
+}

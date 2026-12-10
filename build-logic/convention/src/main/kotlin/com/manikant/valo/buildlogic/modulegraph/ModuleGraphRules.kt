@@ -41,9 +41,16 @@ object ModuleGraphRules {
 
     /**
      * Configurations that hold build tooling rather than code the module compiles against:
-     * lint checks, the Baseline Profile producer, detekt plugins. The rules ignore them.
+     * lint checks, the lint runner itself (`androidLintTool`, added to plain JVM modules by the
+     * standalone lint plugin), the Baseline Profile producer, detekt plugins. The rules ignore them.
      */
-    val TOOLING_CONFIGURATIONS = setOf("lintChecks", "lintPublish", "baselineProfile", "detektPlugins")
+    val TOOLING_CONFIGURATIONS = setOf(
+        "lintChecks",
+        "lintPublish",
+        "androidLintTool",
+        "baselineProfile",
+        "detektPlugins",
+    )
 
     /** Modules a `domain:*` module may use: other domain modules and the pure-Kotlin core modules. */
     private val PURE_KOTLIN_MODULES = listOf(":domain:", ":core:common", ":core:model", ":core:testing")

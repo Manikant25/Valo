@@ -1,6 +1,7 @@
 package com.manikant.valo.core.datastore
 
 import androidx.datastore.preferences.core.edit
+import com.manikant.valo.core.common.money.NumberingStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -37,6 +38,7 @@ class DataStoreAppPreferencesRepositoryTest {
         repo.setAppLockEnabled(true)
         repo.setLockTimeout(LockTimeout.FiveMinutes)
         repo.setPrivacyMode(true)
+        repo.setNumberingStyle(NumberingStyle.International)
         repo.setOnboardingStep(OnboardingStep.Permissions)
 
         assertEquals(
@@ -44,12 +46,25 @@ class DataStoreAppPreferencesRepositoryTest {
                 theme = ThemePreference.Dark,
                 appLock = AppLockSettings(enabled = true, timeout = LockTimeout.FiveMinutes),
                 privacyMode = true,
+                numberingStyle = NumberingStyle.International,
                 onboarding = OnboardingProgress(currentStep = OnboardingStep.Permissions, completed = false),
             ),
             repo.preferences.first(),
         )
         assertEquals(ThemePreference.Dark, repo.theme.first())
         assertEquals(true, repo.privacyMode.first())
+        assertEquals(NumberingStyle.International, repo.numberingStyle.first())
+    }
+
+    @Test
+    fun clearingTheNumberingStyleFollowsTheDeviceAgain() = runTest {
+        val repo = repository()
+        repo.setNumberingStyle(NumberingStyle.Indian)
+        assertEquals(NumberingStyle.Indian, repo.numberingStyle.first())
+
+        repo.setNumberingStyle(null)
+
+        assertEquals(null, repo.numberingStyle.first())
     }
 
     @Test
@@ -84,6 +99,7 @@ class DataStoreAppPreferencesRepositoryTest {
             it[DataStoreAppPreferencesRepository.Keys.THEME] = "sepia"
             it[DataStoreAppPreferencesRepository.Keys.LOCK_TIMEOUT] = "1h"
             it[DataStoreAppPreferencesRepository.Keys.ONBOARDING_STEP] = "O-99"
+            it[DataStoreAppPreferencesRepository.Keys.NUMBERING_STYLE] = "roman"
         }
 
         assertEquals(AppPreferences(), DataStoreAppPreferencesRepository(dataStore).preferences.first())
@@ -106,6 +122,7 @@ class DataStoreAppPreferencesRepositoryTest {
             ThemePreference.entries.map { it.storageKey },
             LockTimeout.entries.map { it.storageKey },
             OnboardingStep.entries.map { it.storageKey },
+            NumberingStyle.entries.map { it.storageKey },
         ).forEach { keys -> assertEquals(keys.size, keys.toSet().size) }
     }
 }

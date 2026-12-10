@@ -1,0 +1,83 @@
+package com.manikant.valo.domain.ingest.validation
+
+import com.manikant.valo.core.model.ExtractedTransaction
+import com.manikant.valo.core.model.RawMessage
+import com.manikant.valo.domain.ingest.IngestConfig
+import com.manikant.valo.domain.ingest.review.ReviewReason
+import com.manikant.valo.domain.ingest.text.AmountText
+import com.manikant.valo.domain.ingest.text.DateText
+import kotlinx.datetime.toLocalDateTime
+import kotlin.math.roundToInt
+
+/**
+ * The verdict on one reading.
+ *
+ * @property extraction the reading with its confidence lowered when the balance check broke.
+ * @property reasons why it can't go to the ledger as it is; empty when it is [accepted].
+ */
+data class Validation(val extraction: ExtractedTransaction, val balance: BalanceCheck, val reasons: Set<ReviewReason>) {
+    val accepted: Boolean get() = reasons.isEmpty()
+}
+
+/**
+ * Checks a reading against its own message before the ledger sees it (PROJECT §8):
+ * - **Printed, not invented.** The amount and the date must appear in the text, and so must any
+ *   balance, account digits, merchant and reference the reading has. A value the text doesn't
+ *   print is rejected, whoever read it.
+ * - **Balances add up.** Where the message prints a balance, it must follow from the previous
+ *   accepted message for the same account (previous balance − debit, or + credit), or lead to the
+ *   next one. A break lowers the confidence by [IngestConfig.balanceBreakPenaltyPercent]: messages
+ *   go missing, so a break alone isn't proof of a misread.
+ * - **Confident enough.** Below [IngestConfig.reviewThresholdPercent] the reading goes to review.
+ *
+ * Call [record] for every reading that reaches the ledger, so later messages are checked against it.
+ */
+class ExtractionValidator(private val config: IngestConfig = IngestConfig()) {
+
+    private val chains = BalanceChains()
+
+    fun validate(message: RawMessage, extraction: ExtractedTransaction): Validation {
+        val reasons = textProblems(message, extraction).toMutableSet()
+        val balance = if (reasons.isEmpty()) chains.check(message, extraction) else BalanceCheck.UNCHECKED
+        val percent = percentOf(extraction.confidence) -
+            if (balance == BalanceCheck.BROKEN) config.balanceBreakPenaltyPercent else 0
+        val adjusted = extraction.copy(confidence = IngestConfig.fraction(percent.coerceIn(0, IngestConfig.PERCENT)))
+        if (percent < config.reviewThresholdPercent) {
+            reasons += ReviewReason.LOW_CONFIDENCE
+            if (balance == BalanceCheck.BROKEN) reasons += ReviewReason.BALANCE_DOES_NOT_ADD_UP
+        }
+        return Validation(adjusted, balance, reasons)
+    }
+
+    /** Remembers an accepted reading's running balance. */
+    fun record(message: RawMessage, extraction: ExtractedTransaction) {
+        chains.record(message, extraction)
+    }
+
+    private fun textProblems(message: RawMessage, extraction: ExtractedTransaction): Set<ReviewReason> = buildSet {
+        val text = message.body
+        val receivedOn = message.receivedAt.toLocalDateTime(config.zone).date
+        if (!AmountText.contains(text, extraction.amount)) add(ReviewReason.AMOUNT_NOT_IN_TEXT)
+        extraction.date?.let { if (!DateText.contains(text, it, receivedOn)) add(ReviewReason.DATE_NOT_IN_TEXT) }
+        extraction.balance?.let { if (!AmountText.contains(text, it)) add(ReviewReason.BALANCE_NOT_IN_TEXT) }
+        extraction.accountLast4?.let { if (!printedDigits(text, it)) add(ReviewReason.ACCOUNT_NOT_IN_TEXT) }
+        extraction.merchant?.let { if (!printedText(text, it)) add(ReviewReason.MERCHANT_NOT_IN_TEXT) }
+        extraction.refNo?.let { if (!printedText(text, it)) add(ReviewReason.REFERENCE_NOT_IN_TEXT) }
+    }
+
+    /** The four digits stand alone after a mask (`XX8744`, `ending 8744`), not inside a longer number. */
+    private fun printedDigits(text: String, last4: String): Boolean =
+        last4.all(Char::isDigit) && Regex("""(?<![0-9])${Regex.escape(last4)}(?![0-9])""").containsMatchIn(text)
+
+    /** Printed as given, ignoring case and runs of whitespace (a notification's line breaks). */
+    private fun printedText(text: String, value: String): Boolean =
+        squeeze(text).contains(squeeze(value), ignoreCase = true)
+
+    private fun squeeze(text: String): String = text.replace(WHITESPACE, " ").trim()
+
+    private fun percentOf(confidence: Float): Int = (confidence * IngestConfig.PERCENT).roundToInt()
+
+    private companion object {
+        val WHITESPACE = Regex("""\s+""")
+    }
+}

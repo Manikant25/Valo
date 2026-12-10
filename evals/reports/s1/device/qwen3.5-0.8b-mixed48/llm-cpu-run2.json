@@ -1,0 +1,471 @@
+{
+    "suite": "llm",
+    "run": 2,
+    "backend": "cpu",
+    "model": "Qwen3.5-0.8B_mixed48_h1024.litertlm",
+    "modelBytes": 486539264,
+    "runtime": "com.google.ai.edge.litertlm:litertlm-android:0.20.1",
+    "device": {
+        "manufacturer": "samsung",
+        "model": "SM-F936B",
+        "soc": "SM8475",
+        "android": "16",
+        "sdk": 36,
+        "totalRamMb": 11251
+    },
+    "startedAtMs": 1796889116022,
+    "speculativeDecoding": "default",
+    "cacheCleared": false,
+    "cacheBytesBefore": 3975257896,
+    "modelInfo": {
+        "type": "LLM",
+        "speculativeDecodingSupport": false,
+        "textBackends": [
+            "CPU",
+            "GPU"
+        ],
+        "maxContextTokens": 4096,
+        "minRuntimeVersion": "0.20.0",
+        "error": null
+    },
+    "load": null,
+    "decode": null,
+    "llm": {
+        "loadMs": 1978.699999,
+        "warmupMs": 1263.979739,
+        "coldPrompt": {
+            "label": "cold_prompt",
+            "ttftMs": 15171.423744,
+            "totalMs": 17872.648274,
+            "chunks": 64,
+            "decodeTokensPerSecond": 23.322755772545868,
+            "runtimePrefillTokens": 1170,
+            "runtimeDecodeTokens": 64,
+            "runtimeTtftMs": 15096.533785750002,
+            "runtimePrefillTokensPerSecond": 77.72547581129292,
+            "runtimeDecodeTokensPerSecond": 22.959893513793276,
+            "output": "Today is Monday, 16 March 2026.\n\nSpent this month: ₹38,420.\n\nThis month's spending is 96% of last month's ₹52,310.\n\nYou can save ₹1,140 daily for the next"
+        },
+        "prefixPrefillMs": 20350.090565,
+        "warmPrompts": [
+            {
+                "label": "warm_prompt_0",
+                "ttftMs": 1121.788489,
+                "totalMs": 4352.035675,
+                "chunks": 64,
+                "decodeTokensPerSecond": 19.5031514222949,
+                "runtimePrefillTokens": 20,
+                "runtimeDecodeTokens": 64,
+                "runtimeTtftMs": 20383.29903925,
+                "runtimePrefillTokensPerSecond": 20.038116264300555,
+                "runtimeDecodeTokensPerSecond": 19.125988108351745,
+                "output": "Today is Monday, 16 March 2026.\n\nSpent this month: ₹38,420.\n\nThis month's spending is 96% of last month's ₹52,310.\n\nYou can save ₹1,140 daily for the next"
+            },
+            {
+                "label": "warm_prompt_1",
+                "ttftMs": 1181.790207,
+                "totalMs": 4347.672237,
+                "chunks": 64,
+                "decodeTokensPerSecond": 19.899667581738665,
+                "runtimePrefillTokens": 24,
+                "runtimeDecodeTokens": 64,
+                "runtimeTtftMs": 20382.055076,
+                "runtimePrefillTokensPerSecond": 22.355391842467217,
+                "runtimeDecodeTokensPerSecond": 19.59212443704445,
+                "output": "Today is Monday, 16 March 2026.\n\nYour total spending since payday is ₹52,310.\n\nThis month, you spent ₹38,420, which is 75% of your last month's total.\n\nYour biggest expense category this month is"
+            },
+            {
+                "label": "warm_prompt_2",
+                "ttftMs": 1219.640312,
+                "totalMs": 4579.231978,
+                "chunks": 64,
+                "decodeTokensPerSecond": 18.7522789265069,
+                "runtimePrefillTokens": 27,
+                "runtimeDecodeTokens": 64,
+                "runtimeTtftMs": 20385.111388749996,
+                "runtimePrefillTokensPerSecond": 25.985461276854426,
+                "runtimeDecodeTokensPerSecond": 18.48523489566496,
+                "output": "Here is the breakdown of your spending for this month:\n\n**Total Spent:** ₹38,420\n\n**Breakdown by Category:**\n*   **Groceries:** ₹6,240\n*   **Transport:** ₹4,115\n*   **Food Delivery:** ₹"
+            }
+        ],
+        "decode": {
+            "label": "decode",
+            "ttftMs": 1670.587708,
+            "totalMs": 16674.778536,
+            "chunks": 253,
+            "decodeTokensPerSecond": 16.995251721547884,
+            "runtimePrefillTokens": 44,
+            "runtimeDecodeTokens": 256,
+            "runtimeTtftMs": 20390.071942499995,
+            "runtimePrefillTokensPerSecond": 28.82176700964742,
+            "runtimeDecodeTokensPerSecond": 16.932569075249113,
+            "output": "Today is Monday, 16 March 2026. Here is your monthly spending snapshot:\n\n**Spent this month:**\nYou spent ₹38,420 in 94 transactions.\nBreakdown:\n- Food delivery: ₹7,860\n- Groceries: ₹6,240\n- Transport: ₹4,115\n- Others: ₹19,225\n\n**Owed:**\n- Kestrel card: ₹21,480 (due 22 March)\n- LaterLane: ₹2,999 (due 20 March)\n\n**Goals:**\n- Goa trip: 62% (₹31,000)\n- Laptop fund: 35% (₹28,000)\n\n**Safe to spend:**\n₹1,140 per day for the next 16 days.\n\n**Summary:**\nYour spending is strong this month, covering most of your monthly budget. You have a lot of debt to pay off, but you are saving well. Your savings goal is on track for May.\n\n**Suggestion:**\nTo save more,"
+        },
+        "extractions": [
+            {
+                "messageId": "x-seen-001",
+                "constrained": true,
+                "turn": {
+                    "label": "extract_x-seen-001",
+                    "ttftMs": 2144.238697,
+                    "totalMs": 6072.949789,
+                    "chunks": 77,
+                    "decodeTokensPerSecond": 19.59930323122879,
+                    "runtimePrefillTokens": 107,
+                    "runtimeDecodeTokens": 78,
+                    "runtimeTtftMs": 9354.422191749998,
+                    "runtimePrefillTokensPerSecond": 52.87123844578452,
+                    "runtimeDecodeTokensPerSecond": 19.3249135248336,
+                    "output": "{\"is_txn\":true,\"kind\":\"CARD_BILL_PAYMENT\",\"amount\":292.0,\"direction\":\"DEBIT\",\"account_last4\":\"8744\",\"merchant\":\"Zenora Bank A/c\",\"ref_no\":\"607913128383\",\"balance\":null,\"date\":\"2026-03-20\"}"
+                },
+                "score": {
+                    "validJson": true,
+                    "fieldsCorrect": 6,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "kind",
+                        "merchant",
+                        "balance"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-seen-002",
+                "constrained": true,
+                "turn": {
+                    "label": "extract_x-seen-002",
+                    "ttftMs": 2036.271249,
+                    "totalMs": 6483.774894,
+                    "chunks": 83,
+                    "decodeTokensPerSecond": 18.662154463506912,
+                    "runtimePrefillTokens": 88,
+                    "runtimeDecodeTokens": 84,
+                    "runtimeTtftMs": 9356.876293,
+                    "runtimePrefillTokensPerSecond": 45.895093260764405,
+                    "runtimeDecodeTokensPerSecond": 18.44992068029869,
+                    "output": "{\"is_txn\":true,\"kind\":\"CARD_BILL_PAYMENT\",\"amount\":795.0,\"direction\":\"CREDIT\",\"account_last4\":\"9363\",\"merchant\":\"TIDEWELL\",\"ref_no\":\"606218588650\",\"balance\":141989.09,\"date\":\"2026-03-07\"}"
+                },
+                "score": {
+                    "validJson": true,
+                    "fieldsCorrect": 7,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "kind",
+                        "merchant"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-seen-003",
+                "constrained": true,
+                "turn": {
+                    "label": "extract_x-seen-003",
+                    "ttftMs": 2055.48927,
+                    "totalMs": 5961.308383,
+                    "chunks": 77,
+                    "decodeTokensPerSecond": 19.714174612878445,
+                    "runtimePrefillTokens": 100,
+                    "runtimeDecodeTokens": 78,
+                    "runtimeTtftMs": 9354.048491999998,
+                    "runtimePrefillTokensPerSecond": 53.484812734708235,
+                    "runtimeDecodeTokensPerSecond": 19.465487797195756,
+                    "output": "{\"is_txn\":true,\"kind\":\"CARD_BILL_PAYMENT\",\"amount\":1178.0,\"direction\":\"DEBIT\",\"account_last4\":\"9363\",\"merchant\":\"Tidewell Bank\",\"ref_no\":\"600707869331\",\"balance\":null,\"date\":\"2026-01-07\"}"
+                },
+                "score": {
+                    "validJson": true,
+                    "fieldsCorrect": 6,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "kind",
+                        "merchant",
+                        "balance"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-heldout-003",
+                "constrained": true,
+                "turn": {
+                    "label": "extract_x-heldout-003",
+                    "ttftMs": 2396.73927,
+                    "totalMs": 7048.415414,
+                    "chunks": 85,
+                    "decodeTokensPerSecond": 18.272983193302892,
+                    "runtimePrefillTokens": 113,
+                    "runtimeDecodeTokens": 86,
+                    "runtimeTtftMs": 9358.053453999999,
+                    "runtimePrefillTokensPerSecond": 51.448448382453776,
+                    "runtimeDecodeTokensPerSecond": 18.057733310610434,
+                    "output": "{\"is_txn\":true,\"kind\":\"CARD_BILL_PAYMENT\",\"amount\":2100.0,\"direction\":\"DEBIT\",\"account_last4\":\"2158\",\"merchant\":\"IMRAN SHAIKH\",\"ref_no\":\"606017188349\",\"balance\":36731.02,\"date\":\"2026-03-01\"}"
+                },
+                "score": {
+                    "validJson": true,
+                    "fieldsCorrect": 8,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "kind"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-heldout-007",
+                "constrained": true,
+                "turn": {
+                    "label": "extract_x-heldout-007",
+                    "ttftMs": 2050.199322,
+                    "totalMs": 6579.870258,
+                    "chunks": 88,
+                    "decodeTokensPerSecond": 19.427459796386408,
+                    "runtimePrefillTokens": 91,
+                    "runtimeDecodeTokens": 89,
+                    "runtimeTtftMs": 9354.804360249998,
+                    "runtimePrefillTokensPerSecond": 49.06209462865519,
+                    "runtimeDecodeTokensPerSecond": 19.183238169646316,
+                    "output": "{\"is_txn\":true,\"kind\":\"CARD_BILL_PAYMENT\",\"amount\":25000.0,\"direction\":\"CREDIT\",\"account_last4\":\"2158\",\"merchant\":\"DEEPAK JOSHI\",\"ref_no\":\"KSTRN260335479298\",\"balance\":53976.8,\"date\":\"2026-02-02\"}"
+                },
+                "score": {
+                    "validJson": true,
+                    "fieldsCorrect": 8,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "kind"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-heldout-008",
+                "constrained": true,
+                "turn": {
+                    "label": "extract_x-heldout-008",
+                    "ttftMs": 2023.925833,
+                    "totalMs": 6020.900675,
+                    "chunks": 78,
+                    "decodeTokensPerSecond": 19.514758807180904,
+                    "runtimePrefillTokens": 95,
+                    "runtimeDecodeTokens": 79,
+                    "runtimeTtftMs": 9354.568939,
+                    "runtimePrefillTokensPerSecond": 51.64096676131947,
+                    "runtimeDecodeTokensPerSecond": 19.270265492806885,
+                    "output": "{\"is_txn\":true,\"kind\":\"EMI\",\"amount\":16500.00,\"direction\":\"CREDIT\",\"account_last4\":\"9363\",\"merchant\":\"KIRAN RAO A/c\",\"ref_no\":\"603412351052\",\"balance\":null,\"date\":\"2026-02-03\"}"
+                },
+                "score": {
+                    "validJson": true,
+                    "fieldsCorrect": 5,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "kind",
+                        "direction",
+                        "merchant",
+                        "balance"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-seen-001",
+                "constrained": false,
+                "turn": {
+                    "label": "extract_x-seen-001",
+                    "ttftMs": 2337.611509,
+                    "totalMs": 8141.209892,
+                    "chunks": 109,
+                    "decodeTokensPerSecond": 18.78145123192616,
+                    "runtimePrefillTokens": 107,
+                    "runtimeDecodeTokens": 110,
+                    "runtimeTtftMs": 8253.45288025,
+                    "runtimePrefillTokensPerSecond": 48.228389626318766,
+                    "runtimeDecodeTokensPerSecond": 18.593510132785035,
+                    "output": "{\n  \"is_txn\": true,\n  \"kind\": \"CARD_BILL_PAYMENT\",\n  \"amount\": 292.0,\n  \"direction\": \"DEBIT\",\n  \"account_last4\": \"8744\",\n  \"merchant\": \"VPA\",\n  \"ref_no\": \"607913128383\",\n  \"balance\": null,\n  \"date\": \"2026-03-20\"\n}"
+                },
+                "score": {
+                    "validJson": true,
+                    "fieldsCorrect": 6,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "kind",
+                        "merchant",
+                        "balance"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-seen-002",
+                "constrained": false,
+                "turn": {
+                    "label": "extract_x-seen-002",
+                    "ttftMs": 1882.134843,
+                    "totalMs": 8261.096195,
+                    "chunks": 125,
+                    "decodeTokensPerSecond": 19.5956666144103,
+                    "runtimePrefillTokens": 88,
+                    "runtimeDecodeTokens": 126,
+                    "runtimeTtftMs": 8251.11251,
+                    "runtimePrefillTokensPerSecond": 49.67526444186722,
+                    "runtimeDecodeTokensPerSecond": 19.439430538322583,
+                    "output": "```json\n{\n  \"is_txn\": true,\n  \"kind\": \"CARD_BILL_PAYMENT\",\n  \"amount\": 795.0,\n  \"direction\": \"CREDIT\",\n  \"account_last4\": \"9363\",\n  \"merchant\": \"TIDEWELL\",\n  \"ref_no\": \"606218588650\",\n  \"balance\": 141989.09,\n  \"date\": \"2026-03-07\"\n}\n```"
+                },
+                "score": {
+                    "validJson": true,
+                    "fieldsCorrect": 7,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "kind",
+                        "merchant"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-seen-003",
+                "constrained": false,
+                "turn": {
+                    "label": "extract_x-seen-003",
+                    "ttftMs": 2166.563228,
+                    "totalMs": 8347.700205,
+                    "chunks": 116,
+                    "decodeTokensPerSecond": 18.766773885069334,
+                    "runtimePrefillTokens": 100,
+                    "runtimeDecodeTokens": 117,
+                    "runtimeTtftMs": 8253.45341725,
+                    "runtimePrefillTokensPerSecond": 50.06858484876036,
+                    "runtimeDecodeTokensPerSecond": 18.59332445988695,
+                    "output": "```json\n{\n  \"is_txn\": true,\n  \"kind\": \"CARD_BILL_PAYMENT\",\n  \"amount\": 1178,\n  \"direction\": \"DEBIT\",\n  \"account_last4\": \"9363\",\n  \"merchant\": \"Tidewell Bank\",\n  \"ref_no\": \"600707869331\",\n  \"balance\": null,\n  \"date\": \"2026-01-07\"\n}\n```"
+                },
+                "score": {
+                    "validJson": true,
+                    "fieldsCorrect": 6,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "kind",
+                        "merchant",
+                        "balance"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-heldout-003",
+                "constrained": false,
+                "turn": {
+                    "label": "extract_x-heldout-003",
+                    "ttftMs": 2372.377239,
+                    "totalMs": 9256.553694,
+                    "chunks": 119,
+                    "decodeTokensPerSecond": 17.286018273626603,
+                    "runtimePrefillTokens": 113,
+                    "runtimeDecodeTokens": 120,
+                    "runtimeTtftMs": 8257.94886125,
+                    "runtimePrefillTokensPerSecond": 50.626564419363525,
+                    "runtimeDecodeTokensPerSecond": 17.159078607737705,
+                    "output": "```json\n{\n  \"is_txn\": true,\n  \"kind\": \"CARD_BILL_PAYMENT\",\n  \"amount\": 2100.0,\n  \"direction\": \"DEBIT\",\n  \"account_last4\": \"2158\",\n  \"merchant\": \"IMRAN SHAIKH\",\n  \"ref_no\": \"606017188349\",\n  \"balance\": null,\n  \"date\": \"2026-03-01\"\n}\n```"
+                },
+                "score": {
+                    "validJson": true,
+                    "fieldsCorrect": 7,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "kind",
+                        "balance"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-heldout-007",
+                "constrained": false,
+                "turn": {
+                    "label": "extract_x-heldout-007",
+                    "ttftMs": 2285.23104,
+                    "totalMs": 9318.084267,
+                    "chunks": 123,
+                    "decodeTokensPerSecond": 17.48934550884521,
+                    "runtimePrefillTokens": 91,
+                    "runtimeDecodeTokens": 124,
+                    "runtimeTtftMs": 8257.31270925,
+                    "runtimePrefillTokensPerSecond": 42.42875377769713,
+                    "runtimeDecodeTokensPerSecond": 17.34845052894015,
+                    "output": "```json\n{\n  \"is_txn\": true,\n  \"kind\": \"CARD_BILL_PAYMENT\",\n  \"amount\": 25000.0,\n  \"direction\": \"CREDIT\",\n  \"account_last4\": \"2158\",\n  \"merchant\": \"DEEPAK JOSHI\",\n  \"ref_no\": \"KSTRN260335479298\",\n  \"balance\": null,\n  \"date\": \"2026-02-02\"\n}\n```"
+                },
+                "score": {
+                    "validJson": true,
+                    "fieldsCorrect": 7,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "kind",
+                        "balance"
+                    ]
+                }
+            },
+            {
+                "messageId": "x-heldout-008",
+                "constrained": false,
+                "turn": {
+                    "label": "extract_x-heldout-008",
+                    "ttftMs": 2341.674687,
+                    "totalMs": 9765.346455,
+                    "chunks": 126,
+                    "decodeTokensPerSecond": 16.972733161927696,
+                    "runtimePrefillTokens": 95,
+                    "runtimeDecodeTokens": 127,
+                    "runtimeTtftMs": 8259.04697625,
+                    "runtimePrefillTokensPerSecond": 43.28942173324703,
+                    "runtimeDecodeTokensPerSecond": 16.84173581870906,
+                    "output": "```json\n{\n  \"is_txn\": true,\n  \"kind\": \"IMPS\",\n  \"amount\": 16500.0,\n  \"direction\": \"CREDIT\",\n  \"account_last4\": \"9363\",\n  \"merchant\": \"KIRAN RAO\",\n  \"ref_no\": \"603412351052\",\n  \"balance\": 123342.83,\n  \"date\": \"2026-02-03\"\n}\n```"
+                },
+                "score": {
+                    "validJson": true,
+                    "fieldsCorrect": 7,
+                    "fieldsTotal": 9,
+                    "wrong": [
+                        "kind",
+                        "direction"
+                    ]
+                }
+            }
+        ]
+    },
+    "battery": null,
+    "embed": null,
+    "memory": {
+        "peakRssMb": 2173.5390625,
+        "peakPssMb": 2084.9482421875,
+        "peakPssAnonMb": 1569.08203125,
+        "peakPssFileMb": 509.6083984375,
+        "vmHwmMb": 2175.13671875,
+        "snapshots": [
+            {
+                "label": "after_load",
+                "totalPssMb": 673.498046875,
+                "nativeHeapMb": 568.92578125,
+                "graphicsMb": 12.91796875,
+                "javaHeapMb": 10.33984375,
+                "codeMb": 24.24609375,
+                "rssMb": 746.453125
+            },
+            {
+                "label": "after_cold_prompt",
+                "totalPssMb": 1621.0302734375,
+                "nativeHeapMb": 1068.3125,
+                "graphicsMb": 21.453125,
+                "javaHeapMb": 10.48046875,
+                "codeMb": 24.359375,
+                "rssMb": 1689.1875
+            },
+            {
+                "label": "after_decode",
+                "totalPssMb": 1722.93359375,
+                "nativeHeapMb": 1153.56640625,
+                "graphicsMb": 38.5234375,
+                "javaHeapMb": 9.96875,
+                "codeMb": 23.58984375,
+                "rssMb": 1773.609375
+            },
+            {
+                "label": "after_extraction",
+                "totalPssMb": 1733.1650390625,
+                "nativeHeapMb": 1158.421875,
+                "graphicsMb": 39.2734375,
+                "javaHeapMb": 9.96875,
+                "codeMb": 24.0078125,
+                "rssMb": 1783.0625
+            }
+        ]
+    },
+    "error": null
+}

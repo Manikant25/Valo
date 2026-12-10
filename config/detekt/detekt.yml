@@ -5,6 +5,9 @@ complexity:
   LongParameterList:
     # Composables take many optional parameters (modifier, colours, callbacks) by design.
     ignoreDefaultParameters: true
+  TooManyFunctions:
+    # A Room DAO is a flat list of queries, and one @Transaction method can only call queries of its own DAO.
+    ignoreAnnotated: ['Dao']
 
 naming:
   FunctionNaming:
