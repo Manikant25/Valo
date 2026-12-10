@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * @property modelPath absolute path of an embedding `.litertlm` file (e.g. EmbeddingGemma 2).
+ * @property cacheDir where LiteRT-LM may cache compiled programs between loads; use [liteRtCacheDir].
  * @property outputSize Matryoshka truncation (e.g. 256 of EmbeddingGemma's 768); null keeps all.
  * @property batchSize texts per runtime call in [Embedder.embedAll].
  */

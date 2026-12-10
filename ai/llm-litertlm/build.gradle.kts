@@ -11,4 +11,6 @@ android {
 dependencies {
     api(projects.ai.llm)
     implementation(libs.litertlm.android)
+
+    testImplementation(libs.kotlinx.coroutines.test)
 }

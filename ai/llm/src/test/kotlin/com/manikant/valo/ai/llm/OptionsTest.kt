@@ -2,6 +2,7 @@ package com.manikant.valo.ai.llm
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OptionsTest {
@@ -24,6 +25,13 @@ class OptionsTest {
     @Test
     fun `json schema must not be blank`() {
         assertThrows(IllegalArgumentException::class.java) { GenerationOptions(jsonSchema = "  ") }
+    }
+
+    @Test
+    fun `json schema turns need an output cap`() {
+        val error = assertThrows(IllegalArgumentException::class.java) { GenerationOptions(jsonSchema = "{}") }
+        assertTrue(error.message.orEmpty().contains("maxOutputTokens"))
+        assertEquals(160, GenerationOptions(maxOutputTokens = 160, jsonSchema = "{}").maxOutputTokens)
     }
 
     @Test

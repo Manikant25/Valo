@@ -53,8 +53,18 @@ interface LlmSession : AutoCloseable {
      */
     fun generate(prompt: String, options: GenerationOptions = GenerationOptions()): Flow<Token>
 
-    /** A copy of this session, including what the model has already read (its KV cache). */
-    fun fork(): LlmSession
+    /**
+     * A copy of this session, including what the model has already read (its KV cache). Copying
+     * the cache can take a while, so it runs off the caller's thread.
+     */
+    suspend fun fork(): LlmSession
+
+    /**
+     * How many tokens this session's context holds: the system prompt, every turn and every
+     * reply. Lets a caller keep a conversation inside the context window, e.g. by starting a new
+     * session with only the recent turns when it nears the limit.
+     */
+    suspend fun tokenCount(): Int
 
     /** Runtime-reported numbers for the last finished turn, or null if the runtime has none. */
     fun lastStats(): GenerationStats?

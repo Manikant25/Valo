@@ -7,6 +7,7 @@ import com.manikant.valo.ai.llm.SessionOptions
 import com.manikant.valo.ai.llm.litertlm.LiteRtBackend
 import com.manikant.valo.ai.llm.litertlm.LiteRtLlmConfig
 import com.manikant.valo.ai.llm.litertlm.LiteRtLlmEngine
+import com.manikant.valo.ai.llm.litertlm.liteRtCacheDir
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -135,9 +136,10 @@ class LlmBench(private val assets: BenchAssets, private val memory: MemoryProbe,
         fun engineFor(context: Context, modelFile: File, backend: LiteRtBackend): LlmEngine = LiteRtLlmEngine(
             LiteRtLlmConfig(
                 modelPath = modelFile.absolutePath,
-                backend = backend,
+                // Only the backend asked for: a run measures that backend or fails, never falls back.
+                backends = listOf(backend),
                 maxNumTokens = MAX_NUM_TOKENS,
-                cacheDir = context.cacheDir.absolutePath,
+                cacheDir = liteRtCacheDir(context).absolutePath,
                 collectStats = true,
             ),
         )

@@ -9,6 +9,7 @@ import android.widget.TextView
 import com.manikant.valo.ai.llm.litertlm.LiteRtBackend
 import com.manikant.valo.ai.llm.litertlm.LiteRtEmbedder
 import com.manikant.valo.ai.llm.litertlm.LiteRtEmbedderConfig
+import com.manikant.valo.ai.llm.litertlm.liteRtCacheDir
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -143,7 +144,7 @@ class BenchActivity : Activity() {
                 val config = LiteRtEmbedderConfig(
                     modelPath = modelFile.absolutePath,
                     backend = backend,
-                    cacheDir = cacheDir.absolutePath,
+                    cacheDir = liteRtCacheDir(this@BenchActivity).absolutePath,
                 )
                 envelope.copy(embed = EmbedBench(memory, ::log).run(LiteRtEmbedder(config), config.batchSize))
             }
