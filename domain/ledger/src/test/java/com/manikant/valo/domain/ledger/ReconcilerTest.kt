@@ -175,6 +175,83 @@ class ReconcilerTest {
     }
 
     @Test
+    fun `an account statement line matches the payment its debit card made`() {
+        val account = Msg("acct", "2026-01-02 09:00:00", 100_00, merchant = "ARJUN MEHTA")
+        val card = Msg(
+            "card",
+            "2026-01-03 18:04:00",
+            2_262_00,
+            last4 = "8440",
+            merchant = "HIGHWAYFUELS*BLR",
+            body = "Your Zenora Bank Debit Card xx8440 was used",
+        )
+        val statement = Statement(
+            id = "s1",
+            instrumentLast4 = "8744",
+            periodStart = LocalDate(2026, 1, 1),
+            periodEnd = LocalDate(2026, 1, 31),
+            openingBalance = inr(10_000_00),
+            closingBalance = inr(10_000_00 - 2_262_00),
+            lines = listOf(line("l1", LocalDate(2026, 1, 3), 2_262_00, "POS 8440 HIGHWAY FUELS", "6003")),
+        )
+        val ledger = Reconciler(InstrumentRegistry()).reconcile(
+            listOf(account, card).map {
+                it.captured()
+            },
+            listOf(statement),
+        )
+
+        assertEquals(2, ledger.transactions.size)
+        assertEquals(ledger.byMessage("card"), ledger.byMessage("l1"))
+        assertEquals("i-8440", ledger.byMessage("l1").instrumentId)
+        assertEquals(
+            listOf("HIGHWAYFUELS*BLR", "HIGHWAY FUELS"),
+            ledger.printedCounterparties[ledger.byMessage("l1").id],
+        )
+    }
+
+    @Test
+    fun `a BNPL statement goes to the account the user picked, with what it owes as a negative balance`() {
+        val registry = InstrumentRegistry()
+        val bnpl = registry.provided(InstrumentType.BNPL, "LaterLane")
+        val statement = Statement(
+            id = "ll-jan",
+            instrumentLast4 = null,
+            periodStart = LocalDate(2026, 1, 1),
+            periodEnd = LocalDate(2026, 1, 31),
+            openingBalance = inr(-1_240_00),
+            closingBalance = inr(-438_00),
+            lines = listOf(
+                StatementLine(
+                    "r",
+                    LocalDate(2026, 1, 6),
+                    "REPAYMENT RECEIVED",
+                    inr(1_240_00),
+                    Direction.CREDIT,
+                    "6006",
+                    inr(0),
+                ),
+                StatementLine(
+                    "p",
+                    LocalDate(2026, 1, 17),
+                    "ANNAPURNA KIRANA STORE",
+                    inr(438_00),
+                    Direction.DEBIT,
+                    "LL08",
+                    inr(-438_00),
+                ),
+            ),
+            instrumentId = bnpl.id,
+        )
+        val ledger = Reconciler(registry).reconcile(emptyList(), listOf(statement))
+
+        assertTrue(ledger.rejectedStatements.isEmpty())
+        assertEquals(listOf(bnpl.id, bnpl.id), ledger.transactions.map { it.instrumentId })
+        assertEquals(TxnKind.CARD_BILL_PAYMENT, ledger.byMessage("r").kind)
+        assertEquals(TxnKind.PURCHASE, ledger.byMessage("p").kind)
+    }
+
+    @Test
     fun `a bill payment is matched to the card's latest cycle and the cycle shows it paid`() {
         val registry = InstrumentRegistry()
         val card = registry.numbered("8148", InstrumentType.CREDIT_CARD, "KSTRBK")
