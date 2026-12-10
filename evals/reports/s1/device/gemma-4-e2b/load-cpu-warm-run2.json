@@ -1,0 +1,69 @@
+{
+    "suite": "load",
+    "run": 2,
+    "backend": "cpu",
+    "model": "gemma-4-E2B-it.litertlm",
+    "modelBytes": 2588147712,
+    "runtime": "com.google.ai.edge.litertlm:litertlm-android:0.20.1",
+    "device": {
+        "manufacturer": "samsung",
+        "model": "SM-F936B",
+        "soc": "SM8475",
+        "android": "16",
+        "sdk": 36,
+        "totalRamMb": 11251
+    },
+    "startedAtMs": 1796883002514,
+    "speculativeDecoding": "default",
+    "cacheCleared": false,
+    "cacheBytesBefore": 788412736,
+    "modelInfo": {
+        "type": "LLM",
+        "speculativeDecodingSupport": true,
+        "textBackends": [
+            "CPU",
+            "GPU"
+        ],
+        "maxContextTokens": 4096,
+        "minRuntimeVersion": null,
+        "error": null
+    },
+    "load": {
+        "loadMs": 534.051875,
+        "firstTurn": {
+            "label": "first_turn",
+            "ttftMs": 744.454427,
+            "totalMs": 789.184687,
+            "chunks": 2,
+            "decodeTokensPerSecond": 44.71246087100768,
+            "runtimePrefillTokens": 12,
+            "runtimeDecodeTokens": 3,
+            "runtimeTtftMs": 680.4507982499999,
+            "runtimePrefillTokensPerSecond": 18.97425539033099,
+            "runtimeDecodeTokensPerSecond": 20.82686254284606,
+            "output": "OK."
+        }
+    },
+    "llm": null,
+    "battery": null,
+    "embed": null,
+    "memory": {
+        "peakRssMb": 970.90234375,
+        "peakPssMb": 760.24609375,
+        "peakPssAnonMb": 420.3388671875,
+        "peakPssFileMb": 333.1162109375,
+        "vmHwmMb": 1454.80859375,
+        "snapshots": [
+            {
+                "label": "after_load",
+                "totalPssMb": 554.0126953125,
+                "nativeHeapMb": 328.1171875,
+                "graphicsMb": 12.91796875,
+                "javaHeapMb": 10.578125,
+                "codeMb": 24.75,
+                "rssMb": 623.90625
+            }
+        ]
+    },
+    "error": null
+}

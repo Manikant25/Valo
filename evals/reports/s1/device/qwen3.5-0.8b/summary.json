@@ -1,0 +1,269 @@
+{
+  "device": {
+    "manufacturer": "samsung",
+    "model": "SM-F936B",
+    "soc": "SM8475",
+    "android": "16",
+    "sdk": 36,
+    "totalRamMb": 11251
+  },
+  "runtime": "com.google.ai.edge.litertlm:litertlm-android:0.20.1",
+  "results": {
+    "llm-cpu-Qwen3.5-0.8B_int8": {
+      "model": "Qwen3.5-0.8B_int8.litertlm",
+      "model_bytes": 964657152,
+      "speculative_decoding": "default",
+      "model_info": {
+        "type": "LLM",
+        "speculativeDecodingSupport": false,
+        "textBackends": [
+          "CPU",
+          "GPU"
+        ],
+        "maxContextTokens": 4096,
+        "minRuntimeVersion": null,
+        "error": null
+      },
+      "runs_ok": 3,
+      "errors": [],
+      "load_ms": {
+        "median": 17122.82,
+        "min": 16492.9,
+        "max": 25939.08,
+        "n": 3
+      },
+      "load_ms_cold": null,
+      "load_ms_warm": {
+        "median": 17122.82,
+        "min": 16492.9,
+        "max": 25939.08,
+        "n": 3
+      },
+      "warmup_ms": {
+        "median": 1562.47,
+        "min": 1453.01,
+        "max": 1568.26,
+        "n": 3
+      },
+      "cold_prompt_tokens": {
+        "median": 1170,
+        "min": 1170,
+        "max": 1170,
+        "n": 3
+      },
+      "cold_ttft_ms": {
+        "median": 11266.79,
+        "min": 11220.03,
+        "max": 11729.53,
+        "n": 3
+      },
+      "cold_ttft_runtime_ms": {
+        "median": 11170.78,
+        "min": 11130.87,
+        "max": 11639.36,
+        "n": 3
+      },
+      "prefill_tokens_per_s_runtime": {
+        "median": 105.23,
+        "min": 100.99,
+        "max": 105.63,
+        "n": 3
+      },
+      "prefix_prefill_ms": {
+        "median": 11296.22,
+        "min": 11009.12,
+        "max": 11434.62,
+        "n": 3
+      },
+      "warm_ttft_ms": {
+        "median": 827.78,
+        "min": 767.3,
+        "max": 868.21,
+        "n": 3
+      },
+      "decode_tokens": {
+        "median": 230,
+        "min": 230,
+        "max": 230,
+        "n": 3
+      },
+      "decode_tokens_per_s_wall": {
+        "median": 18.58,
+        "min": 18.29,
+        "max": 18.88,
+        "n": 3
+      },
+      "decode_tokens_per_s_runtime": {
+        "median": 18.49,
+        "min": 18.21,
+        "max": 18.79,
+        "n": 3
+      },
+      "extraction_constrained_ms": {
+        "median": 5817.8,
+        "min": 5792.46,
+        "max": 5898.37,
+        "n": 3
+      },
+      "extraction_free_ms": {
+        "median": 6716.23,
+        "min": 6570.19,
+        "max": 6739.78,
+        "n": 3
+      },
+      "extraction_constrained_accuracy": {
+        "fields_correct": 117,
+        "fields_total": 162,
+        "valid_json": 18,
+        "messages": 18
+      },
+      "extraction_free_accuracy": {
+        "fields_correct": 126,
+        "fields_total": 162,
+        "valid_json": 18,
+        "messages": 18
+      },
+      "memory": {
+        "peak_rss_mb": {
+          "median": 3083.46,
+          "min": 3078.57,
+          "max": 3084.39,
+          "n": 3
+        },
+        "peak_pss_mb": {
+          "median": 2996.57,
+          "min": 2993.41,
+          "max": 2997.4,
+          "n": 3
+        },
+        "peak_pss_anon_mb": {
+          "median": 2020.92,
+          "min": 2015.62,
+          "max": 2021.53,
+          "n": 3
+        },
+        "peak_pss_file_mb": {
+          "median": 970.2,
+          "min": 969.25,
+          "max": 970.97,
+          "n": 3
+        },
+        "vm_hwm_mb": {
+          "median": 3085.08,
+          "min": 3080.45,
+          "max": 3086.47,
+          "n": 3
+        },
+        "host_dumpsys_peak_total_pss_mb": {
+          "median": 3035.06,
+          "min": 3031.79,
+          "max": 3035.8,
+          "n": 3
+        },
+        "graphics_mb_max_snapshot": {
+          "median": 39.27,
+          "min": 39.27,
+          "max": 39.27,
+          "n": 3
+        },
+        "host_min_mem_available_mb": {
+          "median": 3765.1,
+          "min": 3567.98,
+          "max": 4132.7,
+          "n": 3
+        }
+      },
+      "device_state": [
+        {
+          "run": 1,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            54.7,
+            57.5
+          ],
+          "skin_temp_c": [
+            48.9,
+            48.9
+          ],
+          "battery_temp_c": [
+            45.3,
+            45
+          ],
+          "battery_level_pct": [
+            73,
+            74
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 5408
+        },
+        {
+          "run": 2,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            49.6,
+            58.0
+          ],
+          "skin_temp_c": [
+            46.8,
+            48.7
+          ],
+          "battery_temp_c": [
+            44.7,
+            44.8
+          ],
+          "battery_level_pct": [
+            74,
+            74
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 6001
+        },
+        {
+          "run": 3,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            50.2,
+            57.4
+          ],
+          "skin_temp_c": [
+            47.1,
+            48.7
+          ],
+          "battery_temp_c": [
+            44.8,
+            44.7
+          ],
+          "battery_level_pct": [
+            74,
+            75
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 5506
+        }
+      ]
+    }
+  },
+  "runs_without_result": [
+    {
+      "run": "decode-gpu-run1",
+      "status": "stopped_low_memory",
+      "host_peak_total_pss_mb": 10598,
+      "min_mem_available_mb": 1418
+    },
+    {
+      "run": "llm-gpu-run1",
+      "status": "crashed",
+      "host_peak_total_pss_mb": 12118,
+      "min_mem_available_mb": 1209
+    }
+  ]
+}

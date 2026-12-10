@@ -38,9 +38,13 @@ sqlcipher = "4.20.0"
 koinBom = "4.2.2"
 
 # KotlinX
-kotlinxCoroutines = "1.9.0"
+# 1.11.0 matches what LiteRT-LM 0.20.1 (the S1 on-device runtime) brings in.
+kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.11.0"
 kotlinxDatetime = "0.7.1"
+
+# On-device ML. Pinned: never latest.release (decisions log, S1 Spike C).
+litertlm = "0.20.1"
 
 # Test
 junit = "4.13.2"
@@ -90,6 +94,8 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinxDatetime" }
 kotlinx-serialization-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+
+litertlm-android = { group = "com.google.ai.edge.litertlm", name = "litertlm-android", version.ref = "litertlm" }
 
 androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark" }
 androidx-test-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }

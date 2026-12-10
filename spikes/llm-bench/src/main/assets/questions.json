@@ -1,0 +1,27 @@
+{
+  "about": "Synthetic assistant questions from evals/seeds/questions.jsonl (S0), English and Hinglish. The battery run asks all 20; the TTFT runs use the first 3.",
+  "decode": "Explain in about 150 words how my money snapshot looks this month: what I spent, what I owe, and how my goals are doing.",
+  "tool_result": "Tool result: {\"total\": \"₹38,420\", \"coverage_pct\": 96, \"transactions\": 94, \"breakdown\": [{\"name\": \"UPI\", \"amount\": \"₹19,880\"}, {\"name\": \"Card\", \"amount\": \"₹14,300\"}, {\"name\": \"Debit\", \"amount\": \"₹4,240\"}]}. Write the answer for the user now.",
+  "questions": [
+    "How much did I spend this month?",
+    "What's our total spending since payday, split by category?",
+    "How much money actually left my accounts last month, card bill payments included?",
+    "Is mahine maine total kitna kharcha kiya?",
+    "Pichle hafte ka total kharcha batao, category wise",
+    "How much do I owe right now?",
+    "What's due on my credit card and LaterLane?",
+    "Which payments are coming up this month?",
+    "Mere credit cards pe abhi kitna baaki hai?",
+    "Is mahine kaun kaun se EMI aur bills due hain?",
+    "Why is my balance so low? I barely spent anything.",
+    "Where did the money in my Tidewell salary account go this month?",
+    "Why did my Zenora balance fall so much in the last 30 days?",
+    "Mera balance itna kam kyun hai? Maine toh kuch khaas kharch nahi kiya",
+    "Salary aaye kuch hi din hue aur account khaali kaise ho gaya?",
+    "Food delivery this month vs last?",
+    "Did we spend more on groceries this month than last month?",
+    "Compare my spending this week with last week.",
+    "Is mahine RideRoo pe pichle mahine se zyada kharch hua kya?",
+    "Pichle mahine ke mukable is mahine bahar khane pe kitna zyada gaya?"
+  ]
+}
