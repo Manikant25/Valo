@@ -175,6 +175,42 @@
     <string name="debug_review_printed">Enter values as the message prints them: a template is only learned when every value is in the text.</string>
     <string name="debug_review_save">Confirm</string>
 
+    <!-- Import statement -->
+    <string name="debug_import_file">File</string>
+    <string name="debug_import_file_name">Picked</string>
+    <string name="debug_import_choose">Choose a CSV or PDF</string>
+    <string name="debug_import_pdf_unsupported">This phone can\'t read PDF text (it needs Android 15, or 11–14 with the system PDF update). CSV works.</string>
+    <string name="debug_import_instrument">Whose statement is it</string>
+    <string name="debug_import_by_number">Match by the last 4 digits the statement prints</string>
+    <string name="debug_import_new">An account without a number (pay later)</string>
+    <string name="debug_import_issuer">Issuer, as it names itself</string>
+    <string name="debug_import_owed_note">Card and pay-later statements print what is owed; they are read as owed.</string>
+    <string name="debug_import_password">Password</string>
+    <string name="debug_import_password_label">PDF password, if it has one</string>
+    <string name="debug_import_password_note">Banks often use your date of birth or part of your PAN. It stays on this phone: used once, never stored or logged.</string>
+    <string name="debug_import_run">Import</string>
+    <string name="debug_import_failed">Not imported</string>
+    <string name="debug_import_done">Imported: %1$s</string>
+    <string name="debug_import_balanced">Balanced: opening + credits − debits = closing</string>
+    <string name="debug_import_not_placed">Read and balanced, but the ledger couldn\'t place it: no instrument it knows has these digits. Pick the instrument instead.</string>
+    <string name="debug_import_period">Period</string>
+    <string name="debug_import_opening">Opening balance</string>
+    <string name="debug_import_closing">Closing balance</string>
+    <string name="debug_import_lines">Lines</string>
+    <string name="debug_import_matched">Matched with a message</string>
+    <string name="debug_import_added">New, from the statement only</string>
+    <string name="debug_import_held_note">Balances are what you hold: an amount owed shows as negative.</string>
+    <string name="debug_problem_needs_password">This PDF is protected. Enter its password and import again.</string>
+    <string name="debug_problem_wrong_password">That password doesn\'t open this PDF.</string>
+    <string name="debug_problem_no_text">This PDF has no text: it is a scan or a photo, and there is no OCR.</string>
+    <string name="debug_problem_pdf_unsupported">This phone can\'t read PDF text. Export the statement as CSV instead.</string>
+    <string name="debug_problem_layout">The PDF has text, but no statement table this importer knows.</string>
+    <string name="debug_problem_too_large">The file is too large to be a statement.</string>
+    <string name="debug_problem_unreadable">The file couldn\'t be opened, or isn\'t UTF-8 text or a valid PDF.</string>
+    <string name="debug_problem_does_not_balance">The numbers don\'t add up: opening + credits − debits isn\'t the closing balance, so something was read wrongly.</string>
+    <string name="debug_problem_running_balance">The running balance stops following from the amounts at row %1$d.</string>
+    <string name="debug_problem_other">Couldn\'t read it: %1$s</string>
+
     <!-- Labels -->
     <string name="debug_outcome_accepted">Accepted</string>
     <string name="debug_outcome_notice">Notice</string>

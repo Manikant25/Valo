@@ -28,4 +28,7 @@ internal object DebugRoutes {
 
     @Serializable
     data object Review
+
+    @Serializable
+    data object Import
 }
