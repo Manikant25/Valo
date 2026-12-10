@@ -32,32 +32,68 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileNotFoundException
 
-/** Which processor runs the model. GPU needs the GPU build of a model (e.g. `*-gpu.litertlm`). */
+/** Which processor runs the model. */
 enum class LiteRtBackend { Cpu, Gpu }
 
 /**
- * @property modelPath absolute path of a `.litertlm` file.
+ * @property modelPath absolute path of a `.litertlm` file, loaded on every backend that has no
+ *   entry in [modelPaths].
+ * @property backends the order to try backends in; [LiteRtLlmEngine.load] uses the first one that
+ *   initializes. The last one is always tried, so make it the safest (CPU).
+ * @property modelPaths a different file per backend, e.g. the `-gpu.litertlm` build for GPU.
+ *   TODO(#72, #18): Gallery's catalogue runs the plain `gemma-4-E2B-it.litertlm` on GPU. If the
+ *   Fold4 confirms it, drop the GPU-only file (and its entry here) and ship one file per model.
+ * @property modelVersion names the model build for the remembered backend choice, so a new build
+ *   gets every backend tried again. Pass the catalogue's version or commit hash; the default (the
+ *   file name) misses a file replaced in place.
  * @property maxNumTokens KV-cache size (prompt + output); null keeps the model's default.
  * @property cacheDir where LiteRT-LM may cache compiled GPU programs and weights between loads.
  * @property collectStats turn on LiteRT-LM's benchmark counters so [LlmSession.lastStats] works.
  */
 data class LiteRtLlmConfig(
     val modelPath: String,
-    val backend: LiteRtBackend = LiteRtBackend.Cpu,
+    val backends: List<LiteRtBackend> = listOf(LiteRtBackend.Gpu, LiteRtBackend.Cpu),
+    val modelPaths: Map<LiteRtBackend, String> = emptyMap(),
+    val modelVersion: String = File(modelPath).name,
     val maxNumTokens: Int? = null,
     val cacheDir: String? = null,
     val cpuThreads: Int? = null,
     val collectStats: Boolean = false,
-)
+) {
+    init {
+        require(backends.isNotEmpty()) { "backends must not be empty" }
+        require(backends.distinct().size == backends.size) { "backends must not repeat" }
+    }
 
-/** [LlmEngine] on Google's LiteRT-LM runtime (`com.google.ai.edge.litertlm`). */
-class LiteRtLlmEngine(private val config: LiteRtLlmConfig) : LlmEngine {
+    /** The model file to load on [backend]. */
+    fun modelPathFor(backend: LiteRtBackend): String = modelPaths[backend] ?: modelPath
+}
+
+/**
+ * [LlmEngine] on Google's LiteRT-LM runtime (`com.google.ai.edge.litertlm`).
+ *
+ * [load] tries [LiteRtLlmConfig.backends] in order and remembers the outcome in [backendStore] per
+ * device and model version, so a backend that failed, or crashed the process during init, is
+ * skipped from then on. The app passes a [SharedPreferencesBackendStore]; the default forgets
+ * everything when the process ends.
+ */
+class LiteRtLlmEngine(
+    private val config: LiteRtLlmConfig,
+    private val backendStore: BackendStore = InMemoryBackendStore(),
+) : LlmEngine {
 
     private val lock = Mutex()
 
     @Volatile
     private var engine: Engine? = null
+
+    /** The backend the model is loaded on and how it was picked; null while not loaded. */
+    @Volatile
+    var backendChoice: BackendChoice? = null
+        private set
 
     override val capabilities = LlmCapabilities(
         constrainedJson = true,
@@ -67,14 +103,27 @@ class LiteRtLlmEngine(private val config: LiteRtLlmConfig) : LlmEngine {
 
     override val isLoaded: Boolean get() = engine != null
 
+    /**
+     * Loads the model on the first of [LiteRtLlmConfig.backends] that initializes; see
+     * [backendChoice] for which one and why. Throws [NoBackendLoadedException] if none does.
+     */
     override suspend fun load() = lock.withLock {
         if (engine != null) return@withLock
-        engine = withContext(Dispatchers.IO) { initializeEngine(config.toEngineConfig(), config.collectStats) }
+        val (loaded, choice) = withContext(Dispatchers.IO) {
+            val candidates = config.backends.map { BackendFallback.Candidate(it, config.modelPathFor(it)) }
+            BackendFallback(backendStore, config.modelVersion).load(candidates) { candidate ->
+                if (!File(candidate.modelPath).isFile) throw FileNotFoundException(candidate.modelPath)
+                initializeEngine(config.toEngineConfig(candidate), config.collectStats)
+            }
+        }
+        engine = loaded
+        backendChoice = choice
     }
 
     override suspend fun unload() = lock.withLock {
         val current = engine ?: return@withLock
         engine = null
+        backendChoice = null
         withContext(Dispatchers.IO) { current.close() }
     }
 
@@ -88,9 +137,9 @@ class LiteRtLlmEngine(private val config: LiteRtLlmConfig) : LlmEngine {
         return LiteRtSession(conversation, options, config.collectStats)
     }
 
-    private fun LiteRtLlmConfig.toEngineConfig() = EngineConfig(
-        modelPath = modelPath,
-        backend = when (backend) {
+    private fun LiteRtLlmConfig.toEngineConfig(candidate: BackendFallback.Candidate) = EngineConfig(
+        modelPath = candidate.modelPath,
+        backend = when (candidate.backend) {
             LiteRtBackend.Cpu -> Backend.CPU(threadCount = cpuThreads)
             LiteRtBackend.Gpu -> Backend.GPU()
         },
