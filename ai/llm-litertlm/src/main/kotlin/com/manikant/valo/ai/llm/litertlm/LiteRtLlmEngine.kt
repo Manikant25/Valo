@@ -71,9 +71,14 @@ class LiteRtLlmEngine(private val config: LiteRtLlmConfig) : LlmEngine {
     override suspend fun load() = lock.withLock {
         if (engine != null) return@withLock
         engine = withContext(Dispatchers.IO) {
-            // A process-wide switch; it has to be set before the engine is created.
-            if (config.collectStats) ExperimentalFlags.enableBenchmark = true
-            Engine(config.toEngineConfig()).also { it.initialize() }
+            // A process-wide switch, read only while the engine initialises: set it for this engine
+            // and clear it again so engines created later don't collect stats by accident.
+            try {
+                if (config.collectStats) ExperimentalFlags.enableBenchmark = true
+                Engine(config.toEngineConfig()).also { it.initialize() }
+            } finally {
+                if (config.collectStats) ExperimentalFlags.enableBenchmark = false
+            }
         }
     }
 
