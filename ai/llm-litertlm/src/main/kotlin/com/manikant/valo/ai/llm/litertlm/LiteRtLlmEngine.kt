@@ -1,9 +1,14 @@
 package com.manikant.valo.ai.llm.litertlm
 
+import com.manikant.valo.ai.llm.InMemoryVerifiedModelStore
 import com.manikant.valo.ai.llm.LlmCapabilities
 import com.manikant.valo.ai.llm.LlmEngine
 import com.manikant.valo.ai.llm.LlmSession
+import com.manikant.valo.ai.llm.ModelFileVerifier
+import com.manikant.valo.ai.llm.ModelIntegrity
+import com.manikant.valo.ai.llm.ModelIntegrityException
 import com.manikant.valo.ai.llm.SessionOptions
+import com.manikant.valo.ai.llm.VerifiedModelStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -23,6 +28,10 @@ enum class LiteRtBackend { Cpu, Gpu }
  * @property modelPaths a different file per backend, e.g. the `-gpu.litertlm` build for GPU.
  *   TODO(#72, #18): Gallery's catalogue runs the plain `gemma-4-E2B-it.litertlm` on GPU. If the
  *   Fold4 confirms it, drop the GPU-only file (and its entry here) and ship one file per model.
+ * @property modelIntegrity the size and SHA-256 [modelPath] must have, from the model catalogue.
+ *   [LiteRtLlmEngine.load] checks it before any native call and throws [ModelIntegrityException]
+ *   if it doesn't match: a file that isn't a model can abort a debuggable process inside GPU init
+ *   (#72). Files in [modelPaths] are not checked. Null: no check.
  * @property modelVersion names the model build for the remembered backend choice, so a new build
  *   gets every backend tried again. Pass the catalogue's version or commit hash; the default (the
  *   file name) misses a file replaced in place.
@@ -43,6 +52,7 @@ data class LiteRtLlmConfig(
     val modelPath: String,
     val backends: List<LiteRtBackend> = listOf(LiteRtBackend.Gpu, LiteRtBackend.Cpu),
     val modelPaths: Map<LiteRtBackend, String> = emptyMap(),
+    val modelIntegrity: ModelIntegrity? = null,
     val modelVersion: String = File(modelPath).name,
     val maxNumTokens: Int = DEFAULT_MAX_NUM_TOKENS,
     val cacheDir: String? = null,
@@ -79,21 +89,31 @@ data class LiteRtLlmConfig(
  * skipped from then on. The app passes a [SharedPreferencesBackendStore]; the default forgets
  * everything when the process ends.
  *
+ * With [LiteRtLlmConfig.modelIntegrity] set, [load] first checks the model file's size and
+ * SHA-256, and remembers a match in [verifiedModels] by the file's size and modification time, so
+ * a warm load doesn't hash the file again. The app passes a [SharedPreferencesVerifiedModelStore];
+ * the default forgets when the process ends.
+ *
  * [unload] cancels running turns and closes every open session before it closes the engine, so
- * no conversation outlives the engine it runs on. Native init and close run on [ioDispatcher].
+ * no conversation outlives the engine it runs on. Native init and close, and the file check, run
+ * on [ioDispatcher].
  */
 class LiteRtLlmEngine internal constructor(
     private val config: LiteRtLlmConfig,
     private val backendStore: BackendStore,
     private val ioDispatcher: CoroutineDispatcher,
     private val nativeEngines: NativeEngineFactory,
+    verifiedModels: VerifiedModelStore = InMemoryVerifiedModelStore(),
 ) : LlmEngine {
 
     constructor(
         config: LiteRtLlmConfig,
         backendStore: BackendStore = InMemoryBackendStore(),
         ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    ) : this(config, backendStore, ioDispatcher, LiteRtNativeEngineFactory(config))
+        verifiedModels: VerifiedModelStore = InMemoryVerifiedModelStore(),
+    ) : this(config, backendStore, ioDispatcher, LiteRtNativeEngineFactory(config), verifiedModels)
+
+    private val verifier = ModelFileVerifier(verifiedModels, ioDispatcher)
 
     private class Loaded(val engine: NativeEngine, val sessions: OpenSessions, val choice: BackendChoice)
 
@@ -118,15 +138,29 @@ class LiteRtLlmEngine internal constructor(
 
     /**
      * Loads the model on the first of [LiteRtLlmConfig.backends] that initializes; see
-     * [backendChoice] for which one and why. Throws [NoBackendLoadedException] if none does.
+     * [backendChoice] for which one and why. Throws [ModelIntegrityException] before any native
+     * call if the model file doesn't match [LiteRtLlmConfig.modelIntegrity] (nothing is
+     * remembered against a backend), and [NoBackendLoadedException] if no backend loads.
      */
     override suspend fun load() = lock.withLock {
         if (loaded != null) return@withLock
+        val candidates = config.backends.map { BackendFallback.Candidate(it, config.modelPathFor(it)) }
+        verifyModelFile(candidates)
         val (engine, choice) = withContext(ioDispatcher) {
-            val candidates = config.backends.map { BackendFallback.Candidate(it, config.modelPathFor(it)) }
             BackendFallback(backendStore, config.modelVersion).load(candidates, nativeEngines::create)
         }
         loaded = Loaded(engine, OpenSessions(ioDispatcher, config.cancelTimeoutMillis), choice)
+    }
+
+    /**
+     * Checks [LiteRtLlmConfig.modelPath] when a backend will load it. A missing file is left to the
+     * fallback, which reports it as [BackendAttempt.Outcome.ModelMissing].
+     */
+    private suspend fun verifyModelFile(candidates: List<BackendFallback.Candidate>) {
+        val expected = config.modelIntegrity ?: return
+        if (candidates.none { it.modelPath == config.modelPath }) return
+        val file = File(config.modelPath)
+        if (withContext(ioDispatcher) { file.isFile }) verifier.verify(file, expected)
     }
 
     override suspend fun unload() = lock.withLock {

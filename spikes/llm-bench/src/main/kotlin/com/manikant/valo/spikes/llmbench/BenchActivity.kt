@@ -37,6 +37,8 @@ data class RunEnvelope(
     /** Bytes in the runtime's cache dir before loading: 0 means nothing was cached. */
     val cacheBytesBefore: Long = 0,
     val modelInfo: ModelInfoReport? = null,
+    /** The model file's size and SHA-256 check before the run; null for a file the bench doesn't know. */
+    val modelCheck: ModelCheckReport? = null,
     val load: LoadRunResult? = null,
     val decode: DecodeRunResult? = null,
     val llm: LlmRunResult? = null,
@@ -99,8 +101,11 @@ class BenchActivity : Activity() {
             val result = try {
                 runCatching {
                     check(modelFile.isFile) { "Model not found: $modelFile" }
-                    runSuite(envelope, modelFile, request, memory) { early ->
-                        write(request.out, envelope.copy(engine = early, memory = memory.stop()))
+                    // Before the suite, so its load times don't include hashing the file: the
+                    // engines then find it verified (unchanged size and modification time).
+                    val checked = envelope.copy(modelCheck = KnownModels.check(this@BenchActivity, modelFile))
+                    runSuite(checked, modelFile, request, memory) { early ->
+                        write(request.out, checked.copy(engine = early, memory = memory.stop()))
                     }
                 }.getOrElse { envelope.copy(error = it.stackTraceToString()) }
             } finally {
