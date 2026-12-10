@@ -41,10 +41,11 @@ enum class LiteRtBackend { Cpu, Gpu }
  * @property cacheDir where LiteRT-LM may cache compiled GPU programs and weights between loads; use
  *   [liteRtCacheDir] (under `noBackupFilesDir`, which the system does not clear). Null: no cache.
  * @property collectStats turn on LiteRT-LM's benchmark counters so [LlmSession.lastStats] works.
- * @property speculativeDecoding turn on Gemma 4's multi-token prediction (MTP) when the model loads
- *   on GPU, where it decodes about twice as fast (#18). Never on CPU, also after a GPU→CPU
- *   fallback: in LiteRT-LM 0.20.1 a CPU turn with it fails after several forks (#72). Off by
- *   default, which is the runtime's own default.
+ * @property speculativeDecoding use Gemma 4's multi-token prediction (MTP) when the model loads on
+ *   GPU and the file says it supports it (`ModelInfo.hasSpeculativeDecodingSupport()`). On the
+ *   Fold4 it about doubles GPU decode speed (22.5 against 12 tok/s on the 4th fork; #18, #79).
+ *   Never on CPU, also after a GPU→CPU fallback: in LiteRT-LM 0.20.1 a CPU turn with it fails
+ *   after several forks (#72). On by default; the runtime's own default is off.
  * @property cancelTimeoutMillis how long a cancel or close waits for the runtime to confirm that a
  *   turn has stopped before going ahead anyway.
  */
@@ -58,7 +59,7 @@ data class LiteRtLlmConfig(
     val cacheDir: String? = null,
     val cpuThreads: Int? = null,
     val collectStats: Boolean = false,
-    val speculativeDecoding: Boolean = false,
+    val speculativeDecoding: Boolean = true,
     val cancelTimeoutMillis: Long = DEFAULT_CANCEL_TIMEOUT_MILLIS,
 ) {
     init {
@@ -71,8 +72,12 @@ data class LiteRtLlmConfig(
     /** The model file to load on [backend]. */
     fun modelPathFor(backend: LiteRtBackend): String = modelPaths[backend] ?: modelPath
 
-    /** Whether speculative decoding (MTP) runs when the model is loaded on [backend]. */
-    fun speculativeDecodingOn(backend: LiteRtBackend): Boolean = speculativeDecoding && backend == LiteRtBackend.Gpu
+    /**
+     * Whether speculative decoding (MTP) runs when the model is loaded on [backend]: asked for, on
+     * GPU, and [modelSupportsIt] (read only when the first two hold, as it opens the model file).
+     */
+    fun speculativeDecodingOn(backend: LiteRtBackend, modelSupportsIt: () -> Boolean = { true }): Boolean =
+        speculativeDecoding && backend == LiteRtBackend.Gpu && modelSupportsIt()
 
     companion object {
         /** The KV-cache size for Gemma 4 E2B. */
