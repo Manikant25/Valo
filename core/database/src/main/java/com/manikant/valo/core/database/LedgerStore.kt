@@ -1,0 +1,110 @@
+package com.manikant.valo.core.database
+
+import androidx.room.withTransaction
+import com.manikant.valo.core.database.mapper.toEntity
+import com.manikant.valo.core.database.mapper.toModel
+import com.manikant.valo.core.model.CardCycle
+import com.manikant.valo.core.model.Instrument
+import com.manikant.valo.core.model.LearnedTemplate
+import com.manikant.valo.core.model.Rule
+import com.manikant.valo.core.model.Transaction
+import com.manikant.valo.core.model.TxnLink
+import com.manikant.valo.core.model.TxnSource
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
+
+/** A whole reconciled ledger as the database holds it. */
+data class StoredLedger(
+    val instruments: List<Instrument>,
+    val transactions: List<Transaction>,
+    val sources: List<TxnSource>,
+    val links: List<TxnLink>,
+    val cycles: List<CardCycle>,
+) {
+    companion object {
+        val EMPTY = StoredLedger(emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
+    }
+}
+
+/**
+ * The ledger as one unit, for the data layer: the reconciler rebuilds the whole ledger from what
+ * was captured, so it is written back as a whole, in one database transaction, and readers never
+ * see half of it. Learned templates and rules are kept across rebuilds.
+ */
+interface LedgerStore {
+
+    /** Replaces every instrument, transaction, source, link and card cycle with [ledger]. */
+    suspend fun replaceLedger(ledger: StoredLedger)
+
+    suspend fun loadLedger(): StoredLedger
+
+    suspend fun learnedTemplates(): List<LearnedTemplate>
+
+    suspend fun saveLearnedTemplate(template: LearnedTemplate)
+
+    suspend fun rules(): List<Rule>
+
+    suspend fun replaceRules(rules: List<Rule>)
+
+    /** Deletes everything in the database: the ledger, learned templates, rules, goals, budgets and notes. */
+    suspend fun clearAll()
+}
+
+/**
+ * [LedgerStore] on the encrypted Room database. [database] is asked for only on [ioDispatcher],
+ * so the first use never opens the database (or reads the Keystore) on the main thread.
+ */
+class RoomLedgerStore(private val database: () -> ValoDatabase, private val ioDispatcher: CoroutineDispatcher) :
+    LedgerStore {
+
+    override suspend fun replaceLedger(ledger: StoredLedger) = withContext(ioDispatcher) {
+        val db = database()
+        db.withTransaction {
+            // Sources and links cascade with their transactions, cycles with their instruments.
+            db.transactionDao().deleteAll()
+            db.cardCycleDao().deleteAll()
+            db.instrumentDao().deleteAll()
+            db.instrumentDao().upsertAll(ledger.instruments.map { it.toEntity() })
+            db.transactionDao().upsertAll(ledger.transactions.map { it.toEntity() })
+            db.transactionDao().upsertSources(ledger.sources.map { it.toEntity() })
+            db.transactionDao().upsertLinks(ledger.links.map { it.toEntity() })
+            ledger.cycles.forEach { db.cardCycleDao().upsert(it.toEntity()) }
+        }
+    }
+
+    override suspend fun loadLedger(): StoredLedger = withContext(ioDispatcher) {
+        val db = database()
+        db.withTransaction {
+            val rows = db.transactionDao().getAllWithSources()
+            StoredLedger(
+                instruments = db.instrumentDao().getAll().map { it.toModel() },
+                transactions = rows.map { it.transaction.toModel() },
+                sources = rows.flatMap { row -> row.sources.map { it.toModel() } },
+                links = db.transactionDao().getAllLinks().map { it.toModel() },
+                cycles = db.cardCycleDao().getAll().map { it.toModel() },
+            )
+        }
+    }
+
+    override suspend fun learnedTemplates(): List<LearnedTemplate> = withContext(ioDispatcher) {
+        database().learnedTemplateDao().getAll().map { it.toModel() }
+    }
+
+    override suspend fun saveLearnedTemplate(template: LearnedTemplate) = withContext(ioDispatcher) {
+        database().learnedTemplateDao().upsert(template.toEntity())
+    }
+
+    override suspend fun rules(): List<Rule> = withContext(ioDispatcher) {
+        database().ruleDao().getAll().map { it.toModel() }
+    }
+
+    override suspend fun replaceRules(rules: List<Rule>) = withContext(ioDispatcher) {
+        val db = database()
+        db.withTransaction {
+            db.ruleDao().deleteAll()
+            rules.forEach { db.ruleDao().upsert(it.toEntity()) }
+        }
+    }
+
+    override suspend fun clearAll() = withContext(ioDispatcher) { database().clearAllTables() }
+}
