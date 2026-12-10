@@ -20,6 +20,7 @@ minSdk = "29"
 
 # AndroidX
 activityCompose = "1.12.4"
+annotation = "1.9.1"
 benchmark = "1.5.0"
 composeBom = "2026.11.01"
 coreKtx = "1.19.1"
@@ -49,9 +50,12 @@ androidxTestRunner = "1.7.0"
 espressoCore = "3.7.0"
 uiautomator = "2.4.1"
 robolectric = "4.18.1"
+# Test only: writes and reads the synthetic statement PDFs (Apache-2.0); never in the APK.
+pdfbox = "3.0.8"
 
 [libraries]
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "annotation" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
@@ -95,6 +99,7 @@ androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "a
 androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidxTestRunner" }
 androidx-espresso-core ={ group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+pdfbox = { group = "org.apache.pdfbox", name = "pdfbox", version.ref = "pdfbox" }
 
 # Custom lint checks (:lint-rules)
 lint-api = { group = "com.android.tools.lint", name = "lint-api", version.ref = "lint" }

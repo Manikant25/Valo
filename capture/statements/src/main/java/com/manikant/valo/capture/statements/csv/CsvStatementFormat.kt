@@ -1,5 +1,6 @@
 package com.manikant.valo.capture.statements.csv
 
+import com.manikant.valo.capture.statements.table.normalizeLabel
 import com.manikant.valo.core.model.Direction
 
 /**
@@ -123,6 +124,4 @@ sealed interface AmountColumns {
 }
 
 /** Lowercase, with punctuation and repeated spaces collapsed: `Chq./Ref.No.` → `chq ref no`. */
-internal fun normalizeColumn(name: String): String = name.lowercase().replace(NON_ALPHANUMERIC, " ").trim()
-
-private val NON_ALPHANUMERIC = Regex("[^a-z0-9]+")
+internal fun normalizeColumn(name: String): String = normalizeLabel(name)

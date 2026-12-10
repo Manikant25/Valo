@@ -6,17 +6,22 @@ import kotlinx.datetime.LocalDate
 
 /**
  * What the user tells the importer that the file may not say. Everything is optional: balances
- * and period come from the file when it has a running balance.
+ * and period come from the file when it prints them or has a running balance.
  */
 data class StatementImportOptions(
     /** The account or card the statement belongs to, last 4 digits only. */
     val instrumentLast4: String? = null,
-    /** Overrides the opening balance derived from the running balance; required without one. */
+    /**
+     * Overrides the opening balance the file prints or implies; required without either. As
+     * printed, so an amount owed for [BalanceSemantics.OWED].
+     */
     val openingBalance: Money? = null,
-    /** Overrides the closing balance derived from the running balance; required without one. */
+    /** Overrides the closing balance the file prints or implies; as printed, like [openingBalance]. */
     val closingBalance: Money? = null,
-    /** Statement period as printed; defaults to the first and last line dates. */
+    /** Statement period as printed; defaults to the dated balance rows, else the first and last line dates. */
     val periodStart: LocalDate? = null,
     val periodEnd: LocalDate? = null,
     val currency: Currency = Currency.INR,
+    /** [BalanceSemantics.OWED] for credit card and BNPL statements. */
+    val balanceSemantics: BalanceSemantics = BalanceSemantics.HELD,
 )

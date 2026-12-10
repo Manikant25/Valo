@@ -1,5 +1,6 @@
 package com.manikant.valo.capture.statements.csv
 
+import com.manikant.valo.capture.statements.BalanceSemantics
 import com.manikant.valo.capture.statements.StatementImportOptions
 import com.manikant.valo.capture.statements.StatementImportResult
 import com.manikant.valo.capture.statements.StatementProblem
@@ -278,5 +279,73 @@ class CsvStatementParserTest {
             imported(CsvStatementParser.parse(bankCsv, bankFormat)).id,
             imported(CsvStatementParser.parse(bankCsv, bankFormat)).id,
         )
+    }
+
+    private val withBalanceRows = """
+        Date,Narration,Ref No,Debit,Credit,Balance
+        01-01-2026,OPENING BALANCE,,,,64300.00
+        02-01-2026,NEFT DR-KSTRN260021797633-DEEPAK JOSHI,KSTRN260021797633,25000.00,,39300.00
+        03-01-2026,INT.PD SAVINGS,INT0103,,12.50,39312.50
+        31-01-2026,CLOSING BALANCE,,,,39312.50
+    """.trimIndent()
+
+    @Test
+    fun `opening and closing balance rows give the balances and the period, and are not lines`() {
+        val statement = imported(CsvStatementParser.parse(withBalanceRows))
+
+        assertEquals(inr(64_300_00), statement.openingBalance)
+        assertEquals(inr(39_312_50), statement.closingBalance)
+        assertEquals(LocalDate(2026, 1, 1), statement.periodStart)
+        assertEquals(LocalDate(2026, 1, 31), statement.periodEnd)
+        assertEquals(
+            listOf("NEFT DR-KSTRN260021797633-DEEPAK JOSHI", "INT.PD SAVINGS"),
+            statement.lines.map {
+                it.description
+            },
+        )
+    }
+
+    @Test
+    fun `a printed opening balance that contradicts the running balance is rejected`() {
+        val wrongOpening = withBalanceRows.replace("64300.00", "64400.00")
+        assertEquals(
+            StatementProblem.RunningBalanceBroken(row = 3),
+            problem(CsvStatementParser.parse(wrongOpening)),
+        )
+    }
+
+    @Test
+    fun `a card statement's owed balances are imported as negative held balances`() {
+        val card = """
+            Date,Narration,Ref No,Debit,Credit,Balance
+            01 Jan 2026,OPENING BALANCE,,,,31480.60
+            05 Jan 2026,QUICKBASKET,654637,2439.96,,33920.56
+            20 Jan 2026,PAYMENT RECEIVED - THANK YOU,700120000001,,31480.60,2439.96
+            31 Jan 2026,CLOSING BALANCE,,,,2439.96
+        """.trimIndent()
+        val options = StatementImportOptions("7311", balanceSemantics = BalanceSemantics.OWED)
+        val statement = imported(CsvStatementParser.parse(card, options = options))
+
+        assertEquals(inr(-31_480_60), statement.openingBalance)
+        assertEquals(inr(-2_439_96), statement.closingBalance)
+        assertEquals(listOf(Direction.DEBIT, Direction.CREDIT), statement.lines.map { it.direction })
+        assertEquals(inr(-33_920_56), statement.lines.first().balanceAfter)
+        assertTrue(statement.balances)
+
+        // Read as a bank account, the same file's running balance goes the wrong way.
+        assertEquals(StatementProblem.RunningBalanceBroken(row = 4), problem(CsvStatementParser.parse(card)))
+    }
+
+    @Test
+    fun `balance markers mean the same whatever the semantics`() {
+        val card = """
+            Date,Description,Debit,Credit,Balance
+            02/01/2026,AMBERLINE MART,500.00,,300.00 Dr
+            03/01/2026,REFUND AMBERLINE MART,,800.00,500.00 Cr
+        """.trimIndent()
+        val options = StatementImportOptions(balanceSemantics = BalanceSemantics.OWED)
+        val statement = imported(CsvStatementParser.parse(card, options = options))
+        assertEquals(inr(200_00), statement.openingBalance)
+        assertEquals(inr(500_00), statement.closingBalance)
     }
 }
