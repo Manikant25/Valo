@@ -30,7 +30,16 @@ class PersonaFixture(
     val cycles: List<TruthCycle>,
     val messages: List<FixtureMessage>,
 ) {
-    data class TruthInstrument(val id: String, val type: InstrumentType, val last4: String?, val fundedBy: String?)
+    data class TruthInstrument(
+        val id: String,
+        val type: InstrumentType,
+        val last4: String?,
+        val fundedBy: String?,
+        /** "Kestrel Bank", "LaterLane"; `null` for cash. */
+        val issuerName: String?,
+        /** At the start of the fixture; owed for cards and BNPL. `null` for cards that hold no money. */
+        val openingBalance: Money?,
+    )
 
     data class TruthLink(val type: String, val to: String)
 
@@ -44,7 +53,10 @@ class PersonaFixture(
         val direction: Direction,
         val amount: Money,
         val merchantKey: String?,
+        /** The merchant or payee's display name. */
+        val merchant: String?,
         val vpa: String?,
+        val category: String?,
         val links: List<TruthLink>,
     )
 
@@ -133,6 +145,8 @@ class PersonaFixture(
             type = InstrumentType.valueOf(o.string("type")!!),
             last4 = o.string("last4"),
             fundedBy = o.string("funded_by"),
+            issuerName = o.string("issuer_name"),
+            openingBalance = o.long("opening_balance_paise")?.let(::inr),
         )
 
         private fun transaction(o: JsonObject) = TruthTransaction(
@@ -144,7 +158,9 @@ class PersonaFixture(
             direction = Direction.valueOf(o.string("direction")!!),
             amount = inr(o.long("amount_paise")!!),
             merchantKey = o.string("merchant_key"),
+            merchant = o.string("merchant"),
             vpa = o.string("vpa"),
+            category = o.string("category"),
             links = o.array("links").map { TruthLink(it.string("type")!!, it.string("to")!!) },
         )
 

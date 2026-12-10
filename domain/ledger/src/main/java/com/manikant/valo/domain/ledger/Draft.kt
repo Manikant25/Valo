@@ -21,7 +21,8 @@ internal data class Observation(
     /** When it happened as far as this source can tell. */
     val at: Instant,
     val refNo: String?,
-    val counterparty: String?,
+    /** The payee or payer as printed: a message's merchant, or a statement narration's UPI ID and name. */
+    val counterparties: List<String>,
     val balance: Money?,
     val confidence: Float,
     val kindHint: TxnKind,
@@ -52,7 +53,7 @@ internal class Draft(val id: String, first: Observation) {
 
     val refNo: String? get() = observations.firstNotNullOfOrNull { it.refNo }
 
-    val counterparties: List<String> get() = observations.mapNotNull { it.counterparty }.distinct()
+    val counterparties: List<String> get() = observations.flatMap { it.counterparties }.distinct()
 
     /** The most specific hint any source gave: "bill payment" beats "purchase". */
     val kindHint: TxnKind
