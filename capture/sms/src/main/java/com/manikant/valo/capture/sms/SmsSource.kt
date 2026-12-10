@@ -40,8 +40,10 @@ class SmsSource(private val context: Context, private val ioDispatcher: Coroutin
         if (granted(Manifest.permission.READ_SMS)) emitAll(inboxBackfill(inbox, newerThan, olderThan, PAGE_SIZE))
     }.flowOn(ioDispatcher)
 
-    override fun hasAccess(): Boolean =
-        granted(Manifest.permission.READ_SMS) && granted(Manifest.permission.RECEIVE_SMS)
+    override fun hasAccess(): Boolean = requiredPermissions.all(::granted)
+
+    override val requiredPermissions: List<String> =
+        listOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS)
 
     /** Never blocks: called from [SmsReceiver.onReceive] on the main thread. */
     internal fun onReceived(parts: List<SmsPart>) {

@@ -43,6 +43,13 @@ interface TransactionSource {
 
     /** `true` when the user has granted the access this source needs (permission or special access). */
     fun hasAccess(): Boolean
+
+    /**
+     * The Android runtime permissions [hasAccess] needs, for the screen that asks for them. Empty
+     * when access is granted another way, such as notification access in system settings. Only
+     * the source itself names them, so a build without the source carries no trace of them.
+     */
+    val requiredPermissions: List<String> get() = emptyList()
 }
 
 /**
