@@ -385,4 +385,20 @@ class KindClassifierTest {
         invoices.forEach { assertEquals(it.id, TxnKind.INCOME, result.kinds[it.id]) }
         assertTrue(result.links.isEmpty())
     }
+
+    @Test
+    fun `a transfer's credit read before its debit is paired when the debit arrives`() {
+        val into = txn("c", "2026-01-02 10:04:46", 35_000_00, "i-8367").credit().paying("ARJUN MEHTA").ref("6002107")
+        val alone = classifier.classify(listOf(into))
+        assertEquals(TxnKind.INCOME, alone.kinds["c"])
+
+        val out = txn("d", "2026-01-02 22:05:43", 35_000_00).paying("ARJUN MEHTA").ref("6002107")
+        val later = txn("c2", "2026-02-02 11:29:59", 35_000_00, "i-8367").credit().paying("ARJUN MEHTA")
+        val result = KindClassifier(registry).classify(listOf(into, later, out))
+
+        assertEquals(TxnKind.INTERNAL_TRANSFER, result.kinds["c"])
+        assertEquals(TxnKind.INTERNAL_TRANSFER, result.kinds["d"])
+        assertEquals(TxnKind.INTERNAL_TRANSFER, result.kinds["c2"])
+        assertEquals(listOf(TxnLink("d", "c", LinkType.TRANSFER_PAIR)), result.links)
+    }
 }
