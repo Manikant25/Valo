@@ -5,4 +5,20 @@
     <!-- Privacy mode: what a screen reader hears instead of a masked amount, and its reveal action. -->
     <string name="amount_hidden">Amount hidden</string>
     <string name="amount_reveal">Show amount</string>
+
+    <!-- Top bar actions (APP_SPEC §7). -->
+    <string name="valo_back">Back</string>
+    <string name="valo_privacy_mode">Hide amounts</string>
+    <string name="valo_privacy_on">Amounts hidden</string>
+    <string name="valo_privacy_off">Amounts shown</string>
+    <string name="valo_alerts">Alerts</string>
+    <plurals name="valo_alerts_unread">
+        <item quantity="one">Alerts, %d new</item>
+        <item quantity="other">Alerts, %d new</item>
+    </plurals>
+    <string name="valo_settings">Settings</string>
+
+    <!-- Banners, sheets and placeholders. -->
+    <string name="valo_dismiss">Dismiss</string>
+    <string name="valo_loading">Loading</string>
 </resources>

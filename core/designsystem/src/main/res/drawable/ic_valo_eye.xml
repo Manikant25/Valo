@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Privacy mode off: amounts are visible. Line art on a 24 dp grid; the component tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M2.5,12C4.8,7.8 8.1,5.5 12,5.5C15.9,5.5 19.2,7.8 21.5,12C19.2,16.2 15.9,18.5 12,18.5C8.1,18.5 4.8,16.2 2.5,12Z"
+        android:strokeWidth="2"
+        android:strokeColor="@android:color/black"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M9,12A3,3 0,1 0,15,12A3,3 0,1 0,9,12Z"
+        android:strokeWidth="2"
+        android:strokeColor="@android:color/black"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

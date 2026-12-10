@@ -77,6 +77,13 @@ class ColorContrastTest {
             Triple("content.inverse", c.content.inverse, "status.info" to c.status.info),
             Triple("content.inverse", c.content.inverse, "status.critical" to c.status.critical),
         )
+        // StatusPill and Banner: the tone's icon on the tone's container (text there is content.primary).
+        val iconsOnFills = listOf(
+            Triple("status.positive", c.status.positive, "status.positiveContainer" to c.status.positiveContainer),
+            Triple("status.caution", c.status.caution, "status.cautionContainer" to c.status.cautionContainer),
+            Triple("status.critical", c.status.critical, "status.criticalContainer" to c.status.criticalContainer),
+            Triple("status.info", c.status.info, "status.infoContainer" to c.status.infoContainer),
+        )
 
         return buildList {
             for ((g, gc) in grounds) {
@@ -85,6 +92,9 @@ class ColorContrastTest {
             }
             for ((f, fc, ground) in onFills) {
                 add(Check("$theme $f on ${ground.first}", contrast(fc, ground.second), TEXT))
+            }
+            for ((f, fc, ground) in iconsOnFills) {
+                add(Check("$theme $f on ${ground.first}", contrast(fc, ground.second), NON_TEXT))
             }
         }
     }
