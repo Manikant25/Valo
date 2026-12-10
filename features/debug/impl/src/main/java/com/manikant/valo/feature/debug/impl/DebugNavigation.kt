@@ -23,6 +23,7 @@ import com.manikant.valo.feature.debug.impl.hub.HubScreen
 import com.manikant.valo.feature.debug.impl.hub.HubViewModel
 import com.manikant.valo.feature.debug.impl.messages.messagesDestinations
 import com.manikant.valo.feature.debug.impl.month.monthDestination
+import com.manikant.valo.feature.debug.impl.review.reviewDestination
 import com.manikant.valo.feature.debug.impl.sources.sourcesDestination
 import com.manikant.valo.feature.debug.impl.ui.Note
 import org.koin.compose.viewmodel.koinViewModel
@@ -41,7 +42,7 @@ fun NavGraphBuilder.debugScreens(navController: NavController) {
                     onBack = { navController.popBackStack() },
                     onSources = { navController.navigate(DebugRoutes.Sources) },
                     onMessages = { navController.navigate(DebugRoutes.Messages) },
-                    onReview = {},
+                    onReview = { navController.navigate(DebugRoutes.Review) },
                     onAccounts = { navController.navigate(DebugRoutes.Accounts) },
                     onMonth = { navController.navigate(DebugRoutes.Month) },
                     onImport = {},
@@ -49,6 +50,7 @@ fun NavGraphBuilder.debugScreens(navController: NavController) {
             )
         }
         sourcesDestination(onBack = navController::popBackStack)
+        reviewDestination(navController)
         monthDestination(onBack = navController::popBackStack)
         accountsDestinations(navController)
         messagesDestinations(navController)

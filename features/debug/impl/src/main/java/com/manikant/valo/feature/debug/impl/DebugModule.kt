@@ -6,6 +6,7 @@ import com.manikant.valo.feature.debug.impl.hub.HubViewModel
 import com.manikant.valo.feature.debug.impl.messages.MessageDetailViewModel
 import com.manikant.valo.feature.debug.impl.messages.MessagesViewModel
 import com.manikant.valo.feature.debug.impl.month.MonthViewModel
+import com.manikant.valo.feature.debug.impl.review.ReviewViewModel
 import com.manikant.valo.feature.debug.impl.sources.SourcesViewModel
 import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.dsl.viewModel
@@ -16,6 +17,7 @@ import org.koin.dsl.module
 val debugModule = module {
     viewModelOf(::HubViewModel)
     viewModelOf(::SourcesViewModel)
+    viewModelOf(::ReviewViewModel)
     viewModel { MonthViewModel(get(), Dispatchers.Default) }
     viewModelOf(::AccountsViewModel)
     viewModel { (id: String) -> AccountLedgerViewModel(id, get()) }

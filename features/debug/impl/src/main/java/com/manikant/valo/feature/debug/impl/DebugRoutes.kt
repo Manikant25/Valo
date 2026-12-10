@@ -25,4 +25,7 @@ internal object DebugRoutes {
 
     @Serializable
     data object Month
+
+    @Serializable
+    data object Review
 }

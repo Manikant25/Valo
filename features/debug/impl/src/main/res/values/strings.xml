@@ -163,6 +163,18 @@
     <string name="debug_month_balances_exact">Balances at both ends are known, so this is exact.</string>
     <string name="debug_month_balances_estimate">Estimate: without balances at both ends, cash, UPI Lite and wallet balances are taken as unchanged.</string>
 
+    <!-- Review queue -->
+    <string name="debug_review_title">Review queue (%1$d)</string>
+    <string name="debug_review_body">Messages that read like money moved but couldn\'t be read for sure. Confirming one puts it in the ledger and teaches a learned template, so the next message in that format needs nobody.</string>
+    <string name="debug_review_empty">Nothing waits for review.</string>
+    <string name="debug_review_confirm">Confirm</string>
+    <string name="debug_review_edit">Edit and confirm</string>
+    <string name="debug_review_dismiss">No money moved</string>
+    <string name="debug_review_edit_title">What the message says</string>
+    <string name="debug_review_date">Date (yyyy-mm-dd)</string>
+    <string name="debug_review_printed">Enter values as the message prints them: a template is only learned when every value is in the text.</string>
+    <string name="debug_review_save">Confirm</string>
+
     <!-- Labels -->
     <string name="debug_outcome_accepted">Accepted</string>
     <string name="debug_outcome_notice">Notice</string>
