@@ -8,7 +8,6 @@ import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.LinkType
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.core.model.TxnLink
-import com.manikant.valo.domain.ledger.ReconciledLedger
 import com.manikant.valo.domain.ledger.key
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -16,22 +15,18 @@ import kotlin.time.Instant
 
 /**
  * Compares a reconciled ledger with the generator's ground truth, over the truth transactions
- * that at least one message describes (the rest, like cash spends, the ledger can't know about:
- * gaps are shown, never filled).
+ * that at least one message or statement line describes (the rest, like cash spends, the ledger
+ * can't know about: gaps are shown, never filled).
  */
-class GoldenComparison(
-    private val fixture: PersonaFixture,
-    private val ledger: ReconciledLedger,
-    /** [com.manikant.valo.domain.ledger.key] of each cycle given to the reconciler → truth cycle id. */
-    private val cycleIds: Map<String, String>,
-) {
+class GoldenComparison(private val reconciled: FixtureLedger) {
+    private val fixture = reconciled.fixture
+    private val ledger = reconciled.ledger
+    private val cycleIds = reconciled.cycleIds
     private val truth = fixture.transactions.associateBy { it.id }
-    private val messages = fixture.messages.associateBy { it.id }
     private val instruments = ledger.instruments.associateBy { it.id }
 
     /** Reconciled transaction id → the truth ids its sources describe. */
-    private val truthOf: Map<String, Set<String>> = ledger.sources.groupBy { it.transactionId }
-        .mapValues { (_, sources) -> sources.flatMap { messages.getValue(it.rawRef).ledgerIds }.toSet() }
+    private val truthOf: Map<String, Set<String>> = reconciled.truthOf
 
     /** Truth id → the reconciled transactions describing it. */
     private val reconciledOf: Map<String, Set<String>> = truthOf.entries
@@ -39,8 +34,8 @@ class GoldenComparison(
         .groupBy({ it.first }, { it.second })
         .mapValues { it.value.toSet() }
 
-    /** Truth transactions at least one transaction message describes. */
-    val observed: Set<String> = fixture.messages.filter { it.isTransaction }.flatMap { it.ledgerIds }.toSet()
+    /** Truth transactions at least one transaction message (or statement line) describes. */
+    val observed: Set<String> = reconciled.observed
 
     /**
      * Partial refunds with several earlier purchases from the merchant that could each cover them:
@@ -194,9 +189,7 @@ class GoldenComparison(
         return merged to multi.size
     }
 
-    fun truthInstrumentOf(instrument: Instrument): String? =
-        instrument.last4?.let { last4 -> fixture.instruments.firstOrNull { it.last4 == last4 }?.id }
-            ?: fixture.instruments.singleOrNull { it.type == instrument.type && it.last4 == null }?.id
+    fun truthInstrumentOf(instrument: Instrument): String? = reconciled.truthInstrumentOf(instrument)
 
     private fun pair(a: String, b: String) = "TRANSFER_PAIR " + listOf(a, b).sorted().joinToString(" <-> ")
 

@@ -1,14 +1,7 @@
 package com.manikant.valo.domain.ledger.golden
 
-import com.manikant.valo.core.common.money.Money
-import com.manikant.valo.core.model.CardCycle
 import com.manikant.valo.core.model.Direction
-import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.TxnKind
-import com.manikant.valo.domain.ledger.InstrumentRegistry
-import com.manikant.valo.domain.ledger.MessageHints
-import com.manikant.valo.domain.ledger.Reconciler
-import com.manikant.valo.domain.ledger.key
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,9 +11,14 @@ import org.junit.runners.Parameterized
 /**
  * Golden-file tests against generator v1 (`evals/fixtures/v1`, 12 months) and v0
  * (`evals/fixtures`, 90 days): every persona's inbox, read as a perfect extractor would read it,
- * must reconcile to the ground-truth ledger: the same
- * transactions (duplicates merged, nothing merged wrongly), kinds, instruments, links, card
- * cycle payments and monthly money leaving the money map.
+ * must reconcile to the ground-truth ledger: the same transactions (duplicates merged, nothing
+ * merged wrongly), kinds, instruments, links, card cycle payments and monthly money leaving the
+ * money map.
+ *
+ * On v1 the inbox also runs together with the monthly statements of every account, card and BNPL
+ * account (`inbox+statements`): each line must land on the transaction its messages describe, or
+ * become one of its own with the right kind (statement-only fees, finance charges, BNPL spends,
+ * refunds and repayments).
  *
  * Two modes:
  * - `truth`: every extracted field, kind included, is the ground truth;
@@ -29,32 +27,24 @@ import org.junit.runners.Parameterized
  *   and the ledger must recognise them from structure alone. This is the G2 measurement.
  */
 @RunWith(Parameterized::class)
-class GoldenLedgerTest(private val version: String, private val persona: String, private val mode: String) {
+class GoldenLedgerTest(
+    private val version: String,
+    private val persona: String,
+    private val mode: String,
+    private val sources: String,
+) {
+    private val root = PersonaFixture.fixturesDir(version.takeUnless { it == V0 })
 
-    private val fixture = PersonaFixture.load(persona, PersonaFixture.fixturesDir(version.takeUnless { it == V0 }))
+    private val fixture = PersonaFixture.load(persona, root)
 
     private val comparison: GoldenComparison by lazy { reconcile() }
 
     private fun reconcile(): GoldenComparison {
-        val registry = InstrumentRegistry()
-        val cycleIds = mutableMapOf<String, String>()
-        val cycles = fixture.messages.filter { it.messageClass == "statement" }.map { message ->
-            val truth = fixture.cycles.first { it.id == message.relatedIds.single() }
-            val last4 = fixture.instruments.first { it.id == truth.instrumentId }.last4!!
-            val card = registry.numbered(last4, InstrumentType.CREDIT_CARD, MessageHints.issuerCode(message.sender))
-            CardCycle(
-                instrumentId = card.id,
-                statementDate = truth.statementDate,
-                dueDate = truth.dueDate,
-                totalDue = truth.totalDue,
-                minDue = truth.minDue,
-                paid = Money.zero(truth.paid.currency),
-            ).also { cycleIds[it.key] = truth.id }
-        }
         val kindOf: (TxnKind, Direction) -> TxnKind = if (mode == BLIND) ::blind else { kind, _ -> kind }
-        val captured = fixture.messages.filter { it.isTransaction }.map { it.captured(kindOf) }
-        val ledger = Reconciler(registry).reconcile(captured, cycles = cycles)
-        return GoldenComparison(fixture, ledger, cycleIds)
+        val statements = if (sources == WITH_STATEMENTS) FixtureStatements.load(persona, root) else emptyList()
+        val reconciled = FixtureLedger.reconcile(fixture, statements, kindOf)
+        assertEquals("rejected statements", emptyList<String>(), reconciled.ledger.rejectedStatements)
+        return GoldenComparison(reconciled)
     }
 
     @Test
@@ -98,7 +88,7 @@ class GoldenLedgerTest(private val version: String, private val persona: String,
         val ownMoves = comparison.recognition(OWN_MOVES)
         val duplicates = comparison.duplicateMerging()
         println(
-            "G2 $version/$persona/$mode: internal transfers ${rate(transfers)}, " +
+            "G2 $version/$persona/$mode/$sources: internal transfers ${rate(transfers)}, " +
                 "all own-instrument moves ${rate(ownMoves)}, duplicates merged ${rate(duplicates)}",
         )
         assertTrue("internal transfers ${rate(transfers)}", transfers.first * 100 >= transfers.second * TRANSFER_TARGET)
@@ -113,6 +103,8 @@ class GoldenLedgerTest(private val version: String, private val persona: String,
 
     companion object {
         private const val BLIND = "blind"
+        private const val INBOX = "inbox"
+        private const val WITH_STATEMENTS = "inbox+statements"
 
         /** Generator v0 lives in `evals/fixtures` itself; later versions in `evals/fixtures/<version>`. */
         private const val V0 = "v0"
@@ -124,9 +116,12 @@ class GoldenLedgerTest(private val version: String, private val persona: String,
             setOf(TxnKind.INTERNAL_TRANSFER, TxnKind.CARD_BILL_PAYMENT, TxnKind.TOPUP, TxnKind.ATM_WITHDRAWAL)
 
         @JvmStatic
-        @Parameterized.Parameters(name = "{0} {1} {2}")
+        @Parameterized.Parameters(name = "{0} {1} {2} {3}")
         fun cases(): List<Array<String>> = VERSIONS.flatMap { version ->
-            PersonaFixture.PERSONAS.flatMap { listOf(arrayOf(version, it, "truth"), arrayOf(version, it, BLIND)) }
+            val sources = if (version == V0) listOf(INBOX) else listOf(INBOX, WITH_STATEMENTS)
+            PersonaFixture.PERSONAS.flatMap { persona ->
+                listOf("truth", BLIND).flatMap { mode -> sources.map { arrayOf(version, persona, mode, it) } }
+            }
         }
 
         /** What an extractor that can't see the money map would say. */
