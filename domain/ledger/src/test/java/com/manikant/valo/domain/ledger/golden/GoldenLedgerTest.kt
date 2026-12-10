@@ -22,9 +22,10 @@ import org.junit.runners.Parameterized
  *
  * Two modes:
  * - `truth`: every extracted field, kind included, is the ground truth;
- * - `blind`: the extractor can't tell a move between own instruments from spending, so internal
- *   transfers, bill payments, top-ups and ATM withdrawals arrive as plain purchases and income,
- *   and the ledger must recognise them from structure alone. This is the G2 measurement.
+ * - `blind`: the extractor can't tell a move between own instruments from spending, or a refund
+ *   from income, so internal transfers, bill payments, top-ups and ATM withdrawals arrive as plain
+ *   purchases and income, refunds as income, and the ledger must recognise them from structure
+ *   alone. This is the G2 measurement.
  */
 @RunWith(Parameterized::class)
 class GoldenLedgerTest(
@@ -93,9 +94,11 @@ class GoldenLedgerTest(
         val transfers = comparison.recognition(setOf(TxnKind.INTERNAL_TRANSFER))
         val ownMoves = comparison.recognition(OWN_MOVES)
         val duplicates = comparison.duplicateMerging()
+        val refunds = comparison.recognition(setOf(TxnKind.REFUND))
         println(
             "G2 $version/$persona/$mode/$sources: internal transfers ${rate(transfers)}, " +
-                "all own-instrument moves ${rate(ownMoves)}, duplicates merged ${rate(duplicates)}",
+                "all own-instrument moves ${rate(ownMoves)}, duplicates merged ${rate(duplicates)}, " +
+                "refunds ${rate(refunds)}",
         )
         assertTrue("internal transfers ${rate(transfers)}", transfers.first * 100 >= transfers.second * TRANSFER_TARGET)
         assertTrue("duplicates ${rate(duplicates)}", duplicates.first * 100 >= duplicates.second * DUPLICATE_TARGET)
