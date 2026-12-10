@@ -6,7 +6,8 @@ import com.manikant.valo.ai.llm.litertlm.LiteRtBackend
 /**
  * What one run should do, read from the launch intent's extras (see [BenchActivity]).
  *
- * @property speculativeDecoding true or false to force it; null leaves the runtime default.
+ * @property speculativeDecoding true turns it on (the engine does so on GPU only); false or null
+ *   leave it off, the runtime default.
  * @property freshCache empty the runtime's cache dir first, for a cold load.
  * @property delaySeconds wait this long before starting, e.g. to unplug the USB cable for a
  *   battery run once the command has been sent.

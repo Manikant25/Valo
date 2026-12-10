@@ -18,9 +18,9 @@ data class ModelInfoReport(
 )
 
 /**
- * LiteRT-LM switches the benchmark varies that the Valo engine does not expose. The runtime's
- * experimental flags are process-wide and read when an engine initialises; each run is a fresh
- * process, and [reset] puts them back afterwards anyway.
+ * LiteRT-LM calls the Valo engine does not expose: the model file's metadata, and a reset of the
+ * runtime's process-wide experimental flags. Speculative decoding is the engine's own setting now
+ * ([com.manikant.valo.ai.llm.litertlm.LiteRtLlmConfig.speculativeDecoding], GPU only).
  */
 @OptIn(ExperimentalApi::class)
 object RuntimeKnobs {
@@ -36,14 +36,6 @@ object RuntimeKnobs {
             )
         }
     }.getOrElse { ModelInfoReport(error = "${it.javaClass.simpleName}: ${it.message}") }
-
-    /**
-     * Speculative decoding (Gemma 4's multi-token prediction head), as AI Edge Gallery turns it on.
-     * Null leaves the runtime default.
-     */
-    fun setSpeculativeDecoding(enabled: Boolean?) {
-        ExperimentalFlags.enableSpeculativeDecoding = enabled
-    }
 
     fun reset() {
         ExperimentalFlags.enableSpeculativeDecoding = null

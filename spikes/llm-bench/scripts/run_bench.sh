@@ -5,7 +5,7 @@
 # suite, the system's batterystats power estimate for the app.
 #
 # Usage: run_bench.sh <load|decode|llm|battery|embed> <cpu|gpu> <model file name> <runs> <out dir>
-# Optional: SPEC=on|off turns speculative decoding on or off (unset: the runtime default);
+# Optional: SPEC=on turns speculative decoding on (GPU only: the engine keeps it off on CPU);
 # FRESH_CACHE=all|first empties the runtime's cache dir before every run or only the first (cold load).
 # TAG=<word> goes into the result file names, to keep variants of one suite apart in one folder.
 # Models must already be in /sdcard/Android/data/$PKG/files/models/ (adb push; never in the APK).

@@ -133,7 +133,12 @@ class LlmBench(private val assets: BenchAssets, private val memory: MemoryProbe,
         val toolCall = GenerationOptions(maxOutputTokens = 64)
         val longAnswer = GenerationOptions(maxOutputTokens = 256)
 
-        fun engineFor(context: Context, modelFile: File, backend: LiteRtBackend): LlmEngine = LiteRtLlmEngine(
+        fun engineFor(
+            context: Context,
+            modelFile: File,
+            backend: LiteRtBackend,
+            speculativeDecoding: Boolean = false,
+        ): LlmEngine = LiteRtLlmEngine(
             LiteRtLlmConfig(
                 modelPath = modelFile.absolutePath,
                 // Only the backend asked for: a run measures that backend or fails, never falls back.
@@ -141,6 +146,7 @@ class LlmBench(private val assets: BenchAssets, private val memory: MemoryProbe,
                 maxNumTokens = MAX_NUM_TOKENS,
                 cacheDir = liteRtCacheDir(context).absolutePath,
                 collectStats = true,
+                speculativeDecoding = speculativeDecoding,
             ),
         )
 

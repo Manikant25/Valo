@@ -74,37 +74,47 @@ internal class LiteRtNativeEngineFactory(private val config: LiteRtLlmConfig) : 
             maxNumTokens = config.maxNumTokens,
             cacheDir = config.cacheDir,
         )
-        return LiteRtNativeEngine(initializeEngine(engineConfig, config.collectStats), config.collectStats)
+        val flags = InitFlags(
+            collectStats = config.collectStats,
+            speculativeDecoding = config.speculativeDecodingOn(candidate.backend),
+        )
+        return LiteRtNativeEngine(initializeEngine(engineConfig, flags), config.collectStats)
     }
 }
 
 /** Guards [ExperimentalFlags], which are process-wide and read when an [Engine] initializes. */
 private val experimentalFlagsLock = Any()
 
+/** The process-wide [ExperimentalFlags] one engine initializes with. */
+private class InitFlags(val collectStats: Boolean, val speculativeDecoding: Boolean)
+
 /**
  * Creates and initializes an [Engine]. If [Engine.initialize] throws, the engine is closed (when
- * it got as far as holding native memory) before the error is rethrown. `enableBenchmark` is set
- * only for this engine's initialization and restored afterwards, so it doesn't leak to engines
- * created later in the process.
+ * it got as far as holding native memory) before the error is rethrown. `enableBenchmark` and
+ * `enableSpeculativeDecoding` are set only for this engine's initialization and restored
+ * afterwards, so they don't leak to engines created later in the process. Speculative decoding is
+ * always set explicitly, so a value left in the process can't turn it on for a CPU engine.
  */
 @OptIn(ExperimentalApi::class)
-private fun initializeEngine(config: EngineConfig, collectStats: Boolean): Engine =
-    synchronized(experimentalFlagsLock) {
-        val previous = ExperimentalFlags.enableBenchmark
-        ExperimentalFlags.enableBenchmark = collectStats
-        try {
-            val engine = Engine(config)
-            runCatching { engine.initialize() }
-                .onFailure { error ->
-                    // In 0.20.1 a failed initialize() holds no native handle, and close() would throw.
-                    if (engine.isInitialized()) runCatching { engine.close() }.onFailure(error::addSuppressed)
-                }
-                .getOrThrow()
-            engine
-        } finally {
-            ExperimentalFlags.enableBenchmark = previous
-        }
+private fun initializeEngine(config: EngineConfig, flags: InitFlags): Engine = synchronized(experimentalFlagsLock) {
+    val previousBenchmark = ExperimentalFlags.enableBenchmark
+    val previousSpeculative = ExperimentalFlags.enableSpeculativeDecoding
+    ExperimentalFlags.enableBenchmark = flags.collectStats
+    ExperimentalFlags.enableSpeculativeDecoding = flags.speculativeDecoding
+    try {
+        val engine = Engine(config)
+        runCatching { engine.initialize() }
+            .onFailure { error ->
+                // In 0.20.1 a failed initialize() holds no native handle, and close() would throw.
+                if (engine.isInitialized()) runCatching { engine.close() }.onFailure(error::addSuppressed)
+            }
+            .getOrThrow()
+        engine
+    } finally {
+        ExperimentalFlags.enableBenchmark = previousBenchmark
+        ExperimentalFlags.enableSpeculativeDecoding = previousSpeculative
     }
+}
 
 private class LiteRtNativeEngine(private val engine: Engine, private val collectStats: Boolean) : NativeEngine {
 

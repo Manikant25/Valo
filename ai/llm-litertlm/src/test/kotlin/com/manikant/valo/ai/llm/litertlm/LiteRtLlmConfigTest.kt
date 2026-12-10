@@ -34,4 +34,15 @@ class LiteRtLlmConfigTest {
             LiteRtLlmConfig(modelPath = "m", backends = listOf(LiteRtBackend.Cpu, LiteRtBackend.Cpu))
         }
     }
+
+    @Test
+    fun `speculative decoding runs on GPU only, so a CPU fallback has it off`() {
+        val on = LiteRtLlmConfig(modelPath = "m", speculativeDecoding = true)
+        val off = LiteRtLlmConfig(modelPath = "m")
+
+        assertEquals(true, on.speculativeDecodingOn(LiteRtBackend.Gpu))
+        assertEquals(false, on.speculativeDecodingOn(LiteRtBackend.Cpu))
+        assertEquals(false, off.speculativeDecodingOn(LiteRtBackend.Gpu))
+        assertEquals(false, off.speculativeDecodingOn(LiteRtBackend.Cpu))
+    }
 }
