@@ -33,11 +33,14 @@ jobs:
 
       - name: Build, unit tests and lint
         # :core:common and :core:model are plain JVM modules, so their tests and lint run under `test` and `lint`.
+        # :core:database's DAO and migration tests run on Robolectric; its on-device SQLCipher test is only compiled.
         run: >-
           ./gradlew assembleDebug testDebugUnitTest testPlayDebugUnitTest lintPlayDebug
           :core:designsystem:lintDebug :core:datastore:lintDebug :core:ui:lintDebug
           :features:home:impl:lintDebug :core:common:test :core:common:lint
-          :core:model:test :core:model:lint --stacktrace
+          :core:model:test :core:model:lint
+          :core:database:lintDebug :core:security:lintDebug :core:database:assembleDebugAndroidTest
+          --stacktrace
 
       - name: Upload reports
         if: failure()
