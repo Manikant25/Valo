@@ -20,6 +20,7 @@ minSdk = "29"
 
 # AndroidX
 activityCompose = "1.12.4"
+annotation = "1.9.1"
 benchmark = "1.5.0"
 composeBom = "2026.11.01"
 coreKtx = "1.19.1"
@@ -52,6 +53,7 @@ robolectric = "4.18.1"
 
 [libraries]
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "annotation" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }

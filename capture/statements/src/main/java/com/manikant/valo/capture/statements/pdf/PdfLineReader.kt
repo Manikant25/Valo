@@ -94,6 +94,7 @@ internal class PdfLineReader(private val currency: Currency) {
         /** `2026-01-05`, `05/01/26`, `05.01.2026`, `05-Jan-26`, `05 Jan 2026`, `5 January 2026`. */
         const val DATE = """(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|""" +
             """\d{1,2}[- ]?[A-Za-z]{3,9}[-, ]{1,2}\d{2,4})"""
+
         /** A sign must touch the number (or its currency): `- 1,200.00` is an empty column, then an amount. */
         const val AMOUNT = """[-+]?\(?(?:(?:₹|Rs\.?|INR)\s?)?[-+]?\d[\d,]*\.\d{2}\)?(?:\s?\(?(?:dr|cr)\.?\)?)?"""
         val DATE_AT_START = Regex("""^$DATE(?=\s|$)""")

@@ -8,6 +8,7 @@ android {
 
 dependencies {
     api(projects.core.model)
+    implementation(libs.androidx.annotation)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)
 

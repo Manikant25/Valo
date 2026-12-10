@@ -6,15 +6,13 @@ import com.manikant.valo.capture.statements.csv.CsvStatementFormat
 import com.manikant.valo.capture.statements.csv.CsvStatementParser
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.io.IOException
-import java.io.InputStream
 import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
 
 /**
- * Imports a statement file the user picked with the system file picker (no storage permission).
- * CSV only for now; password-protected PDF comes later.
+ * Imports a CSV statement the user picked with the system file picker (no storage permission).
+ * PDF statements go through [PdfStatementImporter].
  *
  * Reading happens on [ioDispatcher]. The file is read whole, up to [MAX_BYTES], and must be UTF-8
  * (with or without a byte-order mark), which is what bank portals and spreadsheet apps export.
@@ -44,31 +42,14 @@ class StatementImporter(context: Context, private val ioDispatcher: CoroutineDis
         class Failed(val problem: StatementProblem) : FileText
     }
 
-    private fun readText(uri: Uri): FileText = try {
-        val bytes = contentResolver.openInputStream(uri)?.use { readAtMost(it, MAX_BYTES + 1) }
-        when {
-            bytes == null -> FileText.Failed(StatementProblem.Unreadable)
-            bytes.size > MAX_BYTES -> FileText.Failed(StatementProblem.TooLarge(MAX_BYTES.toLong()))
-            else -> FileText.Read(decodeUtf8(bytes))
-        }
-    } catch (_: IOException) {
-        // Includes CharacterCodingException: not UTF-8.
-        FileText.Failed(StatementProblem.Unreadable)
-    } catch (_: SecurityException) {
-        // The picker's grant was revoked or the provider refused.
-        FileText.Failed(StatementProblem.Unreadable)
-    }
+    private fun readText(uri: Uri): FileText = when (val file = FileBytes.read(contentResolver, uri, MAX_BYTES)) {
+        is FileBytes.Failed -> FileText.Failed(file.problem)
 
-    /** Reads up to [limit] bytes; `InputStream.readNBytes` needs API 33. */
-    private fun readAtMost(stream: InputStream, limit: Int): ByteArray {
-        val out = ByteArrayOutputStream()
-        val chunk = ByteArray(CHUNK_BYTES)
-        while (out.size() < limit) {
-            val read = stream.read(chunk, 0, minOf(chunk.size, limit - out.size()))
-            if (read < 0) break
-            out.write(chunk, 0, read)
+        is FileBytes.Read -> try {
+            FileText.Read(decodeUtf8(file.bytes))
+        } catch (_: CharacterCodingException) {
+            FileText.Failed(StatementProblem.Unreadable)
         }
-        return out.toByteArray()
     }
 
     /** Strict UTF-8: a file in another encoding is rejected rather than read with replacement characters. */
@@ -81,6 +62,5 @@ class StatementImporter(context: Context, private val ioDispatcher: CoroutineDis
     companion object {
         /** 5 MB: years of a busy account's CSV. Larger files are almost certainly not a statement. */
         const val MAX_BYTES = 5 * 1024 * 1024
-        private const val CHUNK_BYTES = 64 * 1024
     }
 }
