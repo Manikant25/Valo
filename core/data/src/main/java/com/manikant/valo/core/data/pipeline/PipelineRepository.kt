@@ -1,0 +1,138 @@
+package com.manikant.valo.core.data.pipeline
+
+import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.model.ExtractedTransaction
+import com.manikant.valo.core.model.Instrument
+import com.manikant.valo.core.model.InstrumentType
+import com.manikant.valo.core.model.SourceType
+import com.manikant.valo.domain.engines.LedgerSnapshot
+import com.manikant.valo.domain.ingest.review.ReviewItem
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+/**
+ * The whole S2 pipeline behind one interface: messages (a generator persona, the SMS inbox, live
+ * notifications) go through the ingest pipeline, the reconciler and the merchant resolver into
+ * one ledger that is stored in the encrypted database and read by the engines. Statements are
+ * imported into the same ledger.
+ *
+ * Message text stays in memory on the device. Nothing here logs text, amounts or passwords.
+ */
+interface PipelineRepository {
+
+    val state: StateFlow<PipelineState>
+
+    val messages: Flow<List<MessageTrace>> get() = state.map { it.messages }.distinctUntilChanged()
+
+    val instruments: Flow<List<Instrument>> get() = state.map { it.ledger.instruments }.distinctUntilChanged()
+
+    /** Transactions with their sources and links. */
+    val ledger: Flow<LedgerView> get() = state.map { it.ledger }.distinctUntilChanged()
+
+    val reviewQueue: Flow<List<ReviewItem>> get() = state.map { it.reviewQueue }.distinctUntilChanged()
+
+    val snapshot: Flow<LedgerSnapshot> get() = ledger.map { it.snapshot }
+
+    /** Generator personas packaged with this build (debug builds only); empty when there are none. */
+    val personas: List<String>
+
+    /** Whether this device can read PDF statements; CSV always works. */
+    val pdfImportSupported: Boolean
+
+    /** The capture sources in this build (no SMS in the Play build) and whether each has access. */
+    fun captureSources(): List<CaptureSourceStatus>
+
+    /**
+     * Replaces everything with generator persona [persona]: its messages replayed through the real
+     * pipeline, oldest first, and, with [withStatements], its monthly statements imported.
+     * [withMerchantCorrections] adds one category rule per merchant, as if the user had corrected
+     * each once (the generator's merchants are fictional, so the seed dictionary knows none).
+     */
+    suspend fun loadPersona(persona: String, withStatements: Boolean = true, withMerchantCorrections: Boolean = true)
+
+    /**
+     * Reads the history of the [sourceType] sources (the SMS inbox), newest first, at most [limit]
+     * messages, and runs it through the pipeline. Returns how many messages were read.
+     */
+    suspend fun backfill(sourceType: SourceType, limit: Int? = null): Int
+
+    /** Confirms review item [itemId] as proposed, or as the user's [correction]; teaches a learned template. */
+    suspend fun confirm(itemId: String, correction: ExtractedTransaction? = null)
+
+    /** The user says review item [itemId] moved no money. */
+    suspend fun dismiss(itemId: String)
+
+    /**
+     * Imports a statement file into the ledger. [password] is used once and then cleared; it is
+     * never stored or logged.
+     */
+    suspend fun importStatement(file: PickedFile, password: CharArray?, target: StatementTarget): StatementImportOutcome
+
+    /** Deletes everything: the database (ledger, learned templates, rules) and the messages in memory. */
+    suspend fun clearAll()
+}
+
+/** One capture source of this build. */
+data class CaptureSourceStatus(
+    val sourceType: SourceType,
+    val hasAccess: Boolean,
+    /** Runtime permissions to ask for; empty when access is granted in system settings (notifications). */
+    val requiredPermissions: List<String>,
+)
+
+/** A file the user picked with the system file picker. */
+data class PickedFile(
+    /** The `content://` URI, as a string. */
+    val uri: String,
+    val name: String,
+    val isPdf: Boolean,
+)
+
+/** Which instrument a statement belongs to; its type decides whether the balances are held or owed. */
+sealed interface StatementTarget {
+    val type: InstrumentType
+
+    /** An instrument the ledger already knows. */
+    data class Existing(val instrumentId: String, override val type: InstrumentType) : StatementTarget
+
+    /** Matched by the last 4 digits the statement prints (or [last4], when given). */
+    data class ByNumber(override val type: InstrumentType, val last4: String?) : StatementTarget
+
+    /** An instrument without a number that the ledger may not know yet, such as a BNPL account. */
+    data class New(override val type: InstrumentType, val issuer: String) : StatementTarget
+}
+
+sealed interface StatementImportOutcome {
+    data class Imported(val statement: ImportedStatement) : StatementImportOutcome
+
+    data class Failed(val problem: ImportProblem) : StatementImportOutcome
+}
+
+/** Why a statement didn't import, in terms the import screen can explain. */
+sealed interface ImportProblem {
+    data object NeedsPassword : ImportProblem
+
+    data object WrongPassword : ImportProblem
+
+    /** A scan or a photo: there is no text to read. */
+    data object NoText : ImportProblem
+
+    data object PdfNotSupported : ImportProblem
+
+    data object UnsupportedLayout : ImportProblem
+
+    data object TooLarge : ImportProblem
+
+    data object Unreadable : ImportProblem
+
+    /** Opening + credits − debits ≠ closing: something was read wrongly. */
+    data class DoesNotBalance(val expectedClosing: Money, val printedClosing: Money) : ImportProblem
+
+    /** A running balance doesn't follow from the amounts (at [row]). */
+    data class RunningBalanceBroken(val row: Int) : ImportProblem
+
+    /** Any other reading problem, described for a developer. */
+    data class Other(val detail: String) : ImportProblem
+}

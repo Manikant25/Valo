@@ -1,0 +1,57 @@
+package com.manikant.valo.core.data.pipeline
+
+import com.manikant.valo.core.model.CardCycle
+import com.manikant.valo.core.model.Instrument
+import com.manikant.valo.core.model.Transaction
+import com.manikant.valo.core.model.TxnLink
+import com.manikant.valo.core.model.TxnSource
+import com.manikant.valo.domain.engines.LedgerSnapshot
+import com.manikant.valo.domain.ledger.key
+
+/**
+ * The reconciled ledger with merchants and categories filled in, plus lookups for the screens
+ * that follow a message to its transaction and on to the transactions it is linked with.
+ */
+data class LedgerView(
+    val instruments: List<Instrument>,
+    /** Oldest first. */
+    val transactions: List<Transaction>,
+    val sources: List<TxnSource>,
+    val links: List<TxnLink>,
+    val cycles: List<CardCycle>,
+    /** Transaction id → the merchant or payee name the resolver settled on. */
+    val merchantNames: Map<String, String> = emptyMap(),
+) {
+    /** What the engines read. */
+    val snapshot: LedgerSnapshot = LedgerSnapshot(instruments, transactions, links, cycles)
+
+    private val instrumentsById = instruments.associateBy { it.id }
+    private val transactionsById = transactions.associateBy { it.id }
+    private val sourcesByTransaction = sources.groupBy { it.transactionId }
+    private val transactionByRawRef = sources.associate { it.rawRef to it.transactionId }
+    private val cyclesByKey = cycles.associateBy { it.key }
+
+    fun instrument(id: String): Instrument? = instrumentsById[id]
+
+    fun transaction(id: String): Transaction? = transactionsById[id]
+
+    fun sourcesOf(transactionId: String): List<TxnSource> = sourcesByTransaction[transactionId].orEmpty()
+
+    /** Links that start or end at [transactionId]. */
+    fun linksOf(transactionId: String): List<TxnLink> =
+        links.filter { it.fromId == transactionId || it.toId == transactionId }
+
+    /** The transaction a raw message or statement line became, if it became one. */
+    fun transactionForSource(rawRef: String): Transaction? = transactionByRawRef[rawRef]?.let(transactionsById::get)
+
+    /** A card cycle by [com.manikant.valo.domain.ledger.key], the target of a bill-payment link. */
+    fun cycle(key: String): CardCycle? = cyclesByKey[key]
+
+    /** Transactions on one instrument, oldest first. */
+    fun transactionsOn(instrumentId: String): List<Transaction> =
+        transactions.filter { it.instrumentId == instrumentId }
+
+    companion object {
+        val EMPTY = LedgerView(emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
+    }
+}

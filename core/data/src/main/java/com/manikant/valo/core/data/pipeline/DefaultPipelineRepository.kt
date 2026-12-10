@@ -1,0 +1,207 @@
+package com.manikant.valo.core.data.pipeline
+
+import com.manikant.valo.core.data.fixture.FixtureFiles
+import com.manikant.valo.core.data.fixture.PersonaFixtureReader
+import com.manikant.valo.core.data.statement.StatementRead
+import com.manikant.valo.core.data.statement.StatementReader
+import com.manikant.valo.core.database.LedgerStore
+import com.manikant.valo.core.model.ExtractedTransaction
+import com.manikant.valo.core.model.RawMessage
+import com.manikant.valo.core.model.SourceType
+import com.manikant.valo.core.model.TransactionSource
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/**
+ * [PipelineRepository] over the real pieces: [com.manikant.valo.domain.ingest.IngestPipeline] →
+ * [com.manikant.valo.domain.ledger.Reconciler] → [com.manikant.valo.domain.ledger.merchant.MerchantResolver],
+ * stored through [LedgerStore] and read by the engines.
+ *
+ * - **In memory:** the messages and their traces. Raw text is never stored (PROJECT §6), so after a
+ *   restart the stored ledger is shown as it was ([PipelineState.restored]) until a load or a
+ *   backfill rebuilds it.
+ * - **Stored:** the ledger (rewritten whole after every rebuild), learned templates and rules.
+ * - **Live capture** starts with the repository: notifications (and SMS in the full build) are
+ *   processed as they arrive, unless a generator persona is loaded.
+ *
+ * Every change runs under one lock, on [workDispatcher]. Nothing is logged.
+ */
+internal class DefaultPipelineRepository(
+    private val store: LedgerStore,
+    private val sources: List<TransactionSource>,
+    fixtureFiles: FixtureFiles,
+    private val statementReader: StatementReader,
+    scope: CoroutineScope,
+    private val workDispatcher: CoroutineDispatcher,
+) : PipelineRepository {
+
+    private val fixtures = PersonaFixtureReader(fixtureFiles)
+    private val lock = Mutex()
+    private val ready = CompletableDeferred<Unit>()
+    private var session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList())
+    private val holder = PipelineStateHolder(store)
+
+    override val state: StateFlow<PipelineState> = holder.state
+
+    override val personas: List<String> by lazy { fixtures.available() }
+
+    override val pdfImportSupported: Boolean get() = statementReader.pdfSupported
+
+    init {
+        scope.launch(workDispatcher) {
+            try {
+                // After a restart: the stored ledger, and what the user taught.
+                lock.withLock {
+                    holder.progress(ActivityKind.RESTORING, 0)
+                    val stored = store.loadLedger()
+                    val kind = if (stored.transactions.isEmpty()) SessionKind.EMPTY else SessionKind.RESTORED
+                    session = PipelineSession(kind, store.learnedTemplates(), store.rules())
+                    val ledger = with(stored) { LedgerView(instruments, transactions, sources, links, cycles) }
+                    holder.reset(PipelineState(ledger = ledger, restored = kind == SessionKind.RESTORED))
+                }
+            } finally {
+                ready.complete(Unit)
+            }
+            sources.forEach { source -> launch { source.live().collect(::onLive) } }
+        }
+    }
+
+    override fun captureSources(): List<CaptureSourceStatus> = sources.map {
+        CaptureSourceStatus(it.sourceType, it.hasAccess(), it.requiredPermissions)
+    }
+
+    override suspend fun loadPersona(persona: String, withStatements: Boolean, withMerchantCorrections: Boolean) =
+        change(ActivityKind.LOADING_PERSONA) {
+            val fixture = fixtures.read(persona)
+            store.clearAll()
+            val rules = if (withMerchantCorrections) fixture.merchantRules else emptyList()
+            store.replaceRules(rules)
+            session = PipelineSession(SessionKind.FIXTURE, emptyList(), rules, fixture.truth)
+            fixture.messages.sortedBy { it.receivedAt }.forEachIndexed { index, message ->
+                session.process(message, MessageOrigin.FIXTURE)
+                if (index % PROGRESS_STEP == 0) holder.progress(ActivityKind.LOADING_PERSONA, index)
+            }
+            if (withStatements) {
+                fixture.statements.forEach {
+                    session.addStatement(PendingStatement(it.name, it.statement, it.target))
+                }
+            }
+            holder.rebuild(session)
+        }
+
+    override suspend fun backfill(sourceType: SourceType, limit: Int?): Int = change(ActivityKind.READING_INBOX) {
+        startRealSession()
+        val read = mutableListOf<RawMessage>()
+        sources.filter { it.sourceType == sourceType }.forEach { source ->
+            val remaining = limit?.let { it - read.size }
+            if (remaining != null && remaining <= 0) return@forEach
+            val history = source.backfill()
+            (if (remaining != null) history.take(remaining) else history).collect { message ->
+                read += message
+                if (read.size % PROGRESS_STEP == 0) holder.progress(ActivityKind.READING_INBOX, read.size)
+            }
+        }
+        holder.progress(ActivityKind.PROCESSING, read.size)
+        read.sortedBy { it.receivedAt }.forEach { session.process(it, MessageOrigin.BACKFILL) }
+        holder.rebuild(session)
+        read.size
+    }
+
+    override suspend fun confirm(itemId: String, correction: ExtractedTransaction?) = change(ActivityKind.REBUILDING) {
+        session.confirm(itemId, correction)?.let { store.saveLearnedTemplate(it) }
+        holder.rebuild(session)
+    }
+
+    override suspend fun dismiss(itemId: String) = change(ActivityKind.REBUILDING) {
+        session.dismiss(itemId)
+        holder.publish(session)
+    }
+
+    override suspend fun importStatement(
+        file: PickedFile,
+        password: CharArray?,
+        target: StatementTarget,
+    ): StatementImportOutcome = change(ActivityKind.IMPORTING) {
+        val read = try {
+            statementReader.read(file, password, target)
+        } finally {
+            password?.fill(Char.MIN_VALUE)
+        }
+        when (read) {
+            is StatementRead.Failed -> StatementImportOutcome.Failed(read.problem)
+
+            is StatementRead.Read -> {
+                if (session.kind == SessionKind.EMPTY || session.kind == SessionKind.RESTORED) startRealSession()
+                session.addStatement(PendingStatement(file.name, read.statement, target))
+                holder.rebuild(session)
+                val summary = holder.state.value.statements.first { it.id == read.statement.id }
+                StatementImportOutcome.Imported(summary)
+            }
+        }
+    }
+
+    override suspend fun clearAll() = change(ActivityKind.CLEARING) {
+        store.clearAll()
+        session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList())
+        holder.reset()
+    }
+
+    /** Waits for the restore, then runs [block] under the lock on the work dispatcher, showing [kind] meanwhile. */
+    private suspend fun <T> change(kind: ActivityKind, block: suspend () -> T): T {
+        ready.await()
+        return lock.withLock {
+            withContext(workDispatcher) {
+                holder.progress(kind, 0)
+                try {
+                    block()
+                } finally {
+                    holder.idle()
+                }
+            }
+        }
+    }
+
+    /**
+     * Real capture never mixes with a persona. A restored ledger stays as stored: a live message
+     * is traced, and the ledger is rebuilt by the next backfill, import or review.
+     */
+    private suspend fun onLive(message: RawMessage) {
+        ready.await()
+        lock.withLock {
+            withContext(workDispatcher) {
+                when (session.kind) {
+                    SessionKind.FIXTURE -> holder.skipLive()
+
+                    SessionKind.RESTORED -> {
+                        session.process(message, MessageOrigin.LIVE)
+                        holder.publish(session)
+                    }
+
+                    SessionKind.EMPTY, SessionKind.REAL -> {
+                        if (session.kind == SessionKind.EMPTY) startRealSession()
+                        session.process(message, MessageOrigin.LIVE)
+                        holder.rebuild(session)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Leaves a persona or a restored ledger for real capture, keeping what the user taught. */
+    private suspend fun startRealSession() {
+        if (session.kind == SessionKind.REAL) return
+        if (session.kind == SessionKind.FIXTURE) store.clearAll()
+        session = PipelineSession(SessionKind.REAL, store.learnedTemplates(), store.rules())
+    }
+
+    private companion object {
+        const val PROGRESS_STEP = 50
+    }
+}

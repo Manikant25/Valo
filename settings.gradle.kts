@@ -35,6 +35,7 @@ include(":capture:sms")
 include(":capture:statements")
 
 include(":core:common")
+include(":core:data")
 include(":core:database")
 include(":core:datastore")
 include(":core:model")
