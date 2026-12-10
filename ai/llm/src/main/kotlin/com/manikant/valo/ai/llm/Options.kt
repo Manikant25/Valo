@@ -24,12 +24,20 @@ data class GenerationOptions(
     /**
      * A JSON Schema the reply must match (grammar-constrained decoding, PROJECT.md §8). Null means
      * free text. Only on sessions opened with [SessionOptions.constrainedOutput].
+     *
+     * Needs [maxOutputTokens]: a schema that allows unbounded whitespace or arrays lets a
+     * constrained reply decode until the context is full. There is no default cap because the
+     * right one depends on the schema (an extracted transaction needs far fewer tokens than a
+     * list), so a missing cap fails here rather than at run time.
      */
     val jsonSchema: String? = null,
 ) {
     init {
         require(maxOutputTokens == null || maxOutputTokens > 0) { "maxOutputTokens must be positive" }
         require(jsonSchema == null || jsonSchema.isNotBlank()) { "jsonSchema must not be blank" }
+        require(jsonSchema == null || maxOutputTokens != null) {
+            "jsonSchema needs maxOutputTokens: without a cap a constrained reply can run until the context is full"
+        }
     }
 }
 

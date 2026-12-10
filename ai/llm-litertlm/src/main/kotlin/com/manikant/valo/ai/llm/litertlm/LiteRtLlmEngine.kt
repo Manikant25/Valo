@@ -26,7 +26,9 @@ enum class LiteRtBackend { Cpu, Gpu }
  * @property modelVersion names the model build for the remembered backend choice, so a new build
  *   gets every backend tried again. Pass the catalogue's version or commit hash; the default (the
  *   file name) misses a file replaced in place.
- * @property maxNumTokens KV-cache size (prompt + output); null keeps the model's default.
+ * @property maxNumTokens KV-cache size: the most tokens a session holds (system prompt, turns and
+ *   replies). Always set, because it sizes the cache and so peak RAM; left to the model file, it
+ *   could be the full context window. 4,000 is what Gallery's catalogue gives Gemma 4 E2B.
  * @property cacheDir where LiteRT-LM may cache compiled GPU programs and weights between loads.
  * @property collectStats turn on LiteRT-LM's benchmark counters so [LlmSession.lastStats] works.
  * @property cancelTimeoutMillis how long a cancel or close waits for the runtime to confirm that a
@@ -37,7 +39,7 @@ data class LiteRtLlmConfig(
     val backends: List<LiteRtBackend> = listOf(LiteRtBackend.Gpu, LiteRtBackend.Cpu),
     val modelPaths: Map<LiteRtBackend, String> = emptyMap(),
     val modelVersion: String = File(modelPath).name,
-    val maxNumTokens: Int? = null,
+    val maxNumTokens: Int = DEFAULT_MAX_NUM_TOKENS,
     val cacheDir: String? = null,
     val cpuThreads: Int? = null,
     val collectStats: Boolean = false,
@@ -46,14 +48,17 @@ data class LiteRtLlmConfig(
     init {
         require(backends.isNotEmpty()) { "backends must not be empty" }
         require(backends.distinct().size == backends.size) { "backends must not repeat" }
+        require(maxNumTokens > 0) { "maxNumTokens must be positive" }
         require(cancelTimeoutMillis > 0) { "cancelTimeoutMillis must be positive" }
     }
 
     /** The model file to load on [backend]. */
     fun modelPathFor(backend: LiteRtBackend): String = modelPaths[backend] ?: modelPath
 
-    private companion object {
-        const val DEFAULT_CANCEL_TIMEOUT_MILLIS = 10_000L
+    companion object {
+        /** The KV-cache size for Gemma 4 E2B. */
+        const val DEFAULT_MAX_NUM_TOKENS = 4_000
+        private const val DEFAULT_CANCEL_TIMEOUT_MILLIS = 10_000L
     }
 }
 
