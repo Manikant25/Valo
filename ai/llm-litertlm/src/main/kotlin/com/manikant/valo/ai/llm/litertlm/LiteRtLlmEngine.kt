@@ -67,14 +67,9 @@ class LiteRtLlmEngine(private val config: LiteRtLlmConfig) : LlmEngine {
 
     override val isLoaded: Boolean get() = engine != null
 
-    @OptIn(ExperimentalApi::class)
     override suspend fun load() = lock.withLock {
         if (engine != null) return@withLock
-        engine = withContext(Dispatchers.IO) {
-            // A process-wide switch; it has to be set before the engine is created.
-            if (config.collectStats) ExperimentalFlags.enableBenchmark = true
-            Engine(config.toEngineConfig()).also { it.initialize() }
-        }
+        engine = withContext(Dispatchers.IO) { initializeEngine(config.toEngineConfig(), config.collectStats) }
     }
 
     override suspend fun unload() = lock.withLock {
@@ -116,6 +111,34 @@ class LiteRtLlmEngine(private val config: LiteRtLlmConfig) : LlmEngine {
     private fun Sampling.toSamplerConfig() =
         SamplerConfig(topK = topK, topP = topP, temperature = temperature, seed = seed)
 }
+
+/** Guards [ExperimentalFlags], which are process-wide and read when an [Engine] initializes. */
+private val experimentalFlagsLock = Any()
+
+/**
+ * Creates and initializes an [Engine]. If [Engine.initialize] throws, the engine is closed (when
+ * it got as far as holding native memory) before the error is rethrown. `enableBenchmark` is set
+ * only for this engine's initialization and restored afterwards, so it doesn't leak to engines
+ * created later in the process.
+ */
+@OptIn(ExperimentalApi::class)
+internal fun initializeEngine(config: EngineConfig, collectStats: Boolean): Engine =
+    synchronized(experimentalFlagsLock) {
+        val previous = ExperimentalFlags.enableBenchmark
+        ExperimentalFlags.enableBenchmark = collectStats
+        try {
+            val engine = Engine(config)
+            runCatching { engine.initialize() }
+                .onFailure { error ->
+                    // In 0.20.1 a failed initialize() holds no native handle, and close() would throw.
+                    if (engine.isInitialized()) runCatching { engine.close() }.onFailure(error::addSuppressed)
+                }
+                .getOrThrow()
+            engine
+        } finally {
+            ExperimentalFlags.enableBenchmark = previous
+        }
+    }
 
 private class LiteRtSession(
     private val conversation: Conversation,
