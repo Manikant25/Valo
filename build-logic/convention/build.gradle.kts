@@ -29,6 +29,8 @@ dependencies {
     compileOnly(libs.compose.gradlePlugin)
     compileOnly(libs.spotless.gradlePlugin)
     compileOnly(libs.detekt.gradlePlugin)
+    compileOnly(libs.ksp.gradlePlugin)
+    compileOnly(libs.room.gradlePlugin)
 
     testImplementation(libs.junit)
 }
@@ -58,6 +60,10 @@ gradlePlugin {
         register("androidFeatureImpl") {
             id = libs.plugins.valo.android.feature.impl.get().pluginId
             implementationClass = "AndroidFeatureImplConventionPlugin"
+        }
+        register("androidRoom") {
+            id = libs.plugins.valo.android.room.get().pluginId
+            implementationClass = "AndroidRoomConventionPlugin"
         }
         register("jvmLibrary") {
             id = libs.plugins.valo.jvm.library.get().pluginId

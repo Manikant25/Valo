@@ -6,8 +6,13 @@ from evals.generator.build import DEFAULT_DAYS, DEFAULT_SEED, DEFAULT_START, wri
 from evals.tests.helpers import FIXTURES
 
 
-def _files(root: Path) -> dict[str, bytes]:
-    return {str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+def _files(root: Path, *, skip: str | None = None) -> dict[str, bytes]:
+    out = {}
+    for p in sorted(root.rglob("*")):
+        rel = p.relative_to(root)
+        if p.is_file() and not (skip and rel.parts[0] == skip):
+            out[rel.as_posix()] = p.read_bytes()
+    return out
 
 
 def _generate(out: Path, seed: int = DEFAULT_SEED) -> dict[str, bytes]:
@@ -25,7 +30,7 @@ def test_committed_fixtures_are_up_to_date(tmp_path):
     """Same check as CI: regenerating with the canonical arguments reproduces
     the committed fixtures byte for byte."""
     fresh = _generate(tmp_path / "fresh")
-    committed = _files(FIXTURES)
+    committed = _files(FIXTURES, skip="v1")
     assert sorted(fresh) == sorted(committed)
     stale = [name for name in fresh if fresh[name] != committed[name]]
     assert not stale, f"regenerate with: python -m evals.generator --extraction-set  (stale: {stale})"

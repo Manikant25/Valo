@@ -1,0 +1,48 @@
+package com.manikant.valo.domain.ingest
+
+import com.manikant.valo.core.common.money.Currency
+import kotlinx.datetime.TimeZone
+
+/**
+ * Confidence levels and limits of the ingest pipeline. Confidence is kept in whole percent here
+ * so thresholds compare exactly; [com.manikant.valo.core.model.ExtractedTransaction.confidence]
+ * carries it as 0..1.
+ */
+data class IngestConfig(
+    /** The user's time zone: a message's arrival day supplies years that dates don't print. */
+    val zone: TimeZone = TimeZone.of("Asia/Kolkata"),
+    val currency: Currency = Currency.INR,
+    /** A built-in template: a reviewed, whole-message format. */
+    val templateConfidencePercent: Int = 95,
+    /** A template learned from a confirmed extraction. */
+    val learnedConfidencePercent: Int = 90,
+    /** The LLM extractor, after its answer passed the text checks. */
+    val llmConfidencePercent: Int = 80,
+    /** Below this, an extraction goes to the review queue instead of the ledger. */
+    val reviewThresholdPercent: Int = 80,
+    /**
+     * Taken off when a running balance doesn't follow from its neighbours. Messages go missing
+     * (cash, UPI Lite spends without an alert), so a break alone doesn't reject a template's
+     * reading, but it sends a model's reading to review.
+     */
+    val balanceBreakPenaltyPercent: Int = 10,
+    /** Verified same-sender examples given to the LLM extractor (PROJECT §8: 2–3). */
+    val examplesPerSender: Int = 3,
+) {
+    init {
+        val percents = listOf(
+            templateConfidencePercent,
+            learnedConfidencePercent,
+            llmConfidencePercent,
+            reviewThresholdPercent,
+            balanceBreakPenaltyPercent,
+        )
+        require(percents.all { it in 0..PERCENT }) { "confidence values are whole percent, 0..100" }
+    }
+
+    internal companion object {
+        const val PERCENT = 100
+
+        fun fraction(percent: Int): Float = percent.toFloat() / PERCENT
+    }
+}

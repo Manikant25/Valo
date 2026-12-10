@@ -1,0 +1,120 @@
+package com.manikant.valo.domain.ledger.merchant
+
+/**
+ * One printing of a merchant or payee after clean-up: [key] is what printings of the same party
+ * share, [display] a readable name for people.
+ */
+data class PrintedName(
+    /** Lower-case letters and digits, without gateway prefixes, handles, references or legal suffixes. */
+    val key: String,
+    /** Title-cased words, e.g. "Udupi Tiffin House"; for a UPI ID, its cleaned local part. */
+    val display: String,
+    /** Printed as a UPI ID (`udupitiffin@paykite`). */
+    val isVpa: Boolean,
+)
+
+/**
+ * Alias clean-up: the many ways banks, card networks and UPI apps print one merchant
+ * (`AMZN PAY*IN`, `UDUPITIFFINHOU*JPR`, `rzp.udupitiffin@okaxis`, `SAHYOG TEXTILES PVT LTD`,
+ * `Swiggy Ref 600210513469`) reduced to a comparable key.
+ *
+ * - **Payment gateways and aggregators** in front of the name (`RAZORPAY*`, `PAYU*`, `rzp.`,
+ *   `paytmqr`) are dropped; for card descriptors the part that names the merchant is kept and city
+ *   or country codes after `*` (`*BLR`, `*IN`) are dropped.
+ * - **UPI IDs** keep the local part, without the handle, app noise (`pay`, `upi`, `ok`) and
+ *   trailing digits (`nehaverma02` → `nehaverma`).
+ * - **References** (`Ref 1234`, `#1234`, `ORDER 1234`, long digit runs), instalment prefixes
+ *   (`EMI 6/12`) and **legal suffixes** (`PVT LTD`, `LLP`, `INDIA`) are dropped.
+ * - **Casing** never matters for the key.
+ */
+object MerchantAliases {
+
+    /** Payment gateways: never the merchant, wherever they are printed. */
+    private val GATEWAYS = setOf(
+        "razorpay", "rzp", "payu", "ccavenue", "billdesk", "cashfree", "paypal", "bharatpe", "mswipe", "pinelabs",
+        "ezetap", "juspay", "instamojo",
+    )
+
+    /**
+     * Short gateway codes and app or platform names that only mark a payment channel when they
+     * come before `*` in a card descriptor or lead a UPI ID (`GOOGLE *YouTube`, `paytmqr.x@paytm`).
+     * As a plain name ("Google Play", "Paytm") they are the merchant.
+     */
+    private val CHANNEL_PREFIXES = GATEWAYS + setOf(
+        "pyu", "cca", "bd", "cf", "pp", "sq", "paytm", "paytmqr", "phonepe", "gpay", "googlepay", "amznpay",
+        "amazonpay", "google", "apple", "applecom",
+    )
+
+    /** Tokens payment apps add to a UPI ID's local part without naming the payee. */
+    private val VPA_NOISE = setOf("pay", "upi", "payment", "payments", "ok", "merchant", "mer", "qr", "pos", "ind")
+
+    private val LEGAL_SUFFIXES = setOf("pvt", "private", "ltd", "limited", "llp", "inc", "india", "co", "corp", "the")
+
+    /** `Ref 1234`, `ORDER NO: AB12`, `#98431`, or a bare run of five or more digits. */
+    private val REFERENCE = Regex(
+        """(?i)\s*(?:""" +
+            """\b(?:ref(?:erence)?|rrn|txn|order|ord|inv|invoice|utr)\b\.?""" +
+            """\s*(?:no\.?|id|#)?\s*:?\s*[a-z0-9-]*\d[a-z0-9-]*""" +
+            """|#\s*[a-z0-9-]+|\b\d{5,}\b)""",
+    )
+    private val NON_WORD = Regex("""[^\p{L}\p{N}&]+""")
+
+    /** A card statement's instalment prefix: `EMI 6/12 TRENDORA` is Trendora. */
+    private val INSTALMENT = Regex("""^(?i)emi\s+\d+\s*/\s*\d+\s+""")
+
+    /** Up to three letters after `*` is a city or country code (`*BLR`, `*IN`), not the merchant. */
+    private const val CITY_CODE_LENGTH = 3
+
+    fun clean(printed: String): PrintedName? {
+        val text = printed.trim()
+        if (text.isEmpty()) return null
+        val vpa = vpaLocalPart(text)
+        return if (vpa != null) fromVpa(vpa) else fromName(text)
+    }
+
+    /** Lower-case letters and digits only. */
+    fun compact(text: String): String = text.lowercase().filter { it.isLetterOrDigit() }
+
+    private fun vpaLocalPart(text: String): String? {
+        if ('@' !in text || text.any { it.isWhitespace() }) return null
+        return text.substringBeforeLast('@').lowercase()
+    }
+
+    private fun fromVpa(local: String): PrintedName? {
+        val tokens = local.split('.', '-', '_').map { token -> token.trimEnd { it.isDigit() } }
+            .filter { it.isNotEmpty() && it !in VPA_NOISE }
+            .dropWhileNotAll { it in CHANNEL_PREFIXES }
+        val key = tokens.joinToString("").takeIf { it.isNotEmpty() } ?: return null
+        return PrintedName(key = key, display = tokens.joinToString(" ") { it.titleCase() }, isVpa = true)
+    }
+
+    private fun fromName(text: String): PrintedName? {
+        val named = descriptorName(text).replace(INSTALMENT, "")
+        val words = REFERENCE.replace(named, " ").split(NON_WORD).filter { it.isNotEmpty() }
+            .dropWhileNotAll { compact(it) in GATEWAYS }
+            .toMutableList()
+        while (words.size > 1 && compact(words.last()) in LEGAL_SUFFIXES) words.removeAt(words.lastIndex)
+        val key = compact(words.joinToString(""))
+        if (key.isEmpty()) return null
+        return PrintedName(key = key, display = words.joinToString(" ") { it.titleCase() }, isVpa = false)
+    }
+
+    /**
+     * A card descriptor's merchant part: `PAYU*SWIGGY` → `SWIGGY`, `UDUPITIFFINHOU*JPR` →
+     * `UDUPITIFFINHOU`, `AMZN PAY*IN` → `AMZN PAY`.
+     */
+    private fun descriptorName(text: String): String {
+        if ('*' !in text) return text
+        val parts = text.split('*').map { it.trim() }.filter { it.isNotEmpty() }
+        val named = parts.filterNot { part ->
+            compact(part) in CHANNEL_PREFIXES || (part.length <= CITY_CODE_LENGTH && part.all { it.isLetter() })
+        }
+        return named.firstOrNull() ?: parts.firstOrNull().orEmpty()
+    }
+
+    /** Drops leading items that match, unless every item does: then the text is all there is. */
+    private fun List<String>.dropWhileNotAll(predicate: (String) -> Boolean): List<String> =
+        dropWhile(predicate).ifEmpty { this }
+
+    private fun String.titleCase(): String = lowercase().replaceFirstChar { it.titlecase() }
+}

@@ -16,6 +16,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.animation.doOnEnd
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -23,6 +24,8 @@ import androidx.core.splashscreen.SplashScreenViewProvider
 import com.manikant.valo.core.designsystem.component.LocalPrivacyMode
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.designsystem.util.isReduceMotionEnabled
+import com.manikant.valo.core.ui.money.LocalNumberingStyle
+import com.manikant.valo.core.ui.money.defaultNumberingStyle
 import com.manikant.valo.navigation.ValoNavHost
 import com.manikant.valo.startup.StartupViewModel
 import com.manikant.valo.theme.DisplayPreferences
@@ -48,7 +51,12 @@ class MainActivity : ComponentActivity() {
             ValoTheme(themeMode = displayPreferences.themeMode) {
                 WindowFollowsTheme()
                 val privacyMode by displayPreferences.privacyMode.collectAsState()
-                CompositionLocalProvider(LocalPrivacyMode provides privacyMode) {
+                val storedNumbering by displayPreferences.numberingStyle.collectAsState()
+                val numbering = storedNumbering ?: defaultNumberingStyle(LocalConfiguration.current.locales[0])
+                CompositionLocalProvider(
+                    LocalPrivacyMode provides privacyMode,
+                    LocalNumberingStyle provides numbering,
+                ) {
                     ValoNavHost()
                 }
             }

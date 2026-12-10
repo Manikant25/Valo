@@ -1,5 +1,6 @@
 package com.manikant.valo.core.datastore
 
+import com.manikant.valo.core.common.money.NumberingStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -21,6 +22,9 @@ interface AppPreferencesRepository {
 
     suspend fun setPrivacyMode(enabled: Boolean)
 
+    /** `null` clears the choice, so the app follows the device region again. */
+    suspend fun setNumberingStyle(style: NumberingStyle?)
+
     /** Records the screen to resume at. */
     suspend fun setOnboardingStep(step: OnboardingStep)
 
@@ -34,3 +38,7 @@ val AppPreferencesRepository.theme: Flow<ThemePreference>
 /** Only the privacy-mode flag, without repeats. */
 val AppPreferencesRepository.privacyMode: Flow<Boolean>
     get() = preferences.map { it.privacyMode }.distinctUntilChanged()
+
+/** Only the stored numbering style (`null` when unset), without repeats. */
+val AppPreferencesRepository.numberingStyle: Flow<NumberingStyle?>
+    get() = preferences.map { it.numberingStyle }.distinctUntilChanged()

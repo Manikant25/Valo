@@ -6,6 +6,7 @@ import com.manikant.valo.buildlogic.configureSpotless
 import com.manikant.valo.buildlogic.configureValoLintChecks
 import com.manikant.valo.buildlogic.libs
 import com.manikant.valo.buildlogic.modulegraph.configureModuleGraphCheck
+import com.manikant.valo.buildlogic.smscheck.configureSmsManifestCheck
 import com.manikant.valo.buildlogic.version
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -17,6 +18,10 @@ import org.gradle.kotlin.dsl.configure
  * Adds the two distribution flavors from PROJECT.md §13:
  * - `play`: the Play Store build. Contains no SMS code and no SMS permission.
  * - `full`: the direct-APK build with SMS capture. Separate application ID so both can be installed.
+ *
+ * `checkSmsPermissions` (part of `check`) reads each variant's merged manifest and fails if a
+ * play variant has any SMS permission or receiver, or a full variant has more than READ_SMS and
+ * RECEIVE_SMS.
  */
 class AndroidApplicationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
@@ -43,7 +48,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                     dimension = DISTRIBUTION
                     isDefault = true
                 }
-                create("full") {
+                create(FULL) {
                     dimension = DISTRIBUTION
                     applicationIdSuffix = ".full"
                     versionNameSuffix = "-full"
@@ -62,9 +67,11 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         configureDetekt()
         configureModuleGraphCheck()
         configureValoLintChecks()
+        configureSmsManifestCheck(dimension = DISTRIBUTION, fullFlavor = FULL)
     }
 
     private companion object {
         const val DISTRIBUTION = "distribution"
+        const val FULL = "full"
     }
 }

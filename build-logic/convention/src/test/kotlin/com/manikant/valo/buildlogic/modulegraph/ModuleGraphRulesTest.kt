@@ -93,6 +93,8 @@ class ModuleGraphRulesTest {
         val lint = DeclaredDependency("lintChecks", ":lint-rules")
         assertOk(module(":core:designsystem", projects = listOf(lint)))
         assertOk(module(":app", projects = listOf(DeclaredDependency("baselineProfile", ":benchmarks"))))
+        val lintRunner = DeclaredDependency("androidLintTool", "com.android.tools.lint:lint-gradle")
+        assertOk(module(":domain:ledger", externals = listOf(lintRunner)))
     }
 
     @Test

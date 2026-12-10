@@ -39,6 +39,7 @@ jobs:
       - name: Committed fixtures are up to date
         run: |
           python -m evals.generator --seed 42 --days 90 --out evals/fixtures --extraction-set
+          python -m evals.generator --v1 --seed 42 --days 365 --out evals/fixtures/v1
           git diff --stat --exit-code -- evals/fixtures
           untracked="$(git status --porcelain --untracked-files=all -- evals/fixtures)"
           if [ -n "$untracked" ]; then echo "$untracked"; exit 1; fi
