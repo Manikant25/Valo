@@ -44,6 +44,7 @@ jobs:
           :domain:ledger:test :domain:ledger:lint
           :capture:quickadd:test :capture:quickadd:lint :capture:notifications:lintDebug
           :capture:statements:lintDebug :capture:sms:lintDebug
+          :capture:statements:assembleDebugAndroidTest
           :app:checkSmsPermissions --stacktrace
 
       - name: Upload reports
