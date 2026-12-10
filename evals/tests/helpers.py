@@ -14,6 +14,7 @@ from evals.generator.world import REAL_NAME_DENYLIST
 
 EVALS_DIR = Path(__file__).resolve().parent.parent
 FIXTURES = EVALS_DIR / "fixtures"
+FIXTURES_V1 = FIXTURES / "v1"
 PERSONAS = ("salaried", "freelancer", "student", "family")
 
 _DENY = re.compile(r"\b(" + "|".join(re.escape(n) for n in REAL_NAME_DENYLIST) + r")\b", re.IGNORECASE)
