@@ -22,12 +22,14 @@ enum class LiteRtBackend { Cpu, Gpu }
 
 /**
  * @property modelPath absolute path of a `.litertlm` file, loaded on every backend that has no
- *   entry in [modelPaths].
+ *   entry in [modelPaths]. One file serves both backends: on the Fold4 the plain
+ *   `gemma-4-E2B-it.litertlm` loads and runs on GPU as well as CPU (#72, #18). Don't use the
+ *   GPU-only `gemma-4-E2B-it-gpu.litertlm` build from the same Hugging Face repo: with it every
+ *   constrained JSON reply starts with a duplicated `{"`, so none of them parse (0/18 in #18).
  * @property backends the order to try backends in; [LiteRtLlmEngine.load] uses the first one that
  *   initializes. The last one is always tried, so make it the safest (CPU).
- * @property modelPaths a different file per backend, e.g. the `-gpu.litertlm` build for GPU.
- *   TODO(#72, #18): Gallery's catalogue runs the plain `gemma-4-E2B-it.litertlm` on GPU. If the
- *   Fold4 confirms it, drop the GPU-only file (and its entry here) and ship one file per model.
+ * @property modelPaths a different file for a backend, in place of [modelPath] there. Empty by
+ *   default, which is what the app ships; the bench uses it to give GPU a broken file.
  * @property modelIntegrity the size and SHA-256 [modelPath] must have, from the model catalogue.
  *   [LiteRtLlmEngine.load] checks it before any native call and throws [ModelIntegrityException]
  *   if it doesn't match: a file that isn't a model can abort a debuggable process inside GPU init
