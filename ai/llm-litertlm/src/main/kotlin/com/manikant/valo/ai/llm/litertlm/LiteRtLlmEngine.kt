@@ -29,7 +29,8 @@ enum class LiteRtBackend { Cpu, Gpu }
  * @property maxNumTokens KV-cache size: the most tokens a session holds (system prompt, turns and
  *   replies). Always set, because it sizes the cache and so peak RAM; left to the model file, it
  *   could be the full context window. 4,000 is what Gallery's catalogue gives Gemma 4 E2B.
- * @property cacheDir where LiteRT-LM may cache compiled GPU programs and weights between loads.
+ * @property cacheDir where LiteRT-LM may cache compiled GPU programs and weights between loads; use
+ *   [liteRtCacheDir] (under `noBackupFilesDir`, which the system does not clear). Null: no cache.
  * @property collectStats turn on LiteRT-LM's benchmark counters so [LlmSession.lastStats] works.
  * @property cancelTimeoutMillis how long a cancel or close waits for the runtime to confirm that a
  *   turn has stopped before going ahead anyway.
