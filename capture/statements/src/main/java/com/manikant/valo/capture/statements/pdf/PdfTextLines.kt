@@ -22,11 +22,17 @@ internal object PdfTextLines {
         val repeated = if (pages.size < 2) {
             emptySet()
         } else {
-            pages.map { page -> (page.take(PAGE_TOP_LINES) + page.takeLast(PAGE_BOTTOM_LINES)).map(::shape).toSet() }
-                .reduce { common, page -> common intersect page }
+            val edges = pages.map { page -> edges(page).map(::shape).toSet() }
+            // A frequent merchant's wrapped handle can end every page by chance; furniture never
+            // shows up mid-page.
+            val middles = pages.flatMap { page -> page - edges(page).toSet() }.map(::shape).toSet()
+            edges.reduce { common, page -> common intersect page } - middles
         }
         return { line -> FURNITURE.any { it.containsMatchIn(line.text) } || shape(line) in repeated }
     }
+
+    private fun edges(page: List<TextLine>): List<TextLine> =
+        page.take(PAGE_TOP_LINES) + page.takeLast(PAGE_BOTTOM_LINES)
 
     /** Digits don't count: `Page 1 of 3` and `Page 2 of 3` are the same line. */
     private fun shape(line: TextLine): String = line.text.lowercase().replace(DIGITS, "#")
@@ -34,7 +40,7 @@ internal object PdfTextLines {
     private const val PAGE_TOP_LINES = 6
     private const val PAGE_BOTTOM_LINES = 3
     private val LINE_BREAK = Regex("\r\n|\r|\n")
-    private val SPACES = Regex("[\\s   ]+")
+    private val SPACES = Regex("""[\s\u00A0\u2007\u202F]+""")
     private val DIGITS = Regex("\\d+")
     private val FURNITURE = listOf(
         Regex("""\bpage\s*\d+""", RegexOption.IGNORE_CASE),

@@ -34,8 +34,9 @@ internal class PdfLineReader(private val currency: Currency) {
      * follow on later lines. PDF renderers that keep the file's drawing order put a wrapped
      * narration's lines between the date and the amounts.
      */
-    fun rowStart(text: String): Pair<LocalDate, String>? =
-        leadingDate(text)?.takeUnless { AMOUNT_ANYWHERE.containsMatchIn(text) }
+    fun rowStart(text: String): Pair<LocalDate, String>? = leadingDate(text)
+        ?.takeUnless { AMOUNT_ANYWHERE.containsMatchIn(text) }
+        ?.let { (date, rest) -> date to (leadingDate(rest)?.second ?: rest) }
 
     /** The end of a line: up to [maxAmounts] amounts, and the text before them. `null` without an amount. */
     fun tail(text: String, maxAmounts: Int): AmountTail? {

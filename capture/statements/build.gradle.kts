@@ -13,6 +13,8 @@ dependencies {
     implementation(libs.koin.android)
 
     testImplementation(libs.kotlinx.serialization.json)
+    // Writes the synthetic statement PDFs and stands in for the platform's text extraction.
+    testImplementation(libs.pdfbox)
 }
 
 // The fixture tests read the generator's v1 statements (evals/fixtures/v1) as ground truth.

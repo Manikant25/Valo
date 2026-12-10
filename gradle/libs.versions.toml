@@ -50,6 +50,8 @@ androidxTestRunner = "1.7.0"
 espressoCore = "3.7.0"
 uiautomator = "2.4.1"
 robolectric = "4.18.1"
+# Test only: writes and reads the synthetic statement PDFs (Apache-2.0); never in the APK.
+pdfbox = "3.0.8"
 
 [libraries]
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
@@ -97,6 +99,7 @@ androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "a
 androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidxTestRunner" }
 androidx-espresso-core ={ group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+pdfbox = { group = "org.apache.pdfbox", name = "pdfbox", version.ref = "pdfbox" }
 
 # Custom lint checks (:lint-rules)
 lint-api = { group = "com.android.tools.lint", name = "lint-api", version.ref = "lint" }
