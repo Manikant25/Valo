@@ -41,7 +41,8 @@ def load_runs(directory):
         if os.path.exists(bs_path):
             with open(bs_path, errors="replace") as f:
                 run["batterystats"] = f.read()
-        runs.setdefault((run["suite"], run["backend"]), []).append(run)
+        spec = run.get("speculativeDecoding", "default")
+        runs.setdefault((run["suite"], run["backend"], run["model"], spec), []).append(run)
     return runs
 
 
@@ -58,12 +59,79 @@ def memory(runs):
         "graphics_mb_max_snapshot": summary(
             [max((s["graphicsMb"] for s in r["memory"]["snapshots"]), default=0) for r in runs]
         ),
+        "host_min_mem_available_mb": summary(
+            [r["host"]["min_mem_available_kb"] / 1024 for r in runs if r.get("host", {}).get("min_mem_available_kb")]
+        ),
     }
+
+
+def device_state(runs):
+    """Thermal, battery and memory state before and after each run, as sampled by run_bench.sh."""
+    rows = []
+    for r in runs:
+        host = r.get("host", {})
+        if "before" in host and "after" in host:
+            b, a = host["before"], host["after"]
+            rows.append({
+                "run": r["run"],
+                "thermal_status": [b["thermal_status"], a["thermal_status"]],
+                "ap_temp_c": [b["ap_temp_c"], a["ap_temp_c"]],
+                "skin_temp_c": [b["skin_temp_c"], a["skin_temp_c"]],
+                "battery_temp_c": [b["battery_temp_c"], a["battery_temp_c"]],
+                "battery_level_pct": [b["battery_level_pct"], a["battery_level_pct"]],
+                "usb_powered": b["usb_powered"],
+                "mem_available_mb_before": round(b["mem_available_kb"] / 1024),
+            })
+    return rows
 
 
 def median_of(turns, key):
     values = [t[key] for t in turns if t.get(key) is not None]
     return statistics.median(values) if values else None
+
+
+def cold(run):
+    """A load with nothing in the runtime's cache dir (emptied on purpose, or never filled)."""
+    return run.get("cacheCleared") or run.get("cacheBytesBefore") == 0
+
+
+def load_split(runs, load_ms):
+    return {
+        "load_ms_cold": summary([load_ms(r) for r in runs if cold(r)]),
+        "load_ms_warm": summary([load_ms(r) for r in runs if not cold(r)]),
+    }
+
+
+def load(runs):
+    ok = [r for r in runs if r.get("load")]
+    return {
+        "runs_ok": len(ok),
+        "errors": [r["error"].splitlines()[0] for r in runs if r.get("error")],
+        "load_ms": summary([r["load"]["loadMs"] for r in ok]),
+        **load_split(ok, lambda r: r["load"]["loadMs"]),
+        "first_turn_ms": summary([r["load"]["firstTurn"]["totalMs"] for r in ok]),
+        "cache_bytes_before": [r.get("cacheBytesBefore") for r in runs],
+        "memory": memory(ok),
+    }
+
+
+def decode(runs):
+    ok = [r for r in runs if r.get("decode")]
+    res = [r["decode"] for r in ok]
+    out = {
+        "runs_ok": len(ok),
+        "errors": [r["error"].splitlines()[0] for r in runs if r.get("error")],
+        "turn_errors": [e.splitlines()[0] for r in res for e in r["errors"]],
+        "load_ms": summary([r["loadMs"] for r in res]),
+    }
+    for label in ("fresh", "forked"):
+        turns = [r[label] for r in res if r[label]["totalMs"] > 0]
+        out[f"{label}_ttft_ms"] = summary([t["ttftMs"] for t in turns])
+        out[f"{label}_decode_tokens"] = summary([t["runtimeDecodeTokens"] or t["chunks"] for t in turns])
+        out[f"{label}_decode_tokens_per_s_wall"] = summary([t["decodeTokensPerSecond"] for t in turns])
+        out[f"{label}_decode_tokens_per_s_runtime"] = summary([t["runtimeDecodeTokensPerSecond"] for t in turns])
+    out["memory"] = memory(ok)
+    return out
 
 
 def llm(runs):
@@ -92,6 +160,7 @@ def llm(runs):
         "runs_ok": len(ok),
         "errors": [r["error"].splitlines()[0] for r in runs if r.get("error")],
         "load_ms": summary([r["loadMs"] for r in res]),
+        **load_split(ok, lambda r: r["llm"]["loadMs"]),
         "warmup_ms": summary([r["warmupMs"] for r in res]),
         "cold_prompt_tokens": summary([r["coldPrompt"]["runtimePrefillTokens"] for r in res]),
         "cold_ttft_ms": summary([r["coldPrompt"]["ttftMs"] for r in res]),
@@ -145,7 +214,21 @@ def battery(runs):
             ),
             "tool_call_ttft_median_ms": statistics.median([q["toolCall"]["ttftMs"] for q in b["questions"]]),
         })
-    out = {"runs_ok": len(ok), "errors": [r["error"].splitlines()[0] for r in runs if r.get("error")], "per_run": rows}
+    # A drain number only means something off the cable: on USB or AC the fuel gauge mostly shows
+    # charging (the charge counter rises), whatever `dumpsys battery unplug` tells the system.
+    charging = [
+        row["charge_counter_delta_mah"] < 0
+        or bool(r.get("host", {}).get("before", {}).get("usb_powered"))
+        or bool(r.get("host", {}).get("before", {}).get("ac_powered"))
+        for r, row in zip(ok, rows)
+    ]
+    out = {
+        "runs_ok": len(ok),
+        "errors": [r["error"].splitlines()[0] for r in runs if r.get("error")],
+        "charging_during_run": charging,
+        "drain_valid": bool(rows) and not any(charging),
+        "per_run": rows,
+    }
     for key in rows[0] if rows else []:
         if key != "plugged_flag_before":
             out[key] = summary([row[key] for row in rows])
@@ -170,15 +253,44 @@ def embed(runs):
     }
 
 
+DEFAULT_MODELS = {
+    "load": "gemma-4-E2B-it.litertlm",
+    "decode": "gemma-4-E2B-it.litertlm",
+    "llm": "gemma-4-E2B-it.litertlm",
+    "battery": "gemma-4-E2B-it.litertlm",
+    "embed": "embeddinggemma-2-text-270m.litertlm",
+}
+
+
+def runs_without_result(directory):
+    """Runs that left only the host's record: the app crashed, timed out or was stopped."""
+    missing = []
+    for path in sorted(glob.glob(os.path.join(directory, "*-run[0-9]*.host.json"))):
+        if not os.path.exists(path[: -len(".host.json")] + ".json"):
+            with open(path) as f:
+                host = json.load(f)
+            missing.append({"run": os.path.basename(path)[: -len(".host.json")], "status": host["status"],
+                            "host_peak_total_pss_mb": round(host["host_peak_total_pss_kb"] / 1024),
+                            "min_mem_available_mb": round(host.get("min_mem_available_kb", 0) / 1024)})
+    return missing
+
+
 def main():
     directory = sys.argv[1]
     runs = load_runs(directory)
     first = next(iter(runs.values()))[0]
     out = {"device": first["device"], "runtime": first["runtime"], "results": {}}
-    for (suite, backend), group in sorted(runs.items()):
-        handler = {"llm": llm, "battery": battery, "embed": embed}[suite]
-        out["results"][f"{suite}-{backend}"] = {"model": group[0]["model"], "model_bytes": group[0]["modelBytes"],
-                                               **handler(group)}
+    for (suite, backend, _, spec), group in sorted(runs.items()):
+        handler = {"load": load, "decode": decode, "llm": llm, "battery": battery, "embed": embed}[suite]
+        key = f"{suite}-{backend}"
+        if group[0]["model"].replace("-gpu.", ".") != DEFAULT_MODELS.get(suite):
+            key += "-" + group[0]["model"].removesuffix(".litertlm")
+        if spec != "default":
+            key += f"-spec-{spec}"
+        out["results"][key] = {"model": group[0]["model"], "model_bytes": group[0]["modelBytes"],
+                               "speculative_decoding": spec, "model_info": group[0].get("modelInfo"),
+                               **handler(group), "device_state": device_state(group)}
+    out["runs_without_result"] = runs_without_result(directory)
     with open(os.path.join(directory, "summary.json"), "w") as f:
         json.dump(out, f, indent=2, ensure_ascii=False)
         f.write("\n")
