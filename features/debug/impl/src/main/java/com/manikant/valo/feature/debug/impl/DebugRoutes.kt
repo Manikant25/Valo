@@ -10,4 +10,10 @@ internal object DebugRoutes {
 
     @Serializable
     data object Sources
+
+    @Serializable
+    data object Messages
+
+    @Serializable
+    data class Message(val id: String)
 }

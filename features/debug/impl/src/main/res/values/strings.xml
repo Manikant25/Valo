@@ -75,6 +75,52 @@
     <string name="debug_sources_clear_confirm">Delete everything Valo has stored on this phone?</string>
     <string name="debug_sources_clear_yes">Delete</string>
 
+    <!-- Messages -->
+    <string name="debug_messages_title">Messages: %1$d of %2$d</string>
+    <string name="debug_messages_empty">No messages match.</string>
+    <string name="debug_message_title">Message</string>
+    <string name="debug_message_gone">This message is no longer in memory (cleared or replaced by a new load).</string>
+    <string name="debug_message_raw">Raw message</string>
+    <string name="debug_message_classification">Classification</string>
+    <string name="debug_message_uncertain">No rule recognised it for sure.</string>
+    <string name="debug_message_parsed">Parsed fields</string>
+    <string name="debug_message_not_parsed">No parser read it.</string>
+    <string name="debug_message_notice">Notice</string>
+    <string name="debug_message_transaction">Transaction</string>
+    <string name="debug_message_no_transaction">It didn\'t become a transaction.</string>
+    <string name="debug_message_sources">Sources (%1$d)</string>
+    <string name="debug_message_links">Links (%1$d)</string>
+    <string name="debug_message_no_links">No transfer pair, refund, reversal or bill payment.</string>
+    <string name="debug_message_cycle">Card cycle of %1$s, due %2$s</string>
+    <string name="debug_field_sender">Sender</string>
+    <string name="debug_field_received">Received</string>
+    <string name="debug_field_source">Source</string>
+    <string name="debug_field_origin">From</string>
+    <string name="debug_field_class">Class</string>
+    <string name="debug_field_rule">Rule</string>
+    <string name="debug_field_payment_outcome">Failed or reversed</string>
+    <string name="debug_field_outcome">Outcome</string>
+    <string name="debug_field_parser">Parser</string>
+    <string name="debug_field_amount">Amount</string>
+    <string name="debug_field_direction">Direction</string>
+    <string name="debug_field_kind">Kind</string>
+    <string name="debug_field_last4">Last 4</string>
+    <string name="debug_field_merchant">Merchant or payee</string>
+    <string name="debug_field_reference">Reference</string>
+    <string name="debug_field_balance">Balance after</string>
+    <string name="debug_field_date">Date</string>
+    <string name="debug_field_confidence">Confidence</string>
+    <string name="debug_field_statement_date">Statement date</string>
+    <string name="debug_field_total_due">Total due</string>
+    <string name="debug_field_min_due">Minimum due</string>
+    <string name="debug_field_due_date">Due date</string>
+    <string name="debug_field_debit_on">Will be debited on</string>
+    <string name="debug_field_instrument">Instrument</string>
+    <string name="debug_field_when">When</string>
+    <string name="debug_field_category">Category</string>
+    <string name="debug_field_id">Id</string>
+    <string name="debug_field_paid">Paid so far</string>
+
     <!-- Labels -->
     <string name="debug_outcome_accepted">Accepted</string>
     <string name="debug_outcome_notice">Notice</string>

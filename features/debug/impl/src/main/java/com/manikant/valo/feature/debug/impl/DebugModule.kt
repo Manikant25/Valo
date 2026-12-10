@@ -1,7 +1,10 @@
 package com.manikant.valo.feature.debug.impl
 
 import com.manikant.valo.feature.debug.impl.hub.HubViewModel
+import com.manikant.valo.feature.debug.impl.messages.MessageDetailViewModel
+import com.manikant.valo.feature.debug.impl.messages.MessagesViewModel
 import com.manikant.valo.feature.debug.impl.sources.SourcesViewModel
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
@@ -9,4 +12,6 @@ import org.koin.dsl.module
 val debugModule = module {
     viewModelOf(::HubViewModel)
     viewModelOf(::SourcesViewModel)
+    viewModelOf(::MessagesViewModel)
+    viewModel { (id: String) -> MessageDetailViewModel(id, get()) }
 }
