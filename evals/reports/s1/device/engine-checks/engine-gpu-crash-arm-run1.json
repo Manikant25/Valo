@@ -1,0 +1,69 @@
+{
+    "suite": "engine",
+    "run": 1,
+    "backend": "gpu",
+    "model": "gemma-4-E2B-it.litertlm",
+    "modelBytes": 2588147712,
+    "runtime": "com.google.ai.edge.litertlm:litertlm-android:0.20.1",
+    "device": {
+        "manufacturer": "samsung",
+        "model": "SM-F936B",
+        "soc": "SM8475",
+        "android": "16",
+        "sdk": 36,
+        "totalRamMb": 11251
+    },
+    "startedAtMs": 1796924026864,
+    "speculativeDecoding": "default",
+    "cacheCleared": false,
+    "cacheBytesBefore": 5261839936,
+    "modelInfo": {
+        "type": "LLM",
+        "speculativeDecodingSupport": true,
+        "textBackends": [
+            "CPU",
+            "GPU"
+        ],
+        "maxContextTokens": 4096,
+        "minRuntimeVersion": null,
+        "error": null
+    },
+    "load": null,
+    "decode": null,
+    "llm": null,
+    "battery": null,
+    "embed": null,
+    "engine": {
+        "checks": [
+            "crash-arm"
+        ],
+        "choice": null,
+        "fallback": null,
+        "cancel": null,
+        "tokens": null,
+        "mtp": null,
+        "crashArm": {
+            "mode": "kill",
+            "modelVersion": "crash-marker",
+            "markerBeforeKill": {
+                "chosen": null,
+                "failed": [],
+                "loading": "gpu"
+            },
+            "msFromMarkerToKill": 500.457969,
+            "loadFinishedBeforeKill": false,
+            "survivedChoice": null
+        },
+        "crashVerify": null,
+        "errors": []
+    },
+    "memory": {
+        "peakRssMb": 351.19921875,
+        "peakPssMb": 287.3935546875,
+        "peakPssAnonMb": 189.0048828125,
+        "peakPssFileMb": 92.6240234375,
+        "vmHwmMb": 368.9296875,
+        "snapshots": []
+    },
+    "error": null
+}

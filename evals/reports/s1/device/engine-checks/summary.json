@@ -1,0 +1,1147 @@
+{
+  "device": {
+    "manufacturer": "samsung",
+    "model": "SM-F936B",
+    "soc": "SM8475",
+    "android": "16",
+    "sdk": 36,
+    "totalRamMb": 11251
+  },
+  "runtime": "com.google.ai.edge.litertlm:litertlm-android:0.20.1",
+  "results": {
+    "engine": {
+      "model": "gemma-4-E2B-it.litertlm",
+      "model_bytes": 2588147712,
+      "speculative_decoding": "default",
+      "model_info": {
+        "type": "LLM",
+        "speculativeDecodingSupport": true,
+        "textBackends": [
+          "CPU",
+          "GPU"
+        ],
+        "maxContextTokens": 4096,
+        "minRuntimeVersion": null,
+        "error": null
+      },
+      "runs_ok": 6,
+      "errors": [],
+      "check_errors": [],
+      "choice": {
+        "backend_per_run": [
+          "gpu",
+          "gpu",
+          "gpu"
+        ],
+        "attempts_per_run": [
+          [
+            {
+              "backend": "gpu",
+              "outcome": "Loaded",
+              "detail": null
+            }
+          ],
+          [
+            {
+              "backend": "gpu",
+              "outcome": "Loaded",
+              "detail": null
+            }
+          ],
+          [
+            {
+              "backend": "gpu",
+              "outcome": "Loaded",
+              "detail": null
+            }
+          ]
+        ],
+        "load_ms": {
+          "median": 3530.46,
+          "min": 3490.93,
+          "max": 3940.84,
+          "n": 3
+        }
+      },
+      "fallback": {
+        "corrupt-file": {
+          "gpu_model_file": "not-a-model.litertlm",
+          "fell_back_to_cpu": [
+            true,
+            true,
+            true
+          ],
+          "gpu_attempt": [
+            {
+              "backend": "gpu",
+              "outcome": "Failed",
+              "detail": "com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to create engine: INVALID_ARGUMENT: Invalid magic number or failed to read: This is "
+            },
+            {
+              "backend": "gpu",
+              "outcome": "Failed",
+              "detail": "com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to create engine: INVALID_ARGUMENT: Invalid magic number or failed to read: This is "
+            },
+            {
+              "backend": "gpu",
+              "outcome": "Failed",
+              "detail": "com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to create engine: INVALID_ARGUMENT: Invalid magic number or failed to read: This is "
+            }
+          ],
+          "gpu_remembered_as_failed": [
+            true,
+            true,
+            true
+          ],
+          "store_after": [
+            {
+              "chosen": "cpu",
+              "failed": [
+                "gpu"
+              ],
+              "loading": null
+            },
+            {
+              "chosen": "cpu",
+              "failed": [
+                "gpu"
+              ],
+              "loading": null
+            },
+            {
+              "chosen": "cpu",
+              "failed": [
+                "gpu"
+              ],
+              "loading": null
+            }
+          ],
+          "second_load_gpu_attempt": [
+            {
+              "backend": "gpu",
+              "outcome": "FailedBefore",
+              "detail": null
+            },
+            {
+              "backend": "gpu",
+              "outcome": "FailedBefore",
+              "detail": null
+            },
+            {
+              "backend": "gpu",
+              "outcome": "FailedBefore",
+              "detail": null
+            }
+          ],
+          "load_ms": {
+            "median": 348.6,
+            "min": 340.27,
+            "max": 354.05,
+            "n": 3
+          },
+          "errors": []
+        },
+        "embedding-model": {
+          "gpu_model_file": "embeddinggemma-2-text-270m.litertlm",
+          "fell_back_to_cpu": [
+            true,
+            true,
+            true
+          ],
+          "gpu_attempt": [
+            {
+              "backend": "gpu",
+              "outcome": "Failed",
+              "detail": "com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to create engine: NOT_FOUND: LlmMetadata not found in the model file."
+            },
+            {
+              "backend": "gpu",
+              "outcome": "Failed",
+              "detail": "com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to create engine: NOT_FOUND: LlmMetadata not found in the model file."
+            },
+            {
+              "backend": "gpu",
+              "outcome": "Failed",
+              "detail": "com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to create engine: NOT_FOUND: LlmMetadata not found in the model file."
+            }
+          ],
+          "gpu_remembered_as_failed": [
+            true,
+            true,
+            true
+          ],
+          "store_after": [
+            {
+              "chosen": "cpu",
+              "failed": [
+                "gpu"
+              ],
+              "loading": null
+            },
+            {
+              "chosen": "cpu",
+              "failed": [
+                "gpu"
+              ],
+              "loading": null
+            },
+            {
+              "chosen": "cpu",
+              "failed": [
+                "gpu"
+              ],
+              "loading": null
+            }
+          ],
+          "second_load_gpu_attempt": [
+            {
+              "backend": "gpu",
+              "outcome": "FailedBefore",
+              "detail": null
+            },
+            {
+              "backend": "gpu",
+              "outcome": "FailedBefore",
+              "detail": null
+            },
+            {
+              "backend": "gpu",
+              "outcome": "FailedBefore",
+              "detail": null
+            }
+          ],
+          "load_ms": {
+            "median": 360.96,
+            "min": 347.45,
+            "max": 400.47,
+            "n": 3
+          },
+          "errors": []
+        },
+        "missing-file": {
+          "gpu_model_file": "missing.litertlm",
+          "fell_back_to_cpu": [
+            true,
+            true,
+            true
+          ],
+          "gpu_attempt": [
+            {
+              "backend": "gpu",
+              "outcome": "ModelMissing",
+              "detail": "/data/user/0/com.manikant.valo.spikes.llmbench.full/files/engine-checks/missing.litertlm"
+            },
+            {
+              "backend": "gpu",
+              "outcome": "ModelMissing",
+              "detail": "/data/user/0/com.manikant.valo.spikes.llmbench.full/files/engine-checks/missing.litertlm"
+            },
+            {
+              "backend": "gpu",
+              "outcome": "ModelMissing",
+              "detail": "/data/user/0/com.manikant.valo.spikes.llmbench.full/files/engine-checks/missing.litertlm"
+            }
+          ],
+          "gpu_remembered_as_failed": [
+            false,
+            false,
+            false
+          ],
+          "store_after": [
+            {
+              "chosen": "cpu",
+              "failed": [],
+              "loading": null
+            },
+            {
+              "chosen": "cpu",
+              "failed": [],
+              "loading": null
+            },
+            {
+              "chosen": "cpu",
+              "failed": [],
+              "loading": null
+            }
+          ],
+          "second_load_gpu_attempt": [
+            {
+              "backend": "gpu",
+              "outcome": "ModelMissing",
+              "detail": "/data/user/0/com.manikant.valo.spikes.llmbench.full/files/engine-checks/missing.litertlm"
+            },
+            {
+              "backend": "gpu",
+              "outcome": "ModelMissing",
+              "detail": "/data/user/0/com.manikant.valo.spikes.llmbench.full/files/engine-checks/missing.litertlm"
+            },
+            {
+              "backend": "gpu",
+              "outcome": "ModelMissing",
+              "detail": "/data/user/0/com.manikant.valo.spikes.llmbench.full/files/engine-checks/missing.litertlm"
+            }
+          ],
+          "load_ms": {
+            "median": 356.35,
+            "min": 348.74,
+            "max": 384.96,
+            "n": 3
+          },
+          "errors": []
+        }
+      },
+      "cancel": {
+        "cpu": {
+          "load_ms": {
+            "median": 358.52,
+            "min": 352.56,
+            "max": 375.72,
+            "n": 3
+          },
+          "per_n": {
+            "5": {
+              "max_ms": 63.359427,
+              "reps": 30,
+              "not_confirmed": 0,
+              "follow_up_failed": 30,
+              "later_follow_ups_failed": 30,
+              "fork_after_cancel_failed": 30,
+              "reps_with_errors": 30,
+              "cancel_to_end_ms": {
+                "median": 50.45,
+                "min": 49.63,
+                "max": 53.24,
+                "n": 3
+              }
+            },
+            "20": {
+              "max_ms": 87.081146,
+              "reps": 30,
+              "not_confirmed": 0,
+              "follow_up_failed": 30,
+              "later_follow_ups_failed": 30,
+              "fork_after_cancel_failed": 30,
+              "reps_with_errors": 30,
+              "cancel_to_end_ms": {
+                "median": 68.68,
+                "min": 68.22,
+                "max": 78.97,
+                "n": 3
+              }
+            }
+          },
+          "fork_cancel": [
+            {
+              "chunksAtCancel": 5,
+              "cancelledFork": "java.util.concurrent.CancellationException: Task cancelled",
+              "parent": "ok",
+              "newFork": "ok",
+              "newSession": "ok"
+            },
+            {
+              "chunksAtCancel": 5,
+              "cancelledFork": "java.util.concurrent.CancellationException: Task cancelled",
+              "parent": "ok",
+              "newFork": "ok",
+              "newSession": "ok"
+            },
+            {
+              "chunksAtCancel": 5,
+              "cancelledFork": "java.util.concurrent.CancellationException: Task cancelled",
+              "parent": "ok",
+              "newFork": "ok",
+              "newSession": "ok"
+            }
+          ],
+          "unload_after_cancel": [
+            {
+              "mode": "unload_right_after_cancel",
+              "chunksBeforeUnload": 5,
+              "unloadMs": 312.961511,
+              "collectorOutcome": "cancelled: kotlinx.coroutines.JobCancellationException: StandaloneCoroutine was cancelled; job=StandaloneCoroutine{Cancelling}@4f349b4",
+              "error": null
+            },
+            {
+              "mode": "unload_right_after_cancel",
+              "chunksBeforeUnload": 5,
+              "unloadMs": 320.078489,
+              "collectorOutcome": "cancelled: kotlinx.coroutines.JobCancellationException: StandaloneCoroutine was cancelled; job=StandaloneCoroutine{Cancelling}@651849",
+              "error": null
+            },
+            {
+              "mode": "unload_right_after_cancel",
+              "chunksBeforeUnload": 5,
+              "unloadMs": 356.689427,
+              "collectorOutcome": "cancelled: kotlinx.coroutines.JobCancellationException: StandaloneCoroutine was cancelled; job=StandaloneCoroutine{Cancelling}@e17844d",
+              "error": null
+            }
+          ],
+          "unload_during_turn": [
+            {
+              "mode": "unload_during_turn",
+              "chunksBeforeUnload": 5,
+              "unloadMs": 280.573124,
+              "collectorOutcome": "cancelled: java.util.concurrent.CancellationException: Task cancelled",
+              "error": null
+            },
+            {
+              "mode": "unload_during_turn",
+              "chunksBeforeUnload": 5,
+              "unloadMs": 257.963489,
+              "collectorOutcome": "cancelled: java.util.concurrent.CancellationException: Task cancelled",
+              "error": null
+            },
+            {
+              "mode": "unload_during_turn",
+              "chunksBeforeUnload": 5,
+              "unloadMs": 306.212395,
+              "collectorOutcome": "cancelled: java.util.concurrent.CancellationException: Task cancelled",
+              "error": null
+            }
+          ],
+          "errors": [],
+          "rep_errors": [
+            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+          ]
+        },
+        "gpu": {
+          "load_ms": {
+            "median": 5954.09,
+            "min": 4765.67,
+            "max": 6393.91,
+            "n": 3
+          },
+          "per_n": {
+            "5": {
+              "max_ms": 85.045417,
+              "reps": 30,
+              "not_confirmed": 0,
+              "follow_up_failed": 30,
+              "later_follow_ups_failed": 30,
+              "fork_after_cancel_failed": 30,
+              "reps_with_errors": 30,
+              "cancel_to_end_ms": {
+                "median": 75.0,
+                "min": 40.19,
+                "max": 81.55,
+                "n": 3
+              }
+            },
+            "20": {
+              "max_ms": 79.737968,
+              "reps": 30,
+              "not_confirmed": 0,
+              "follow_up_failed": 30,
+              "later_follow_ups_failed": 30,
+              "fork_after_cancel_failed": 30,
+              "reps_with_errors": 30,
+              "cancel_to_end_ms": {
+                "median": 60.85,
+                "min": 41.17,
+                "max": 65.28,
+                "n": 3
+              }
+            }
+          },
+          "fork_cancel": [
+            {
+              "chunksAtCancel": 5,
+              "cancelledFork": "java.util.concurrent.CancellationException: Task cancelled",
+              "parent": "ok",
+              "newFork": "ok",
+              "newSession": "ok"
+            },
+            {
+              "chunksAtCancel": 5,
+              "cancelledFork": "java.util.concurrent.CancellationException: Task cancelled",
+              "parent": "ok",
+              "newFork": "ok",
+              "newSession": "ok"
+            },
+            {
+              "chunksAtCancel": 5,
+              "cancelledFork": "java.util.concurrent.CancellationException: Task cancelled",
+              "parent": "ok",
+              "newFork": "ok",
+              "newSession": "ok"
+            }
+          ],
+          "unload_after_cancel": [
+            {
+              "mode": "unload_right_after_cancel",
+              "chunksBeforeUnload": 5,
+              "unloadMs": 577.193593,
+              "collectorOutcome": "cancelled: kotlinx.coroutines.JobCancellationException: StandaloneCoroutine was cancelled; job=StandaloneCoroutine{Cancelling}@c3643db",
+              "error": null
+            },
+            {
+              "mode": "unload_right_after_cancel",
+              "chunksBeforeUnload": 5,
+              "unloadMs": 573.247917,
+              "collectorOutcome": "cancelled: kotlinx.coroutines.JobCancellationException: StandaloneCoroutine was cancelled; job=StandaloneCoroutine{Cancelling}@ff90b75",
+              "error": null
+            },
+            {
+              "mode": "unload_right_after_cancel",
+              "chunksBeforeUnload": 5,
+              "unloadMs": 485.559011,
+              "collectorOutcome": "cancelled: kotlinx.coroutines.JobCancellationException: StandaloneCoroutine was cancelled; job=StandaloneCoroutine{Cancelling}@44261bd",
+              "error": null
+            }
+          ],
+          "unload_during_turn": [
+            {
+              "mode": "unload_during_turn",
+              "chunksBeforeUnload": 5,
+              "unloadMs": 476.72151,
+              "collectorOutcome": "cancelled: java.util.concurrent.CancellationException: Task cancelled",
+              "error": null
+            },
+            {
+              "mode": "unload_during_turn",
+              "chunksBeforeUnload": 5,
+              "unloadMs": 502.893229,
+              "collectorOutcome": "cancelled: java.util.concurrent.CancellationException: Task cancelled",
+              "error": null
+            },
+            {
+              "mode": "unload_during_turn",
+              "chunksBeforeUnload": 5,
+              "unloadMs": 405.539896,
+              "collectorOutcome": "cancelled: java.util.concurrent.CancellationException: Task cancelled",
+              "error": null
+            }
+          ],
+          "errors": [],
+          "rep_errors": [
+            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+          ]
+        }
+      },
+      "tokens": {
+        "cpu": {
+          "cases": {
+            "short": {
+              "matches": [
+                true,
+                true,
+                true
+              ],
+              "difference": [
+                0,
+                0,
+                0
+              ],
+              "before_after_expected": [
+                [
+                  0,
+                  15,
+                  15
+                ],
+                [
+                  0,
+                  15,
+                  15
+                ],
+                [
+                  0,
+                  15,
+                  15
+                ]
+              ]
+            },
+            "question": {
+              "matches": [
+                true,
+                true,
+                true
+              ],
+              "difference": [
+                0,
+                0,
+                0
+              ],
+              "before_after_expected": [
+                [
+                  0,
+                  69,
+                  69
+                ],
+                [
+                  0,
+                  69,
+                  69
+                ],
+                [
+                  0,
+                  69,
+                  69
+                ]
+              ]
+            },
+            "system_prompt_and_question": {
+              "matches": [
+                true,
+                true,
+                true
+              ],
+              "difference": [
+                0,
+                0,
+                0
+              ],
+              "before_after_expected": [
+                [
+                  0,
+                  1246,
+                  1246
+                ],
+                [
+                  0,
+                  1246,
+                  1246
+                ],
+                [
+                  0,
+                  1246,
+                  1246
+                ]
+              ]
+            },
+            "fork_question": {
+              "matches": [
+                true,
+                true,
+                true
+              ],
+              "difference": [
+                0,
+                0,
+                0
+              ],
+              "before_after_expected": [
+                [
+                  1193,
+                  1253,
+                  1253
+                ],
+                [
+                  1193,
+                  1253,
+                  1253
+                ],
+                [
+                  1193,
+                  1253,
+                  1253
+                ]
+              ]
+            }
+          },
+          "fork_starts_at_parent_count": [
+            true,
+            true,
+            true
+          ],
+          "parent_unchanged_by_fork": [
+            true,
+            true,
+            true
+          ],
+          "errors": []
+        },
+        "gpu": {
+          "cases": {
+            "short": {
+              "matches": [
+                true,
+                true,
+                true
+              ],
+              "difference": [
+                0,
+                0,
+                0
+              ],
+              "before_after_expected": [
+                [
+                  0,
+                  15,
+                  15
+                ],
+                [
+                  0,
+                  15,
+                  15
+                ],
+                [
+                  0,
+                  15,
+                  15
+                ]
+              ]
+            },
+            "question": {
+              "matches": [
+                true,
+                true,
+                true
+              ],
+              "difference": [
+                0,
+                0,
+                0
+              ],
+              "before_after_expected": [
+                [
+                  0,
+                  86,
+                  86
+                ],
+                [
+                  0,
+                  86,
+                  86
+                ],
+                [
+                  0,
+                  86,
+                  86
+                ]
+              ]
+            },
+            "system_prompt_and_question": {
+              "matches": [
+                true,
+                true,
+                true
+              ],
+              "difference": [
+                0,
+                0,
+                0
+              ],
+              "before_after_expected": [
+                [
+                  0,
+                  1248,
+                  1248
+                ],
+                [
+                  0,
+                  1248,
+                  1248
+                ],
+                [
+                  0,
+                  1248,
+                  1248
+                ]
+              ]
+            },
+            "fork_question": {
+              "matches": [
+                true,
+                true,
+                true
+              ],
+              "difference": [
+                0,
+                0,
+                0
+              ],
+              "before_after_expected": [
+                [
+                  1193,
+                  1273,
+                  1273
+                ],
+                [
+                  1193,
+                  1273,
+                  1273
+                ],
+                [
+                  1193,
+                  1273,
+                  1273
+                ]
+              ]
+            }
+          },
+          "fork_starts_at_parent_count": [
+            true,
+            true,
+            true
+          ],
+          "parent_unchanged_by_fork": [
+            true,
+            true,
+            true
+          ],
+          "errors": []
+        }
+      },
+      "mtp": {
+        "gpu-fails-to-cpu": {
+          "backend": [
+            "cpu",
+            "cpu",
+            "cpu"
+          ],
+          "speculative_decoding": [
+            false,
+            false,
+            false
+          ],
+          "errors": [],
+          "decode_tokens_per_s_wall": {
+            "median": 13.1,
+            "min": 12.55,
+            "max": 15.22,
+            "n": 3
+          },
+          "decode_tokens_per_s_runtime": {
+            "median": 13.05,
+            "min": 12.49,
+            "max": 15.14,
+            "n": 3
+          }
+        },
+        "gpu": {
+          "backend": [
+            "gpu",
+            "gpu",
+            "gpu"
+          ],
+          "speculative_decoding": [
+            true,
+            true,
+            true
+          ],
+          "errors": [],
+          "decode_tokens_per_s_wall": {
+            "median": 22.82,
+            "min": 22.11,
+            "max": 29.02,
+            "n": 3
+          },
+          "decode_tokens_per_s_runtime": {
+            "median": 22.47,
+            "min": 21.79,
+            "max": 28.59,
+            "n": 3
+          }
+        }
+      },
+      "crash_marker": {
+        "arm": [
+          {
+            "mode": "kill",
+            "modelVersion": "crash-marker",
+            "markerBeforeKill": {
+              "chosen": null,
+              "failed": [],
+              "loading": "gpu"
+            },
+            "msFromMarkerToKill": 500.457969,
+            "loadFinishedBeforeKill": false,
+            "survivedChoice": null
+          }
+        ],
+        "verify": [
+          {
+            "modelVersion": "crash-marker",
+            "storeBefore": {
+              "chosen": null,
+              "failed": [],
+              "loading": "gpu"
+            },
+            "loadMs": 6375.919529,
+            "choice": {
+              "backend": "cpu",
+              "modelFile": "gemma-4-E2B-it.litertlm",
+              "fellBack": true,
+              "speculativeDecoding": false,
+              "attempts": [
+                {
+                  "backend": "gpu",
+                  "outcome": "CrashedBefore",
+                  "detail": null
+                },
+                {
+                  "backend": "cpu",
+                  "outcome": "Loaded",
+                  "detail": null
+                }
+              ]
+            },
+            "storeAfter": {
+              "chosen": "cpu",
+              "failed": [
+                "gpu"
+              ],
+              "loading": null
+            },
+            "gpuSkippedAsCrashed": true,
+            "usedCpu": true,
+            "error": null
+          },
+          {
+            "modelVersion": "crash-marker",
+            "storeBefore": {
+              "chosen": null,
+              "failed": [],
+              "loading": "gpu"
+            },
+            "loadMs": 7029.829321,
+            "choice": {
+              "backend": "cpu",
+              "modelFile": "gemma-4-E2B-it.litertlm",
+              "fellBack": true,
+              "speculativeDecoding": false,
+              "attempts": [
+                {
+                  "backend": "gpu",
+                  "outcome": "CrashedBefore",
+                  "detail": null
+                },
+                {
+                  "backend": "cpu",
+                  "outcome": "Loaded",
+                  "detail": null
+                }
+              ]
+            },
+            "storeAfter": {
+              "chosen": "cpu",
+              "failed": [
+                "gpu"
+              ],
+              "loading": null
+            },
+            "gpuSkippedAsCrashed": true,
+            "usedCpu": true,
+            "error": null
+          }
+        ]
+      },
+      "memory": {
+        "peak_rss_mb": {
+          "median": 1350.71,
+          "min": 351.2,
+          "max": 2080.57,
+          "n": 6
+        },
+        "peak_pss_mb": {
+          "median": 1183.34,
+          "min": 287.39,
+          "max": 1992.55,
+          "n": 6
+        },
+        "peak_pss_anon_mb": {
+          "median": 623.56,
+          "min": 189.0,
+          "max": 975.14,
+          "n": 6
+        },
+        "peak_pss_file_mb": {
+          "median": 574.34,
+          "min": 92.62,
+          "max": 1023.57,
+          "n": 6
+        },
+        "vm_hwm_mb": {
+          "median": 1351.54,
+          "min": 368.93,
+          "max": 2082.55,
+          "n": 6
+        },
+        "host_dumpsys_peak_total_pss_mb": {
+          "median": 2514.8,
+          "min": 370.07,
+          "max": 2592.55,
+          "n": 5
+        },
+        "graphics_mb_max_snapshot": {
+          "median": 35.06,
+          "min": 0,
+          "max": 50.76,
+          "n": 6
+        },
+        "host_min_mem_available_mb": {
+          "median": 5187.5,
+          "min": 4353.61,
+          "max": 6618.35,
+          "n": 6
+        }
+      },
+      "device_state": [
+        {
+          "run": 1,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            47.8,
+            47.8
+          ],
+          "skin_temp_c": [
+            42.3,
+            42.4
+          ],
+          "battery_temp_c": [
+            39.9,
+            39.9
+          ],
+          "battery_level_pct": [
+            72,
+            72
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 6258
+        },
+        {
+          "run": 1,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            47.3,
+            46.8
+          ],
+          "skin_temp_c": [
+            42.4,
+            42.3
+          ],
+          "battery_temp_c": [
+            39.9,
+            39.9
+          ],
+          "battery_level_pct": [
+            72,
+            72
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 6656
+        },
+        {
+          "run": 1,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            46.8,
+            47.8
+          ],
+          "skin_temp_c": [
+            42.3,
+            42.3
+          ],
+          "battery_temp_c": [
+            39.9,
+            39.9
+          ],
+          "battery_level_pct": [
+            72,
+            72
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 6369
+        },
+        {
+          "run": 1,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            44.7,
+            45.2
+          ],
+          "skin_temp_c": [
+            39.6,
+            41.5
+          ],
+          "battery_temp_c": [
+            37.2,
+            39
+          ],
+          "battery_level_pct": [
+            68,
+            69
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 5983
+        },
+        {
+          "run": 2,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            41.5,
+            46.3
+          ],
+          "skin_temp_c": [
+            39.9,
+            42.0
+          ],
+          "battery_temp_c": [
+            38.8,
+            39.8
+          ],
+          "battery_level_pct": [
+            69,
+            70
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 6490
+        },
+        {
+          "run": 3,
+          "thermal_status": [
+            0,
+            0
+          ],
+          "ap_temp_c": [
+            43.3,
+            47.3
+          ],
+          "skin_temp_c": [
+            40.9,
+            42.4
+          ],
+          "battery_temp_c": [
+            39.5,
+            39.9
+          ],
+          "battery_level_pct": [
+            70,
+            72
+          ],
+          "usb_powered": true,
+          "mem_available_mb_before": 6650
+        }
+      ]
+    }
+  },
+  "runs_without_result": [
+    {
+      "run": "engine-gpu-crash-arm-abort-run1",
+      "status": "crashed",
+      "host_peak_total_pss_mb": 0,
+      "min_mem_available_mb": 6615
+    }
+  ]
+}
