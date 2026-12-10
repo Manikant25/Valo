@@ -20,6 +20,7 @@ import com.manikant.valo.feature.debug.api.DebugRoute
 import com.manikant.valo.feature.debug.impl.hub.HubActions
 import com.manikant.valo.feature.debug.impl.hub.HubScreen
 import com.manikant.valo.feature.debug.impl.hub.HubViewModel
+import com.manikant.valo.feature.debug.impl.sources.sourcesDestination
 import com.manikant.valo.feature.debug.impl.ui.Note
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -35,7 +36,7 @@ fun NavGraphBuilder.debugScreens(navController: NavController) {
                 state = state,
                 actions = HubActions(
                     onBack = { navController.popBackStack() },
-                    onSources = {},
+                    onSources = { navController.navigate(DebugRoutes.Sources) },
                     onMessages = {},
                     onReview = {},
                     onAccounts = {},
@@ -44,6 +45,7 @@ fun NavGraphBuilder.debugScreens(navController: NavController) {
                 ),
             )
         }
+        sourcesDestination(onBack = navController::popBackStack)
     }
 }
 

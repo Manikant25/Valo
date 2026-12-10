@@ -40,6 +40,41 @@
     <string name="debug_no">No</string>
     <string name="debug_cancel">Cancel</string>
 
+    <!-- Data sources -->
+    <string name="debug_sources_personas">Generator personas</string>
+    <string name="debug_sources_personas_body">Replaces everything with a synthetic persona from evals/fixtures/v1. Its year of messages runs through the real pipeline: templates only, no model, nothing confirmed.</string>
+    <string name="debug_sources_with_statements">Also import its monthly statements (CSV)</string>
+    <string name="debug_sources_with_rules">One category rule per merchant (its merchants are fictional)</string>
+    <string name="debug_sources_no_personas">This build has no persona fixtures.</string>
+    <string name="debug_sources_live_skipped">%1$d live messages were left out while a persona is loaded.</string>
+    <string name="debug_sources_truth">%1$s: ledger vs truth</string>
+    <string name="debug_sources_count_messages">Messages</string>
+    <string name="debug_sources_count_transactions">Transactions</string>
+    <string name="debug_sources_count_instruments">Instruments</string>
+    <string name="debug_sources_count_cycles">Card cycles</string>
+    <string name="debug_sources_count_statements">Statements</string>
+    <string name="debug_sources_count_value">%1$d (truth %2$d)</string>
+    <string name="debug_sources_lines">Statement lines</string>
+    <string name="debug_sources_lines_value">%1$d matched a message, %2$d new</string>
+    <string name="debug_sources_truth_note">The truth also counts cash, UPI Lite and wallet spends that nothing reported, and cash as an instrument. Monthly totals are in the month view.</string>
+    <string name="debug_sources_notifications">Notification access</string>
+    <string name="debug_sources_notifications_body">Bank and UPI app notifications are read as they arrive while the app runs. Android keeps no history of them.</string>
+    <string name="debug_sources_open_settings">Open notification access settings</string>
+    <string name="debug_sources_access">Access</string>
+    <string name="debug_sources_granted">Granted</string>
+    <string name="debug_sources_not_granted">Not granted</string>
+    <string name="debug_sources_sms">SMS inbox</string>
+    <string name="debug_sources_sms_absent">This build has no SMS access (Play build). Install the full build to read the inbox.</string>
+    <string name="debug_sources_sms_body">Messages stay on this phone and in memory; nothing is logged. Reading the inbox leaves a loaded persona.</string>
+    <string name="debug_sources_sms_allow">Allow SMS access</string>
+    <string name="debug_sources_backfill_latest">Read the latest %1$d</string>
+    <string name="debug_sources_backfill_all">Read the whole inbox</string>
+    <string name="debug_sources_backfill_done">Read %1$d messages, newest first.</string>
+    <string name="debug_sources_clear">Clear all data</string>
+    <string name="debug_sources_clear_body">Deletes the ledger, learned templates and rules from the encrypted database, and the messages in memory.</string>
+    <string name="debug_sources_clear_confirm">Delete everything Valo has stored on this phone?</string>
+    <string name="debug_sources_clear_yes">Delete</string>
+
     <!-- Labels -->
     <string name="debug_outcome_accepted">Accepted</string>
     <string name="debug_outcome_notice">Notice</string>

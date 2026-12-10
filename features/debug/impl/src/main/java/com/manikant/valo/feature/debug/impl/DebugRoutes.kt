@@ -7,4 +7,7 @@ internal object DebugRoutes {
 
     @Serializable
     data object Hub
+
+    @Serializable
+    data object Sources
 }
