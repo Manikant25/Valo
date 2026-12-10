@@ -1,6 +1,8 @@
 package com.manikant.valo.di
 
 import android.util.Log
+import com.manikant.valo.capture.notifications.notificationsModule
+import com.manikant.valo.capture.statements.statementsModule
 import com.manikant.valo.core.database.databaseModule
 import com.manikant.valo.core.datastore.dataStoreModule
 import com.manikant.valo.core.security.securityModule
@@ -51,13 +53,16 @@ val appModule = module {
 }
 
 /**
- * The whole graph, started in `ValoApplication`: `:app` plus one module per core and `:impl`
- * module. Definitions are lazy, so listing a module here costs nothing until something asks for it.
+ * The whole graph, started in `ValoApplication`: `:app` plus one module per core, capture and
+ * `:impl` module, plus the flavor's own ([flavorModules]: the SMS source in `full`). Definitions
+ * are lazy, so listing a module here costs nothing until something asks for it.
  */
 val valoModules: List<Module> = listOf(
     appModule,
     dataStoreModule,
     securityModule,
     databaseModule,
+    notificationsModule,
+    statementsModule,
     homeModule,
-)
+) + flavorModules

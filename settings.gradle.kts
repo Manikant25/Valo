@@ -29,6 +29,11 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 include(":app")
 include(":benchmarks")
 
+include(":capture:notifications")
+include(":capture:quickadd")
+include(":capture:sms")
+include(":capture:statements")
+
 include(":core:common")
 include(":core:database")
 include(":core:datastore")

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The only place Valo declares SMS permissions. :app links this module into the full flavor
+    only (fullImplementation), so the Play build's merged manifest has no SMS permission;
+    checkSmsPermissions verifies that. Never SEND_SMS: Valo only reads (decision in issue #11).
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+
+    <application>
+        <!-- BROADCAST_SMS: only the system can deliver SMS_RECEIVED here. -->
+        <receiver
+            android:name=".SmsReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>
