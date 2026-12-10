@@ -12,6 +12,23 @@ internal object BalanceLabels {
         else -> null
     }
 
+    /**
+     * A page-wise carry-forward (`B/F`, `C/F`). A multi-page statement may print one per page, so
+     * a statement-level label (`Opening Balance`, `Total Amount Due`) wins over it.
+     */
+    fun isCarry(label: String): Boolean = label in CARRY
+
+    private val CARRY = setOf(
+        "balance brought forward",
+        "balance b f",
+        "brought forward",
+        "b f",
+        "balance carried forward",
+        "balance c f",
+        "carried forward",
+        "c f",
+    )
+
     /** Opening labels, longest first so `balance brought forward` wins over `brought forward`. */
     val OPENING: List<String> = listOf(
         "opening balance",

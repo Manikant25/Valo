@@ -13,11 +13,29 @@ sealed interface StatementImportResult {
 }
 
 /**
- * Why a statement was rejected. [row] numbers count CSV records from 1, header and preamble
+ * Why a statement was rejected. For CSV, `row` numbers count records from 1, header and preamble
  * included, so they match the row numbers a spreadsheet app shows for files without line breaks
- * inside cells.
+ * inside cells. For PDF, they count transaction rows from 1 in the order the file prints them.
  */
 sealed interface StatementProblem {
+
+    /** The PDF is password-protected and no password was given. Ask for it and try again. */
+    data object NeedsPassword : StatementProblem
+
+    /** The password given doesn't open the PDF. */
+    data object WrongPassword : StatementProblem
+
+    /** The PDF has no text, which means it is a scan or a photo; there is no OCR. */
+    data object NoText : StatementProblem
+
+    /**
+     * This device can't read PDF text: it needs Android 15, or Android 11–14 with the system
+     * PDF update (SDK extension 13). The user can export the statement as CSV instead.
+     */
+    data object PdfNotSupported : StatementProblem
+
+    /** The PDF has text, but no statement table this importer recognises. */
+    data object UnsupportedLayout : StatementProblem
 
     /** No row has every mapped column; the mapping is wrong or this isn't a statement. */
     data class HeaderNotFound(val missingColumns: List<String>) : StatementProblem
@@ -49,6 +67,6 @@ sealed interface StatementProblem {
     /** The file is larger than the importer reads. */
     data class TooLarge(val limitBytes: Long) : StatementProblem
 
-    /** The file couldn't be opened or isn't UTF-8 text. */
+    /** The file couldn't be opened, or isn't UTF-8 text (CSV) or a valid PDF. */
     data object Unreadable : StatementProblem
 }
