@@ -1,31 +1,37 @@
 package com.manikant.valo.capture.statements.csv
 
+import com.manikant.valo.capture.statements.BalanceSemantics
 import com.manikant.valo.capture.statements.StatementImportOptions
 import com.manikant.valo.capture.statements.StatementImportResult
 import com.manikant.valo.capture.statements.StatementProblem
+import com.manikant.valo.capture.statements.table.BalanceLabels
+import com.manikant.valo.capture.statements.table.PrintedBalances
+import com.manikant.valo.capture.statements.table.StatementAssembler
+import com.manikant.valo.capture.statements.table.StatementRejection
+import com.manikant.valo.capture.statements.table.StatementRow
+import com.manikant.valo.capture.statements.table.reject
 import com.manikant.valo.core.common.digest.Sha256
 import com.manikant.valo.core.common.money.MoneyParser
-import com.manikant.valo.core.common.money.sum
 import com.manikant.valo.core.model.Statement
-import com.manikant.valo.core.model.StatementLine
+import kotlinx.datetime.LocalDate
 
 /**
- * Turns a bank statement exported as CSV into a [Statement], or says why it can't.
+ * Turns a bank or card statement exported as CSV into a [Statement], or says why it can't.
  *
  * - **Table:** the header is the first row containing every mapped column; anything above it
  *   (account details, address) is ignored. Rows without a date are skipped (blank lines, wrapped
  *   text); the table ends at the first row whose date cell isn't a date (totals, footers). A
  *   transaction-like row after that rejects the file instead of being dropped silently.
+ * - **Balance rows:** a row whose description is a balance label (`OPENING BALANCE`,
+ *   `Balance B/F`, `CLOSING BALANCE`…) and that has no amount gives the printed opening or closing
+ *   balance and its date starts or ends the period. It is not a line.
  * - **Amounts:** integer arithmetic only, through [MoneyParser]: Indian or international grouping,
- *   `Dr`/`Cr` markers, signs or accounting parentheses.
- * - **Order:** the running balance decides whether the file is oldest or newest first; without a
- *   balance column the dates do. Lines in the result are always oldest first.
- * - **Checks:** each running balance must follow from the one before, and opening + credits −
- *   debits must equal closing ([Statement.balances]). Opening and closing come from the options,
- *   or else from the running balance.
+ *   `Dr`/`Cr` markers, signs or accounting parentheses. Card and BNPL balances are read as owed
+ *   ([BalanceSemantics.OWED]).
+ * - **Checks:** see [StatementAssembler]: running balance, printed balances, and opening + credits −
+ *   debits = closing.
  *
- * Ids are content hashes: the statement's from the file text, each line's from its fields, so the
- * same line in two overlapping statements gets the same id.
+ * Ids are content hashes: the statement's from the file text, each line's from its fields.
  */
 object CsvStatementParser {
 
@@ -57,25 +63,9 @@ object CsvStatementParser {
     ): Statement {
         val headerIndex = findHeader(records, format)
         val columns = records[headerIndex].withIndex().associate { (i, name) -> normalizeColumn(name) to i }
-        val rowReader = CsvRowReader(format, columns, options.currency)
-        val rows = inDateOrder(readRows(records, headerIndex, format, rowReader))
-        val opening = options.openingBalance ?: derivedOpening(rows, options.currency)
-        val closing = options.closingBalance ?: derivedClosing(rows, options.currency)
-        if (opening == null || closing == null) reject(StatementProblem.BalancesUnknown)
-        val statement = Statement(
-            id = statementId,
-            instrumentLast4 = options.instrumentLast4,
-            periodStart = options.periodStart ?: rows.minOf { it.date },
-            periodEnd = options.periodEnd ?: rows.maxOf { it.date },
-            openingBalance = opening,
-            closingBalance = closing,
-            lines = toLines(rows, options.instrumentLast4),
-        )
-        if (!statement.balances) {
-            val expected = opening + rows.map { it.signed }.sum(options.currency)
-            reject(StatementProblem.DoesNotBalance(expectedClosing = expected, closing = closing))
-        }
-        return statement
+        val rowReader = CsvRowReader(format, columns, options.currency, options.balanceSemantics)
+        val table = readRows(records, headerIndex, format, rowReader)
+        return StatementAssembler.assemble(table.rows, table.printed, options, statementId)
     }
 
     private fun findHeader(records: List<List<String>>, format: CsvStatementFormat): Int {
@@ -89,56 +79,47 @@ object CsvStatementParser {
         return index
     }
 
+    private class Table(val rows: List<StatementRow>, val printed: PrintedBalances)
+
     private fun readRows(
         records: List<List<String>>,
         headerIndex: Int,
         format: CsvStatementFormat,
         rowReader: CsvRowReader,
-    ): List<CsvRow> {
-        val rows = mutableListOf<CsvRow>()
+    ): Table {
+        val rows = mutableListOf<StatementRow>()
+        var printed = PrintedBalances()
         var tableEnded = false
         for (index in headerIndex + 1 until records.size) {
             val record = records[index]
             val number = index + 1
             val dateText = rowReader.cell(record, format.date)
-            if (dateText.isBlankCell()) continue
             val date = StatementDates.parse(dateText)
+            val balanceRow = rowReader.balanceRow(record, number)
             when {
+                // Anywhere, dated or not: some files print the closing balance below the totals.
+                balanceRow != null -> printed = printed.with(balanceRow, date)
+
+                dateText.isBlankCell() -> continue
+
                 date == null && rows.isEmpty() -> reject(StatementProblem.BadDate(number, dateText.trim()))
+
                 date == null -> tableEnded = true
+
                 tableEnded -> reject(StatementProblem.RowAfterTable(number))
+
                 else -> rows += rowReader.read(record, number, date)
             }
         }
-        if (rows.isEmpty()) reject(StatementProblem.NoTransactions)
-        return rows
+        return Table(rows, printed)
     }
 
-    private fun toLines(rows: List<CsvRow>, instrumentLast4: String?): List<StatementLine> {
-        val seen = mutableMapOf<String, Int>()
-        return rows.map { row ->
-            val content = listOf(
-                instrumentLast4.orEmpty(),
-                row.date.toString(),
-                row.description,
-                row.direction.name,
-                row.amount.minor.toString(),
-                row.balance?.minor?.toString().orEmpty(),
-                row.refNo.orEmpty(),
-            ).joinToString(separator = "") { "${it.length}:$it" }
-            // Two identical lines (same tea, same price, same day, no balance column) stay distinct.
-            val occurrence = (seen[content] ?: 0) + 1
-            seen[content] = occurrence
-            StatementLine(
-                id = Sha256.hex("$content#$occurrence"),
-                date = row.date,
-                description = row.description,
-                amount = row.amount,
-                direction = row.direction,
-                refNo = row.refNo,
-                balanceAfter = row.balance,
-            )
-        }
+    /** The first opening and the last closing balance row count (page-wise carry-forwards repeat them). */
+    private fun PrintedBalances.with(row: CsvRowReader.BalanceRow, date: LocalDate?): PrintedBalances = when {
+        row.balance == null -> this
+        row.kind == BalanceLabels.Kind.CLOSING -> copy(closing = row.balance, closingDate = date)
+        opening != null -> this
+        else -> copy(opening = row.balance, openingDate = date)
     }
 
     private const val HEADER_SEARCH_ROWS = 40
