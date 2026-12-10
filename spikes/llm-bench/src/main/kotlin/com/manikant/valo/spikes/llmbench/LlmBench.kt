@@ -119,13 +119,6 @@ class LlmBench(private val assets: BenchAssets, private val memory: MemoryProbe,
         }
     }
 
-    private fun failedTurn(label: String, error: Throwable) = TurnMeasure(
-        label = label, ttftMs = 0.0, totalMs = 0.0, chunks = 0, decodeTokensPerSecond = 0.0,
-        runtimePrefillTokens = null, runtimeDecodeTokens = null, runtimeTtftMs = null,
-        runtimePrefillTokensPerSecond = null, runtimeDecodeTokensPerSecond = null,
-        output = "ERROR: ${error.javaClass.simpleName}: ${error.message}",
-    )
-
     companion object {
         private const val WARM_QUESTIONS = 3
         private const val EXTRACTION_MAX_TOKENS = 160

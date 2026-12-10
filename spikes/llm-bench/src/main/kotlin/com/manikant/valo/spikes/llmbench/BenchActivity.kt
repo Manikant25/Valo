@@ -42,6 +42,7 @@ data class RunEnvelope(
     val llm: LlmRunResult? = null,
     val battery: BatteryRunResult? = null,
     val embed: EmbedRunResult? = null,
+    val engine: EngineChecksResult? = null,
     val memory: MemoryReport? = null,
     val error: String? = null,
 )
@@ -50,10 +51,12 @@ data class RunEnvelope(
  * Runs one benchmark suite in a fresh process and writes `files/results/<out>`. Started by
  * `scripts/run_bench.sh` with `adb shell am start`; models are read from `files/models/` (pushed
  * with adb, never bundled). Extras: `suite` (llm, battery, embed, load for load time only,
- * decode for decode speed only, or init to only create the model folder before the first push),
- * `model`, `backend` (cpu, gpu), `run`, `out`, `spec` (on: speculative decoding, which the engine
- * runs on GPU only; off or default: the runtime's default, off), `freshCache` (empty the runtime's cache dir first, for a cold
- * load) and `delayS` (seconds to wait before starting, e.g. to unplug for a battery run).
+ * decode for decode speed only, engine for the engine checks, or init to only create the model
+ * folder before the first push), `model`, `backend` (cpu, gpu), `run`, `out`, `spec` (on:
+ * speculative decoding, which the engine runs on GPU only; off or default: the runtime's
+ * default, off), `check` (the engine checks to run, see [EngineCheck]), `freshCache` (empty the
+ * runtime's cache dir first, for a cold load) and `delayS` (seconds to wait before starting, e.g.
+ * to unplug for a battery run).
  */
 class BenchActivity : Activity() {
 
@@ -96,7 +99,9 @@ class BenchActivity : Activity() {
             val result = try {
                 runCatching {
                     check(modelFile.isFile) { "Model not found: $modelFile" }
-                    runSuite(envelope, modelFile, request, memory)
+                    runSuite(envelope, modelFile, request, memory) { early ->
+                        write(request.out, envelope.copy(engine = early, memory = memory.stop()))
+                    }
                 }.getOrElse { envelope.copy(error = it.stackTraceToString()) }
             } finally {
                 RuntimeKnobs.reset()
@@ -125,6 +130,7 @@ class BenchActivity : Activity() {
         modelFile: File,
         request: RunRequest,
         memory: MemoryProbe,
+        writeNow: (EngineChecksResult) -> Unit,
     ): RunEnvelope {
         val assets = BenchAssets(this)
         val backend = request.backend
@@ -141,6 +147,11 @@ class BenchActivity : Activity() {
             "battery" -> envelope.copy(
                 battery = BatteryBench(this, assets, memory, ::log).run(engine()),
             )
+
+            "engine" -> {
+                val env = EngineCheckEnv(this, assets, modelFile, ::log)
+                envelope.copy(engine = EngineChecks(env, memory).run(EngineCheck.parse(request.checks), writeNow))
+            }
 
             "embed" -> {
                 val config = LiteRtEmbedderConfig(
