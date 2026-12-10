@@ -1,0 +1,1464 @@
+{
+    "suite": "engine",
+    "run": 1,
+    "backend": "gpu",
+    "model": "gemma-4-E2B-it.litertlm",
+    "modelBytes": 2588147712,
+    "runtime": "com.google.ai.edge.litertlm:litertlm-android:0.20.1",
+    "device": {
+        "manufacturer": "samsung",
+        "model": "SM-F936B",
+        "soc": "SM8475",
+        "android": "16",
+        "sdk": 36,
+        "totalRamMb": 11251
+    },
+    "startedAtMs": 1796923219834,
+    "speculativeDecoding": "default",
+    "cacheCleared": false,
+    "cacheBytesBefore": 5261839936,
+    "modelInfo": {
+        "type": "LLM",
+        "speculativeDecodingSupport": true,
+        "textBackends": [
+            "CPU",
+            "GPU"
+        ],
+        "maxContextTokens": 4096,
+        "minRuntimeVersion": null,
+        "error": null
+    },
+    "load": null,
+    "decode": null,
+    "llm": null,
+    "battery": null,
+    "embed": null,
+    "engine": {
+        "checks": [
+            "choice",
+            "fallback",
+            "cancel",
+            "tokens",
+            "mtp"
+        ],
+        "choice": {
+            "loadMs": 3490.927238,
+            "choice": {
+                "backend": "gpu",
+                "modelFile": "gemma-4-E2B-it.litertlm",
+                "fellBack": false,
+                "speculativeDecoding": false,
+                "attempts": [
+                    {
+                        "backend": "gpu",
+                        "outcome": "Loaded",
+                        "detail": null
+                    }
+                ]
+            }
+        },
+        "fallback": [
+            {
+                "name": "corrupt-file",
+                "gpuModelFile": "not-a-model.litertlm",
+                "loadMs": 354.04651,
+                "choice": {
+                    "backend": "cpu",
+                    "modelFile": "gemma-4-E2B-it.litertlm",
+                    "fellBack": true,
+                    "speculativeDecoding": false,
+                    "attempts": [
+                        {
+                            "backend": "gpu",
+                            "outcome": "Failed",
+                            "detail": "com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to create engine: INVALID_ARGUMENT: Invalid magic number or failed to read: This is "
+                        },
+                        {
+                            "backend": "cpu",
+                            "outcome": "Loaded",
+                            "detail": null
+                        }
+                    ]
+                },
+                "fellBackToCpu": true,
+                "gpuAttempt": {
+                    "backend": "gpu",
+                    "outcome": "Failed",
+                    "detail": "com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to create engine: INVALID_ARGUMENT: Invalid magic number or failed to read: This is "
+                },
+                "storeAfter": {
+                    "chosen": "cpu",
+                    "failed": [
+                        "gpu"
+                    ],
+                    "loading": null
+                },
+                "gpuRememberedAsFailed": true,
+                "secondLoad": {
+                    "backend": "cpu",
+                    "modelFile": "gemma-4-E2B-it.litertlm",
+                    "fellBack": true,
+                    "speculativeDecoding": false,
+                    "attempts": [
+                        {
+                            "backend": "gpu",
+                            "outcome": "FailedBefore",
+                            "detail": null
+                        },
+                        {
+                            "backend": "cpu",
+                            "outcome": "Loaded",
+                            "detail": null
+                        }
+                    ]
+                },
+                "error": null
+            },
+            {
+                "name": "embedding-model",
+                "gpuModelFile": "embeddinggemma-2-text-270m.litertlm",
+                "loadMs": 360.956927,
+                "choice": {
+                    "backend": "cpu",
+                    "modelFile": "gemma-4-E2B-it.litertlm",
+                    "fellBack": true,
+                    "speculativeDecoding": false,
+                    "attempts": [
+                        {
+                            "backend": "gpu",
+                            "outcome": "Failed",
+                            "detail": "com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to create engine: NOT_FOUND: LlmMetadata not found in the model file."
+                        },
+                        {
+                            "backend": "cpu",
+                            "outcome": "Loaded",
+                            "detail": null
+                        }
+                    ]
+                },
+                "fellBackToCpu": true,
+                "gpuAttempt": {
+                    "backend": "gpu",
+                    "outcome": "Failed",
+                    "detail": "com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to create engine: NOT_FOUND: LlmMetadata not found in the model file."
+                },
+                "storeAfter": {
+                    "chosen": "cpu",
+                    "failed": [
+                        "gpu"
+                    ],
+                    "loading": null
+                },
+                "gpuRememberedAsFailed": true,
+                "secondLoad": {
+                    "backend": "cpu",
+                    "modelFile": "gemma-4-E2B-it.litertlm",
+                    "fellBack": true,
+                    "speculativeDecoding": false,
+                    "attempts": [
+                        {
+                            "backend": "gpu",
+                            "outcome": "FailedBefore",
+                            "detail": null
+                        },
+                        {
+                            "backend": "cpu",
+                            "outcome": "Loaded",
+                            "detail": null
+                        }
+                    ]
+                },
+                "error": null
+            },
+            {
+                "name": "missing-file",
+                "gpuModelFile": "missing.litertlm",
+                "loadMs": 356.352604,
+                "choice": {
+                    "backend": "cpu",
+                    "modelFile": "gemma-4-E2B-it.litertlm",
+                    "fellBack": true,
+                    "speculativeDecoding": false,
+                    "attempts": [
+                        {
+                            "backend": "gpu",
+                            "outcome": "ModelMissing",
+                            "detail": "/data/user/0/com.manikant.valo.spikes.llmbench.full/files/engine-checks/missing.litertlm"
+                        },
+                        {
+                            "backend": "cpu",
+                            "outcome": "Loaded",
+                            "detail": null
+                        }
+                    ]
+                },
+                "fellBackToCpu": true,
+                "gpuAttempt": {
+                    "backend": "gpu",
+                    "outcome": "ModelMissing",
+                    "detail": "/data/user/0/com.manikant.valo.spikes.llmbench.full/files/engine-checks/missing.litertlm"
+                },
+                "storeAfter": {
+                    "chosen": "cpu",
+                    "failed": [],
+                    "loading": null
+                },
+                "gpuRememberedAsFailed": false,
+                "secondLoad": {
+                    "backend": "cpu",
+                    "modelFile": "gemma-4-E2B-it.litertlm",
+                    "fellBack": true,
+                    "speculativeDecoding": false,
+                    "attempts": [
+                        {
+                            "backend": "gpu",
+                            "outcome": "ModelMissing",
+                            "detail": "/data/user/0/com.manikant.valo.spikes.llmbench.full/files/engine-checks/missing.litertlm"
+                        },
+                        {
+                            "backend": "cpu",
+                            "outcome": "Loaded",
+                            "detail": null
+                        }
+                    ]
+                },
+                "error": null
+            }
+        ],
+        "cancel": [
+            {
+                "backend": "cpu",
+                "loadMs": 358.522448,
+                "summaries": [
+                    {
+                        "afterChunks": 5,
+                        "reps": 10,
+                        "cancelToEndMs": {
+                            "median": 49.631432000000004,
+                            "min": 47.587031,
+                            "max": 63.359427,
+                            "n": 10
+                        },
+                        "notConfirmed": 0,
+                        "followUpFailed": 10,
+                        "laterFollowUpsFailed": 10,
+                        "forkAfterCancelFailed": 10,
+                        "repsWithErrors": 10
+                    },
+                    {
+                        "afterChunks": 20,
+                        "reps": 10,
+                        "cancelToEndMs": {
+                            "median": 68.22346350000001,
+                            "min": 56.259323,
+                            "max": 75.602448,
+                            "n": 10
+                        },
+                        "notConfirmed": 0,
+                        "followUpFailed": 10,
+                        "laterFollowUpsFailed": 10,
+                        "forkAfterCancelFailed": 10,
+                        "repsWithErrors": 10
+                    }
+                ],
+                "reps": [
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 50.012968,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 63.359427,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 48.633646,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 61.006458,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 48.623646,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 49.249896,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 50.20901,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 49.087084,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 55.258073,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 47.587031,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 56.492292,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 56.375677,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 75.602448,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 56.259323,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 56.607343,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 68.327916,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 68.119011,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 71.896146,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 72.265,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 71.450365,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    }
+                ],
+                "forkCancel": {
+                    "chunksAtCancel": 5,
+                    "cancelledFork": "java.util.concurrent.CancellationException: Task cancelled",
+                    "parent": "ok",
+                    "newFork": "ok",
+                    "newSession": "ok"
+                },
+                "unloadAfterCancel": {
+                    "mode": "unload_right_after_cancel",
+                    "chunksBeforeUnload": 5,
+                    "unloadMs": 312.961511,
+                    "collectorOutcome": "cancelled: kotlinx.coroutines.JobCancellationException: StandaloneCoroutine was cancelled; job=StandaloneCoroutine{Cancelling}@4f349b4",
+                    "error": null
+                },
+                "unloadDuringTurn": {
+                    "mode": "unload_during_turn",
+                    "chunksBeforeUnload": 5,
+                    "unloadMs": 280.573124,
+                    "collectorOutcome": "cancelled: java.util.concurrent.CancellationException: Task cancelled",
+                    "error": null
+                },
+                "errors": []
+            },
+            {
+                "backend": "gpu",
+                "loadMs": 4765.673904,
+                "summaries": [
+                    {
+                        "afterChunks": 5,
+                        "reps": 10,
+                        "cancelToEndMs": {
+                            "median": 40.191146,
+                            "min": 38.985364,
+                            "max": 41.227552,
+                            "n": 10
+                        },
+                        "notConfirmed": 0,
+                        "followUpFailed": 10,
+                        "laterFollowUpsFailed": 10,
+                        "forkAfterCancelFailed": 10,
+                        "repsWithErrors": 10
+                    },
+                    {
+                        "afterChunks": 20,
+                        "reps": 10,
+                        "cancelToEndMs": {
+                            "median": 41.168438,
+                            "min": 38.553594,
+                            "max": 42.423593,
+                            "n": 10
+                        },
+                        "notConfirmed": 0,
+                        "followUpFailed": 10,
+                        "laterFollowUpsFailed": 10,
+                        "forkAfterCancelFailed": 10,
+                        "repsWithErrors": 10
+                    }
+                ],
+                "reps": [
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 40.953698,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 39.824115,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 41.03974,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 39.978542,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 40.116927,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 39.402865,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 40.691406,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 41.227552,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 40.265365,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 5,
+                        "chunksAtCancel": 5,
+                        "cancelToEndMs": 38.985364,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 47,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 41.387188,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 41.962187,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 42.423593,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 42.329375,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 39.257605,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 40.022448,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 38.553594,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 38.975469,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 42.324479,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    },
+                    {
+                        "afterChunks": 20,
+                        "chunksAtCancel": 20,
+                        "cancelToEndMs": 40.949688,
+                        "idleAfterCancel": true,
+                        "tokenCountAfterCancel": 62,
+                        "followUpOk": false,
+                        "followUps": [
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled",
+                            "java.util.concurrent.CancellationException: Task cancelled"
+                        ],
+                        "forkAfterCancel": "java.util.concurrent.CancellationException: Task cancelled",
+                        "errors": [
+                            "follow_up_0: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_1: java.util.concurrent.CancellationException: Task cancelled",
+                            "follow_up_2: java.util.concurrent.CancellationException: Task cancelled",
+                            "fork_after_cancel: java.util.concurrent.CancellationException: Task cancelled"
+                        ]
+                    }
+                ],
+                "forkCancel": {
+                    "chunksAtCancel": 5,
+                    "cancelledFork": "java.util.concurrent.CancellationException: Task cancelled",
+                    "parent": "ok",
+                    "newFork": "ok",
+                    "newSession": "ok"
+                },
+                "unloadAfterCancel": {
+                    "mode": "unload_right_after_cancel",
+                    "chunksBeforeUnload": 5,
+                    "unloadMs": 577.193593,
+                    "collectorOutcome": "cancelled: kotlinx.coroutines.JobCancellationException: StandaloneCoroutine was cancelled; job=StandaloneCoroutine{Cancelling}@c3643db",
+                    "error": null
+                },
+                "unloadDuringTurn": {
+                    "mode": "unload_during_turn",
+                    "chunksBeforeUnload": 5,
+                    "unloadMs": 476.72151,
+                    "collectorOutcome": "cancelled: java.util.concurrent.CancellationException: Task cancelled",
+                    "error": null
+                },
+                "errors": []
+            }
+        ],
+        "tokens": [
+            {
+                "backend": "cpu",
+                "cases": [
+                    {
+                        "label": "short",
+                        "before": 0,
+                        "after": 15,
+                        "prefillTokens": 12,
+                        "decodeTokens": 3,
+                        "chunks": 2,
+                        "expectedAfter": 15,
+                        "difference": 0,
+                        "matches": true
+                    },
+                    {
+                        "label": "question",
+                        "before": 0,
+                        "after": 69,
+                        "prefillTokens": 22,
+                        "decodeTokens": 47,
+                        "chunks": 46,
+                        "expectedAfter": 69,
+                        "difference": 0,
+                        "matches": true
+                    },
+                    {
+                        "label": "system_prompt_and_question",
+                        "before": 0,
+                        "after": 1246,
+                        "prefillTokens": 1216,
+                        "decodeTokens": 30,
+                        "chunks": 29,
+                        "expectedAfter": 1246,
+                        "difference": 0,
+                        "matches": true
+                    },
+                    {
+                        "label": "fork_question",
+                        "before": 1193,
+                        "after": 1253,
+                        "prefillTokens": 16,
+                        "decodeTokens": 44,
+                        "chunks": 43,
+                        "expectedAfter": 1253,
+                        "difference": 0,
+                        "matches": true
+                    }
+                ],
+                "forkStartsAtParentCount": true,
+                "parentUnchangedByFork": true,
+                "errors": []
+            },
+            {
+                "backend": "gpu",
+                "cases": [
+                    {
+                        "label": "short",
+                        "before": 0,
+                        "after": 15,
+                        "prefillTokens": 12,
+                        "decodeTokens": 3,
+                        "chunks": 2,
+                        "expectedAfter": 15,
+                        "difference": 0,
+                        "matches": true
+                    },
+                    {
+                        "label": "question",
+                        "before": 0,
+                        "after": 86,
+                        "prefillTokens": 22,
+                        "decodeTokens": 64,
+                        "chunks": 64,
+                        "expectedAfter": 86,
+                        "difference": 0,
+                        "matches": true
+                    },
+                    {
+                        "label": "system_prompt_and_question",
+                        "before": 0,
+                        "after": 1248,
+                        "prefillTokens": 1216,
+                        "decodeTokens": 32,
+                        "chunks": 31,
+                        "expectedAfter": 1248,
+                        "difference": 0,
+                        "matches": true
+                    },
+                    {
+                        "label": "fork_question",
+                        "before": 1193,
+                        "after": 1273,
+                        "prefillTokens": 16,
+                        "decodeTokens": 64,
+                        "chunks": 64,
+                        "expectedAfter": 1273,
+                        "difference": 0,
+                        "matches": true
+                    }
+                ],
+                "forkStartsAtParentCount": true,
+                "parentUnchangedByFork": true,
+                "errors": []
+            }
+        ],
+        "mtp": [
+            {
+                "name": "gpu-fails-to-cpu",
+                "choice": {
+                    "backend": "cpu",
+                    "modelFile": "gemma-4-E2B-it.litertlm",
+                    "fellBack": true,
+                    "speculativeDecoding": false,
+                    "attempts": [
+                        {
+                            "backend": "gpu",
+                            "outcome": "Failed",
+                            "detail": "com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to create engine: INVALID_ARGUMENT: Invalid magic number or failed to read: This is "
+                        },
+                        {
+                            "backend": "cpu",
+                            "outcome": "Loaded",
+                            "detail": null
+                        }
+                    ]
+                },
+                "turns": [
+                    {
+                        "label": "question_0",
+                        "ttftMs": 975.240676,
+                        "totalMs": 3614.651457,
+                        "chunks": 43,
+                        "decodeTokensPerSecond": 16.291514875039073,
+                        "runtimePrefillTokens": 16,
+                        "runtimeDecodeTokens": 44,
+                        "runtimeTtftMs": 10092.097605750001,
+                        "runtimePrefillTokensPerSecond": 19.715498675487538,
+                        "runtimeDecodeTokensPerSecond": 15.756236406730043,
+                        "output": "₹38,420 in 94 transactions this month, with 96% coverage. You can spend ₹1,140 a day for the remaining 16 days until payday."
+                    },
+                    {
+                        "label": "question_1",
+                        "ttftMs": 1010.5075,
+                        "totalMs": 3255.382238,
+                        "chunks": 36,
+                        "decodeTokensPerSecond": 16.036529517933396,
+                        "runtimePrefillTokens": 21,
+                        "runtimeDecodeTokens": 37,
+                        "runtimeTtftMs": 10092.749594500001,
+                        "runtimePrefillTokensPerSecond": 24.21098434028345,
+                        "runtimeDecodeTokensPerSecond": 15.596020229982262,
+                        "output": "{\"tool\": \"get_total_spend\", \"args\": {\"range\": \"since_payday\", \"view\": \"spent\", \"group_by\": \"category\"}}"
+                    },
+                    {
+                        "label": "question_2",
+                        "ttftMs": 1082.21625,
+                        "totalMs": 2878.110416,
+                        "chunks": 29,
+                        "decodeTokensPerSecond": 16.147944878395467,
+                        "runtimePrefillTokens": 23,
+                        "runtimeDecodeTokens": 30,
+                        "runtimeTtftMs": 10092.79112775,
+                        "runtimePrefillTokensPerSecond": 26.641934395239677,
+                        "runtimeDecodeTokensPerSecond": 15.585924423348526,
+                        "output": "{\"tool\": \"get_total_spend\", \"args\": {\"range\": \"last_month\", \"view\": \"cash_flow\"}}"
+                    },
+                    {
+                        "label": "decode",
+                        "ttftMs": 1000.74953,
+                        "totalMs": 13817.036036,
+                        "chunks": 195,
+                        "decodeTokensPerSecond": 15.21501566843952,
+                        "runtimePrefillTokens": 39,
+                        "runtimeDecodeTokens": 196,
+                        "runtimeTtftMs": 10094.686435250002,
+                        "runtimePrefillTokensPerSecond": 45.509418356166485,
+                        "runtimeDecodeTokensPerSecond": 15.138724682236088,
+                        "output": "This month, you have spent ₹38,420 across 94 transactions, which is 96% coverage. Your top spending categories this month are food delivery at ₹7,860, groceries at ₹6,240, and transport at ₹4,115. Regarding what you owe, your Kestrel card has ₹21,480 billed and ₹6,905 unbilled, and LaterLane has ₹2,999 due. For your goals, the 'goa-trip' is at 62% progress (₹31,000 of ₹50,000) and is on track for May. The 'laptop-fund' is at 35% progress (₹28,000 of ₹80,000) and is currently 2 months behind. You might want to look into strategies for the laptop fund."
+                    }
+                ],
+                "errors": []
+            },
+            {
+                "name": "gpu",
+                "choice": {
+                    "backend": "gpu",
+                    "modelFile": "gemma-4-E2B-it.litertlm",
+                    "fellBack": false,
+                    "speculativeDecoding": true,
+                    "attempts": [
+                        {
+                            "backend": "gpu",
+                            "outcome": "Loaded",
+                            "detail": null
+                        }
+                    ]
+                },
+                "turns": [
+                    {
+                        "label": "question_0",
+                        "ttftMs": 1252.870832,
+                        "totalMs": 3156.51203,
+                        "chunks": 13,
+                        "decodeTokensPerSecond": 15.23396322293714,
+                        "runtimePrefillTokens": 16,
+                        "runtimeDecodeTokens": 30,
+                        "runtimeTtftMs": 2329.811104,
+                        "runtimePrefillTokensPerSecond": 55.16078342723221,
+                        "runtimeDecodeTokensPerSecond": 10.501190082019972,
+                        "output": "₹38,420 this month, covering 94 transactions. You can see the breakdown by category if you'd like."
+                    },
+                    {
+                        "label": "question_1",
+                        "ttftMs": 2292.188801,
+                        "totalMs": 3903.500832,
+                        "chunks": 11,
+                        "decodeTokensPerSecond": 22.342041334885312,
+                        "runtimePrefillTokens": 21,
+                        "runtimeDecodeTokens": 37,
+                        "runtimeTtftMs": 2284.50659175,
+                        "runtimePrefillTokensPerSecond": 10.298806123013549,
+                        "runtimeDecodeTokensPerSecond": 20.030931786519805,
+                        "output": "{\"tool\": \"get_total_spend\", \"args\": {\"range\": \"since_payday\", \"view\": \"spent\", \"group_by\": \"category\"}}"
+                    },
+                    {
+                        "label": "question_2",
+                        "ttftMs": 5424.319426,
+                        "totalMs": 7017.063175,
+                        "chunks": 14,
+                        "decodeTokensPerSecond": 25.74174284202449,
+                        "runtimePrefillTokens": 23,
+                        "runtimeDecodeTokens": 42,
+                        "runtimeTtftMs": 2276.553219,
+                        "runtimePrefillTokensPerSecond": 13.847459147481901,
+                        "runtimeDecodeTokensPerSecond": 23.826873663652773,
+                        "output": "I can show you the total cash flow for last month. {\"tool\": \"get_total_spend\", \"args\": {\"range\": \"last_month\", \"view\": \"cash_flow\"}}"
+                    },
+                    {
+                        "label": "decode",
+                        "ttftMs": 4534.49479,
+                        "totalMs": 11150.09484,
+                        "chunks": 70,
+                        "decodeTokensPerSecond": 29.022310682158,
+                        "runtimePrefillTokens": 39,
+                        "runtimeDecodeTokens": 193,
+                        "runtimeTtftMs": 2269.5632302500003,
+                        "runtimePrefillTokensPerSecond": 24.436218622888077,
+                        "runtimeDecodeTokensPerSecond": 28.58823157857115,
+                        "output": "This month, you have spent ₹38,420 across 94 transactions, which is 96% coverage. Your top spending categories were food delivery at ₹7,860, groceries at ₹6,240, and transport at ₹4,115. Regarding what you owe, your Kestrel card has ₹21,480 billed and ₹6,905 unbilled, and LaterLane has ₹2,999 due. For your goals, the 'goa-trip' is at 62% progress (₹31,000 of ₹50,000) and is on track for May. The 'laptop-fund' is at 35% progress (₹28,000 of ₹80,000) and is currently 2 months behind. You might want to look into your laptop fund progress."
+                    }
+                ],
+                "errors": []
+            }
+        ],
+        "crashArm": null,
+        "crashVerify": null,
+        "errors": []
+    },
+    "memory": {
+        "peakRssMb": 2080.203125,
+        "peakPssMb": 1991.04296875,
+        "peakPssAnonMb": 971.5283203125,
+        "peakPssFileMb": 1020.7685546875,
+        "vmHwmMb": 2080.203125,
+        "snapshots": [
+            {
+                "label": "after_choice",
+                "totalPssMb": 372.2158203125,
+                "nativeHeapMb": 268.78125,
+                "graphicsMb": 29.98828125,
+                "javaHeapMb": 10.21875,
+                "codeMb": 41.6015625,
+                "rssMb": 429.97265625
+            },
+            {
+                "label": "after_fallback",
+                "totalPssMb": 381.376953125,
+                "nativeHeapMb": 268.73828125,
+                "graphicsMb": 38.5234375,
+                "javaHeapMb": 10.09375,
+                "codeMb": 41.76953125,
+                "rssMb": 430.80859375
+            },
+            {
+                "label": "after_cancel",
+                "totalPssMb": 381.23828125,
+                "nativeHeapMb": 264.11328125,
+                "graphicsMb": 40.08984375,
+                "javaHeapMb": 10.49609375,
+                "codeMb": 43.2265625,
+                "rssMb": 428.40234375
+            },
+            {
+                "label": "after_tokens",
+                "totalPssMb": 395.4677734375,
+                "nativeHeapMb": 278.08203125,
+                "graphicsMb": 40.90625,
+                "javaHeapMb": 10.24609375,
+                "codeMb": 43.11328125,
+                "rssMb": 441.59375
+            },
+            {
+                "label": "after_mtp",
+                "totalPssMb": 440.18359375,
+                "nativeHeapMb": 320.671875,
+                "graphicsMb": 40.91015625,
+                "javaHeapMb": 10.53125,
+                "codeMb": 44.56640625,
+                "rssMb": 484.17578125
+            }
+        ]
+    },
+    "error": null
+}

@@ -119,13 +119,6 @@ class LlmBench(private val assets: BenchAssets, private val memory: MemoryProbe,
         }
     }
 
-    private fun failedTurn(label: String, error: Throwable) = TurnMeasure(
-        label = label, ttftMs = 0.0, totalMs = 0.0, chunks = 0, decodeTokensPerSecond = 0.0,
-        runtimePrefillTokens = null, runtimeDecodeTokens = null, runtimeTtftMs = null,
-        runtimePrefillTokensPerSecond = null, runtimeDecodeTokensPerSecond = null,
-        output = "ERROR: ${error.javaClass.simpleName}: ${error.message}",
-    )
-
     companion object {
         private const val WARM_QUESTIONS = 3
         private const val EXTRACTION_MAX_TOKENS = 160
@@ -133,7 +126,12 @@ class LlmBench(private val assets: BenchAssets, private val memory: MemoryProbe,
         val toolCall = GenerationOptions(maxOutputTokens = 64)
         val longAnswer = GenerationOptions(maxOutputTokens = 256)
 
-        fun engineFor(context: Context, modelFile: File, backend: LiteRtBackend): LlmEngine = LiteRtLlmEngine(
+        fun engineFor(
+            context: Context,
+            modelFile: File,
+            backend: LiteRtBackend,
+            speculativeDecoding: Boolean = false,
+        ): LlmEngine = LiteRtLlmEngine(
             LiteRtLlmConfig(
                 modelPath = modelFile.absolutePath,
                 // Only the backend asked for: a run measures that backend or fails, never falls back.
@@ -141,6 +139,7 @@ class LlmBench(private val assets: BenchAssets, private val memory: MemoryProbe,
                 maxNumTokens = MAX_NUM_TOKENS,
                 cacheDir = liteRtCacheDir(context).absolutePath,
                 collectStats = true,
+                speculativeDecoding = speculativeDecoding,
             ),
         )
 

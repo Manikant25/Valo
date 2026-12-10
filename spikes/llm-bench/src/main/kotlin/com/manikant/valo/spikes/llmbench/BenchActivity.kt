@@ -6,7 +6,6 @@ import android.util.Log
 import android.view.WindowManager
 import android.widget.ScrollView
 import android.widget.TextView
-import com.manikant.valo.ai.llm.litertlm.LiteRtBackend
 import com.manikant.valo.ai.llm.litertlm.LiteRtEmbedder
 import com.manikant.valo.ai.llm.litertlm.LiteRtEmbedderConfig
 import com.manikant.valo.ai.llm.litertlm.liteRtCacheDir
@@ -43,6 +42,7 @@ data class RunEnvelope(
     val llm: LlmRunResult? = null,
     val battery: BatteryRunResult? = null,
     val embed: EmbedRunResult? = null,
+    val engine: EngineChecksResult? = null,
     val memory: MemoryReport? = null,
     val error: String? = null,
 )
@@ -51,10 +51,12 @@ data class RunEnvelope(
  * Runs one benchmark suite in a fresh process and writes `files/results/<out>`. Started by
  * `scripts/run_bench.sh` with `adb shell am start`; models are read from `files/models/` (pushed
  * with adb, never bundled). Extras: `suite` (llm, battery, embed, load for load time only,
- * decode for decode speed only, or init to only create the model folder before the first push),
- * `model`, `backend` (cpu, gpu), `run`, `out`, `spec` (on, off; speculative decoding, default
- * leaves the runtime's choice), `freshCache` (empty the runtime's cache dir first, for a cold
- * load) and `delayS` (seconds to wait before starting, e.g. to unplug for a battery run).
+ * decode for decode speed only, engine for the engine checks, or init to only create the model
+ * folder before the first push), `model`, `backend` (cpu, gpu), `run`, `out`, `spec` (on:
+ * speculative decoding, which the engine runs on GPU only; off or default: the runtime's
+ * default, off), `check` (the engine checks to run, see [EngineCheck]), `freshCache` (empty the
+ * runtime's cache dir first, for a cold load) and `delayS` (seconds to wait before starting, e.g.
+ * to unplug for a battery run).
  */
 class BenchActivity : Activity() {
 
@@ -97,8 +99,9 @@ class BenchActivity : Activity() {
             val result = try {
                 runCatching {
                     check(modelFile.isFile) { "Model not found: $modelFile" }
-                    RuntimeKnobs.setSpeculativeDecoding(request.speculativeDecoding)
-                    runSuite(envelope, modelFile, request.backend, memory)
+                    runSuite(envelope, modelFile, request, memory) { early ->
+                        write(request.out, envelope.copy(engine = early, memory = memory.stop()))
+                    }
                 }.getOrElse { envelope.copy(error = it.stackTraceToString()) }
             } finally {
                 RuntimeKnobs.reset()
@@ -125,20 +128,30 @@ class BenchActivity : Activity() {
     private suspend fun runSuite(
         envelope: RunEnvelope,
         modelFile: File,
-        backend: LiteRtBackend,
+        request: RunRequest,
         memory: MemoryProbe,
+        writeNow: (EngineChecksResult) -> Unit,
     ): RunEnvelope {
         val assets = BenchAssets(this)
+        val backend = request.backend
+        // The engine turns speculative decoding on for GPU only; on CPU "on" is ignored.
+        val speculative = request.speculativeDecoding == true
+        fun engine() = LlmBench.engineFor(this, modelFile, backend, speculativeDecoding = speculative)
         return when (envelope.suite) {
-            "load" -> envelope.copy(load = LoadBench(memory, ::log).run(engine(modelFile, backend)))
+            "load" -> envelope.copy(load = LoadBench(memory, ::log).run(engine()))
 
-            "decode" -> envelope.copy(decode = DecodeBench(assets, memory, ::log).run(engine(modelFile, backend)))
+            "decode" -> envelope.copy(decode = DecodeBench(assets, memory, ::log).run(engine()))
 
-            "llm" -> envelope.copy(llm = LlmBench(assets, memory, ::log).run(engine(modelFile, backend)))
+            "llm" -> envelope.copy(llm = LlmBench(assets, memory, ::log).run(engine()))
 
             "battery" -> envelope.copy(
-                battery = BatteryBench(this, assets, memory, ::log).run(engine(modelFile, backend)),
+                battery = BatteryBench(this, assets, memory, ::log).run(engine()),
             )
+
+            "engine" -> {
+                val env = EngineCheckEnv(this, assets, modelFile, ::log)
+                envelope.copy(engine = EngineChecks(env, memory).run(EngineCheck.parse(request.checks), writeNow))
+            }
 
             "embed" -> {
                 val config = LiteRtEmbedderConfig(
@@ -152,8 +165,6 @@ class BenchActivity : Activity() {
             else -> error("Unknown suite ${envelope.suite}")
         }
     }
-
-    private fun engine(modelFile: File, backend: LiteRtBackend) = LlmBench.engineFor(this, modelFile, backend)
 
     private fun write(name: String, envelope: RunEnvelope) {
         val dir = File(getExternalFilesDir(null), "results").apply { mkdirs() }

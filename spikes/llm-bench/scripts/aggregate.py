@@ -253,12 +253,121 @@ def embed(runs):
     }
 
 
+def first_line(text):
+    return text.splitlines()[0] if text else text
+
+
+def engine(runs):
+    """The engine checks (#72, #77): each check's outcome per run, timings summarised across runs."""
+    ok = [r for r in runs if r.get("engine")]
+    res = [r["engine"] for r in ok]
+    out = {
+        "runs_ok": len(ok),
+        "errors": [first_line(r["error"]) for r in runs if r.get("error")],
+        "check_errors": [first_line(e) for r in res for e in r["errors"]],
+    }
+    choices = [r["choice"] for r in res if r.get("choice")]
+    if choices:
+        out["choice"] = {
+            "backend_per_run": [c["choice"]["backend"] for c in choices],
+            "attempts_per_run": [c["choice"]["attempts"] for c in choices],
+            "load_ms": summary([c["loadMs"] for c in choices]),
+        }
+    fallback = {}
+    for case in (c for r in res for c in r.get("fallback") or []):
+        row = fallback.setdefault(case["name"], {
+            "gpu_model_file": case["gpuModelFile"], "fell_back_to_cpu": [], "gpu_attempt": [],
+            "gpu_remembered_as_failed": [], "store_after": [], "second_load_gpu_attempt": [], "load_ms": [],
+            "errors": [],
+        })
+        row["fell_back_to_cpu"].append(case["fellBackToCpu"])
+        row["gpu_attempt"].append(case["gpuAttempt"])
+        row["gpu_remembered_as_failed"].append(case["gpuRememberedAsFailed"])
+        row["store_after"].append(case["storeAfter"])
+        second = case.get("secondLoad") or {}
+        row["second_load_gpu_attempt"].append(next((a for a in second.get("attempts", []) if a["backend"] == "gpu"), None))
+        row["load_ms"].append(case["loadMs"])
+        if case.get("error"):
+            row["errors"].append(case["error"])
+    for row in fallback.values():
+        row["load_ms"] = summary(row["load_ms"])
+    if fallback:
+        out["fallback"] = fallback
+    cancel = {}
+    for check in (c for r in res for c in r.get("cancel") or []):
+        row = cancel.setdefault(check["backend"], {"load_ms": [], "per_n": {}, "fork_cancel": [], "unload_after_cancel": [],
+                                                   "unload_during_turn": [], "errors": []})
+        row["load_ms"].append(check["loadMs"])
+        for s in check["summaries"]:
+            n = row["per_n"].setdefault(str(s["afterChunks"]), {"run_medians_ms": [], "max_ms": [], "reps": 0,
+                                                               "not_confirmed": 0, "follow_up_failed": 0,
+                                                               "later_follow_ups_failed": 0,
+                                                               "fork_after_cancel_failed": 0, "reps_with_errors": 0})
+            if s["cancelToEndMs"]:
+                n["run_medians_ms"].append(s["cancelToEndMs"]["median"])
+                n["max_ms"].append(s["cancelToEndMs"]["max"])
+            for key, src in (("reps", "reps"), ("not_confirmed", "notConfirmed"),
+                             ("follow_up_failed", "followUpFailed"),
+                             ("later_follow_ups_failed", "laterFollowUpsFailed"),
+                             ("fork_after_cancel_failed", "forkAfterCancelFailed"),
+                             ("reps_with_errors", "repsWithErrors")):
+                n[key] += s.get(src, 0)
+        row["rep_errors"] = sorted({first_line(e) for rep in check["reps"] for e in rep["errors"]})
+        row["fork_cancel"].append(check.get("forkCancel"))
+        row["unload_after_cancel"].append(check.get("unloadAfterCancel"))
+        row["unload_during_turn"].append(check.get("unloadDuringTurn"))
+        row["errors"] += check["errors"]
+    for row in cancel.values():
+        row["load_ms"] = summary(row["load_ms"])
+        for n in row["per_n"].values():
+            n["cancel_to_end_ms"] = summary(n.pop("run_medians_ms"))
+            n["max_ms"] = max(n["max_ms"], default=None)
+    if cancel:
+        out["cancel"] = cancel
+    tokens = {}
+    for check in (c for r in res for c in r.get("tokens") or []):
+        row = tokens.setdefault(check["backend"], {"cases": {}, "fork_starts_at_parent_count": [],
+                                                   "parent_unchanged_by_fork": [], "errors": []})
+        for case in check["cases"]:
+            c = row["cases"].setdefault(case["label"], {"matches": [], "difference": [], "before_after_expected": []})
+            c["matches"].append(case["matches"])
+            c["difference"].append(case["difference"])
+            c["before_after_expected"].append([case["before"], case["after"], case["expectedAfter"]])
+        row["fork_starts_at_parent_count"].append(check["forkStartsAtParentCount"])
+        row["parent_unchanged_by_fork"].append(check["parentUnchangedByFork"])
+        row["errors"] += check["errors"]
+    if tokens:
+        out["tokens"] = tokens
+    mtp = {}
+    for case in (c for r in res for c in r.get("mtp") or []):
+        row = mtp.setdefault(case["name"], {"backend": [], "speculative_decoding": [], "errors": [],
+                                            "decode_tokens_per_s_wall": [], "decode_tokens_per_s_runtime": []})
+        row["backend"].append((case.get("choice") or {}).get("backend"))
+        row["speculative_decoding"].append((case.get("choice") or {}).get("speculativeDecoding"))
+        row["errors"] += case["errors"]
+        decode = next((t for t in case["turns"] if t["label"] == "decode" and t["totalMs"] > 0), None)
+        row["decode_tokens_per_s_wall"].append(decode["decodeTokensPerSecond"] if decode else None)
+        row["decode_tokens_per_s_runtime"].append(decode["runtimeDecodeTokensPerSecond"] if decode else None)
+    for row in mtp.values():
+        for key in ("decode_tokens_per_s_wall", "decode_tokens_per_s_runtime"):
+            row[key] = summary(row[key])
+    if mtp:
+        out["mtp"] = mtp
+    arm = [r["crashArm"] for r in res if r.get("crashArm")]
+    verify = [r["crashVerify"] for r in res if r.get("crashVerify")]
+    if arm or verify:
+        out["crash_marker"] = {"arm": arm, "verify": verify}
+    out["memory"] = memory([r for r in ok if r.get("memory")])
+    return out
+
+
 DEFAULT_MODELS = {
     "load": "gemma-4-E2B-it.litertlm",
     "decode": "gemma-4-E2B-it.litertlm",
     "llm": "gemma-4-E2B-it.litertlm",
     "battery": "gemma-4-E2B-it.litertlm",
     "embed": "embeddinggemma-2-text-270m.litertlm",
+    "engine": "gemma-4-E2B-it.litertlm",
 }
 
 
@@ -281,8 +390,10 @@ def main():
     first = next(iter(runs.values()))[0]
     out = {"device": first["device"], "runtime": first["runtime"], "results": {}}
     for (suite, backend, _, spec), group in sorted(runs.items()):
-        handler = {"load": load, "decode": decode, "llm": llm, "battery": battery, "embed": embed}[suite]
-        key = f"{suite}-{backend}"
+        handler = {"load": load, "decode": decode, "llm": llm, "battery": battery, "embed": embed,
+                   "engine": engine}[suite]
+        # The engine suite picks its backends per check; the file's backend is only a label.
+        key = suite if suite == "engine" else f"{suite}-{backend}"
         if group[0]["model"].replace("-gpu.", ".") != DEFAULT_MODELS.get(suite):
             key += "-" + group[0]["model"].removesuffix(".litertlm")
         if spec != "default":

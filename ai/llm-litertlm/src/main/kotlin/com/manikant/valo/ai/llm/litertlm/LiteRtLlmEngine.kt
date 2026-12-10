@@ -32,6 +32,10 @@ enum class LiteRtBackend { Cpu, Gpu }
  * @property cacheDir where LiteRT-LM may cache compiled GPU programs and weights between loads; use
  *   [liteRtCacheDir] (under `noBackupFilesDir`, which the system does not clear). Null: no cache.
  * @property collectStats turn on LiteRT-LM's benchmark counters so [LlmSession.lastStats] works.
+ * @property speculativeDecoding turn on Gemma 4's multi-token prediction (MTP) when the model loads
+ *   on GPU, where it decodes about twice as fast (#18). Never on CPU, also after a GPU→CPU
+ *   fallback: in LiteRT-LM 0.20.1 a CPU turn with it fails after several forks (#72). Off by
+ *   default, which is the runtime's own default.
  * @property cancelTimeoutMillis how long a cancel or close waits for the runtime to confirm that a
  *   turn has stopped before going ahead anyway.
  */
@@ -44,6 +48,7 @@ data class LiteRtLlmConfig(
     val cacheDir: String? = null,
     val cpuThreads: Int? = null,
     val collectStats: Boolean = false,
+    val speculativeDecoding: Boolean = false,
     val cancelTimeoutMillis: Long = DEFAULT_CANCEL_TIMEOUT_MILLIS,
 ) {
     init {
@@ -55,6 +60,9 @@ data class LiteRtLlmConfig(
 
     /** The model file to load on [backend]. */
     fun modelPathFor(backend: LiteRtBackend): String = modelPaths[backend] ?: modelPath
+
+    /** Whether speculative decoding (MTP) runs when the model is loaded on [backend]. */
+    fun speculativeDecodingOn(backend: LiteRtBackend): Boolean = speculativeDecoding && backend == LiteRtBackend.Gpu
 
     companion object {
         /** The KV-cache size for Gemma 4 E2B. */

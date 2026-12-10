@@ -6,7 +6,9 @@ import com.manikant.valo.ai.llm.litertlm.LiteRtBackend
 /**
  * What one run should do, read from the launch intent's extras (see [BenchActivity]).
  *
- * @property speculativeDecoding true or false to force it; null leaves the runtime default.
+ * @property speculativeDecoding true turns it on (the engine does so on GPU only); false or null
+ *   leave it off, the runtime default.
+ * @property checks which engine checks the `engine` suite runs (see [EngineCheck.parse]).
  * @property freshCache empty the runtime's cache dir first, for a cold load.
  * @property delaySeconds wait this long before starting, e.g. to unplug the USB cable for a
  *   battery run once the command has been sent.
@@ -18,6 +20,7 @@ data class RunRequest(
     val run: Int,
     val out: String,
     val speculativeDecoding: Boolean?,
+    val checks: String?,
     val freshCache: Boolean,
     val delaySeconds: Int,
 ) {
@@ -44,6 +47,7 @@ data class RunRequest(
                     "off" -> false
                     else -> null
                 },
+                checks = intent.getStringExtra("check"),
                 freshCache = intent.getBooleanExtra("freshCache", false),
                 delaySeconds = intent.getIntExtra("delayS", 0).coerceAtLeast(0),
             )
