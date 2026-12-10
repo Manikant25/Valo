@@ -22,4 +22,7 @@ internal object DebugRoutes {
 
     @Serializable
     data class Account(val id: String)
+
+    @Serializable
+    data object Month
 }

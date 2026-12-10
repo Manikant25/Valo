@@ -136,6 +136,33 @@
     <string name="debug_accounts_mismatches">%1$d printed balances differ from the running balance.</string>
     <string name="debug_accounts_running">Running balance</string>
 
+    <!-- Month view -->
+    <string name="debug_month_empty">No months with data yet.</string>
+    <string name="debug_month_previous">‹ Previous</string>
+    <string name="debug_month_next">Next ›</string>
+    <string name="debug_month_truth">%1$s: totals.json</string>
+    <string name="debug_month_matching">%1$d of %2$d numbers match the truth to the paisa</string>
+    <string name="debug_month_truth_note">✗ shows the expected amount next to ours. Known gap: a UPI refund to a bank account reads like income, so Spent and Cash flow come out high by the refund.</string>
+    <string name="debug_month_spent">Spent</string>
+    <string name="debug_month_total">Total</string>
+    <string name="debug_month_spent_count">%1$d transactions counted</string>
+    <string name="debug_month_cash_flow">Cash flow</string>
+    <string name="debug_month_in">Money in</string>
+    <string name="debug_month_out">Money out</string>
+    <string name="debug_month_net">Net</string>
+    <string name="debug_month_owed">Owed at month end</string>
+    <string name="debug_month_owed_total">Total, cards and pay later</string>
+    <string name="debug_month_owed_unanchored">Some accounts have no imported statement, so their opening balance is unknown and taken as zero.</string>
+    <string name="debug_month_coverage">Coverage</string>
+    <string name="debug_month_unexplained">Unexplained</string>
+    <string name="debug_month_unexplained_on">Unexplained: %1$s</string>
+    <string name="debug_month_loaded">Put in</string>
+    <string name="debug_month_logged">Spending seen</string>
+    <string name="debug_month_coverage_percent">Spending explained</string>
+    <string name="debug_month_balances_fixture">Cash, UPI Lite and wallet balances at the month\'s start and end come from the persona, standing in for a cash count and balance messages.</string>
+    <string name="debug_month_balances_exact">Balances at both ends are known, so this is exact.</string>
+    <string name="debug_month_balances_estimate">Estimate: without balances at both ends, cash, UPI Lite and wallet balances are taken as unchanged.</string>
+
     <!-- Labels -->
     <string name="debug_outcome_accepted">Accepted</string>
     <string name="debug_outcome_notice">Notice</string>
