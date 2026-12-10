@@ -109,12 +109,16 @@ data class CancelRep(
     val chunksAtCancel: Int,
     /** From cancelling the collector to its end: the engine waits for the runtime's callback. */
     val cancelToEndMs: Double,
-    /** The session took a new operation right after: the runtime confirmed the cancel. */
+    /** The collector ended before the cancel timeout: the runtime confirmed the cancel. */
     val idleAfterCancel: Boolean,
-    val tokenCountAfterCancel: Int?,
+    /** The session's state right after the cancel; `Cancelled` since #72. */
+    val stateAfterCancel: String,
     /** The first of [followUps] worked. */
     val followUpOk: Boolean,
-    /** Short turns on the same session, one after another, right after the cancel: "ok" or the error. */
+    /**
+     * Short turns on the same session, one after another, right after the cancel: "ok" or the error
+     * (`SessionCancelledException` since #72; the runtime's `Task cancelled` before).
+     */
     val followUps: List<String>,
     /** A short turn on a fork of the cancelled session: "ok" or the error. */
     val forkAfterCancel: String,

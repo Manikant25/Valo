@@ -3,8 +3,11 @@ package com.manikant.valo.ai.llm.litertlm
 import com.manikant.valo.ai.llm.GenerationOptions
 import com.manikant.valo.ai.llm.GenerationStats
 import com.manikant.valo.ai.llm.LlmSession
+import com.manikant.valo.ai.llm.SessionCancelledException
 import com.manikant.valo.ai.llm.SessionOptions
+import com.manikant.valo.ai.llm.SessionState
 import com.manikant.valo.ai.llm.Token
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
@@ -58,6 +61,12 @@ internal class OpenSessions(private val ioDispatcher: CoroutineDispatcher, priva
  * [generate] (or a [fork] or [tokenCount]) while a turn is running throws [IllegalStateException].
  * A turn counts as running until the runtime's own completion callback, not until the flow ends:
  * after a cancel the runtime may still be decoding, and closing under it isn't safe.
+ *
+ * A cancel can't be undone in LiteRT-LM 0.20.1: every later turn on the conversation, and on any
+ * clone of it, fails at once with `CancellationException: Task cancelled` (#72, Fold4 engine
+ * checks). So once a turn is cancelled the session is [SessionState.Cancelled]: [generate], [fork]
+ * and [tokenCount] throw [SessionCancelledException] and never reach the runtime. Only [close]
+ * still works (see [LlmSession] for the fork-per-question pattern).
  */
 internal class LiteRtSession(
     private val conversation: NativeConversation,
@@ -81,11 +90,23 @@ internal class LiteRtSession(
 
     private val running = AtomicReference<Operation?>(null)
     private val closed = AtomicBoolean(false)
+    private val cancelled = AtomicBoolean(false)
+
+    override val state: SessionState
+        get() = when {
+            closed.get() -> SessionState.Closed
+            cancelled.get() -> SessionState.Cancelled
+            running.get() != null -> SessionState.Busy
+            else -> SessionState.Ready
+        }
 
     override fun generate(prompt: String, options: GenerationOptions): Flow<Token> {
         check(options.jsonSchema == null || this.options.constrainedOutput) {
             "jsonSchema needs a session opened with SessionOptions(constrainedOutput = true)"
         }
+        // Fails here for a session that is already unusable, and again on collection for one that
+        // became unusable after the flow was made.
+        checkUsable()
         return flow {
             val turn = begin(GENERATE)
             val events = Channel<TurnEvent>(Channel.UNLIMITED)
@@ -101,6 +122,8 @@ internal class LiteRtSession(
                 }
 
                 override fun onError(error: Throwable) {
+                    // A runtime cancel, ours or not, leaves the conversation unable to run turns.
+                    if (error is CancellationException) cancelled.set(true)
                     end(turn)
                     events.trySend(TurnEvent.Failed(error))
                 }
@@ -138,7 +161,7 @@ internal class LiteRtSession(
         exclusive("tokenCount") { conversation.tokenCount() }
     }
 
-    override fun lastStats(): GenerationStats? = if (closed.get()) null else conversation.stats()
+    override fun lastStats(): GenerationStats? = if (closed.get() || cancelled.get()) null else conversation.stats()
 
     /** Closes the session, cancelling a running turn first; blocks until the runtime confirms. */
     override fun close() = runBlocking { shutdown() }
@@ -158,7 +181,11 @@ internal class LiteRtSession(
     }
 
     private suspend fun cancelAndWait(operation: Operation) {
-        if (operation.name == GENERATE) runCatching { conversation.cancel() }
+        if (operation.name == GENERATE) {
+            // Set before the native call: if the turn ended just before it, the cancel may still stick.
+            cancelled.set(true)
+            runCatching { conversation.cancel() }
+        }
         withTimeoutOrNull(cancelTimeoutMillis) { operation.finished.await() }
     }
 
@@ -171,8 +198,13 @@ internal class LiteRtSession(
         }
     }
 
-    private fun begin(name: String): Operation {
+    private fun checkUsable() {
         check(!closed.get()) { "Session is closed" }
+        if (cancelled.get()) throw SessionCancelledException()
+    }
+
+    private fun begin(name: String): Operation {
+        checkUsable()
         val operation = Operation(name)
         val busy = !running.compareAndSet(null, operation)
         check(!busy) {

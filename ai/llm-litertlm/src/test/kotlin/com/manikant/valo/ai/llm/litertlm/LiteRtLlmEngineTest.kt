@@ -1,6 +1,9 @@
 package com.manikant.valo.ai.llm.litertlm
 
+import com.manikant.valo.ai.llm.GenerationOptions
+import com.manikant.valo.ai.llm.SessionCancelledException
 import com.manikant.valo.ai.llm.SessionOptions
+import com.manikant.valo.ai.llm.SessionState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -13,6 +16,8 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CancellationException
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 
 class LiteRtLlmEngineTest {
 
@@ -126,9 +131,126 @@ class LiteRtLlmEngineTest {
         // first() returns only once the runtime confirmed the cancel.
         assertEquals(listOf("c0 send", "c0 cancel", "c0 cancel confirmed"), factory.log.snapshot())
 
-        // The session is idle again.
-        conversation.autoReply = listOf("OK")
-        assertEquals("OK", session.generate("again").toList().single().text)
+        // The runtime is idle, but the conversation can't run another turn.
+        assertEquals(SessionState.Cancelled, session.state)
+        engine.unload()
+    }
+
+    @Test
+    fun `the fake runtime can't undo a cancel, on the conversation or on clones made after it`() {
+        val engine = FakeEngine(NativeLog()) { it.autoReply = null }
+        val conversation = engine.newConversation()
+        val before = conversation.clone() as FakeConversation
+        val cancelledTurn = RecordingCallback()
+        conversation.send("hi", GenerationOptions(), cancelledTurn)
+        conversation.cancel()
+        cancelledTurn.awaitError()
+
+        fun turnOn(target: NativeConversation): Throwable? {
+            val callback = RecordingCallback()
+            target.send("again", GenerationOptions(), callback)
+            return callback.awaitError()
+        }
+
+        val again = turnOn(conversation)
+        val onClone = turnOn(conversation.clone())
+
+        assertTrue(again is CancellationException && again.message == FakeConversation.TASK_CANCELLED)
+        assertTrue(onClone is CancellationException && onClone.message == FakeConversation.TASK_CANCELLED)
+        assertFalse(before.cancelled)
+    }
+
+    @Test
+    fun `a cancelled session fails fast with a typed error and never reaches the runtime again`() = runTest {
+        val factory = FakeNativeEngineFactory(conversationSetup = { it.autoReply = null })
+        val engine = engine(factory).apply { load() }
+        val session = engine.openSession()
+        val conversation = factory.engines.single().conversations.single()
+
+        val first = async(Dispatchers.Default) { session.generate("hi").first() }
+        conversation.awaitStarted()
+        conversation.emit("Hel")
+        first.await()
+        val calls = factory.log.snapshot()
+
+        assertEquals(SessionState.Cancelled, session.state)
+        assertFalse(session.isUsable)
+        assertThrows(SessionCancelledException::class.java) { session.generate("again") }
+        assertThrows(SessionCancelledException::class.java) { runBlocking { session.fork() } }
+        assertThrows(SessionCancelledException::class.java) { runBlocking { session.tokenCount() } }
+        assertEquals(null, session.lastStats())
+        // No send, clone or token count reached the runtime after the cancel.
+        assertEquals(calls, factory.log.snapshot())
+
+        // Closing it still works, and frees the conversation.
+        session.close()
+        assertEquals(SessionState.Closed, session.state)
+        assertTrue(conversation.closed)
+        engine.unload()
+    }
+
+    @Test
+    fun `a flow made before the cancel fails with the typed error when collected`() = runTest {
+        val factory = FakeNativeEngineFactory(conversationSetup = { it.autoReply = null })
+        val engine = engine(factory).apply { load() }
+        val session = engine.openSession()
+        val conversation = factory.engines.single().conversations.single()
+        val later = session.generate("later")
+
+        val first = async(Dispatchers.Default) { session.generate("hi").first() }
+        conversation.awaitStarted()
+        conversation.emit("Hel")
+        first.await()
+
+        assertThrows(SessionCancelledException::class.java) { runBlocking { later.toList() } }
+        engine.unload()
+    }
+
+    @Test
+    fun `after a cancelled fork, the parent and a new fork of it still work`() = runTest {
+        val factory = FakeNativeEngineFactory(conversationSetup = { it.autoReply = null })
+        val engine = engine(factory).apply { load() }
+        val parent = engine.openSession(SessionOptions(systemPrompt = "You are Valo.", prefillSystemPrompt = true))
+
+        // One question on a fork, cancelled half way.
+        val fork = parent.fork()
+        val forkConversation = factory.engines.single().conversations.last()
+        val first = async(Dispatchers.Default) { fork.generate("How much on food?").first() }
+        forkConversation.awaitStarted()
+        forkConversation.emit("You")
+        first.await()
+        assertFalse(fork.isUsable)
+        fork.close()
+
+        // The next question: fork the parent again.
+        assertEquals(SessionState.Ready, parent.state)
+        val next = parent.fork()
+        factory.engines.single().conversations.last().autoReply = listOf("₹4,200")
+
+        assertEquals("₹4,200", next.generate("And on rent?").toList().single().text)
+        assertTrue(next.isUsable)
+        engine.unload()
+    }
+
+    @Test
+    fun `a session is busy during a turn, ready after it and closed after close`() = runTest {
+        val factory = FakeNativeEngineFactory(conversationSetup = { it.autoReply = null })
+        val engine = engine(factory).apply { load() }
+        val session = engine.openSession()
+        val conversation = factory.engines.single().conversations.single()
+        assertEquals(SessionState.Ready, session.state)
+
+        val turn = async(Dispatchers.Default) { session.generate("hi").toList() }
+        conversation.awaitStarted()
+        assertEquals(SessionState.Busy, session.state)
+        assertTrue(session.isUsable)
+        conversation.finish()
+        turn.await()
+
+        assertEquals(SessionState.Ready, session.state)
+        session.close()
+        assertEquals(SessionState.Closed, session.state)
+        assertFalse(session.isUsable)
         engine.unload()
     }
 
@@ -193,8 +315,9 @@ class LiteRtLlmEngineTest {
         conversation.emit("Hel")
         first.await()
 
-        // The turn is still running as far as the runtime is concerned, so the session stays busy.
-        assertThrows(IllegalStateException::class.java) {
+        // The turn was cancelled, so the session is unusable whether or not the runtime confirmed.
+        assertEquals(SessionState.Cancelled, session.state)
+        assertThrows(SessionCancelledException::class.java) {
             runBlocking { session.generate("again").toList() }
         }
         // Unload goes ahead after the timeout.
@@ -230,5 +353,23 @@ class LiteRtLlmEngineTest {
         }
         assertThrows(IllegalStateException::class.java) { runBlocking { engine.openSession() } }
         session.close() // Already closed by unload: a no-op.
+    }
+
+    /** Records how a native turn ended. */
+    private class RecordingCallback : NativeTurnCallback {
+        private val end = CompletableFuture<Throwable?>()
+
+        override fun onText(text: String) = Unit
+
+        override fun onDone() {
+            end.complete(null)
+        }
+
+        override fun onError(error: Throwable) {
+            end.complete(error)
+        }
+
+        /** The error the turn ended with, or null if it finished. */
+        fun awaitError(): Throwable? = end.get(2, TimeUnit.SECONDS)
     }
 }
