@@ -1,0 +1,65 @@
+package com.manikant.valo.feature.debug.impl
+
+import com.manikant.valo.core.data.pipeline.CaptureSourceStatus
+import com.manikant.valo.core.data.pipeline.PickedFile
+import com.manikant.valo.core.data.pipeline.PipelineRepository
+import com.manikant.valo.core.data.pipeline.PipelineState
+import com.manikant.valo.core.data.pipeline.StatementImportOutcome
+import com.manikant.valo.core.data.pipeline.StatementTarget
+import com.manikant.valo.core.model.ExtractedTransaction
+import com.manikant.valo.core.model.SourceType
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** A repository whose state the test sets, recording what the screens asked of it. */
+class FakePipelineRepository(initial: PipelineState = PipelineState()) : PipelineRepository {
+
+    override val state = MutableStateFlow(initial)
+    override val personas = listOf("salaried", "student")
+    override var pdfImportSupported = true
+    var sources =
+        listOf(CaptureSourceStatus(SourceType.NOTIFICATION, hasAccess = false, requiredPermissions = emptyList()))
+    var importOutcome: StatementImportOutcome? = null
+
+    val loads = mutableListOf<Triple<String, Boolean, Boolean>>()
+    val backfills = mutableListOf<Int?>()
+    val confirmed = mutableListOf<Pair<String, ExtractedTransaction?>>()
+    val dismissed = mutableListOf<String>()
+    val imports = mutableListOf<Triple<PickedFile, String?, StatementTarget>>()
+    var clears = 0
+
+    override fun captureSources() = sources
+
+    override suspend fun loadPersona(persona: String, withStatements: Boolean, withMerchantCorrections: Boolean) {
+        loads += Triple(persona, withStatements, withMerchantCorrections)
+    }
+
+    override suspend fun backfill(sourceType: SourceType, limit: Int?): Int {
+        backfills += limit
+        return limit ?: BACKFILL_ALL
+    }
+
+    override suspend fun confirm(itemId: String, correction: ExtractedTransaction?) {
+        confirmed += itemId to correction
+    }
+
+    override suspend fun dismiss(itemId: String) {
+        dismissed += itemId
+    }
+
+    override suspend fun importStatement(
+        file: PickedFile,
+        password: CharArray?,
+        target: StatementTarget,
+    ): StatementImportOutcome {
+        imports += Triple(file, password?.concatToString(), target)
+        return checkNotNull(importOutcome)
+    }
+
+    override suspend fun clearAll() {
+        clears++
+    }
+
+    companion object {
+        const val BACKFILL_ALL = 1_234
+    }
+}

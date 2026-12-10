@@ -1,7 +1,9 @@
 package com.manikant.valo.di
 
 import android.content.Context
+import com.manikant.valo.debug.DeveloperScreens
 import com.manikant.valo.startup.StartupTask
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
@@ -18,9 +20,21 @@ import org.koin.test.verify.verify
 @OptIn(KoinExperimentalAPI::class)
 class KoinGraphTest {
 
+    /** Unit tests run the debug build type: this is the graph with the developer screens. */
     @Test
     fun everyDefinitionCanBeResolved() {
+        assertTrue("debug builds add the developer screens", DeveloperScreens.modules.isNotEmpty())
         module { includes(valoModules) }.verify(extraTypes = MAY_HAVE_NO_BINDINGS + PROVIDED_BY_START_KOIN)
+    }
+
+    /**
+     * Release builds compile `src/nonDebug`, whose [DeveloperScreens] adds no module (and there
+     * are no release unit tests to run it), so check that the rest stands without them.
+     */
+    @Test
+    fun theReleaseGraphStandsWithoutTheDeveloperScreens() {
+        val release = valoModules - DeveloperScreens.modules.toSet()
+        module { includes(release) }.verify(extraTypes = MAY_HAVE_NO_BINDINGS + PROVIDED_BY_START_KOIN)
     }
 
     private companion object {
