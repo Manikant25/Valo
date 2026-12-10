@@ -42,6 +42,8 @@ include(":core:security")
 include(":core:designsystem")
 include(":core:ui")
 
+include(":domain:ledger")
+
 include(":features:home:api")
 include(":features:home:impl")
 
