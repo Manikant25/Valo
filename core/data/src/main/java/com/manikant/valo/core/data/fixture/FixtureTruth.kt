@@ -1,0 +1,39 @@
+package com.manikant.valo.core.data.fixture
+
+import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.model.InstrumentType
+import kotlinx.datetime.YearMonth
+
+/**
+ * A generator persona's ground truth, as far as the debug screens compare with it: the size of
+ * its ledger (`ledger.json`) and its monthly totals (`totals.json`). Instrument ids are the
+ * generator's, not the ledger's.
+ */
+data class FixtureTruth(
+    val persona: String,
+    val messageCount: Int,
+    /** Generator message class (`transaction`, `otp`, `promo`, `scam`…) → count. */
+    val messagesByClass: Map<String, Int>,
+    val transactionCount: Int,
+    val instruments: List<TruthInstrument>,
+    val cycleCount: Int,
+    val statementCount: Int,
+    val months: List<TruthMonth>,
+)
+
+data class TruthInstrument(val id: String, val type: InstrumentType, val last4: String?, val issuer: String?)
+
+/** One month of `totals.json`; amounts by instrument are keyed by the generator's instrument ids. */
+data class TruthMonth(
+    val month: YearMonth,
+    val spent: Money,
+    val spentByCategory: Map<String, Money>,
+    val cashIn: Money,
+    val cashOut: Money,
+    val cashNet: Money,
+    val owed: Money,
+    val owedByInstrument: Map<String, Money>,
+    val unexplained: Money,
+    /** Instrument → its balance at the start and at the end of the month (owed, for cards and BNPL). */
+    val balances: Map<String, Pair<Money, Money>>,
+)

@@ -99,6 +99,18 @@ interface TransactionDao {
     /** Deletes the transaction with its sources and the links that start from it. */
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun delete(id: String)
+
+    /** Every transaction with its sources, oldest first: the whole ledger, for rebuilding a view of it. */
+    @Transaction
+    @Query("SELECT * FROM transactions ORDER BY occurred_at, id")
+    suspend fun getAllWithSources(): List<TransactionWithSources>
+
+    @Query("SELECT * FROM txn_links ORDER BY from_id, link_type, to_id")
+    suspend fun getAllLinks(): List<TxnLinkEntity>
+
+    /** Deletes every transaction, and with them every source and link. */
+    @Query("DELETE FROM transactions")
+    suspend fun deleteAll()
 }
 
 /** A transaction with every source that describes it. */

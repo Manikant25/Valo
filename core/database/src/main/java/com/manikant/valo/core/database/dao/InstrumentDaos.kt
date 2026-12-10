@@ -32,6 +32,10 @@ interface InstrumentDao {
     /** Fails while the instrument still has transactions: re-point them first. */
     @Query("DELETE FROM instruments WHERE id = :id")
     suspend fun delete(id: String)
+
+    /** Deletes every instrument (and its card cycles); fails while any transaction remains. */
+    @Query("DELETE FROM instruments")
+    suspend fun deleteAll()
 }
 
 /** Statement cycles of credit cards and BNPL. Dates are epoch days; lists come newest first. */
@@ -49,6 +53,12 @@ interface CardCycleDao {
 
     @Query("SELECT * FROM card_cycles WHERE instrument_id = :instrumentId ORDER BY statement_date DESC LIMIT 1")
     suspend fun getLatest(instrumentId: String): CardCycleEntity?
+
+    @Query("SELECT * FROM card_cycles ORDER BY instrument_id, statement_date")
+    suspend fun getAll(): List<CardCycleEntity>
+
+    @Query("DELETE FROM card_cycles")
+    suspend fun deleteAll()
 
     /** Cycles of every card with a due date in `[fromEpochDay, untilEpochDay)`, soonest first. */
     @Query(

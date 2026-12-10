@@ -35,6 +35,7 @@ include(":capture:sms")
 include(":capture:statements")
 
 include(":core:common")
+include(":core:data")
 include(":core:database")
 include(":core:datastore")
 include(":core:model")
@@ -49,6 +50,8 @@ include(":domain:engines")
 include(":domain:ingest")
 include(":domain:ledger")
 
+include(":features:debug:api")
+include(":features:debug:impl")
 include(":features:home:api")
 include(":features:home:impl")
 

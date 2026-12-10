@@ -36,10 +36,12 @@ jobs:
         # :core:common, :core:model and :capture:quickadd are plain JVM modules, so their tests and lint run
         # under `test` and `lint`. :core:database's DAO and migration tests run on Robolectric; its on-device
         # SQLCipher test is only compiled. checkSmsPermissions: no SMS permission in any play variant's manifest.
+        # :core:data and :features:debug:impl tests (persona replays, screen state) run under testDebugUnitTest.
         run: >-
           ./gradlew assembleDebug testDebugUnitTest testPlayDebugUnitTest lintPlayDebug
           :core:designsystem:lintDebug :core:datastore:lintDebug :core:ui:lintDebug
-          :features:home:impl:lintDebug :core:common:test :core:common:lint
+          :features:home:impl:lintDebug :features:debug:impl:lintDebug :features:debug:api:lintDebug
+          :core:data:lintDebug :core:common:test :core:common:lint
           :core:model:test :core:model:lint
           :core:database:lintDebug :core:security:lintDebug :core:database:assembleDebugAndroidTest
           :domain:ledger:test :domain:ledger:lint :domain:ingest:test :domain:ingest:lint

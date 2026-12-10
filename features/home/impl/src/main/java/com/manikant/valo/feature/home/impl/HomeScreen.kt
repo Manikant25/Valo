@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -41,6 +43,7 @@ internal fun HomeScreen(
     theme: ThemePreference?,
     onThemeSelected: (ThemePreference) -> Unit,
     modifier: Modifier = Modifier,
+    developerEntry: (@Composable () -> Unit)? = null,
 ) {
     // Time to full display: Home has no async content yet. When the S3 snapshot arrives, switch to
     // ReportDrawnWhen { snapshotLoaded }.
@@ -51,6 +54,7 @@ internal fun HomeScreen(
             .testTag(HOME_TEST_TAG)
             .fillMaxSize()
             .background(ValoTheme.colors.background.canvas)
+            .verticalScroll(rememberScrollState())
             .safeDrawingPadding()
             .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.xxl),
         verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),
@@ -80,6 +84,7 @@ internal fun HomeScreen(
             )
         }
         ThemeCard(theme = theme, onThemeSelected = onThemeSelected, modifier = Modifier.fillMaxWidth())
+        developerEntry?.invoke()
     }
 }
 

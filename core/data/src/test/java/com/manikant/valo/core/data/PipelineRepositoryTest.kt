@@ -1,0 +1,310 @@
+package com.manikant.valo.core.data
+
+import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.data.fixture.PersonaFixtureReader
+import com.manikant.valo.core.data.pipeline.DefaultPipelineRepository
+import com.manikant.valo.core.data.pipeline.ImportProblem
+import com.manikant.valo.core.data.pipeline.MessageOrigin
+import com.manikant.valo.core.data.pipeline.MessageOutcome
+import com.manikant.valo.core.data.pipeline.PickedFile
+import com.manikant.valo.core.data.pipeline.StatementImportOutcome
+import com.manikant.valo.core.data.pipeline.StatementTarget
+import com.manikant.valo.core.data.statement.StatementRead
+import com.manikant.valo.core.database.StoredLedger
+import com.manikant.valo.core.model.Direction
+import com.manikant.valo.core.model.ExtractedTransaction
+import com.manikant.valo.core.model.InstrumentType
+import com.manikant.valo.core.model.ParsedBy
+import com.manikant.valo.core.model.SourceType
+import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.ingest.review.ReviewReason
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PipelineRepositoryTest {
+
+    private val store = FakeLedgerStore()
+    private val reader = FakeStatementReader()
+    private val salaried by lazy { PersonaFixtureReader(TestFixtures.files).read("salaried") }
+
+    /** The salaried inbox's first messages, as an SMS inbox would hand them over. */
+    private val inbox by lazy { salaried.messages.sortedBy { it.receivedAt }.take(INBOX_SIZE) }
+
+    private fun TestScope.repository(vararg sources: FakeSource) = DefaultPipelineRepository(
+        store = store,
+        sources = sources.toList(),
+        fixtureFiles = TestFixtures.files,
+        statementReader = reader,
+        scope = backgroundScope,
+        workDispatcher = StandardTestDispatcher(testScheduler),
+    )
+
+    @Test
+    fun `the packaged personas are listed`() = runTest {
+        assertEquals(listOf("salaried", "freelancer", "student", "family"), repository().personas)
+    }
+
+    @Test
+    fun `a persona replays every message through the real pipeline and stores the ledger`() = runTest {
+        val repository = repository()
+
+        repository.loadPersona("salaried")
+
+        val state = repository.state.value
+        val truth = state.fixture!!
+        assertEquals(truth.messageCount, state.messages.size)
+        assertEquals(
+            mapOf(
+                MessageOutcome.ACCEPTED to 946,
+                MessageOutcome.NEEDS_REVIEW to 94,
+                MessageOutcome.DROPPED to 197,
+                MessageOutcome.NOTICE to 56,
+            ),
+            state.messages.groupingBy { it.outcome }.eachCount(),
+        )
+        assertEquals(94, state.reviewQueue.size)
+        assertTrue(state.messages.all { it.origin == MessageOrigin.FIXTURE })
+        // 979 truth transactions; the rest are cash, UPI Lite and wallet spends nothing reported.
+        assertEquals(979, truth.transactionCount)
+        assertEquals(892, state.ledger.transactions.size)
+        assertEquals(24, state.ledger.cycles.size)
+        assertEquals(48, state.statements.size)
+        assertEquals(638, state.statements.sumOf { it.matched })
+        assertEquals(90, state.statements.sumOf { it.added })
+        assertFalse(state.statements.any { it.rejected })
+        assertEquals(state.ledger.transactions.toSet(), store.ledger.transactions.toSet())
+        assertEquals(state.ledger.sources.toSet(), store.ledger.sources.toSet())
+        assertEquals(state.ledger.instruments, store.ledger.instruments)
+        assertTrue("one rule per merchant", store.storedRules.isNotEmpty())
+        assertNull(state.activity)
+    }
+
+    @Test
+    fun `without statements, what only a statement shows is missing`() = runTest {
+        val repository = repository()
+
+        repository.loadPersona("salaried", withStatements = false)
+
+        val state = repository.state.value
+        assertEquals(802, state.ledger.transactions.size)
+        assertTrue(state.statements.isEmpty())
+        assertTrue(state.owedAnchors.isEmpty())
+    }
+
+    @Test
+    fun `a new load replaces the last one`() = runTest {
+        val repository = repository()
+        repository.loadPersona("salaried")
+
+        repository.loadPersona("student", withStatements = false)
+
+        val state = repository.state.value
+        assertEquals("student", state.fixture!!.persona)
+        assertEquals(state.fixture!!.messageCount, state.messages.size)
+        assertTrue(state.messages.all { it.message.id.startsWith("stu-") })
+    }
+
+    @Test
+    fun `backfill reads the inbox newest first up to the limit and builds the ledger`() = runTest {
+        val sms = FakeSource(SourceType.SMS, history = inbox)
+        val notifications = FakeSource(SourceType.NOTIFICATION)
+        val repository = repository(sms, notifications)
+
+        val read = repository.backfill(SourceType.SMS, limit = 10)
+
+        assertEquals(10, read)
+        assertEquals(1, sms.backfillCalls)
+        assertEquals(0, notifications.backfillCalls)
+        val state = repository.state.value
+        // Newest first: the ten latest of the inbox.
+        assertEquals(inbox.takeLast(10).map { it.id }.reversed(), state.messages.map { it.message.id })
+        assertTrue(state.messages.all { it.origin == MessageOrigin.BACKFILL })
+        assertTrue(state.ledger.transactions.isNotEmpty())
+        assertEquals(store.ledger.transactions, state.ledger.transactions)
+        assertNull(state.fixture)
+    }
+
+    @Test
+    fun `a message seen live and again in the inbox is one transaction`() = runTest {
+        val sms = FakeSource(SourceType.SMS, history = inbox)
+        val repository = repository(sms)
+        runCurrent()
+        val accepted = inbox.first { it.id == "sal-m00001" }
+
+        sms.liveFeed.emit(accepted)
+        runCurrent()
+        val afterLive = repository.state.value.ledger.transactions.size
+        repository.backfill(SourceType.SMS)
+
+        val traces = repository.state.value.messages.filter { it.message.id == accepted.id }
+        assertEquals(listOf(MessageOutcome.DUPLICATE, MessageOutcome.ACCEPTED), traces.map { it.outcome })
+        assertEquals(listOf(MessageOrigin.BACKFILL, MessageOrigin.LIVE), traces.map { it.origin })
+        assertEquals(1, afterLive)
+        val transaction = repository.state.value.ledger.transactionForSource(accepted.id)!!
+        assertEquals(1, repository.state.value.ledger.sourcesOf(transaction.id).count { it.rawRef == accepted.id })
+    }
+
+    @Test
+    fun `live messages stay out of a loaded persona`() = runTest {
+        val notifications = FakeSource(SourceType.NOTIFICATION)
+        val repository = repository(notifications)
+        repository.loadPersona("student", withStatements = false)
+        val before = repository.state.value.messages.size
+
+        notifications.liveFeed.emit(inbox.first())
+        runCurrent()
+
+        assertEquals(before, repository.state.value.messages.size)
+        assertEquals(1, repository.state.value.liveSkipped)
+    }
+
+    @Test
+    fun `confirming a review item puts it in the ledger and teaches a learned template`() = runTest {
+        val repository = repository(FakeSource(SourceType.SMS, history = inbox))
+        repository.backfill(SourceType.SMS)
+        val item = repository.state.value.reviewQueue.first { it.id == IMPS_DEBIT }
+        assertEquals(setOf(ReviewReason.NO_PARSER), item.reasons)
+
+        repository.confirm(item.id, impsDebitAsTheUserReadsIt())
+
+        val state = repository.state.value
+        assertTrue(state.reviewQueue.none { it.id == IMPS_DEBIT })
+        val trace = state.message(IMPS_DEBIT)!!
+        assertEquals(MessageOutcome.CONFIRMED, trace.outcome)
+        assertEquals(ParsedBy.USER, trace.extraction!!.parsedBy)
+        val transaction = state.ledger.transactionForSource(IMPS_DEBIT)!!
+        assertEquals(Money(IMPS_AMOUNT, Currency.INR), transaction.amount)
+        assertEquals(1, store.templates.size)
+        assertEquals("ZENBNK", store.templates.values.single().senderHeader)
+    }
+
+    @Test
+    fun `a dismissed item leaves the queue and the ledger alone`() = runTest {
+        val repository = repository(FakeSource(SourceType.SMS, history = inbox))
+        repository.backfill(SourceType.SMS)
+        val transactions = repository.state.value.ledger.transactions
+
+        repository.dismiss(IMPS_DEBIT)
+
+        val state = repository.state.value
+        assertEquals(MessageOutcome.DISMISSED, state.message(IMPS_DEBIT)!!.outcome)
+        assertTrue(state.reviewQueue.none { it.id == IMPS_DEBIT })
+        assertEquals(transactions, state.ledger.transactions)
+    }
+
+    @Test
+    fun `an imported statement joins the ledger and its password is wiped`() = runTest {
+        val repository = repository(FakeSource(SourceType.SMS, history = salaried.messages))
+        repository.backfill(SourceType.SMS)
+        val january = salaried.statements.first { it.name == "sal-zen-sav-2026-01" }
+        reader.returns(january.statement)
+        val password = "ddmm1990".toCharArray()
+
+        val outcome = repository.importStatement(PDF, password, january.target)
+
+        val imported = (outcome as StatementImportOutcome.Imported).statement
+        assertEquals("ddmm1990", reader.passwordSeen)
+        assertArrayEquals(CharArray(password.size), password)
+        assertEquals(january.statement.lines.size, imported.lines)
+        assertEquals(imported.lines, imported.matched + imported.added)
+        assertTrue(imported.matched > 0)
+        assertFalse(imported.rejected)
+        assertEquals(listOf(imported), repository.state.value.statements)
+    }
+
+    @Test
+    fun `a statement the reader rejects changes nothing`() = runTest {
+        val repository = repository()
+        reader.result = StatementRead.Failed(ImportProblem.WrongPassword)
+
+        val outcome = repository.importStatement(
+            PDF,
+            "nope".toCharArray(),
+            StatementTarget.ByNumber(InstrumentType.BANK_ACCOUNT, null),
+        )
+
+        assertEquals(StatementImportOutcome.Failed(ImportProblem.WrongPassword), outcome)
+        assertTrue(repository.state.value.statements.isEmpty())
+        assertNull(repository.state.value.activity)
+    }
+
+    @Test
+    fun `clear all empties the database and the session`() = runTest {
+        val repository = repository()
+        repository.loadPersona("freelancer", withStatements = false)
+
+        repository.clearAll()
+
+        assertEquals(StoredLedger.EMPTY, store.ledger)
+        assertTrue(store.storedRules.isEmpty())
+        val state = repository.state.value
+        assertTrue(state.messages.isEmpty() && state.ledger.transactions.isEmpty() && state.reviewQueue.isEmpty())
+        assertNull(state.fixture)
+    }
+
+    @Test
+    fun `after a restart the stored ledger is shown, and a live message doesn't overwrite it`() = runTest {
+        repository().apply { loadPersona("freelancer", withStatements = false) }
+        val stored = store.ledger
+        val notifications = FakeSource(SourceType.NOTIFICATION)
+
+        val restarted = repository(notifications)
+        runCurrent()
+
+        assertTrue(restarted.state.value.restored)
+        assertEquals(stored.transactions, restarted.state.value.ledger.transactions)
+        assertTrue(restarted.state.value.messages.isEmpty())
+
+        notifications.liveFeed.emit(inbox.first())
+        runCurrent()
+        assertEquals(1, restarted.state.value.messages.size)
+        assertEquals(stored, store.ledger)
+        assertTrue(restarted.state.value.restored)
+    }
+
+    @Test
+    fun `capture sources report their access and permissions`() = runTest {
+        val sms = FakeSource(SourceType.SMS, requiredPermissions = listOf("p.READ", "p.RECEIVE"))
+        val repository = repository(sms, FakeSource(SourceType.NOTIFICATION))
+
+        val statuses = repository.captureSources()
+
+        assertEquals(listOf(SourceType.SMS, SourceType.NOTIFICATION), statuses.map { it.sourceType })
+        assertEquals(listOf("p.READ", "p.RECEIVE"), statuses.first().requiredPermissions)
+        assertTrue(statuses.all { it.hasAccess })
+    }
+
+    /** The IMPS debit as the user would type it in: no built-in template reads this format. */
+    private fun impsDebitAsTheUserReadsIt() = ExtractedTransaction(
+        rawMessageId = IMPS_DEBIT,
+        kind = TxnKind.INTERNAL_TRANSFER,
+        amount = Money(IMPS_AMOUNT, Currency.INR),
+        direction = Direction.DEBIT,
+        accountLast4 = "8744",
+        merchant = "ARJUN MEHTA",
+        refNo = "600210721189",
+        balance = Money(6_150_000L, Currency.INR),
+        date = LocalDate(2026, 1, 2),
+        parsedBy = ParsedBy.USER,
+        confidence = 1f,
+    )
+
+    private companion object {
+        const val INBOX_SIZE = 40
+        const val IMPS_DEBIT = "sal-m00002"
+        val PDF = PickedFile("content://statements/1", "statement.pdf", isPdf = true)
+        const val IMPS_AMOUNT = 3_500_000L
+    }
+}

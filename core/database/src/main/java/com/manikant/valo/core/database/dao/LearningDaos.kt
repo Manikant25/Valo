@@ -36,6 +36,9 @@ interface RuleDao {
 
     @Query("DELETE FROM rules WHERE id = :id")
     suspend fun delete(id: String)
+
+    @Query("DELETE FROM rules")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -47,6 +50,10 @@ interface LearnedTemplateDao {
     /** Templates for one sender header, most trusted first: ingest tries them in this order. */
     @Query("SELECT * FROM learned_templates WHERE sender_header = :senderHeader ORDER BY verified_count DESC, id")
     suspend fun getBySender(senderHeader: String): List<LearnedTemplateEntity>
+
+    /** Every learned template, most trusted first: what the ingest pipeline starts with. */
+    @Query("SELECT * FROM learned_templates ORDER BY verified_count DESC, id")
+    suspend fun getAll(): List<LearnedTemplateEntity>
 
     /** Counts one more confirmed extraction, without a read-modify-write race. */
     @Query("UPDATE learned_templates SET verified_count = verified_count + 1 WHERE id = :id")
