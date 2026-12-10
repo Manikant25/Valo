@@ -20,15 +20,17 @@ class KoinGraphTest {
 
     @Test
     fun everyDefinitionCanBeResolved() {
-        module { includes(valoModules) }.verify(extraTypes = MAY_HAVE_NO_BINDINGS)
+        module { includes(valoModules) }.verify(extraTypes = MAY_HAVE_NO_BINDINGS + PROVIDED_BY_START_KOIN)
     }
 
     private companion object {
+        /** `androidContext()` is registered by `startKoin` in `ValoApplication`, not by a module. */
+        val PROVIDED_BY_START_KOIN = listOf(Context::class)
+
         /**
          * For a `List<T>` parameter verify() requires a binding of `T`. Startup tasks come from
-         * `getAll()`, which may legitimately return none. `Context` is bound by `androidContext()`
-         * when Koin starts in `ValoApplication`, which this graph check doesn't run.
+         * `getAll()`, which may legitimately return none.
          */
-        val MAY_HAVE_NO_BINDINGS = listOf(StartupTask::class, Context::class)
+        val MAY_HAVE_NO_BINDINGS = listOf(StartupTask::class)
     }
 }

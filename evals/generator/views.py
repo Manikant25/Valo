@@ -1,0 +1,162 @@
+"""Ground-truth monthly totals for the three views (PROJECT.md §6 Rules).
+
+What the app can know is what reached it. An entry is *captured* when an SMS
+or app notification reports it (message ledger_ids) or it is on an imported
+statement (bank accounts, credit cards, BNPL). Totals use captured entries
+only; spends on cash, UPI Lite and wallets that nothing reported are
+*unexplained* (gaps are shown, never filled). G2 compares the app's ledger
+with these numbers exactly, so every value is integer paise and every rule
+below is exact. Months are calendar months in IST, by the entry's date.
+
+Spent (counted on the transaction date, card and BNPL spends included):
+  + PURCHASE, EMI, FEE and INTEREST debits on any instrument
+  - REFUND credits, in the category of the purchase they refund
+  Not spending: INCOME, INTERNAL_TRANSFER, CARD_BILL_PAYMENT, TOPUP,
+  ATM_WITHDRAWAL (moves between own instruments), FAILED and REVERSAL
+  (a reversal cancels a failed debit), INTEREST credits (income).
+
+Cash flow (money in and out of cash-like instruments: bank, UPI Lite,
+wallet, cash; card spend appears on the bill payment date):
+  in  = INCOME + INTEREST credits on those instruments
+  out = PURCHASE, EMI, FEE, INTEREST and CARD_BILL_PAYMENT debits on them
+        - REFUND credits on them
+  Excluded: transfers, top-ups and ATM withdrawals between own instruments,
+  FAILED and REVERSAL, and everything on credit cards and BNPL except
+  through the bill payment.
+
+Owed (credit cards and BNPL, until paid):
+  end of month = outstanding after the month's last entry (negative is a
+  credit balance); charged = debits, repaid = CARD_BILL_PAYMENT credits,
+  refunded = REFUND credits; previous end + charged - repaid - refunded = end.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import date
+
+from .ledger import ASSET_TYPES, LIABILITY_TYPES
+from .statements import STATEMENT_TYPES, months
+
+SPENDING_DEBIT_KINDS = ("PURCHASE", "EMI", "FEE", "INTEREST")
+CASH_OUT_KINDS = SPENDING_DEBIT_KINDS + ("CARD_BILL_PAYMENT",)
+GAP_TYPES = ("CASH", "UPI_LITE", "WALLET")
+RULES_VERSION = 1
+
+
+def capture_sources(ledger: dict, messages: list[dict]) -> dict[str, list[str]]:
+    """txn id -> sorted sources that report it: notification, sms, statement."""
+    inst = {i["id"]: i for i in ledger["instruments"]}
+    src: dict[str, set[str]] = {e["id"]: set() for e in ledger["transactions"]}
+    for m in messages:
+        for tid in m["ledger_ids"]:
+            src[tid].add(m["channel"])
+    for e in ledger["transactions"]:
+        if inst[e["instrument_id"]]["type"] in STATEMENT_TYPES:
+            src[e["id"]].add("statement")
+    return {k: sorted(v) for k, v in src.items()}
+
+
+def _add(d: dict, k: str, v: int) -> None:
+    d[k] = d.get(k, 0) + v
+
+
+def monthly_totals(ledger: dict, sources: dict[str, list[str]]) -> dict:
+    inst = {i["id"]: i for i in ledger["instruments"]}
+    txns = {e["id"]: e for e in ledger["transactions"]}
+    held = [i["id"] for i in ledger["instruments"] if i["type"] in ASSET_TYPES]
+    owed_ids = [i["id"] for i in ledger["instruments"] if i["type"] in LIABILITY_TYPES]
+    balance = {k: inst[k]["opening_balance_paise"] for k in held + owed_ids}
+    by_month: dict[str, list[dict]] = defaultdict(list)
+    for e in ledger["transactions"]:
+        by_month[e["at"][:7]].append(e)
+
+    out = []
+    for first, _ in months(date.fromisoformat(ledger["start_date"]), ledger["days"]):
+        key = first.isoformat()[:7]
+        opening = dict(balance)
+        spent: dict[str, int] = {}
+        cash_in = cash_out = 0
+        charged = repaid = refunded = 0
+        gaps: dict[str, int] = {}
+        gap_ids: list[str] = []
+        for e in by_month.get(key, []):
+            i = inst[e["instrument_id"]]
+            kind, debit, amt = e["kind"], e["direction"] == "DEBIT", e["amount_paise"]
+            balance[i["id"]] = e["balance_after_paise"]
+            if i["type"] in LIABILITY_TYPES:
+                if debit:
+                    charged += amt
+                elif kind == "CARD_BILL_PAYMENT":
+                    repaid += amt
+                elif kind == "REFUND":
+                    refunded += amt
+                else:
+                    raise ValueError(f"unexpected credit on a liability: {e['id']} {kind}")
+            if not sources[e["id"]]:
+                if debit and kind == "PURCHASE" and i["type"] in GAP_TYPES:
+                    _add(gaps, i["id"], amt)
+                    gap_ids.append(e["id"])
+                    continue
+                if kind in SPENDING_DEBIT_KINDS + ("REFUND", "INCOME"):
+                    raise ValueError(f"uncaptured {kind} outside cash, UPI Lite and wallets: {e['id']}")
+                continue  # the other leg of a move between own instruments
+            if debit and kind in SPENDING_DEBIT_KINDS:
+                _add(spent, e["category"], amt)
+            elif not debit and kind == "REFUND":
+                orig = txns[next(lk["to"] for lk in e["links"] if lk["type"] == "REFUND_OF")]
+                _add(spent, orig["category"], -amt)
+            if i["type"] in ASSET_TYPES:
+                if not debit and kind in ("INCOME", "INTEREST"):
+                    cash_in += amt
+                elif debit and kind in CASH_OUT_KINDS:
+                    cash_out += amt
+                elif not debit and kind == "REFUND":
+                    cash_out -= amt
+        out.append({
+            "month": key,
+            "spent": {"total_paise": sum(spent.values()), "by_category": dict(sorted(spent.items()))},
+            "cash_flow": {"in_paise": cash_in, "out_paise": cash_out, "net_paise": cash_in - cash_out},
+            "owed": {
+                "end_paise": sum(balance[k] for k in owed_ids),
+                "by_instrument": {k: balance[k] for k in owed_ids},
+                "charged_paise": charged, "repaid_paise": repaid, "refunded_paise": refunded,
+            },
+            "unexplained": {"total_paise": sum(gaps.values()), "by_instrument": dict(sorted(gaps.items())),
+                            "txn_ids": gap_ids},
+            "balances": {k: {"opening_paise": opening[k], "closing_paise": balance[k]} for k in held + owed_ids},
+        })
+    return {
+        "persona": ledger["persona"],
+        "rules_version": RULES_VERSION,
+        "amount_unit": "paise",
+        "rules": [
+            "captured = reported by an SMS or notification, or on an imported statement (bank, credit card, BNPL)",
+            "spent = PURCHASE+EMI+FEE+INTEREST debits on any instrument, minus REFUND credits in the refunded purchase's category, by transaction date",
+            "cash_flow.in = INCOME+INTEREST credits on bank, UPI Lite, wallet and cash",
+            "cash_flow.out = PURCHASE+EMI+FEE+INTEREST+CARD_BILL_PAYMENT debits on bank, UPI Lite, wallet and cash, minus REFUND credits on them",
+            "owed = outstanding on credit cards and BNPL at month end; previous + charged - repaid - refunded",
+            "unexplained = uncaptured PURCHASE debits on cash, UPI Lite and wallets (not in spent or cash_flow)",
+            "never spending: INCOME, INTERNAL_TRANSFER, CARD_BILL_PAYMENT, TOPUP, ATM_WITHDRAWAL, FAILED, REVERSAL",
+        ],
+        "months": out,
+        "year": _year(out),
+    }
+
+
+def _year(months_: list[dict]) -> dict:
+    spent: dict[str, int] = {}
+    gaps: dict[str, int] = {}
+    for m in months_:
+        for k, v in m["spent"]["by_category"].items():
+            _add(spent, k, v)
+        for k, v in m["unexplained"]["by_instrument"].items():
+            _add(gaps, k, v)
+    cin = sum(m["cash_flow"]["in_paise"] for m in months_)
+    cout = sum(m["cash_flow"]["out_paise"] for m in months_)
+    return {
+        "spent": {"total_paise": sum(spent.values()), "by_category": dict(sorted(spent.items()))},
+        "cash_flow": {"in_paise": cin, "out_paise": cout, "net_paise": cin - cout},
+        "owed_end_paise": months_[-1]["owed"]["end_paise"],
+        "unexplained": {"total_paise": sum(gaps.values()), "by_instrument": dict(sorted(gaps.items()))},
+    }

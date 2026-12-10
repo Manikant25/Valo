@@ -15,8 +15,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * The splash stays up until every [StartupTask] finishes, with a hard cap of [SPLASH_HARD_CAP_MILLIS].
  * After the cap, Home appears anyway and shows placeholder (skeleton) states for anything not ready.
- * Tasks are `StartupTask` bindings in the Koin graph (see `appModule`). Later stages add more:
- * unlocking the database key from the Keystore (S2) and loading the Home snapshot (S3).
+ * Tasks are `StartupTask` bindings in the Koin graph (see `appModule`), such as reading the display
+ * preferences and unlocking the encrypted database. Loading the Home snapshot comes in S3.
  *
  * Guarantees:
  * - Tasks run on [workDispatcher], never on the main thread, and the splash waits for them only

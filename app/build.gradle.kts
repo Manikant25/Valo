@@ -60,8 +60,10 @@ dependencies {
     implementation(projects.capture.statements)
     // SMS only in the direct-APK build: the play flavor has no SMS code or permission (checkSmsPermissions).
     fullImplementation(projects.capture.sms)
+    implementation(projects.core.database)
     implementation(projects.core.datastore)
     implementation(projects.core.designsystem)
+    implementation(projects.core.security)
     implementation(projects.core.ui)
     implementation(projects.features.home.api)
     implementation(projects.features.home.impl)

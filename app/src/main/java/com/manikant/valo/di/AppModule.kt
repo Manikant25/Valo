@@ -3,11 +3,14 @@ package com.manikant.valo.di
 import android.util.Log
 import com.manikant.valo.capture.notifications.notificationsModule
 import com.manikant.valo.capture.statements.statementsModule
+import com.manikant.valo.core.database.databaseModule
 import com.manikant.valo.core.datastore.dataStoreModule
+import com.manikant.valo.core.security.securityModule
 import com.manikant.valo.feature.home.impl.homeModule
 import com.manikant.valo.startup.StartupLogger
 import com.manikant.valo.startup.StartupTask
 import com.manikant.valo.startup.StartupViewModel
+import com.manikant.valo.startup.UnlockDatabaseTask
 import com.manikant.valo.theme.DisplayPreferences
 import com.manikant.valo.theme.LoadDisplayPreferencesTask
 import kotlinx.coroutines.CoroutineDispatcher
@@ -39,6 +42,7 @@ val appModule = module {
     single { DisplayPreferences(preferences = get(), scope = get(ApplicationScope)) }
 
     factoryOf(::LoadDisplayPreferencesTask) bind StartupTask::class
+    factoryOf(::UnlockDatabaseTask) bind StartupTask::class
     viewModel {
         StartupViewModel(
             tasks = getAll<StartupTask>(),
@@ -56,6 +60,8 @@ val appModule = module {
 val valoModules: List<Module> = listOf(
     appModule,
     dataStoreModule,
+    securityModule,
+    databaseModule,
     notificationsModule,
     statementsModule,
     homeModule,
