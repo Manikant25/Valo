@@ -4,9 +4,10 @@
 # (peak TOTAL PSS, which includes GPU memory the app can't see itself) and, for the battery
 # suite, the system's batterystats power estimate for the app.
 #
-# Usage: run_bench.sh <load|decode|llm|battery|embed> <cpu|gpu> <model file name> <runs> <out dir>
+# Usage: run_bench.sh <load|decode|llm|battery|embed|engine> <cpu|gpu> <model file name> <runs> <out dir>
 # Optional: SPEC=on turns speculative decoding on (GPU only: the engine keeps it off on CPU);
 # FRESH_CACHE=all|first empties the runtime's cache dir before every run or only the first (cold load).
+# CHECK=<ids> picks the engine suite's checks (comma-separated; see run_engine_checks.sh).
 # TAG=<word> goes into the result file names, to keep variants of one suite apart in one folder.
 # Models must already be in /sdcard/Android/data/$PKG/files/models/ (adb push; never in the APK).
 # The app's build flavour adds ".full" to the package name. Set ANDROID_SERIAL to pick the phone.
@@ -34,6 +35,7 @@ THERMAL_WAIT_S=${THERMAL_WAIT_S:-600}
 MIN_AVAILABLE_KB=${MIN_AVAILABLE_KB:-1572864}
 SPEC=${SPEC:-}
 FRESH_CACHE=${FRESH_CACHE:-}
+CHECK=${CHECK:-}
 
 mkdir -p "$OUT_DIR"
 
@@ -99,7 +101,7 @@ for run in $(seq 1 "$RUNS"); do
   if [ "$FRESH_CACHE" = all ] || { [ "$FRESH_CACHE" = first ] && [ "$run" = 1 ]; }; then fresh=true; fi
   adb shell am start -n "$PKG/$ACTIVITY" \
     --es suite "$SUITE" --es backend "$BACKEND" --es model "$MODEL" --ei run "$run" --es out "$name" \
-    --es spec "${SPEC:-default}" --ez freshCache "$fresh" > /dev/null
+    --es spec "${SPEC:-default}" --ez freshCache "$fresh" ${CHECK:+--es check "$CHECK"} > /dev/null
 
   peak=0
   min_avail=$(mem_available_kb || echo 0)
