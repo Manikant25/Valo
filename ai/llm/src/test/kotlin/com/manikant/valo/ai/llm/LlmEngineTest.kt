@@ -52,7 +52,8 @@ class LlmEngineTest {
         override fun generate(prompt: String, options: GenerationOptions): Flow<Token> =
             prompt.split(Regex("(?<= )|(?= )")).filter { it.isNotEmpty() }.map(::Token).asFlow()
 
-        override fun fork(): LlmSession = EchoSession(onClose)
+        override suspend fun fork(): LlmSession = EchoSession(onClose)
+        override suspend fun tokenCount(): Int = 0
         override fun lastStats(): GenerationStats? = null
         override fun close() = onClose()
     }

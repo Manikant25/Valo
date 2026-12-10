@@ -211,7 +211,10 @@ private class LiteRtSession(
             .flowOn(Dispatchers.IO)
     }
 
-    override fun fork(): LlmSession = LiteRtSession(conversation.clone(), options, collectStats)
+    override suspend fun fork(): LlmSession =
+        LiteRtSession(withContext(Dispatchers.IO) { conversation.clone() }, options, collectStats)
+
+    override suspend fun tokenCount(): Int = withContext(Dispatchers.IO) { conversation.getTokenCount() }
 
     @OptIn(ExperimentalApi::class)
     override fun lastStats(): GenerationStats? {
