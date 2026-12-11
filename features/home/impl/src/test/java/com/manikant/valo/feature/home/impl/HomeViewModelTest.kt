@@ -1,14 +1,15 @@
 package com.manikant.valo.feature.home.impl
 
-import com.manikant.valo.core.common.money.NumberingStyle
+import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.data.home.HomeState
+import com.manikant.valo.core.data.home.SafeToSpend
 import com.manikant.valo.core.datastore.AppPreferences
-import com.manikant.valo.core.datastore.AppPreferencesRepository
-import com.manikant.valo.core.datastore.LockTimeout
-import com.manikant.valo.core.datastore.OnboardingStep
 import com.manikant.valo.core.datastore.ThemePreference
+import com.manikant.valo.feature.home.impl.coverage.CoverageUiState
+import com.manikant.valo.feature.home.impl.coverage.CoverageViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -23,22 +24,9 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
 
-    private val stored = MutableStateFlow(AppPreferences(theme = ThemePreference.Light))
-    private val themeWrites = mutableListOf<ThemePreference>()
-
-    private val repository = object : AppPreferencesRepository {
-        override val preferences = stored
-        override suspend fun setTheme(theme: ThemePreference) {
-            themeWrites += theme
-            stored.update { it.copy(theme = theme) }
-        }
-        override suspend fun setAppLockEnabled(enabled: Boolean) = Unit
-        override suspend fun setLockTimeout(timeout: LockTimeout) = Unit
-        override suspend fun setPrivacyMode(enabled: Boolean) = Unit
-        override suspend fun setNumberingStyle(style: NumberingStyle?) = Unit
-        override suspend fun setOnboardingStep(step: OnboardingStep) = Unit
-        override suspend fun completeOnboarding() = Unit
-    }
+    private val preferences = FakePreferences(AppPreferences(theme = ThemePreference.Light))
+    private val home = FakeHomeRepository()
+    private val safeToSpend = FakeSafeToSpendSource()
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -46,26 +34,83 @@ class HomeViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    private fun viewModel() = HomeViewModel(preferences, home, safeToSpend)
+
+    @Test
+    fun loadingThenEmptyThenTheMoneyMap() = runTest {
+        val viewModel = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+        assertEquals(HomeUiState.Loading, viewModel.state.value)
+
+        home.home.value = HomeState.Empty
+        assertEquals(HomeUiState.Empty, viewModel.state.value)
+
+        home.home.value = HomeState.Ready(HomePreviewData.snapshot)
+        assertEquals(
+            HomeUiState.Ready(HomePreviewData.snapshot, SafeToSpend.NotAvailableYet),
+            viewModel.state.value,
+        )
+    }
+
+    /** After the splash loaded the snapshot, Home's first frame already has it: no skeleton flash. */
+    @Test
+    fun startsFromTheSnapshotAlreadyInMemory() {
+        home.home.value = HomeState.Ready(HomePreviewData.snapshot)
+
+        val viewModel = viewModel()
+
+        assertEquals(
+            HomeUiState.Ready(HomePreviewData.snapshot, SafeToSpend.NotAvailableYet),
+            viewModel.state.value,
+        )
+    }
+
+    @Test
+    fun safeToSpendShowsWhenTheEngineHasANumber() = runTest {
+        home.home.value = HomeState.Ready(HomePreviewData.snapshot)
+        val viewModel = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+
+        val available = SafeToSpend.Available(Money.ofMajor(1_480, Currency.INR), payday = null)
+        safeToSpend.safeToSpend.value = available
+
+        assertEquals(HomeUiState.Ready(HomePreviewData.snapshot, available), viewModel.state.value)
+    }
+
+    @Test
+    fun coverageReadsTheSameSnapshot() = runTest {
+        home.home.value = HomeState.Ready(HomePreviewData.snapshot)
+        val viewModel = CoverageViewModel(home)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+
+        assertEquals(
+            CoverageUiState.Ready(HomePreviewData.snapshot.period, HomePreviewData.snapshot.coverage),
+            viewModel.state.value,
+        )
+        home.home.value = HomeState.Empty
+        assertEquals(CoverageUiState.Empty, viewModel.state.value)
+    }
+
     @Test
     fun showsTheStoredThemeAndSavesANewChoice() = runTest {
-        val viewModel = HomeViewModel(repository)
+        val viewModel = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.theme.collect {} }
         assertEquals(ThemePreference.Light, viewModel.theme.value)
 
         viewModel.onThemeSelected(ThemePreference.Dark)
 
-        assertEquals(ThemePreference.Dark, stored.value.theme)
+        assertEquals(ThemePreference.Dark, preferences.stored.value.theme)
         assertEquals(ThemePreference.Dark, viewModel.theme.value)
     }
 
     /** The picker's `null` and default states are display-only: only a tap may write the theme. */
     @Test
     fun readingTheThemeNeverWritesIt() = runTest {
-        val viewModel = HomeViewModel(repository)
+        val viewModel = viewModel()
         val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.theme.collect {} }
-        stored.update { it.copy(theme = ThemePreference.System) }
+        preferences.stored.update { it.copy(theme = ThemePreference.System) }
         collector.cancel()
 
-        assertEquals(emptyList<ThemePreference>(), themeWrites)
+        assertEquals(emptyList<ThemePreference>(), preferences.themeWrites)
     }
 }

@@ -1,0 +1,167 @@
+package com.manikant.valo.feature.home.impl
+
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.manikant.valo.core.data.home.SafeToSpend
+import com.manikant.valo.core.datastore.ThemePreference
+import com.manikant.valo.core.designsystem.component.LocalPrivacyMode
+import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.feature.home.impl.coverage.COVERAGE_SCREEN_TAG
+import com.manikant.valo.feature.home.impl.coverage.CoverageScreen
+import com.manikant.valo.feature.home.impl.coverage.CoverageUiState
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** H-01 and H-03 in their loading, empty and data states, with the privacy eye on and off. */
+@RunWith(AndroidJUnit4::class)
+class HomeScreenTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private var coverageOpened = 0
+
+    private fun show(state: HomeUiState, hidden: Boolean = false, withDeveloperEntry: Boolean = false) {
+        compose.setContent {
+            ValoTheme {
+                CompositionLocalProvider(LocalPrivacyMode provides hidden) {
+                    HomeScreen(
+                        state = state,
+                        theme = ThemePreference.System,
+                        onThemeSelected = {},
+                        onOpenCoverage = { coverageOpened++ },
+                        developerEntry = if (withDeveloperEntry) ({ Text(DEVELOPER) }) else null,
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun loadingShowsSkeletonsAndNoNumbers() {
+        show(HomeUiState.Loading)
+
+        compose.onAllNodesWithContentDescription("Loading").assertCountEquals(SKELETON_CARDS)
+        compose.onNodeWithTag(REALLY_YOURS_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(HOME_EMPTY_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun emptyExplainsWhatWillAppearAndLeadsToTheDeveloperScreens() {
+        show(HomeUiState.Empty, withDeveloperEntry = true)
+
+        compose.onNodeWithTag(HOME_EMPTY_TAG).assertIsDisplayed()
+        compose.onNodeWithText("Nothing to show yet").assertIsDisplayed()
+        compose.onNodeWithText(DEVELOPER).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(SPENT_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun dataShowsTheMoneyMap() {
+        show(HomeUiState.Ready(HomePreviewData.snapshot, SafeToSpend.NotAvailableYet))
+
+        compose.onNodeWithText("December so far").assertIsDisplayed()
+        compose.onNodeWithText("₹1,21,840", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Not available yet", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Not known yet", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("₹23,480", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("92% of spending accounted for", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Due 23 Dec", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Bill paid", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Rent", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("2 more categories", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun theCoverageMeterOpensTheUnexplainedList() {
+        show(HomeUiState.Ready(HomePreviewData.snapshot, SafeToSpend.NotAvailableYet))
+
+        compose.onNodeWithTag(COVERAGE_TAG).performScrollTo().performClick()
+
+        assertEquals(1, coverageOpened)
+    }
+
+    @Test
+    fun safeToSpendShowsItsAmountWhenAvailable() {
+        show(HomeUiState.Ready(HomePreviewData.snapshot, HomePreviewData.safeToSpendAvailable))
+
+        compose.onNodeWithText("₹1,480", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Until payday on 31 Dec", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Not available yet", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aPastMonthSaysSo() {
+        show(HomeUiState.Ready(HomePreviewData.pastMonthSnapshot, SafeToSpend.NotAvailableYet))
+
+        compose.onNodeWithText("Spent in November", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("No cards or pay-later accounts yet.", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun thePrivacyEyeMasksEveryAmount() {
+        show(HomeUiState.Ready(HomePreviewData.snapshot, HomePreviewData.safeToSpendAvailable), hidden = true)
+
+        listOf("₹1,21,840", "₹84,300", "₹23,480", "₹14,250", "₹9,000", "₹1,480").forEach { amount ->
+            compose.onAllNodesWithText(amount, substring = true, useUnmergedTree = true).assertCountEquals(0)
+        }
+        compose.onAllNodesWithText("₹ ••••", useUnmergedTree = true).fetchSemanticsNodes().let {
+            assert(it.size > MASKED_AT_LEAST) { "only ${it.size} masked amounts" }
+        }
+    }
+
+    @Test
+    fun coverageListsWhereMoneyWentUnexplained() {
+        compose.setContent {
+            ValoTheme {
+                CoverageScreen(
+                    state = CoverageUiState.Ready(HomePreviewData.snapshot.period, HomePreviewData.snapshot.coverage),
+                    onBack = {},
+                )
+            }
+        }
+
+        compose.onNodeWithTag(COVERAGE_SCREEN_TAG).assertIsDisplayed()
+        compose.onNodeWithText("92% accounted for", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Cash", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("₹1,600", useUnmergedTree = true).assertExists()
+        compose.onAllNodesWithText("Estimate", useUnmergedTree = true).assertCountEquals(2)
+    }
+
+    @Test
+    fun coverageWithNothingUnexplainedSaysSo() {
+        compose.setContent {
+            ValoTheme {
+                CoverageScreen(
+                    state = CoverageUiState.Ready(
+                        HomePreviewData.pastMonthSnapshot.period,
+                        HomePreviewData.pastMonthSnapshot.coverage,
+                    ),
+                    onBack = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("Everything is accounted for").performScrollTo().assertIsDisplayed()
+    }
+
+    private companion object {
+        const val DEVELOPER = "Developer"
+        const val SKELETON_CARDS = 4
+
+        /** Really yours, its holdings, Spent, the channels, categories, Owed and safe to spend. */
+        const val MASKED_AT_LEAST = 15
+    }
+}

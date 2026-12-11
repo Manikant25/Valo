@@ -116,6 +116,7 @@ internal class InstrumentRefs(private val snapshot: LedgerSnapshot) {
             type = instrument?.type ?: fallbackType,
             issuer = instrument?.issuer,
             last4 = instrument?.last4,
+            label = instrument?.label,
         )
     }
 }

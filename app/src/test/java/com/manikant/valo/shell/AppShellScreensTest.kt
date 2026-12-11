@@ -9,6 +9,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.manikant.valo.core.data.home.HomeRepository
+import com.manikant.valo.core.data.home.HomeState
+import com.manikant.valo.core.data.home.SafeToSpend
+import com.manikant.valo.core.data.home.SafeToSpendSource
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.feature.accounts.impl.ACCOUNTS_TEST_TAG
@@ -21,6 +25,8 @@ import com.manikant.valo.feature.plan.impl.PLAN_TEST_TAG
 import com.manikant.valo.feature.settings.impl.SETTINGS_TEST_TAG
 import com.manikant.valo.navigation.ValoNavHost
 import com.manikant.valo.navigation.rememberValoAppState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -33,8 +39,8 @@ import org.robolectric.annotation.Config
 
 /**
  * The real NavHost inside the shell: every tab and every top-bar action opens its feature's
- * screen. Only Home has a ViewModel, so Koin gets Home's and Alerts' modules and in-memory
- * preferences.
+ * screen. Only Home has a ViewModel, so Koin gets Home's and Alerts' modules, in-memory
+ * preferences and an empty money map.
  *
  * Runs on a plain Application: `ValoApplication` would start the app's own Koin graph.
  */
@@ -49,7 +55,19 @@ class AppShellScreensTest {
     fun startGraph() {
         startKoin {
             modules(
-                module { single<AppPreferencesRepository> { InMemoryAppPreferences() } },
+                module {
+                    single<AppPreferencesRepository> { InMemoryAppPreferences() }
+                    single<HomeRepository> {
+                        object : HomeRepository {
+                            override val home = MutableStateFlow<HomeState>(HomeState.Empty)
+                        }
+                    }
+                    single<SafeToSpendSource> {
+                        object : SafeToSpendSource {
+                            override val safeToSpend = flowOf(SafeToSpend.NotAvailableYet)
+                        }
+                    }
+                },
                 homeModule,
                 alertsModule,
             )

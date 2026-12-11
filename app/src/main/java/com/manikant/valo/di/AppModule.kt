@@ -3,6 +3,7 @@ package com.manikant.valo.di
 import android.util.Log
 import com.manikant.valo.capture.notifications.notificationsModule
 import com.manikant.valo.capture.statements.statementsModule
+import com.manikant.valo.core.data.dataModule
 import com.manikant.valo.core.database.databaseModule
 import com.manikant.valo.core.datastore.dataStoreModule
 import com.manikant.valo.core.security.securityModule
@@ -76,6 +77,7 @@ val valoModules: List<Module> = listOf(
     dataStoreModule,
     securityModule,
     databaseModule,
+    dataModule,
     notificationsModule,
     statementsModule,
     homeModule,

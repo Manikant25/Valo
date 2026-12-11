@@ -58,6 +58,8 @@ data class InstrumentRef(
     /** The issuer as the user knows it; `null` for cash or when unknown. */
     val issuer: String?,
     val last4: String?,
+    /** The instrument's name ("Kestrel A/c ••8367"); `null` for cash the ledger never named. */
+    val label: String?,
 )
 
 /** *Owed* at the end of the period. */
