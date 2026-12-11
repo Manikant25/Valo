@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import com.manikant.valo.core.designsystem.component.EmptyState
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
+import com.manikant.valo.core.ui.adaptive.ValoListDetail
 
 /**
  * A-01 Activity (APP_SPEC §8.2), as a shell: what will be here, and no made-up data. The app shell
@@ -17,13 +18,27 @@ import com.manikant.valo.core.designsystem.preview.ValoPreviews
  */
 @Composable
 internal fun ActivityScreen(modifier: Modifier = Modifier) {
-    EmptyState(
-        title = stringResource(R.string.activity_empty_title),
-        body = stringResource(R.string.activity_empty_body),
-        modifier = modifier
-            .testTag(ACTIVITY_TEST_TAG)
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+    // Nothing to list yet, so nothing opens a detail: on a wide screen the detail pane says what
+    // will appear there.
+    ValoListDetail(
+        modifier = modifier.testTag(ACTIVITY_TEST_TAG),
+        list = {
+            EmptyState(
+                title = stringResource(R.string.activity_empty_title),
+                body = stringResource(R.string.activity_empty_body),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
+            )
+        },
+        detail = {
+            EmptyState(
+                title = stringResource(R.string.activity_detail_empty),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
+            )
+        },
     )
 }
 

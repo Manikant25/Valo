@@ -2,4 +2,5 @@
 <resources>
     <string name="plan_empty_title">No goals or budgets yet</string>
     <string name="plan_empty_body">Your goals, budgets, upcoming bills and subscriptions will live here, with how each one is pacing.</string>
+    <string name="plan_detail_empty">Pick a goal or budget to see how it\'s pacing.</string>
 </resources>

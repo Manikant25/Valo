@@ -11,4 +11,7 @@ android {
 dependencies {
     api(projects.core.common)
     api(projects.core.designsystem)
+    implementation(libs.androidx.compose.material3.adaptive)
+    implementation(libs.androidx.compose.material3.adaptive.layout)
+    implementation(libs.androidx.compose.material3.adaptive.navigation)
 }

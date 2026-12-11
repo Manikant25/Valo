@@ -8,4 +8,5 @@ android {
 
 dependencies {
     implementation(projects.features.plan.api)
+    implementation(projects.core.ui)
 }

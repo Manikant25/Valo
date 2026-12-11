@@ -1,8 +1,10 @@
 package com.manikant.valo.shell
 
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.window.core.layout.WindowSizeClass
 import com.manikant.valo.navigation.ValoNavHost
 import com.manikant.valo.navigation.rememberValoAppState
 import org.koin.compose.viewmodel.koinViewModel
@@ -12,7 +14,28 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun ValoApp(shellViewModel: ShellViewModel = koinViewModel()) {
     val appState = rememberValoAppState()
     val unreadAlerts by shellViewModel.unreadAlerts.collectAsStateWithLifecycle()
-    ValoShell(appState = appState, unreadAlerts = unreadAlerts) { modifier ->
+    ValoShell(
+        appState = appState,
+        navigation = currentShellNavigation(),
+        unreadAlerts = unreadAlerts,
+    ) { modifier ->
         ValoNavHost(appState = appState, modifier = modifier)
+    }
+}
+
+/** Where the shell puts the sections: a bottom bar on compact widths, a rail on wider ones. */
+internal enum class ShellNavigation { BottomBar, Rail }
+
+/**
+ * A rail from medium width up (600 dp: a tablet, or an unfolded foldable such as the Galaxy Z
+ * Fold4's inner screen), a bottom bar below it. Re-read on every fold and unfold.
+ */
+@Composable
+private fun currentShellNavigation(): ShellNavigation {
+    val sizeClass = currentWindowAdaptiveInfo().windowSizeClass
+    return if (sizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)) {
+        ShellNavigation.Rail
+    } else {
+        ShellNavigation.BottomBar
     }
 }

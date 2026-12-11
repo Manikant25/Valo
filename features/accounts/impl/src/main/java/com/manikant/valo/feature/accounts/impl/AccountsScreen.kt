@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import com.manikant.valo.core.designsystem.component.EmptyState
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
+import com.manikant.valo.core.ui.adaptive.ValoListDetail
 
 /**
  * C-01 Accounts and cards (APP_SPEC §8.5), as a shell: what will be here, and no made-up data. The
@@ -17,13 +18,27 @@ import com.manikant.valo.core.designsystem.preview.ValoPreviews
  */
 @Composable
 internal fun AccountsScreen(modifier: Modifier = Modifier) {
-    EmptyState(
-        title = stringResource(R.string.accounts_empty_title),
-        body = stringResource(R.string.accounts_empty_body),
-        modifier = modifier
-            .testTag(ACCOUNTS_TEST_TAG)
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+    // Nothing to list yet, so nothing opens a detail: on a wide screen the detail pane says what
+    // will appear there.
+    ValoListDetail(
+        modifier = modifier.testTag(ACCOUNTS_TEST_TAG),
+        list = {
+            EmptyState(
+                title = stringResource(R.string.accounts_empty_title),
+                body = stringResource(R.string.accounts_empty_body),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
+            )
+        },
+        detail = {
+            EmptyState(
+                title = stringResource(R.string.accounts_detail_empty),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
+            )
+        },
     )
 }
 
