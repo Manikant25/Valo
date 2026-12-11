@@ -58,11 +58,13 @@ data class CancelBackendCheck(
  * Cancels a ~256-token answer after the first 5 and 20 streamed chunks, 10 times each, on CPU and
  * GPU. Cancelling the collector makes the engine call `cancelProcess()` and wait for the runtime's
  * callback before the flow ends, so the time from cancel to the collector's end is the runtime's
- * confirmation time (capped by `cancelTimeoutMillis`, 10 s). After each cancel the same session
- * takes a `tokenCount()` at once (it throws if the turn hadn't really ended), then three short
- * turns in a row, and a fork of it one more. Once per backend a turn is also cancelled on a fork
- * of a prefilled session, to see whether its parent, a new fork and a new session still work.
- * Then the engine is unloaded straight after a cancel, and once more in the middle of a turn.
+ * confirmation time (capped by `cancelTimeoutMillis`, 10 s). After each cancel the session's state
+ * is recorded, then three short turns in a row and a fork of it are tried. LiteRT-LM 0.20.1 can't
+ * undo a cancel, so since #72 the engine marks the session cancelled and these fail at once with
+ * `SessionCancelledException`, without reaching the runtime. Once per backend a turn is also
+ * cancelled on a fork of a prefilled session, to see whether its parent, a new fork and a new
+ * session still work (the app's fork-per-question pattern). Then the engine is unloaded straight
+ * after a cancel, and once more in the middle of a turn.
  */
 class CancelCheck(private val env: EngineCheckEnv) {
 
@@ -70,9 +72,10 @@ class CancelCheck(private val env: EngineCheckEnv) {
 
     private suspend fun backend(backend: LiteRtBackend): CancelBackendCheck {
         val errors = mutableListOf<String>()
-        val engine = env.engine(env.config(listOf(backend)))
+        val config = env.config(listOf(backend))
+        val engine = env.engine(config)
         val loadMs = timeMs { engine.load() }
-        val reps = CANCEL_AFTER.flatMap { n -> List(REPS) { cancelRep(engine, n) } }
+        val reps = CANCEL_AFTER.flatMap { n -> List(REPS) { cancelRep(engine, n, config.cancelTimeoutMillis) } }
         val summaries = CANCEL_AFTER.map { n -> CancelSummary.of(n, reps.filter { it.afterChunks == n }) }
         env.log("cancel ${backend.label}: $summaries")
         val forkCancel = runCatching { forkCancelProbe(engine) }.onFailure { errors += "fork_cancel: $it" }.getOrNull()
@@ -89,7 +92,7 @@ class CancelCheck(private val env: EngineCheckEnv) {
         return CancelBackendCheck(backend.label, loadMs, summaries, reps, forkCancel, afterCancel, duringTurn, errors)
     }
 
-    private suspend fun cancelRep(engine: LlmEngine, afterChunks: Int): CancelRep = coroutineScope {
+    private suspend fun cancelRep(engine: LlmEngine, afterChunks: Int, timeoutMs: Long): CancelRep = coroutineScope {
         val errors = mutableListOf<String>()
         engine.openSession().use { session ->
             val chunks = AtomicInteger()
@@ -104,15 +107,16 @@ class CancelCheck(private val env: EngineCheckEnv) {
             awaitEither(reached, turn)
             val atCancel = chunks.get()
             val cancelMs = timeMs { turn.cancelAndJoin() }
-            val count = runCatching { session.tokenCount() }.onFailure { errors += "tokenCount: $it" }
+            val state = session.state
             val followUps = List(FOLLOW_UPS) { i -> outcome("follow_up_$i", errors) { shortTurn(session) } }
             val fork = outcome("fork_after_cancel", errors) { session.fork().use { shortTurn(it) } }
             CancelRep(
                 afterChunks = afterChunks,
                 chunksAtCancel = atCancel,
                 cancelToEndMs = cancelMs,
-                idleAfterCancel = count.isSuccess,
-                tokenCountAfterCancel = count.getOrNull(),
+                // The flow ends when the runtime confirms the cancel, or at the timeout if it doesn't.
+                idleAfterCancel = cancelMs < timeoutMs,
+                stateAfterCancel = state.name,
                 followUpOk = followUps.first() == OK,
                 followUps = followUps,
                 forkAfterCancel = fork,

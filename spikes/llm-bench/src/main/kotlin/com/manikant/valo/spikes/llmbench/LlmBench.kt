@@ -134,6 +134,7 @@ class LlmBench(private val assets: BenchAssets, private val memory: MemoryProbe,
         ): LlmEngine = LiteRtLlmEngine(
             LiteRtLlmConfig(
                 modelPath = modelFile.absolutePath,
+                modelIntegrity = KnownModels.integrityOf(modelFile),
                 // Only the backend asked for: a run measures that backend or fails, never falls back.
                 backends = listOf(backend),
                 maxNumTokens = MAX_NUM_TOKENS,
@@ -141,6 +142,7 @@ class LlmBench(private val assets: BenchAssets, private val memory: MemoryProbe,
                 collectStats = true,
                 speculativeDecoding = speculativeDecoding,
             ),
+            verifiedModels = KnownModels.verifiedStore(context),
         )
 
         /** Assistant prompt (~1,200) + a two-turn answer + headroom. */

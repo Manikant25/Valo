@@ -104,6 +104,8 @@ class EngineCheckEnv(val context: Context, val assets: BenchAssets, val modelFil
         cacheDir: File = liteRtCacheDir(context),
     ) = LiteRtLlmConfig(
         modelPath = modelFile.absolutePath,
+        // Only the plain file is checked: the broken files in modelPaths still reach the runtime.
+        modelIntegrity = KnownModels.integrityOf(modelFile),
         backends = backends,
         modelPaths = modelPaths,
         modelVersion = modelVersion,
@@ -113,7 +115,8 @@ class EngineCheckEnv(val context: Context, val assets: BenchAssets, val modelFil
         speculativeDecoding = speculativeDecoding,
     )
 
-    fun engine(config: LiteRtLlmConfig, store: BackendStore = InMemoryBackendStore()) = LiteRtLlmEngine(config, store)
+    fun engine(config: LiteRtLlmConfig, store: BackendStore = InMemoryBackendStore()) =
+        LiteRtLlmEngine(config, store, verifiedModels = KnownModels.verifiedStore(context))
 
     private companion object {
         const val EMBEDDING_MODEL = "embeddinggemma-2-text-270m.litertlm"
