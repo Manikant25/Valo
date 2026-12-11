@@ -67,6 +67,7 @@ internal class DefaultPipelineRepository(
                     holder.reset(PipelineState(ledger = ledger, restored = kind == SessionKind.RESTORED))
                 }
             } finally {
+                holder.restoreFinished()
                 ready.complete(Unit)
             }
             sources.forEach { source -> launch { source.live().collect(::onLive) } }

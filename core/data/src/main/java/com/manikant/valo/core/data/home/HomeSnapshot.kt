@@ -1,0 +1,143 @@
+package com.manikant.valo.core.data.home
+
+import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.model.InstrumentType
+import com.manikant.valo.domain.engines.DateRange
+import com.manikant.valo.domain.engines.SpendChannel
+import kotlinx.datetime.LocalDate
+
+/** What Home shows: nothing read yet, nothing to show, or the money map. */
+sealed interface HomeState {
+    /** The stored ledger hasn't been read yet. */
+    data object Loading : HomeState
+
+    /** The ledger has no transactions. */
+    data object Empty : HomeState
+
+    data class Ready(val snapshot: HomeSnapshot) : HomeState
+}
+
+/**
+ * The money map (H-01) for one period, worked out from the ledger by the engines: Spent by channel
+ * and category, what the cards and BNPL accounts are owed, the money the user holds ("really
+ * yours") and how much of the spending is accounted for.
+ */
+data class HomeSnapshot(
+    /** From the 1st of the month to today, or the whole latest month with data. */
+    val period: DateRange,
+    /**
+     * `true` when [period] is this month so far; `false` when nothing happened this month yet and
+     * Home shows the latest month that has transactions.
+     */
+    val isCurrentMonth: Boolean,
+    val spent: SpentSummary,
+    val owed: OwedSummary,
+    val reallyYours: ReallyYours,
+    val coverage: CoverageSummary,
+)
+
+/** *Spent* in the period. */
+data class SpentSummary(
+    val total: Money,
+    /** Channels with spending, largest first. */
+    val byChannel: List<ChannelSpend>,
+    /** Categories with a non-zero total, largest first. */
+    val byCategory: List<CategorySpend>,
+    val transactionCount: Int,
+)
+
+data class ChannelSpend(val channel: SpendChannel, val amount: Money)
+
+/** [categoryId] is the ledger's category id (`dining_out`), or `other` for anything uncategorised. */
+data class CategorySpend(val categoryId: String, val amount: Money)
+
+/** One card, BNPL account or place money is held, as Home names it. */
+data class InstrumentRef(
+    val instrumentId: String,
+    val type: InstrumentType,
+    /** The issuer as the user knows it; `null` for cash or when unknown. */
+    val issuer: String?,
+    val last4: String?,
+)
+
+/** *Owed* at the end of the period. */
+data class OwedSummary(val total: Money, val accounts: List<OwedAccount>) {
+    /** The unpaid bill due soonest, which Home highlights. */
+    val nearestDue: OwedAccount?
+        get() = accounts
+            .mapNotNull { account ->
+                account.bill?.takeIf { it.status == BillStatus.DUE }?.let { account to it.dueDate }
+            }
+            .minByOrNull { it.second }
+            ?.first
+}
+
+data class OwedAccount(
+    val instrument: InstrumentRef,
+    /** Owed at the end of the period; negative is a credit balance. */
+    val outstanding: Money,
+    /** The latest bill, when the ledger knows one. */
+    val bill: Bill?,
+    /** `false` when no statement anchors the balance, so the opening was assumed to be zero. */
+    val anchored: Boolean,
+)
+
+/** The latest statement of a card or BNPL account. */
+data class Bill(
+    val dueDate: LocalDate,
+    val totalDue: Money?,
+    /** What is still unpaid on it (never below zero); `null` when the bill's total isn't known. */
+    val unpaid: Money?,
+    val status: BillStatus,
+)
+
+enum class BillStatus { DUE, OVERDUE, PAID }
+
+/**
+ * "Really yours": the money the user holds at the end of the period, in bank accounts, UPI Lite,
+ * wallets and cash. Card and BNPL dues are not taken off here; safe-to-spend does that.
+ */
+data class ReallyYours(
+    /** The sum of the balances that are known. */
+    val total: Money,
+    val holdings: List<Holding>,
+) {
+    /** Places whose balance Valo doesn't know yet; [total] leaves them out. */
+    val unknown: List<Holding> get() = holdings.filter { it.balance == null }
+
+    /** Every balance is known and none is an estimate. */
+    val exact: Boolean get() = holdings.all { it.balance != null && it.exact }
+}
+
+data class Holding(
+    val instrument: InstrumentRef,
+    /** `null` when no balance message, statement or count gives one. */
+    val balance: Money?,
+    /**
+     * `false` for cash, UPI Lite and wallets walked forward from an older balance: unlogged spends
+     * since then would make it lower.
+     */
+    val exact: Boolean,
+)
+
+/** The coverage meter (H-03). */
+data class CoverageSummary(
+    /** Spending accounted for, 0–100. */
+    val percent: Int,
+    val spent: Money,
+    val unexplained: Money,
+    /** The balances at both ends of the period were known everywhere; otherwise an estimate. */
+    val exact: Boolean,
+    /** Cash, UPI Lite and wallets with money in them that nobody said was spent on what; largest first. */
+    val unexplainedItems: List<UnexplainedItem>,
+)
+
+data class UnexplainedItem(
+    val instrument: InstrumentRef,
+    /** Put in during the period: ATM withdrawals, top-ups. */
+    val loaded: Money,
+    /** Spends from it that a message, statement or the user logged. */
+    val logged: Money,
+    val unexplained: Money,
+    val exact: Boolean,
+)

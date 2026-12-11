@@ -10,13 +10,19 @@ import kotlinx.coroutines.flow.update
 /** The repository's published [PipelineState], and the rebuild that writes the ledger and publishes it. */
 internal class PipelineStateHolder(private val store: LedgerStore) {
 
-    private val mutableState = MutableStateFlow(PipelineState())
+    /** Restoring until the stored ledger has been read, so screens can tell "not read yet" from "empty". */
+    private val mutableState = MutableStateFlow(PipelineState(activity = Activity(ActivityKind.RESTORING)))
 
     val state: StateFlow<PipelineState> = mutableState.asStateFlow()
 
     fun progress(kind: ActivityKind, count: Int) = mutableState.update { it.copy(activity = Activity(kind, count)) }
 
     fun idle() = mutableState.update { it.copy(activity = null) }
+
+    /** The restore is over, whether or not it read anything. */
+    fun restoreFinished() = mutableState.update {
+        if (it.activity?.kind == ActivityKind.RESTORING) it.copy(activity = null) else it
+    }
 
     fun reset(state: PipelineState = PipelineState()) {
         mutableState.value = state

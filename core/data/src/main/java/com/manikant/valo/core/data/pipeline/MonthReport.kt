@@ -78,6 +78,19 @@ private val ZONE = TimeZone.of("Asia/Kolkata")
 
 private val GAP_TYPES = LedgerSnapshot.GAP_TYPES
 
+/**
+ * A persona's cash, UPI Lite and wallet balances at the start and end of every month, standing in
+ * for the cash counts and balance messages the user would give; empty for real capture.
+ */
+internal fun PipelineState.fixtureGapAnchors(): List<BalanceAnchor> {
+    val truth = fixture ?: return emptyList()
+    val ids = InstrumentMap(truth.instruments, ledger.snapshot)
+    return truth.months.flatMap { month ->
+        gapAnchors(month, DateRange(month.month.firstDay, month.month.lastDay), ids)
+    }
+        .distinct()
+}
+
 /** Cash, UPI Lite and wallet balances at the start of [range] and of the day after it. */
 private fun gapAnchors(month: TruthMonth, range: DateRange, ids: InstrumentMap): List<BalanceAnchor> =
     ids.truth.filter { it.type in GAP_TYPES }.flatMap { instrument ->
@@ -121,7 +134,7 @@ private fun checks(
  * of the type without a number (UPI Lite, a wallet, BNPL). Cash the ledger never named is the
  * coverage engine's [CoverageEngine.CASH].
  */
-private class InstrumentMap(val truth: List<TruthInstrument>, private val snapshot: LedgerSnapshot) {
+internal class InstrumentMap(val truth: List<TruthInstrument>, private val snapshot: LedgerSnapshot) {
 
     fun ours(truthId: String): String? {
         val instrument = truth.firstOrNull { it.id == truthId } ?: return null
