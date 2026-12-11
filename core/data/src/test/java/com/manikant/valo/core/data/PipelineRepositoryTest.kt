@@ -69,22 +69,22 @@ class PipelineRepositoryTest {
         assertEquals(truth.messageCount, state.messages.size)
         assertEquals(
             mapOf(
-                MessageOutcome.ACCEPTED to 946,
-                MessageOutcome.NEEDS_REVIEW to 94,
+                MessageOutcome.ACCEPTED to 970,
+                MessageOutcome.NEEDS_REVIEW to 70,
                 MessageOutcome.DROPPED to 197,
                 MessageOutcome.NOTICE to 56,
             ),
             state.messages.groupingBy { it.outcome }.eachCount(),
         )
-        assertEquals(94, state.reviewQueue.size)
+        assertEquals(70, state.reviewQueue.size)
         assertTrue(state.messages.all { it.origin == MessageOrigin.FIXTURE })
         // 979 truth transactions; the rest are cash, UPI Lite and wallet spends nothing reported.
         assertEquals(979, truth.transactionCount)
         assertEquals(892, state.ledger.transactions.size)
         assertEquals(24, state.ledger.cycles.size)
         assertEquals(48, state.statements.size)
-        assertEquals(638, state.statements.sumOf { it.matched })
-        assertEquals(90, state.statements.sumOf { it.added })
+        assertEquals(662, state.statements.sumOf { it.matched })
+        assertEquals(66, state.statements.sumOf { it.added })
         assertFalse(state.statements.any { it.rejected })
         assertEquals(state.ledger.transactions.toSet(), store.ledger.transactions.toSet())
         assertEquals(state.ledger.sources.toSet(), store.ledger.sources.toSet())
@@ -100,7 +100,7 @@ class PipelineRepositoryTest {
         repository.loadPersona("salaried", withStatements = false)
 
         val state = repository.state.value
-        assertEquals(802, state.ledger.transactions.size)
+        assertEquals(826, state.ledger.transactions.size)
         assertTrue(state.statements.isEmpty())
         assertTrue(state.owedAnchors.isEmpty())
     }
@@ -176,39 +176,38 @@ class PipelineRepositoryTest {
     fun `confirming a review item puts it in the ledger and teaches a learned template`() = runTest {
         val repository = repository(FakeSource(SourceType.SMS, history = inbox))
         repository.backfill(SourceType.SMS)
-        val item = repository.state.value.reviewQueue.first { it.id == IMPS_DEBIT }
+        val item = repository.state.value.reviewQueue.first { it.id == ATM_WITHDRAWAL }
         assertEquals(setOf(ReviewReason.NO_PARSER), item.reasons)
 
-        repository.confirm(item.id, impsDebitAsTheUserReadsIt())
+        repository.confirm(item.id, atmWithdrawalAsTheUserReadsIt())
 
         val state = repository.state.value
-        assertTrue(state.reviewQueue.none { it.id == IMPS_DEBIT })
-        val trace = state.message(IMPS_DEBIT)!!
+        assertTrue(state.reviewQueue.none { it.id == ATM_WITHDRAWAL })
+        val trace = state.message(ATM_WITHDRAWAL)!!
         assertEquals(MessageOutcome.CONFIRMED, trace.outcome)
         assertEquals(ParsedBy.USER, trace.extraction!!.parsedBy)
-        val transaction = state.ledger.transactionForSource(IMPS_DEBIT)!!
-        assertEquals(Money(IMPS_AMOUNT, Currency.INR), transaction.amount)
+        val transaction = state.ledger.transactionForSource(ATM_WITHDRAWAL)!!
+        assertEquals(Money(ATM_AMOUNT, Currency.INR), transaction.amount)
         assertEquals(1, store.templates.size)
         assertEquals("ZENBNK", store.templates.values.single().senderHeader)
     }
 
     @Test
-    fun `a transfer's credit read as income is paired when its debit leg is confirmed later`() = runTest {
+    fun `without statements, a transfer's credit pairs with the IMPS debit the template reads after it`() = runTest {
         val repository = repository()
+
         repository.loadPersona("salaried", withStatements = false)
-        val before = repository.state.value.ledger
-        assertEquals(TxnKind.INCOME, before.transactionForSource(IMPS_CREDIT)!!.kind)
-        assertEquals(TxnKind.INCOME, before.transactionForSource(NEXT_IMPS_CREDIT)!!.kind)
 
-        repository.confirm(IMPS_DEBIT, impsDebitAsTheUserReadsIt())
-
-        val ledger = repository.state.value.ledger
+        val state = repository.state.value
+        assertEquals(MessageOutcome.ACCEPTED, state.message(IMPS_DEBIT)!!.outcome)
+        assertEquals(ParsedBy.TEMPLATE, state.message(IMPS_DEBIT)!!.extraction!!.parsedBy)
+        val ledger = state.ledger
         val debit = ledger.transactionForSource(IMPS_DEBIT)!!
         val credit = ledger.transactionForSource(IMPS_CREDIT)!!
+        assertEquals(Money(IMPS_AMOUNT, Currency.INR), debit.amount)
         assertEquals(TxnKind.INTERNAL_TRANSFER, debit.kind)
         assertEquals(TxnKind.INTERNAL_TRANSFER, credit.kind)
         assertEquals(listOf(TxnLink(debit.id, credit.id, LinkType.TRANSFER_PAIR)), ledger.linksOf(credit.id))
-        // The pair taught the user's name: next month's credit from it is a transfer too, though its debit waits.
         assertEquals(TxnKind.INTERNAL_TRANSFER, ledger.transactionForSource(NEXT_IMPS_CREDIT)!!.kind)
     }
 
@@ -218,11 +217,11 @@ class PipelineRepositoryTest {
         repository.backfill(SourceType.SMS)
         val transactions = repository.state.value.ledger.transactions
 
-        repository.dismiss(IMPS_DEBIT)
+        repository.dismiss(ATM_WITHDRAWAL)
 
         val state = repository.state.value
-        assertEquals(MessageOutcome.DISMISSED, state.message(IMPS_DEBIT)!!.outcome)
-        assertTrue(state.reviewQueue.none { it.id == IMPS_DEBIT })
+        assertEquals(MessageOutcome.DISMISSED, state.message(ATM_WITHDRAWAL)!!.outcome)
+        assertTrue(state.reviewQueue.none { it.id == ATM_WITHDRAWAL })
         assertEquals(transactions, state.ledger.transactions)
     }
 
@@ -308,17 +307,17 @@ class PipelineRepositoryTest {
         assertTrue(statuses.all { it.hasAccess })
     }
 
-    /** The IMPS debit as the user would type it in: no built-in template reads this format. */
-    private fun impsDebitAsTheUserReadsIt() = ExtractedTransaction(
-        rawMessageId = IMPS_DEBIT,
-        kind = TxnKind.INTERNAL_TRANSFER,
-        amount = Money(IMPS_AMOUNT, Currency.INR),
+    /** The ATM withdrawal as the user would type it in: no built-in template reads this format. */
+    private fun atmWithdrawalAsTheUserReadsIt() = ExtractedTransaction(
+        rawMessageId = ATM_WITHDRAWAL,
+        kind = TxnKind.ATM_WITHDRAWAL,
+        amount = Money(ATM_AMOUNT, Currency.INR),
         direction = Direction.DEBIT,
         accountLast4 = "8744",
-        merchant = "ARJUN MEHTA",
-        refNo = "600210721189",
-        balance = Money(6_150_000L, Currency.INR),
-        date = LocalDate(2026, 1, 2),
+        merchant = "ZENO ATM BLR",
+        refNo = "555713",
+        balance = Money(2_917_356L, Currency.INR),
+        date = LocalDate(2026, 1, 14),
         parsedBy = ParsedBy.USER,
         confidence = 1f,
     )
@@ -330,5 +329,7 @@ class PipelineRepositoryTest {
         const val NEXT_IMPS_CREDIT = "sal-m00096"
         val PDF = PickedFile("content://statements/1", "statement.pdf", isPdf = true)
         const val IMPS_AMOUNT = 3_500_000L
+        const val ATM_WITHDRAWAL = "sal-m00039"
+        const val ATM_AMOUNT = 100_000L
     }
 }

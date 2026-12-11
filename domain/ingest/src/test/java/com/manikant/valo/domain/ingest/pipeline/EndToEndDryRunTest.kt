@@ -3,6 +3,7 @@ package com.manikant.valo.domain.ingest.pipeline
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.model.CardCycle
 import com.manikant.valo.core.model.InstrumentType
+import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.domain.ingest.IngestPipeline
 import com.manikant.valo.domain.ingest.IngestResult
 import com.manikant.valo.domain.ingest.MessageNotice
@@ -38,6 +39,8 @@ class EndToEndDryRunTest {
         val persona: String,
         val described: Int,
         val reconstructed: Int,
+        val transferLegs: Int,
+        val transferLegsReconstructed: Int,
         val wrong: List<String>,
         val wrongMerges: Int,
         val reviewItems: Int,
@@ -96,6 +99,7 @@ class EndToEndDryRunTest {
         val instruments = ledger.instruments.associateBy { it.id }
         val wrong = mutableListOf<String>()
         var reconstructed = 0
+        var transferLegsReconstructed = 0
         var wrongMerges = 0
         val holders = ledger.transactions.groupBy { truthIdsOf[it.id].orEmpty().singleOrNull() }
         ledger.transactions.filter { truthIdsOf[it.id].orEmpty().size > 1 }.forEach { wrongMerges++ }
@@ -108,6 +112,7 @@ class EndToEndDryRunTest {
             val sameFields = txn.amount == truth.amount && txn.direction == truth.direction && txn.kind == truth.kind
             if (sameFields && sameInstrument) {
                 reconstructed++
+                if (truth.kind == TxnKind.INTERNAL_TRANSFER) transferLegsReconstructed++
             } else {
                 wrong += "${truth.id}: ${truth.kind} ${truth.direction} ${truth.amount.minor} vs " +
                     "${txn.kind} ${txn.direction} ${txn.amount.minor} ($expectedLast4 vs $last4)"
@@ -117,6 +122,8 @@ class EndToEndDryRunTest {
             persona.name,
             described.size,
             reconstructed,
+            persona.transactions.count { it.id in described && it.kind == TxnKind.INTERNAL_TRANSFER },
+            transferLegsReconstructed,
             wrong,
             wrongMerges,
             reviewItems,
@@ -130,9 +137,14 @@ class EndToEndDryRunTest {
         val reconstructed = outcomes.sumOf { it.reconstructed }
         val share = percent(reconstructed, described)
         println("End-to-end, $title: $reconstructed/$described truth transactions reconstructed ($share)")
+        println(
+            "  internal transfer legs: ${outcomes.sumOf { it.transferLegsReconstructed }}/" +
+                "${outcomes.sumOf { it.transferLegs }} reconstructed",
+        )
         outcomes.forEach {
             println(
                 "  ${it.persona}: ${it.reconstructed}/${it.described} (${percent(it.reconstructed, it.described)}), " +
+                    "transfer legs ${it.transferLegsReconstructed}/${it.transferLegs}, " +
                     "not reached ${it.described - it.reconstructed - it.wrong.size}, wrong ${it.wrong.size}, " +
                     "wrong merges ${it.wrongMerges}, review items ${it.reviewItems}, " +
                     "confirmations ${it.confirmations}",
@@ -159,6 +171,7 @@ class EndToEndDryRunTest {
         outcomes.forEach {
             assertEquals(it.acceptedNoise.joinToString("\n"), emptyList<String>(), it.acceptedNoise)
             assertEquals("${it.persona} wrong merges", 0, it.wrongMerges)
+            assertEquals("${it.persona} transfer legs", it.transferLegs, it.transferLegsReconstructed)
         }
         assertAtLeast(outcomes, TEMPLATES_ONLY_FLOOR)
     }
@@ -218,12 +231,12 @@ class EndToEndDryRunTest {
         const val MAX_LISTED = 5
 
         /**
-         * Floors just under what was measured (v1: 90.6% and 100%; v0: 99.2%), in tenths of a percent: a drop
-         * means a template, the validator or the ledger regressed. Templates only, the v1 transactions left
-         * wrong are transfer legs whose other leg is a format without a template (it waits for review):
-         * the user's own name is learned once that leg is confirmed or its statement imported.
+         * Floors just under what was measured (v1: 93.0% and 100%; v0: 99.2%), in tenths of a percent: a drop
+         * means a template, the validator or the ledger regressed. Templates only, every v1 internal transfer
+         * leg pairs: the IMPS debit and NEFT credit templates read the legs that used to wait for review.
+         * What is left is not reached: formats without a built-in template, waiting for review.
          */
-        const val TEMPLATES_ONLY_FLOOR = 905
+        const val TEMPLATES_ONLY_FLOOR = 929
         const val WITH_CONFIRMATIONS_FLOOR = 1000
         const val V0_TEMPLATES_ONLY_FLOOR = 990
     }

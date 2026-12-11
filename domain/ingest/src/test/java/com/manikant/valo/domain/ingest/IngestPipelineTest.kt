@@ -20,10 +20,10 @@ import org.junit.Test
 
 class IngestPipelineTest {
 
-    /** A format no built-in template knows (`bank_imps_debit` in the catalogue). */
-    private fun imps(amount: String, ref: String, balance: String, time: String = "10:04:00") = sms(
-        "IMPS: Rs.$amount sent from A/c XX9363 to ARJUN MEHTA A/c XX8367 on 20-03-26 10:04. " +
-            "IMPS Ref $ref. Bal Rs.$balance",
+    /** A format no built-in template knows (`bank_netbanking_payment` in the catalogue). */
+    private fun netbanking(amount: String, ref: String, balance: String, time: String = "10:04:00") = sms(
+        "Rs.$amount paid from A/c XX9363 to ARJUN MEHTA via NetBanking on 20-Mar-26. Ref $ref. " +
+            "Avl Bal Rs.$balance",
         sender = "AX-TIDEBK-T",
         time = time,
     )
@@ -37,7 +37,7 @@ class IngestPipelineTest {
         merchant = "ARJUN MEHTA",
         refNo = ref,
         balance = balance,
-        date = "20-03-26",
+        date = "20-Mar-26",
     )
 
     @Test
@@ -64,7 +64,7 @@ class IngestPipelineTest {
     @Test
     fun `without a model, an unknown format waits for review, and confirming it teaches a template`() = runBlocking {
         val pipeline = IngestPipeline()
-        val first = imps("35000.00", "600210721189", "61500.00")
+        val first = netbanking("35000.00", "600210721189", "61500.00")
         val review = pipeline.process(first) as IngestResult.NeedsReview
         assertEquals(setOf(ReviewReason.NO_PARSER), review.item.reasons)
 
@@ -83,7 +83,8 @@ class IngestPipelineTest {
         assertNotNull(confirmation.learned)
         assertTrue(pipeline.reviewQueue.pending.isEmpty())
 
-        val next = pipeline.process(imps("1500.00", "600210721190", "60000.00", "11:00:00")) as IngestResult.Accepted
+        val nextMessage = netbanking("1500.00", "600210721190", "60000.00", "11:00:00")
+        val next = pipeline.process(nextMessage) as IngestResult.Accepted
         assertEquals(ParsedBy.LEARNED_TEMPLATE, next.captured.extraction.parsedBy)
         assertEquals(inr(1500), next.captured.extraction.amount)
     }
@@ -91,11 +92,11 @@ class IngestPipelineTest {
     @Test
     fun `the model reads unknown formats, with same-sender examples once one is confirmed`() = runBlocking {
         val llm = FakeLlmExtractor { request ->
-            val ref = Regex("""IMPS Ref (\d+)""").find(request.message.body)!!.groupValues[1]
+            val ref = Regex("""Ref (\d+)""").find(request.message.body)!!.groupValues[1]
             answer(amount = "35000.00", balance = "61500.00", ref = ref)
         }
         val pipeline = IngestPipeline(llmExtractor = llm)
-        val first = pipeline.process(imps("35000.00", "600210721189", "61500.00")) as IngestResult.Accepted
+        val first = pipeline.process(netbanking("35000.00", "600210721189", "61500.00")) as IngestResult.Accepted
         assertEquals(ParsedBy.LLM to 0.8f, first.captured.extraction.let { it.parsedBy to it.confidence })
         assertEquals(TxnKind.INTERNAL_TRANSFER, first.captured.extraction.kind)
         assertEquals(emptyList<Any>(), llm.requests.single().examples)
@@ -104,16 +105,16 @@ class IngestPipelineTest {
     @Test
     fun `a model's invented or misread values go to review with the reasons`() = runBlocking {
         val invented = IngestPipeline(llmExtractor = FakeLlmExtractor { answer("36000.00", "61500.00") })
-        val review = invented.process(imps("35000.00", "600210721189", "61500.00")) as IngestResult.NeedsReview
+        val review = invented.process(netbanking("35000.00", "600210721189", "61500.00")) as IngestResult.NeedsReview
         assertEquals(setOf(ReviewReason.AMOUNT_NOT_IN_TEXT), review.item.reasons)
         assertEquals(inr(36000), review.item.proposal!!.amount)
 
         val unreadable = IngestPipeline(llmExtractor = FakeLlmExtractor { answer(amount = "35,0000", balance = null) })
-        val second = unreadable.process(imps("35000.00", "600210721189", "61500.00")) as IngestResult.NeedsReview
+        val second = unreadable.process(netbanking("35000.00", "600210721189", "61500.00")) as IngestResult.NeedsReview
         assertEquals(setOf(ReviewReason.UNREADABLE_EXTRACTION), second.item.reasons)
 
         val notTxn = IngestPipeline(llmExtractor = FakeLlmExtractor { answer(null, null).copy(isTxn = false) })
-        val third = notTxn.process(imps("35000.00", "600210721189", "61500.00")) as IngestResult.NeedsReview
+        val third = notTxn.process(netbanking("35000.00", "600210721189", "61500.00")) as IngestResult.NeedsReview
         assertEquals(setOf(ReviewReason.EXTRACTOR_SAYS_NOT_TRANSACTION), third.item.reasons)
     }
 
@@ -121,7 +122,7 @@ class IngestPipelineTest {
     fun `confirmed examples are handed to the model for the same sender`() = runBlocking {
         val llm = FakeLlmExtractor { null }
         val pipeline = IngestPipeline(llmExtractor = llm)
-        val first = imps("35000.00", "600210721189", "61500.00")
+        val first = netbanking("35000.00", "600210721189", "61500.00")
         val item = (pipeline.process(first) as IngestResult.NeedsReview).item
         pipeline.confirm(
             item.id,
@@ -139,7 +140,7 @@ class IngestPipelineTest {
         pipeline.process(sms("NEFT: Rs.100.00 sent from A/c XX9363 to RAVI KUMAR. Ref 7.", "AX-TIDEBK-T", "12:00:00"))
         val example = llm.requests.last().examples.single()
         assertEquals(first.body to "35000.00", example.text to example.answer.amount)
-        assertEquals("61500.00" to "20-03-26", example.answer.balance to example.answer.date)
+        assertEquals("61500.00" to "20-Mar-26", example.answer.balance to example.answer.date)
     }
 
     @Test
