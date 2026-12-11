@@ -85,4 +85,57 @@ class TemplateParserTest {
         val expected = MessageNotice.CardStatement("2376", DAY, inr(28373, 51), inr(1418, 67), LocalDate(2026, 4, 9))
         assertEquals(expected, notice)
     }
+
+    @Test
+    fun `reads an IMPS debit, keeping the sender's account and not the beneficiary's`() {
+        val message = sms(
+            "IMPS: Rs.35000.00 sent from A/c XX8744 to ARJUN MEHTA A/c XX8367 on 20-03-26 10:04. " +
+                "IMPS Ref 607910721189. Bal Rs.61500.00",
+        )
+        val match = parser.parse(message, DAY) as TemplateMatch.Transaction
+        val read = match.extraction
+        assertEquals("bank_imps_debit", match.formatId)
+        assertEquals(inr(35000), read.amount)
+        assertEquals(Direction.DEBIT, read.direction)
+        assertEquals("8744", read.accountLast4)
+        assertEquals("ARJUN MEHTA", read.merchant)
+        assertEquals("607910721189", read.refNo)
+        assertEquals(inr(61500), read.balance)
+        assertEquals(DAY, read.date)
+        // Whether it is a transfer to the user's own account is the ledger's call, from the other leg.
+        assertEquals(TxnKind.PURCHASE, read.kind)
+    }
+
+    @Test
+    fun `reads a NEFT credit with its alphanumeric UTR`() {
+        val message = sms(
+            "INR 1,18,500.00 credited to your A/c XX8744 on 20 Mar 2026 via NEFT from ACME INFOTECH PVT LTD. " +
+                "UTR ZENBN260790259140. Avl Bal: INR 1,48,931.78",
+        )
+        val match = parser.parse(message, DAY) as TemplateMatch.Transaction
+        val read = match.extraction
+        assertEquals("bank_salary_neft_credit", match.formatId)
+        assertEquals(inr(118500), read.amount)
+        assertEquals(Direction.CREDIT, read.direction)
+        assertEquals("8744", read.accountLast4)
+        assertEquals("ACME INFOTECH PVT LTD", read.merchant)
+        assertEquals("ZENBN260790259140", read.refNo)
+        assertEquals(inr(148931, 78), read.balance)
+        assertEquals(DAY, read.date)
+        assertEquals(TxnKind.INCOME, read.kind)
+    }
+
+    @Test
+    fun `an IMPS debit or NEFT credit that drifts from its format is not read`() {
+        val imps = "IMPS: Rs.35000.00 sent from A/c XX8744 to ARJUN MEHTA A/c XX8367 on 20-03-26 10:04. " +
+            "IMPS Ref 607910721189. Bal Rs.61500.00"
+        val neft = "INR 25,000.00 credited to your A/c XX2158 on 20 Mar 2026 via NEFT from DEEPAK JOSHI. " +
+            "UTR KSTRN260790259140. Avl Bal: INR 61,800.00"
+        assertNull(parser.parse(sms(imps.replace(" A/c XX8367", "")), DAY))
+        assertNull(parser.parse(sms(imps.replace("20-03-26", "31-02-26")), DAY))
+        assertNull(parser.parse(sms(imps, sender = "+915546407684"), DAY))
+        assertNull(parser.parse(sms(neft.replace("via NEFT", "via RTGS")), DAY))
+        assertNull(parser.parse(sms(neft.replace("25,000.00", "25,00.00")), DAY))
+        assertNull(parser.parse(notification(neft), DAY))
+    }
 }
