@@ -1,0 +1,96 @@
+package com.manikant.valo.shell
+
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.manikant.valo.core.datastore.AppPreferencesRepository
+import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.feature.accounts.impl.ACCOUNTS_TEST_TAG
+import com.manikant.valo.feature.activity.impl.ACTIVITY_TEST_TAG
+import com.manikant.valo.feature.alerts.impl.ALERTS_TEST_TAG
+import com.manikant.valo.feature.alerts.impl.alertsModule
+import com.manikant.valo.feature.assistant.impl.ASSISTANT_TEST_TAG
+import com.manikant.valo.feature.home.impl.homeModule
+import com.manikant.valo.feature.plan.impl.PLAN_TEST_TAG
+import com.manikant.valo.feature.settings.impl.SETTINGS_TEST_TAG
+import com.manikant.valo.navigation.ValoNavHost
+import com.manikant.valo.navigation.rememberValoAppState
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
+import org.robolectric.annotation.Config
+
+/**
+ * The real NavHost inside the shell: every tab and every top-bar action opens its feature's
+ * screen. Only Home has a ViewModel, so Koin gets Home's and Alerts' modules and in-memory
+ * preferences.
+ *
+ * Runs on a plain Application: `ValoApplication` would start the app's own Koin graph.
+ */
+@Config(application = Application::class)
+@RunWith(AndroidJUnit4::class)
+class AppShellScreensTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Before
+    fun startGraph() {
+        startKoin {
+            modules(
+                module { single<AppPreferencesRepository> { InMemoryAppPreferences() } },
+                homeModule,
+                alertsModule,
+            )
+        }
+    }
+
+    @After
+    fun stopGraph() = stopKoin()
+
+    @Test
+    fun everySectionAndTopBarActionOpensItsScreen() {
+        compose.setContent {
+            val appState = rememberValoAppState()
+            ValoTheme {
+                ValoShell(
+                    appState = appState,
+                    navigation = ShellNavigation.BottomBar,
+                    privacyMode = false,
+                    onPrivacyModeChange = {},
+                    unreadAlerts = 0,
+                ) { modifier -> ValoNavHost(appState, modifier) }
+            }
+        }
+
+        compose.onNodeWithTag("home").assertExists()
+        listOf(
+            "Activity" to ACTIVITY_TEST_TAG,
+            "Valo" to ASSISTANT_TEST_TAG,
+            "Plan" to PLAN_TEST_TAG,
+            "Accounts" to ACCOUNTS_TEST_TAG,
+        ).forEach { (label, tag) ->
+            compose.onNode(hasText(label) and isSelectable()).performClick()
+            compose.onNodeWithTag(tag).assertExists()
+        }
+
+        compose.onNodeWithContentDescription("Alerts").performClick()
+        compose.onNodeWithTag(ALERTS_TEST_TAG).assertExists()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithTag(ACCOUNTS_TEST_TAG).assertExists()
+
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithTag(SETTINGS_TEST_TAG).assertExists()
+    }
+}

@@ -8,6 +8,11 @@ plugins {
 android {
     namespace = "com.manikant.valo"
 
+    testOptions {
+        // Robolectric needs the merged resources for the shell's Compose tests.
+        unitTests.isIncludeAndroidResources = true
+    }
+
     defaultConfig {
         applicationId = "com.manikant.valo"
         versionCode = 1
@@ -146,6 +151,11 @@ dependencies {
     testImplementation(platform(libs.koin.bom))
     testImplementation(libs.koin.test)
     testImplementation(libs.kotlinx.coroutines.test)
+    // The shell's navigation tests run Compose on the JVM with Robolectric.
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.junit)
+    testImplementation(libs.robolectric)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
