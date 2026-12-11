@@ -15,9 +15,11 @@ import com.manikant.valo.core.database.StoredLedger
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.InstrumentType
+import com.manikant.valo.core.model.LinkType
 import com.manikant.valo.core.model.ParsedBy
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.core.model.TxnLink
 import com.manikant.valo.domain.ingest.review.ReviewReason
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -191,6 +193,26 @@ class PipelineRepositoryTest {
     }
 
     @Test
+    fun `a transfer's credit read as income is paired when its debit leg is confirmed later`() = runTest {
+        val repository = repository()
+        repository.loadPersona("salaried", withStatements = false)
+        val before = repository.state.value.ledger
+        assertEquals(TxnKind.INCOME, before.transactionForSource(IMPS_CREDIT)!!.kind)
+        assertEquals(TxnKind.INCOME, before.transactionForSource(NEXT_IMPS_CREDIT)!!.kind)
+
+        repository.confirm(IMPS_DEBIT, impsDebitAsTheUserReadsIt())
+
+        val ledger = repository.state.value.ledger
+        val debit = ledger.transactionForSource(IMPS_DEBIT)!!
+        val credit = ledger.transactionForSource(IMPS_CREDIT)!!
+        assertEquals(TxnKind.INTERNAL_TRANSFER, debit.kind)
+        assertEquals(TxnKind.INTERNAL_TRANSFER, credit.kind)
+        assertEquals(listOf(TxnLink(debit.id, credit.id, LinkType.TRANSFER_PAIR)), ledger.linksOf(credit.id))
+        // The pair taught the user's name: next month's credit from it is a transfer too, though its debit waits.
+        assertEquals(TxnKind.INTERNAL_TRANSFER, ledger.transactionForSource(NEXT_IMPS_CREDIT)!!.kind)
+    }
+
+    @Test
     fun `a dismissed item leaves the queue and the ledger alone`() = runTest {
         val repository = repository(FakeSource(SourceType.SMS, history = inbox))
         repository.backfill(SourceType.SMS)
@@ -304,6 +326,8 @@ class PipelineRepositoryTest {
     private companion object {
         const val INBOX_SIZE = 40
         const val IMPS_DEBIT = "sal-m00002"
+        const val IMPS_CREDIT = "sal-m00001"
+        const val NEXT_IMPS_CREDIT = "sal-m00096"
         val PDF = PickedFile("content://statements/1", "statement.pdf", isPdf = true)
         const val IMPS_AMOUNT = 3_500_000L
     }
