@@ -171,6 +171,7 @@ class EndToEndDryRunTest {
         outcomes.forEach {
             assertEquals(it.acceptedNoise.joinToString("\n"), emptyList<String>(), it.acceptedNoise)
             assertEquals("${it.persona} wrong merges", 0, it.wrongMerges)
+            assertEquals("${it.persona} transfer legs", it.transferLegs, it.transferLegsReconstructed)
         }
         assertAtLeast(outcomes, TEMPLATES_ONLY_FLOOR)
     }
@@ -230,12 +231,12 @@ class EndToEndDryRunTest {
         const val MAX_LISTED = 5
 
         /**
-         * Floors just under what was measured (v1: 90.6% and 100%; v0: 99.2%), in tenths of a percent: a drop
-         * means a template, the validator or the ledger regressed. Templates only, the v1 transactions left
-         * wrong are transfer legs whose other leg is a format without a template (it waits for review):
-         * the user's own name is learned once that leg is confirmed or its statement imported.
+         * Floors just under what was measured (v1: 93.0% and 100%; v0: 99.2%), in tenths of a percent: a drop
+         * means a template, the validator or the ledger regressed. Templates only, every v1 internal transfer
+         * leg pairs: the IMPS debit and NEFT credit templates read the legs that used to wait for review.
+         * What is left is not reached: formats without a built-in template, waiting for review.
          */
-        const val TEMPLATES_ONLY_FLOOR = 905
+        const val TEMPLATES_ONLY_FLOOR = 929
         const val WITH_CONFIRMATIONS_FLOOR = 1000
         const val V0_TEMPLATES_ONLY_FLOOR = 990
     }
