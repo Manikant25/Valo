@@ -23,6 +23,7 @@ import com.manikant.valo.feature.debug.impl.hub.HubScreen
 import com.manikant.valo.feature.debug.impl.hub.HubViewModel
 import com.manikant.valo.feature.debug.impl.messages.messagesDestinations
 import com.manikant.valo.feature.debug.impl.month.monthDestination
+import com.manikant.valo.feature.debug.impl.playground.playgroundDestination
 import com.manikant.valo.feature.debug.impl.review.reviewDestination
 import com.manikant.valo.feature.debug.impl.sources.sourcesDestination
 import com.manikant.valo.feature.debug.impl.statement.importDestination
@@ -47,6 +48,7 @@ fun NavGraphBuilder.debugScreens(navController: NavController) {
                     onAccounts = { navController.navigate(DebugRoutes.Accounts) },
                     onMonth = { navController.navigate(DebugRoutes.Month) },
                     onImport = { navController.navigate(DebugRoutes.Import) },
+                    onPlayground = { navController.navigate(DebugRoutes.Playground) },
                 ),
             )
         }
@@ -56,6 +58,7 @@ fun NavGraphBuilder.debugScreens(navController: NavController) {
         monthDestination(onBack = navController::popBackStack)
         accountsDestinations(navController)
         messagesDestinations(navController)
+        playgroundDestination(onBack = navController::popBackStack)
     }
 }
 

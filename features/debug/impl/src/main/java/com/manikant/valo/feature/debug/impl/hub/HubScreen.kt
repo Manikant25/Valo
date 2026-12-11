@@ -38,6 +38,13 @@ internal fun HubScreen(state: HubUiState, actions: HubActions) {
         }
         item { Entry(R.string.debug_hub_month, stringResource(R.string.debug_hub_month_body), actions.onMonth) }
         item { Entry(R.string.debug_hub_import, stringResource(R.string.debug_hub_import_body), actions.onImport) }
+        item {
+            Entry(
+                R.string.debug_hub_playground,
+                stringResource(R.string.debug_hub_playground_body),
+                actions.onPlayground,
+            )
+        }
     }
 }
 

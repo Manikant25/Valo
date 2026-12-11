@@ -40,6 +40,7 @@ internal class HubActions(
     val onAccounts: () -> Unit,
     val onMonth: () -> Unit,
     val onImport: () -> Unit,
+    val onPlayground: () -> Unit,
 )
 
 internal class HubViewModel(repository: PipelineRepository) : ViewModel() {
