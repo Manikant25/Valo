@@ -49,6 +49,20 @@ class TemplateFixtureTest {
     }
 
     @Test
+    fun `every IMPS debit and NEFT credit is read, with every field right`() {
+        val formats = setOf("bank_imps_debit", "bank_salary_neft_credit")
+        val ofFormats = messages.filter { it.formatId in formats }
+        assertEquals(formats, ofFormats.map { it.formatId }.toSet())
+        ofFormats.forEach { message ->
+            val match = parse(message) as? TemplateMatch.Transaction
+            assertEquals(message.raw.body, message.formatId, match?.formatId)
+            val wrong = FieldCheck.wrongFields(match!!.extraction, message.truth)
+            assertEquals(message.raw.body, emptyList<String>(), wrong)
+        }
+        println("IMPS debits and NEFT credits read with every field right: ${ofFormats.size}/${ofFormats.size}")
+    }
+
+    @Test
     fun `templates never read a non-transaction message as a transaction`() {
         val misread = messages.filter { !it.truth.isTxn && parse(it) is TemplateMatch.Transaction }
         assertEquals(misread.joinToString("\n") { it.raw.body }, emptyList<FixtureMessage>(), misread)

@@ -60,6 +60,10 @@ internal class FakeEngine(private val log: NativeLog, private val conversationSe
 /**
  * A conversation whose turns the test drives. With [autoReply] set, a turn streams those pieces
  * and finishes on its own; otherwise it stays running until [finish] or a cancel.
+ *
+ * Like LiteRT-LM 0.20.1 on the Fold4 (#72), a cancel can't be undone: once [cancel] is called,
+ * every later turn on this conversation, and on any clone made from it after, fails at once with
+ * `onError(CancellationException("Task cancelled"))`. Clones made before the cancel still work.
  */
 internal class FakeConversation(val id: String, private val engine: FakeEngine, private val log: NativeLog) :
     NativeConversation {
@@ -72,6 +76,10 @@ internal class FakeConversation(val id: String, private val engine: FakeEngine, 
     var tokens = 0
     var cancels = 0
         private set
+
+    /** Set by [cancel] and never cleared, as in the runtime. */
+    var cancelled = false
+        private set
     var closed = false
         private set
 
@@ -82,8 +90,12 @@ internal class FakeConversation(val id: String, private val engine: FakeEngine, 
         check(!closed) { "Conversation is not alive." }
         log.add("$id send")
         this.callback = callback
-        tokens += prompt.length
         started.countDown()
+        if (cancelled) {
+            thread { finishTurn { it.onError(CancellationException(TASK_CANCELLED)) } }
+            return
+        }
+        tokens += prompt.length
         autoReply?.let { pieces ->
             thread {
                 pieces.forEach(callback::onText)
@@ -104,13 +116,14 @@ internal class FakeConversation(val id: String, private val engine: FakeEngine, 
     override fun cancel() {
         check(!closed) { "Conversation is not alive." }
         cancels++
+        cancelled = true
         log.add("$id cancel")
         if (confirmsCancel && callback != null) {
             thread {
                 Thread.sleep(cancelConfirmDelayMillis)
                 finishTurn {
                     log.add("$id cancel confirmed")
-                    it.onError(CancellationException("cancelled"))
+                    it.onError(CancellationException(TASK_CANCELLED))
                 }
             }
         }
@@ -126,7 +139,10 @@ internal class FakeConversation(val id: String, private val engine: FakeEngine, 
     override fun clone(): NativeConversation {
         check(!closed) { "Conversation is not alive." }
         log.add("$id clone")
-        return engine.newConversation().also { it.tokens = tokens }
+        return engine.newConversation().also {
+            it.tokens = tokens
+            it.cancelled = cancelled
+        }
     }
 
     override fun tokenCount(): Int = tokens
@@ -138,5 +154,10 @@ internal class FakeConversation(val id: String, private val engine: FakeEngine, 
         check(!engine.closed) { "conversation closed after its engine" }
         closed = true
         log.add("$id closed")
+    }
+
+    companion object {
+        /** The runtime's message for a cancelled turn. */
+        const val TASK_CANCELLED = "Task cancelled"
     }
 }

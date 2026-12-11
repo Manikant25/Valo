@@ -36,10 +36,12 @@ internal class BuiltInTemplate(val formatId: String, val channel: Channel, val s
 }
 
 /**
- * The 15 formats parsed without a model (PLAN S2 "top 15 senders"): the 10 financial formats of
- * the catalogue's seen split, and the 5 most frequent other transaction formats in the generator
- * v1 inboxes (`upi_lite_spend_sms`, `wallet_debit_sms`, `card_upi_spend`, `upi_lite_topup_notif`,
- * `bank_debit_card_pos`). Each pattern is the catalogue template (`evals/formats/catalogue.json`)
+ * The 17 formats parsed without a model (PLAN S2 "top 15 senders"): the 10 financial formats of
+ * the catalogue's seen split, the 5 most frequent other transaction formats in the generator v1
+ * inboxes (`upi_lite_spend_sms`, `wallet_debit_sms`, `card_upi_spend`, `upi_lite_topup_notif`,
+ * `bank_debit_card_pos`), and the IMPS debit and NEFT credit (`bank_imps_debit`,
+ * `bank_salary_neft_credit`), so both legs of a transfer between the user's own accounts are read
+ * without a statement. Each pattern is the catalogue template (`evals/formats/catalogue.json`)
  * with its placeholders as named groups; everything else must match literally, so a format that
  * drifts falls through to the learned templates, the LLM or review instead of being misread.
  *
@@ -53,6 +55,9 @@ internal object BuiltInTemplates {
     private const val AMOUNT = """(?<amount>$NUMBER)"""
     private const val BALANCE = """(?<balance>$NUMBER)"""
     private const val ACCOUNT = """[Xx*]{1,12}(?<account>\d{4})"""
+
+    /** The other side's masked account in a transfer: printed, but not a field of the extraction. */
+    private const val COUNTER_ACCOUNT = """[Xx*]{1,12}\d{4}"""
 
     /** ISO, numeric day-month-year, or day and month name with an optional year: checked by DateText after. */
     private const val DATE_SHAPES = """\d{4}-\d{2}-\d{2}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4}|""" +
@@ -184,6 +189,20 @@ internal object BuiltInTemplates {
             debit(),
             """Your $NAME Debit Card $ACCOUNT was used for Rs\.$AMOUNT at $MERCHANT on $DATE \d{2}:\d{2}\. """ +
                 """Avl Bal Rs\.$BALANCE\. Not you\? Call $PHONE""",
+        ),
+        BuiltInTemplate(
+            "bank_imps_debit",
+            Channel.SMS,
+            debit(),
+            """IMPS: Rs\.$AMOUNT sent from A/c $ACCOUNT to $MERCHANT A/c $COUNTER_ACCOUNT on $DATE \d{2}:\d{2}\. """ +
+                """IMPS Ref $REF\. Bal Rs\.$BALANCE""",
+        ),
+        BuiltInTemplate(
+            "bank_salary_neft_credit",
+            Channel.SMS,
+            credit(),
+            """INR $AMOUNT credited to your A/c $ACCOUNT on $DATE via NEFT from $MERCHANT\. UTR $REF\. """ +
+                """Avl Bal: INR $BALANCE""",
         ),
     )
 }

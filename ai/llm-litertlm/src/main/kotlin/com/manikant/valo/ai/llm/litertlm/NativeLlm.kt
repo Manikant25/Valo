@@ -11,6 +11,7 @@ import com.google.ai.edge.litertlm.ExperimentalApi
 import com.google.ai.edge.litertlm.ExperimentalFlags
 import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.MessageCallback
+import com.google.ai.edge.litertlm.ModelInfo
 import com.google.ai.edge.litertlm.ResponseFormat
 import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.ThinkingConfig
@@ -76,11 +77,19 @@ internal class LiteRtNativeEngineFactory(private val config: LiteRtLlmConfig) : 
         )
         val flags = InitFlags(
             collectStats = config.collectStats,
-            speculativeDecoding = config.speculativeDecodingOn(candidate.backend),
+            speculativeDecoding = config.speculativeDecodingOn(candidate.backend) {
+                supportsSpeculativeDecoding(candidate.modelPath)
+            },
         )
         return LiteRtNativeEngine(initializeEngine(engineConfig, flags), config.collectStats)
     }
 }
+
+/** Whether the model file has the drafter MTP needs, from its metadata; false if it can't be read. */
+@OptIn(ExperimentalApi::class)
+private fun supportsSpeculativeDecoding(modelPath: String): Boolean = runCatching {
+    ModelInfo.from(modelPath).use { (it as? ModelInfo.Llm)?.hasSpeculativeDecodingSupport() == true }
+}.getOrDefault(false)
 
 /** Guards [ExperimentalFlags], which are process-wide and read when an [Engine] initializes. */
 private val experimentalFlagsLock = Any()

@@ -7,7 +7,8 @@ import com.manikant.valo.ai.llm.litertlm.LiteRtBackend
  * What one run should do, read from the launch intent's extras (see [BenchActivity]).
  *
  * @property speculativeDecoding true turns it on (the engine does so on GPU only); false or null
- *   leave it off, the runtime default.
+ *   leave it off, the runtime default. The bench always passes it to the engine, whose own
+ *   default (on) doesn't apply here, so runs stay comparable with the earlier ones.
  * @property checks which engine checks the `engine` suite runs (see [EngineCheck.parse]).
  * @property freshCache empty the runtime's cache dir first, for a cold load.
  * @property delaySeconds wait this long before starting, e.g. to unplug the USB cable for a

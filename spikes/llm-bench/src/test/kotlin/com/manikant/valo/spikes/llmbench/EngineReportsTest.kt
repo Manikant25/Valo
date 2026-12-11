@@ -100,7 +100,7 @@ class EngineReportsTest {
                 chunksAtCancel = 5,
                 cancelToEndMs = ms,
                 idleAfterCancel = idle,
-                tokenCountAfterCancel = if (idle) 80 else null,
+                stateAfterCancel = "Cancelled",
                 followUpOk = followUps.first() == OK,
                 followUps = followUps,
                 forkAfterCancel = fork,

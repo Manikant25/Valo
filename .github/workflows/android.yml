@@ -54,6 +54,11 @@ jobs:
           :features:plan:impl:lintDebug :features:plan:api:lintDebug :features:settings:impl:lintDebug :features:settings:api:lintDebug :features:widgets:impl:lintDebug :features:widgets:api:lintDebug
           :app:checkSmsPermissions --stacktrace
 
+      # The LiteRT-LM runtime module's lint. Its unit tests, and the bench's tests and lint, already
+      # run under testDebugUnitTest, testPlayDebugUnitTest and lintPlayDebug above.
+      - name: Lint the LLM runtime
+        run: ./gradlew :ai:llm-litertlm:lintDebug --stacktrace
+
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v4

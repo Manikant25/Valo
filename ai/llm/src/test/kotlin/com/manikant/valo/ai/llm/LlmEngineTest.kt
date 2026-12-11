@@ -1,11 +1,14 @@
 package com.manikant.valo.ai.llm
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LlmEngineTest {
@@ -29,6 +32,33 @@ class LlmEngineTest {
         assertEquals(1, engine.closed)
     }
 
+    @Test
+    fun `a session is usable while ready or busy, not once cancelled or closed`() {
+        val session = EchoSession {}
+        val usable = SessionState.entries.associateWith { state ->
+            session.state = state
+            session.isUsable
+        }
+
+        assertEquals(
+            mapOf(
+                SessionState.Ready to true,
+                SessionState.Busy to true,
+                SessionState.Cancelled to false,
+                SessionState.Closed to false,
+            ),
+            usable,
+        )
+    }
+
+    @Test
+    fun `a cancelled session's error is not a coroutine cancellation`() {
+        // A CancellationException would end the caller's coroutine quietly instead of reaching it.
+        val error: Throwable = SessionCancelledException()
+        assertFalse(error is CancellationException)
+        assertTrue(error is IllegalStateException)
+    }
+
     /** Echoes the prompt back word by word. */
     private class EchoEngine : LlmEngine {
         var opened = 0
@@ -49,6 +79,8 @@ class LlmEngineTest {
     }
 
     private class EchoSession(private val onClose: () -> Unit) : LlmSession {
+        override var state = SessionState.Ready
+
         override fun generate(prompt: String, options: GenerationOptions): Flow<Token> =
             prompt.split(Regex("(?<= )|(?= )")).filter { it.isNotEmpty() }.map(::Token).asFlow()
 
