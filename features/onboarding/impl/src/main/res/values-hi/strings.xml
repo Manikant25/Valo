@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_title">स्वागत है</string>
+    <string name="onboarding_empty_title">सेटअप जल्द आ रहा है</string>
+    <string name="onboarding_empty_body">मैं भाषा चुनने, आपका डेटा निजी रखने और आपके खाते ढूँढने में आपकी मदद करूँगा।</string>
+</resources>

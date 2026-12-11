@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_empty_title">Settings are on their way</string>
+    <string name="settings_empty_body">Security, categories and rules, and your data controls will be here. For now, you can change the theme on Home.</string>
+</resources>

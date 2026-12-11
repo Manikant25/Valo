@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accounts_empty_title">अभी कोई खाता नहीं</string>
+    <string name="accounts_empty_body">मुझे जो बैंक खाते, कार्ड, UPI हैंडल और वॉलेट मिलेंगे, वे यहाँ दिखेंगे, साथ में हर एक में कितना है या कितना बकाया है।</string>
+    <string name="accounts_detail_empty">कोई खाता चुनें, मैं उसका बैलेंस और इतिहास दिखाऊँगा।</string>
+</resources>

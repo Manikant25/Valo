@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="activity_empty_title">No transactions yet</string>
+    <string name="activity_empty_body">Every payment I find in your bank messages and statements will be listed here, grouped by day.</string>
+    <string name="activity_detail_empty">Pick a transaction to see where I found it and what it links to.</string>
+</resources>

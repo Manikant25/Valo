@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The main sections (APP_SPEC §7). The centre button uses app_name from the design system. -->
+    <string name="nav_home">Home</string>
+    <string name="nav_activity">Activity</string>
+    <string name="nav_plan">Plan</string>
+    <string name="nav_accounts">Accounts</string>
+</resources>

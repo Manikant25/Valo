@@ -2,4 +2,18 @@
 <resources>
     <string name="amount_hidden">राशि छिपी है</string>
     <string name="amount_reveal">राशि दिखाएँ</string>
+
+    <string name="valo_back">वापस</string>
+    <string name="valo_privacy_mode">राशियाँ छिपाएँ</string>
+    <string name="valo_privacy_on">राशियाँ छिपी हैं</string>
+    <string name="valo_privacy_off">राशियाँ दिख रही हैं</string>
+    <string name="valo_alerts">अलर्ट</string>
+    <plurals name="valo_alerts_unread">
+        <item quantity="one">अलर्ट, %d नया</item>
+        <item quantity="other">अलर्ट, %d नए</item>
+    </plurals>
+    <string name="valo_settings">सेटिंग्स</string>
+
+    <string name="valo_dismiss">हटाएँ</string>
+    <string name="valo_loading">लोड हो रहा है</string>
 </resources>

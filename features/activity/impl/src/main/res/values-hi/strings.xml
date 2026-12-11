@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="activity_empty_title">अभी कोई लेन-देन नहीं</string>
+    <string name="activity_empty_body">बैंक मैसेज और स्टेटमेंट में मिला हर भुगतान यहाँ दिन के हिसाब से दिखेगा।</string>
+    <string name="activity_detail_empty">किसी लेन-देन को चुनें, मैं दिखाऊँगा कि वह कहाँ मिला और किससे जुड़ा है।</string>
+</resources>

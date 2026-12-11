@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_empty_title">Ask me about your money</string>
+    <string name="assistant_empty_body">Soon you can ask me questions here. I\'ll work out every answer on this phone and show you how I got it.</string>
+</resources>

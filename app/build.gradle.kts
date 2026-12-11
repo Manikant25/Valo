@@ -8,6 +8,11 @@ plugins {
 android {
     namespace = "com.manikant.valo"
 
+    testOptions {
+        // Robolectric needs the merged resources for the shell's Compose tests.
+        unitTests.isIncludeAndroidResources = true
+    }
+
     defaultConfig {
         applicationId = "com.manikant.valo"
         versionCode = 1
@@ -107,6 +112,24 @@ dependencies {
     implementation(projects.core.ui)
     implementation(projects.features.home.api)
     implementation(projects.features.home.impl)
+    implementation(projects.features.activity.api)
+    implementation(projects.features.activity.impl)
+    implementation(projects.features.assistant.api)
+    implementation(projects.features.assistant.impl)
+    implementation(projects.features.plan.api)
+    implementation(projects.features.plan.impl)
+    implementation(projects.features.accounts.api)
+    implementation(projects.features.accounts.impl)
+    implementation(projects.features.alerts.api)
+    implementation(projects.features.alerts.impl)
+    implementation(projects.features.settings.api)
+    implementation(projects.features.settings.impl)
+    implementation(projects.features.lock.api)
+    implementation(projects.features.lock.impl)
+    implementation(projects.features.onboarding.api)
+    implementation(projects.features.onboarding.impl)
+    implementation(projects.features.widgets.api)
+    implementation(projects.features.widgets.impl)
     // The developer screens (T-11) and the data layer they run on: debug builds only.
     debugImplementation(projects.core.data)
     debugImplementation(projects.features.debug.api)
@@ -116,16 +139,23 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material3.adaptive)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)
+    implementation(libs.koin.compose.viewmodel)
 
     testImplementation(libs.junit)
     testImplementation(platform(libs.koin.bom))
     testImplementation(libs.koin.test)
     testImplementation(libs.kotlinx.coroutines.test)
+    // The shell's navigation tests run Compose on the JVM with Robolectric.
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.junit)
+    testImplementation(libs.robolectric)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
