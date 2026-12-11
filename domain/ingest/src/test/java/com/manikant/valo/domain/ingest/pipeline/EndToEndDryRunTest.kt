@@ -3,6 +3,7 @@ package com.manikant.valo.domain.ingest.pipeline
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.model.CardCycle
 import com.manikant.valo.core.model.InstrumentType
+import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.domain.ingest.IngestPipeline
 import com.manikant.valo.domain.ingest.IngestResult
 import com.manikant.valo.domain.ingest.MessageNotice
@@ -38,6 +39,8 @@ class EndToEndDryRunTest {
         val persona: String,
         val described: Int,
         val reconstructed: Int,
+        val transferLegs: Int,
+        val transferLegsReconstructed: Int,
         val wrong: List<String>,
         val wrongMerges: Int,
         val reviewItems: Int,
@@ -96,6 +99,7 @@ class EndToEndDryRunTest {
         val instruments = ledger.instruments.associateBy { it.id }
         val wrong = mutableListOf<String>()
         var reconstructed = 0
+        var transferLegsReconstructed = 0
         var wrongMerges = 0
         val holders = ledger.transactions.groupBy { truthIdsOf[it.id].orEmpty().singleOrNull() }
         ledger.transactions.filter { truthIdsOf[it.id].orEmpty().size > 1 }.forEach { wrongMerges++ }
@@ -108,6 +112,7 @@ class EndToEndDryRunTest {
             val sameFields = txn.amount == truth.amount && txn.direction == truth.direction && txn.kind == truth.kind
             if (sameFields && sameInstrument) {
                 reconstructed++
+                if (truth.kind == TxnKind.INTERNAL_TRANSFER) transferLegsReconstructed++
             } else {
                 wrong += "${truth.id}: ${truth.kind} ${truth.direction} ${truth.amount.minor} vs " +
                     "${txn.kind} ${txn.direction} ${txn.amount.minor} ($expectedLast4 vs $last4)"
@@ -117,6 +122,8 @@ class EndToEndDryRunTest {
             persona.name,
             described.size,
             reconstructed,
+            persona.transactions.count { it.id in described && it.kind == TxnKind.INTERNAL_TRANSFER },
+            transferLegsReconstructed,
             wrong,
             wrongMerges,
             reviewItems,
@@ -130,9 +137,14 @@ class EndToEndDryRunTest {
         val reconstructed = outcomes.sumOf { it.reconstructed }
         val share = percent(reconstructed, described)
         println("End-to-end, $title: $reconstructed/$described truth transactions reconstructed ($share)")
+        println(
+            "  internal transfer legs: ${outcomes.sumOf { it.transferLegsReconstructed }}/" +
+                "${outcomes.sumOf { it.transferLegs }} reconstructed",
+        )
         outcomes.forEach {
             println(
                 "  ${it.persona}: ${it.reconstructed}/${it.described} (${percent(it.reconstructed, it.described)}), " +
+                    "transfer legs ${it.transferLegsReconstructed}/${it.transferLegs}, " +
                     "not reached ${it.described - it.reconstructed - it.wrong.size}, wrong ${it.wrong.size}, " +
                     "wrong merges ${it.wrongMerges}, review items ${it.reviewItems}, " +
                     "confirmations ${it.confirmations}",
