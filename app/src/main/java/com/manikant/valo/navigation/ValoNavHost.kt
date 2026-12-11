@@ -1,27 +1,54 @@
 package com.manikant.valo.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.rememberNavController
 import com.manikant.valo.debug.DeveloperScreens
+import com.manikant.valo.feature.accounts.impl.accountsSection
+import com.manikant.valo.feature.activity.impl.activitySection
+import com.manikant.valo.feature.alerts.impl.alertsScreen
+import com.manikant.valo.feature.assistant.impl.assistantSection
 import com.manikant.valo.feature.home.api.HomeRoute
 import com.manikant.valo.feature.home.impl.homeScreen
+import com.manikant.valo.feature.lock.impl.lockScreen
+import com.manikant.valo.feature.onboarding.impl.onboardingScreen
+import com.manikant.valo.feature.plan.impl.planSection
+import com.manikant.valo.feature.settings.impl.settingsScreen
+import com.manikant.valo.feature.widgets.impl.widgetsScreen
 
 /**
  * The app's single NavHost. Each feature contributes its destinations through a
  * `NavGraphBuilder` extension from its `:impl` module; routes come from its `:api` module.
- * Debug builds add the developer screens and their entry on Home ([DeveloperScreens]).
+ *
+ * - The five main sections ([TopLevelDestination]) draw inside the shell's top bar and
+ *   navigation.
+ * - Alerts and Settings open from the top bar as full screens with a back arrow.
+ * - Lock, onboarding and the widget's options are registered but not linked from any screen yet:
+ *   app lock (L-01), setup (O-01) and the widget (W-01) will open them.
+ * - Debug builds add the developer screens and their entry on Home and in Settings ([DeveloperScreens]).
  */
 @Composable
-fun ValoNavHost(modifier: Modifier = Modifier) {
-    val navController = rememberNavController()
+internal fun ValoNavHost(appState: ValoAppState, modifier: Modifier = Modifier) {
+    val navController = appState.navController
+    val developerEntry = remember(navController) { DeveloperScreens.entry?.invoke(navController) }
     NavHost(
         navController = navController,
         startDestination = HomeRoute,
         modifier = modifier,
     ) {
-        homeScreen(developerEntry = DeveloperScreens.entry?.invoke(navController))
+        homeScreen(developerEntry = developerEntry)
+        activitySection()
+        assistantSection()
+        planSection()
+        accountsSection()
+
+        alertsScreen(onBack = appState::navigateBack)
+        settingsScreen(onBack = appState::navigateBack, developerEntry = developerEntry)
+        lockScreen(onBack = appState::navigateBack)
+        onboardingScreen(onBack = appState::navigateBack)
+        widgetsScreen(onBack = appState::navigateBack)
+
         DeveloperScreens.destinations(this, navController)
     }
 }

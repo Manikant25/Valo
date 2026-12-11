@@ -26,7 +26,7 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.designsystem.util.isReduceMotionEnabled
 import com.manikant.valo.core.ui.money.LocalNumberingStyle
 import com.manikant.valo.core.ui.money.defaultNumberingStyle
-import com.manikant.valo.navigation.ValoNavHost
+import com.manikant.valo.shell.ValoApp
 import com.manikant.valo.startup.StartupViewModel
 import com.manikant.valo.theme.DisplayPreferences
 import org.koin.android.ext.android.inject
@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
                     LocalPrivacyMode provides privacyMode,
                     LocalNumberingStyle provides numbering,
                 ) {
-                    ValoNavHost()
+                    ValoApp()
                 }
             }
         }

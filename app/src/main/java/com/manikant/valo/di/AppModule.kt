@@ -7,7 +7,17 @@ import com.manikant.valo.core.database.databaseModule
 import com.manikant.valo.core.datastore.dataStoreModule
 import com.manikant.valo.core.security.securityModule
 import com.manikant.valo.debug.DeveloperScreens
+import com.manikant.valo.feature.accounts.impl.accountsModule
+import com.manikant.valo.feature.activity.impl.activityModule
+import com.manikant.valo.feature.alerts.impl.alertsModule
+import com.manikant.valo.feature.assistant.impl.assistantModule
 import com.manikant.valo.feature.home.impl.homeModule
+import com.manikant.valo.feature.lock.impl.lockModule
+import com.manikant.valo.feature.onboarding.impl.onboardingModule
+import com.manikant.valo.feature.plan.impl.planModule
+import com.manikant.valo.feature.settings.impl.settingsModule
+import com.manikant.valo.feature.widgets.impl.widgetsModule
+import com.manikant.valo.shell.ShellViewModel
 import com.manikant.valo.startup.StartupLogger
 import com.manikant.valo.startup.StartupTask
 import com.manikant.valo.startup.StartupViewModel
@@ -21,6 +31,7 @@ import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModel
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -51,6 +62,7 @@ val appModule = module {
             logger = get(),
         )
     }
+    viewModelOf(::ShellViewModel)
 }
 
 /**
@@ -67,4 +79,13 @@ val valoModules: List<Module> = listOf(
     notificationsModule,
     statementsModule,
     homeModule,
+    activityModule,
+    assistantModule,
+    planModule,
+    accountsModule,
+    alertsModule,
+    settingsModule,
+    lockModule,
+    onboardingModule,
+    widgetsModule,
 ) + flavorModules + DeveloperScreens.modules
