@@ -97,8 +97,8 @@ class KindClassifierTest {
         val refund = txn("c", "2026-01-05 10:00:00", 500_00).credit().paying("QUICKBASKET").ref("123456789012")
         val result = classifier.classify(listOf(purchase, refund))
         assertEquals(TxnKind.PURCHASE, result.kinds["d"])
-        assertEquals(TxnKind.INCOME, result.kinds["c"])
-        assertTrue(result.links.none { it.linkType == LinkType.TRANSFER_PAIR })
+        assertEquals(TxnKind.REFUND, result.kinds["c"])
+        assertEquals(listOf(TxnLink("c", "d", LinkType.REFUND_OF)), result.links)
     }
 
     @Test
@@ -277,5 +277,128 @@ class KindClassifierTest {
         )
         assertEquals(mapOf("p" to TxnKind.PURCHASE, "i" to TxnKind.INCOME), result.kinds)
         assertTrue(result.links.isEmpty())
+    }
+
+    @Test
+    fun `a UPI refund to an account reads like income but is a refund of the purchase it undoes`() {
+        val purchase = txn("p", "2026-01-06 10:00:00", 946_00).paying("quickbasket@amber")
+        val refund = txn("r", "2026-01-12 18:04:00", 946_00).credit().paying("QUICKBASKET")
+
+        val result = classifier.classify(listOf(purchase, refund))
+
+        assertEquals(TxnKind.REFUND, result.kinds["r"])
+        assertEquals(listOf(TxnLink("r", "p", LinkType.REFUND_OF)), result.links)
+    }
+
+    @Test
+    fun `a partial UPI refund with several purchases takes an equal amount first, then the latest that covers it`() {
+        val big = txn("p1", "2026-03-01 10:00:00", 6_447_00).paying("bazaarly@amber")
+        val equal = txn("p2", "2026-03-05 10:00:00", 1_200_00).paying("bazaarly@amber")
+        val small = txn("p3", "2026-03-08 10:00:00", 300_00).paying("bazaarly@amber")
+        val full = txn("r1", "2026-03-10 10:00:00", 1_200_00).credit().paying("bazaarly@amber")
+        val partial = txn("r2", "2026-03-11 10:00:00", 2_449_86).credit().paying("bazaarly@amber")
+
+        val result = classifier.classify(listOf(big, equal, small, full, partial))
+
+        assertEquals(TxnKind.REFUND, result.kinds["r1"])
+        assertEquals(TxnKind.REFUND, result.kinds["r2"])
+        assertEquals(
+            setOf(TxnLink("r1", "p2", LinkType.REFUND_OF), TxnLink("r2", "p1", LinkType.REFUND_OF)),
+            result.links.toSet(),
+        )
+    }
+
+    @Test
+    fun `money back beyond what is left of the purchase stays income`() {
+        val purchase = txn("p", "2026-01-04 10:00:00", 1_000_00).paying("trendora@kestrel")
+        val first = txn("r1", "2026-01-08 10:00:00", 600_00).credit().paying("trendora@kestrel")
+        val second = txn("r2", "2026-01-09 10:00:00", 600_00).credit().paying("trendora@kestrel")
+        val afterwards = txn("p2", "2026-01-20 10:00:00", 1_000_00).paying("trendora@kestrel")
+
+        val result = classifier.classify(listOf(purchase, first, second, afterwards))
+
+        assertEquals(TxnKind.REFUND, result.kinds["r1"])
+        assertEquals(TxnKind.INCOME, result.kinds["r2"])
+        assertEquals(listOf(TxnLink("r1", "p", LinkType.REFUND_OF)), result.links)
+    }
+
+    @Test
+    fun `a payer who sent more than the user ever paid them is a source of income`() {
+        val purchase = txn("p", "2026-01-04 10:00:00", 1_000_00).paying("trendora@kestrel")
+        val first = txn("c1", "2026-01-08 10:00:00", 600_00).credit().paying("trendora@kestrel")
+        val second = txn("c2", "2026-01-09 10:00:00", 600_00).credit().paying("trendora@kestrel")
+
+        val result = classifier.classify(listOf(purchase, first, second))
+
+        assertEquals(TxnKind.INCOME, result.kinds["c1"])
+        assertEquals(TxnKind.INCOME, result.kinds["c2"])
+        assertTrue(result.links.isEmpty())
+    }
+
+    @Test
+    fun `a purchase the words already show refunded is not refunded again`() {
+        val purchase = txn("p", "2026-01-04 10:00:00", 1_000_00).paying("trendora@kestrel")
+        val said = txn("r1", "2026-01-08 10:00:00", 1_000_00).credit().hinted(TxnKind.REFUND).paying("TRENDORA")
+        val later = txn("c", "2026-01-09 10:00:00", 1_000_00).credit().paying("trendora@kestrel")
+
+        val result = classifier.classify(listOf(purchase, said, later))
+
+        assertEquals(TxnKind.INCOME, result.kinds["c"])
+        assertEquals(listOf(TxnLink("r1", "p", LinkType.REFUND_OF)), result.links)
+    }
+
+    @Test
+    fun `a credit from a merchant is income without a recent purchase it could undo`() {
+        val old = txn("p1", "2026-01-01 10:00:00", 2_000_00).paying("trendora@kestrel")
+        val elsewhere = txn("p2", "2026-03-01 10:00:00", 2_000_00).paying("bazaarly@amber")
+        val otherAccount = txn("p3", "2026-03-02 10:00:00", 2_000_00, "i-8367").paying("trendora@kestrel")
+        val credit = txn("c", "2026-03-10 10:00:00", 1_500_00).credit().paying("trendora@kestrel")
+
+        val result = classifier.classify(listOf(old, elsewhere, otherAccount, credit))
+
+        assertEquals(TxnKind.INCOME, result.kinds["c"])
+        assertTrue(result.links.isEmpty())
+    }
+
+    @Test
+    fun `a credit larger than the purchase is income`() {
+        val purchase = txn("p", "2026-01-04 10:00:00", 500_00).paying("quickbasket@amber")
+        val credit = txn("c", "2026-01-08 10:00:00", 500_01).credit().paying("quickbasket@amber")
+        assertEquals(TxnKind.INCOME, classifier.classify(listOf(purchase, credit)).kinds["c"])
+    }
+
+    @Test
+    fun `a friend paying back, a salary and a client who also gets paid stay income`() {
+        val dinner = txn("p1", "2026-02-01 21:00:00", 1_200_00).paying("rahul.verma@paykite")
+        val friend = txn("c1", "2026-02-02 09:00:00", 600_00).credit().paying("RAHUL VERMA")
+        val canteen = txn("p2", "2026-02-03 13:00:00", 90_000_00).paying("ACME INFOTECH")
+        val salary = txn("c2", "2026-02-28 11:00:00", 85_000_00).credit().paying("ACME INFOTECH SALARY")
+        val software = txn("p3", "2026-02-05 10:00:00", 30_000_00).paying("brightwave@kestrel")
+        val invoices = (1..3).map { month ->
+            txn("c3-$month", "2026-02-1$month 10:00:00", 25_000_00).credit().paying("brightwave@kestrel")
+        }
+
+        val result = classifier.classify(listOf(dinner, friend, canteen, salary, software) + invoices)
+
+        assertEquals(TxnKind.INCOME, result.kinds["c1"])
+        assertEquals(TxnKind.INCOME, result.kinds["c2"])
+        invoices.forEach { assertEquals(it.id, TxnKind.INCOME, result.kinds[it.id]) }
+        assertTrue(result.links.isEmpty())
+    }
+
+    @Test
+    fun `a transfer's credit read before its debit is paired when the debit arrives`() {
+        val into = txn("c", "2026-01-02 10:04:46", 35_000_00, "i-8367").credit().paying("ARJUN MEHTA").ref("6002107")
+        val alone = classifier.classify(listOf(into))
+        assertEquals(TxnKind.INCOME, alone.kinds["c"])
+
+        val out = txn("d", "2026-01-02 22:05:43", 35_000_00).paying("ARJUN MEHTA").ref("6002107")
+        val later = txn("c2", "2026-02-02 11:29:59", 35_000_00, "i-8367").credit().paying("ARJUN MEHTA")
+        val result = KindClassifier(registry).classify(listOf(into, later, out))
+
+        assertEquals(TxnKind.INTERNAL_TRANSFER, result.kinds["c"])
+        assertEquals(TxnKind.INTERNAL_TRANSFER, result.kinds["d"])
+        assertEquals(TxnKind.INTERNAL_TRANSFER, result.kinds["c2"])
+        assertEquals(listOf(TxnLink("d", "c", LinkType.TRANSFER_PAIR)), result.links)
     }
 }

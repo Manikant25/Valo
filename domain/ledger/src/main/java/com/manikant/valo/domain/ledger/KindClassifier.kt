@@ -20,7 +20,9 @@ import com.manikant.valo.core.model.TxnLink
  *    IDs, a payee-less credit to a card (a bill payment) or to UPI Lite or a wallet (a top-up), a
  *    merchant credit to a card (a refund: cards don't earn income), and fee, interest and EMI
  *    wording on a "purchase".
- * 3. **Links** ([LinkMatcher]): reversal → failed debit, refund → purchase.
+ * 3. **Links** ([LinkMatcher]): reversal → failed debit, refund → purchase. A credit that reads
+ *    like income from a merchant the user recently paid, for no more than an open purchase, is a
+ *    refund of it ([RefundEvidence]): UPI refunds to an account print like any other credit.
  *
  * Failed debits, reversals, fees, interest, EMIs and refunds are taken from the parser, which
  * reads them from the words ("FAILED", "UPI-REV", "refund"); structure only adds their links.
