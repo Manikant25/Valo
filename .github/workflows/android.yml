@@ -49,6 +49,9 @@ jobs:
           :capture:quickadd:test :capture:quickadd:lint :capture:notifications:lintDebug
           :capture:statements:lintDebug :capture:sms:lintDebug
           :capture:statements:assembleDebugAndroidTest
+          :features:accounts:impl:lintDebug :features:accounts:api:lintDebug :features:activity:impl:lintDebug :features:activity:api:lintDebug :features:alerts:impl:lintDebug :features:alerts:api:lintDebug
+          :features:assistant:impl:lintDebug :features:assistant:api:lintDebug :features:lock:impl:lintDebug :features:lock:api:lintDebug :features:onboarding:impl:lintDebug :features:onboarding:api:lintDebug
+          :features:plan:impl:lintDebug :features:plan:api:lintDebug :features:settings:impl:lintDebug :features:settings:api:lintDebug :features:widgets:impl:lintDebug :features:widgets:api:lintDebug
           :app:checkSmsPermissions --stacktrace
 
       - name: Upload reports
