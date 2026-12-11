@@ -14,9 +14,12 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun ValoApp(shellViewModel: ShellViewModel = koinViewModel()) {
     val appState = rememberValoAppState()
     val unreadAlerts by shellViewModel.unreadAlerts.collectAsStateWithLifecycle()
+    val privacyMode by shellViewModel.privacyMode.collectAsStateWithLifecycle()
     ValoShell(
         appState = appState,
         navigation = currentShellNavigation(),
+        privacyMode = privacyMode,
+        onPrivacyModeChange = shellViewModel::setPrivacyMode,
         unreadAlerts = unreadAlerts,
     ) { modifier ->
         ValoNavHost(appState = appState, modifier = modifier)

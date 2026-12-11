@@ -15,6 +15,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.manikant.valo.core.designsystem.component.AlertsAction
 import com.manikant.valo.core.designsystem.component.AvatarAction
+import com.manikant.valo.core.designsystem.component.PrivacyToggleAction
 import com.manikant.valo.core.designsystem.component.ValoBottomBar
 import com.manikant.valo.core.designsystem.component.ValoBottomBarCentre
 import com.manikant.valo.core.designsystem.component.ValoBottomBarItem
@@ -27,9 +28,10 @@ import com.manikant.valo.navigation.TopLevelDestination
 import com.manikant.valo.navigation.ValoAppState
 
 /**
- * The app shell (APP_SPEC §7): on the main sections, a top bar (the section's title, the alerts
- * bell with its badge, the avatar that opens Settings) and either the bottom bar with the raised
- * Valo button or, on wide screens, a rail led by the Valo button. Full screens (Settings, Alerts,
+ * The app shell (APP_SPEC §7): on the main sections, a top bar (the section's title, the privacy
+ * eye that hides every amount, the alerts bell with its badge, the avatar that opens Settings)
+ * and either the bottom bar with the raised Valo button or, on wide screens, a rail led by the
+ * Valo button. Full screens (Settings, Alerts,
  * the developer screens) draw their own top bar, so the shell steps aside for them.
  *
  * [navHost] always stays at the same place in the composition, so showing or hiding the bars, or
@@ -39,6 +41,8 @@ import com.manikant.valo.navigation.ValoAppState
 internal fun ValoShell(
     appState: ValoAppState,
     navigation: ShellNavigation,
+    privacyMode: Boolean,
+    onPrivacyModeChange: (Boolean) -> Unit,
     unreadAlerts: Int,
     modifier: Modifier = Modifier,
     navHost: @Composable (Modifier) -> Unit,
@@ -57,6 +61,7 @@ internal fun ValoShell(
             topBar = {
                 if (current != null) {
                     ValoTopBar(title = stringResource(current.label)) {
+                        PrivacyToggleAction(hidden = privacyMode, onHiddenChange = onPrivacyModeChange)
                         AlertsAction(unread = unreadAlerts, onClick = appState::navigateToAlerts)
                         AvatarAction(onClick = appState::navigateToSettings)
                     }
