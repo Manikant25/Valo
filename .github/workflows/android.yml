@@ -26,11 +26,12 @@ jobs:
       - name: Install Android platform 37.1
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null
 
-      # Formatting (ktlint via Spotless), detekt, the module dependency rules, and the unit tests
+      # Formatting (ktlint via Spotless), detekt, the module dependency rules, regexes Android's ICU
+      # engine would reject (checkIcuRegex, #89), and the unit tests
       # of the build tooling (module rules in build-logic, custom lint checks) and of pure-Kotlin
       # modules, which have no testDebugUnitTest task.
       - name: Static analysis
-        run: ./gradlew spotlessCheck detekt :build-logic:convention:detekt checkModuleGraph :build-logic:convention:test :lint-rules:test :ai:llm:test --stacktrace
+        run: ./gradlew spotlessCheck detekt :build-logic:convention:detekt checkModuleGraph checkIcuRegex :build-logic:convention:test :lint-rules:test :ai:llm:test --stacktrace
 
       - name: Build, unit tests and lint
         # :core:common, :core:model and :capture:quickadd are plain JVM modules, so their tests and lint run

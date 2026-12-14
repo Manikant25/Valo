@@ -7,6 +7,7 @@ import com.manikant.valo.buildlogic.configureValoLintChecks
 import com.manikant.valo.buildlogic.library
 import com.manikant.valo.buildlogic.libs
 import com.manikant.valo.buildlogic.modulegraph.configureModuleGraphCheck
+import com.manikant.valo.buildlogic.regexcheck.configureIcuRegexCheck
 import com.manikant.valo.buildlogic.version
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -37,6 +38,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
         configureSpotless()
         configureDetekt()
         configureModuleGraphCheck()
+        configureIcuRegexCheck()
         configureValoLintChecks()
 
         dependencies {
