@@ -1,5 +1,7 @@
 package com.manikant.valo.feature.debug.impl
 
+import com.manikant.valo.core.data.pipeline.Activity
+import com.manikant.valo.core.data.pipeline.ActivityKind
 import com.manikant.valo.core.data.pipeline.CaptureSourceStatus
 import com.manikant.valo.core.data.pipeline.MessageOutcome
 import com.manikant.valo.core.data.pipeline.PipelineState
@@ -41,6 +43,9 @@ class ScreenViewModelsTest {
         assertEquals(Dataset.Empty, state.value.dataset)
         repository.state.value = PipelineState(ledger = TestLedger.ledger, restored = true)
         assertEquals(Dataset.Restored, state.value.dataset)
+        // Before the stored ledger has been read, the hub says so rather than "no data yet".
+        repository.state.value = PipelineState(activity = Activity(ActivityKind.RESTORING))
+        assertEquals(Dataset.Restoring, state.value.dataset)
     }
 
     @Test

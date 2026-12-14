@@ -9,15 +9,20 @@ import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TransactionSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * [PipelineRepository] over the real pieces: [com.manikant.valo.domain.ingest.IngestPipeline] →
@@ -29,7 +34,8 @@ import kotlinx.coroutines.withContext
  *   backfill rebuilds it.
  * - **Stored:** the ledger (rewritten whole after every rebuild), learned templates and rules.
  * - **Live capture** starts with the repository: notifications (and SMS in the full build) are
- *   processed as they arrive, unless a generator persona is loaded.
+ *   collected from the start and processed, after the restore, as they arrive, unless a generator
+ *   persona is loaded.
  *
  * Every change runs under one lock, on [workDispatcher]. Nothing is logged.
  */
@@ -54,23 +60,49 @@ internal class DefaultPipelineRepository(
 
     override val pdfImportSupported: Boolean get() = statementReader.pdfSupported
 
+    /** Live messages, collected from the start and processed once the restore is done. */
+    private val arrived = Channel<RawMessage>(Channel.UNLIMITED)
+
     init {
         scope.launch(workDispatcher) {
-            try {
-                // After a restart: the stored ledger, and what the user taught.
+            sources.forEach { source -> launch { source.live().collect { arrived.send(it) } } }
+            restore()
+            ready.complete(Unit)
+            for (message in arrived) onLive(message)
+        }
+    }
+
+    /**
+     * After a restart: the stored ledger, and what the user taught. The process may have been
+     * started by the notification listener (a crash restart, boot, being revived), with no splash
+     * to unlock the database first, so the restore opens it itself. Until it has read the ledger,
+     * the state stays [ActivityKind.RESTORING] and nothing else runs: a database that can't be
+     * read yet is retried, never shown as an empty ledger or rebuilt from live messages alone.
+     */
+    @Suppress("TooGenericExceptionCaught") // Any error opening the database (Keystore, SQLCipher) means "not yet".
+    private suspend fun restore() {
+        var retryIn = RESTORE_RETRY_FIRST
+        var restored = false
+        while (!restored) {
+            restored = try {
                 lock.withLock {
-                    holder.progress(ActivityKind.RESTORING, 0)
+                    store.open()
                     val stored = store.loadLedger()
                     val kind = if (stored.transactions.isEmpty()) SessionKind.EMPTY else SessionKind.RESTORED
                     session = PipelineSession(kind, store.learnedTemplates(), store.rules())
                     val ledger = with(stored) { LedgerView(instruments, transactions, sources, links, cycles) }
                     holder.reset(PipelineState(ledger = ledger, restored = kind == SessionKind.RESTORED))
                 }
-            } finally {
-                holder.restoreFinished()
-                ready.complete(Unit)
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
             }
-            sources.forEach { source -> launch { source.live().collect(::onLive) } }
+            if (!restored) {
+                delay(retryIn)
+                retryIn = (retryIn * 2).coerceAtMost(RESTORE_RETRY_MAX)
+            }
         }
     }
 
@@ -174,7 +206,6 @@ internal class DefaultPipelineRepository(
      * is traced, and the ledger is rebuilt by the next backfill, import or review.
      */
     private suspend fun onLive(message: RawMessage) {
-        ready.await()
         lock.withLock {
             withContext(workDispatcher) {
                 when (session.kind) {
@@ -204,5 +235,7 @@ internal class DefaultPipelineRepository(
 
     private companion object {
         const val PROGRESS_STEP = 50
+        val RESTORE_RETRY_FIRST = 500.milliseconds
+        val RESTORE_RETRY_MAX = 30.seconds
     }
 }

@@ -3,6 +3,7 @@ package com.manikant.valo.core.data
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.fixture.PersonaFixtureReader
+import com.manikant.valo.core.data.pipeline.ActivityKind
 import com.manikant.valo.core.data.pipeline.DefaultPipelineRepository
 import com.manikant.valo.core.data.pipeline.ImportProblem
 import com.manikant.valo.core.data.pipeline.MessageOrigin
@@ -24,6 +25,7 @@ import com.manikant.valo.domain.ingest.review.ReviewReason
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -33,6 +35,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PipelineRepositoryTest {
@@ -293,6 +296,78 @@ class PipelineRepositoryTest {
         assertEquals(1, restarted.state.value.messages.size)
         assertEquals(stored, store.ledger)
         assertTrue(restarted.state.value.restored)
+    }
+
+    @Test
+    fun `a repository created before the database is unlocked still restores the stored ledger`() = runTest {
+        // #90: the notification listener started the process, so no splash unlocked the database.
+        repository().apply { loadPersona("freelancer", withStatements = false) }
+        val stored = store.ledger
+        store.lock()
+
+        val restarted = repository()
+        runCurrent()
+        assertEquals(ActivityKind.RESTORING, restarted.state.value.activity?.kind)
+        assertTrue(restarted.state.value.ledger.transactions.isEmpty())
+
+        store.unlock()
+        runCurrent()
+
+        assertNull(restarted.state.value.activity)
+        assertTrue(restarted.state.value.restored)
+        assertEquals(stored.transactions, restarted.state.value.ledger.transactions)
+    }
+
+    @Test
+    fun `a database that can't be opened yet is retried, never shown or stored as empty`() = runTest {
+        repository().apply { loadPersona("freelancer", withStatements = false) }
+        val stored = store.ledger
+        val replaces = store.replaces
+        store.lock()
+        store.openFailures = 2
+        store.unlock()
+        val notifications = FakeSource(SourceType.NOTIFICATION)
+
+        val restarted = repository(notifications)
+        runCurrent()
+        notifications.liveFeed.emit(inbox.first())
+        runCurrent()
+        assertEquals(ActivityKind.RESTORING, restarted.state.value.activity?.kind)
+        assertTrue(restarted.state.value.ledger.transactions.isEmpty())
+
+        advanceTimeBy(5.seconds)
+        runCurrent()
+
+        assertTrue(restarted.state.value.restored)
+        assertEquals(stored.transactions, restarted.state.value.ledger.transactions)
+        assertEquals(1, restarted.state.value.messages.size)
+        assertEquals(replaces, store.replaces)
+        assertEquals(stored, store.ledger)
+    }
+
+    @Test
+    fun `a live message that arrives during the restore is kept and doesn't overwrite the stored ledger`() = runTest {
+        repository().apply { loadPersona("freelancer", withStatements = false) }
+        val stored = store.ledger
+        store.lock()
+        val notifications = FakeSource(SourceType.NOTIFICATION)
+        val restarted = repository(notifications)
+        runCurrent()
+
+        notifications.liveFeed.emit(inbox.first())
+        runCurrent()
+        assertEquals(ActivityKind.RESTORING, restarted.state.value.activity?.kind)
+        assertTrue(restarted.state.value.messages.isEmpty())
+
+        store.unlock()
+        runCurrent()
+
+        val state = restarted.state.value
+        assertTrue(state.restored)
+        assertEquals(stored.transactions, state.ledger.transactions)
+        assertEquals(listOf(inbox.first().id), state.messages.map { it.message.id })
+        assertEquals(MessageOrigin.LIVE, state.messages.single().origin)
+        assertEquals(stored, store.ledger)
     }
 
     @Test

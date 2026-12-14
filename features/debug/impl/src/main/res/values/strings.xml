@@ -7,6 +7,7 @@
 
     <!-- Hub -->
     <string name="debug_hub_title">Developer</string>
+    <string name="debug_hub_dataset_restoring">Reading the stored ledger from the encrypted database…</string>
     <string name="debug_hub_dataset_empty">No data yet. Load a persona or read this phone\'s messages.</string>
     <string name="debug_hub_dataset_persona">Generator persona: %1$s</string>
     <string name="debug_hub_dataset_real">Real capture on this phone</string>

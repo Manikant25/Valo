@@ -33,6 +33,13 @@ data class StoredLedger(
  */
 interface LedgerStore {
 
+    /**
+     * Opens the database (reads its key, opens the file, runs migrations) unless that has been
+     * done already, so whatever starts the process can read the ledger without waiting for the
+     * splash. Throws when the database can't be opened yet; safe to call again.
+     */
+    suspend fun open()
+
     /** Replaces every instrument, transaction, source, link and card cycle with [ledger]. */
     suspend fun replaceLedger(ledger: StoredLedger)
 
@@ -56,6 +63,11 @@ interface LedgerStore {
  */
 class RoomLedgerStore(private val database: () -> ValoDatabase, private val ioDispatcher: CoroutineDispatcher) :
     LedgerStore {
+
+    override suspend fun open() = withContext(ioDispatcher) {
+        database().openHelper.writableDatabase
+        Unit
+    }
 
     override suspend fun replaceLedger(ledger: StoredLedger) = withContext(ioDispatcher) {
         val db = database()
