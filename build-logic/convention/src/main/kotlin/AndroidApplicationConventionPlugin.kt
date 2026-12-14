@@ -6,6 +6,7 @@ import com.manikant.valo.buildlogic.configureSpotless
 import com.manikant.valo.buildlogic.configureValoLintChecks
 import com.manikant.valo.buildlogic.libs
 import com.manikant.valo.buildlogic.modulegraph.configureModuleGraphCheck
+import com.manikant.valo.buildlogic.regexcheck.configureIcuRegexCheck
 import com.manikant.valo.buildlogic.smscheck.configureSmsManifestCheck
 import com.manikant.valo.buildlogic.version
 import org.gradle.api.Plugin
@@ -66,6 +67,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         configureSpotless()
         configureDetekt()
         configureModuleGraphCheck()
+        configureIcuRegexCheck()
         configureValoLintChecks()
         configureSmsManifestCheck(dimension = DISTRIBUTION, fullFlavor = FULL)
     }

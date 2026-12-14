@@ -19,11 +19,6 @@ internal class PipelineStateHolder(private val store: LedgerStore) {
 
     fun idle() = mutableState.update { it.copy(activity = null) }
 
-    /** The restore is over, whether or not it read anything. */
-    fun restoreFinished() = mutableState.update {
-        if (it.activity?.kind == ActivityKind.RESTORING) it.copy(activity = null) else it
-    }
-
     fun reset(state: PipelineState = PipelineState()) {
         mutableState.value = state
     }

@@ -14,38 +14,73 @@ import com.manikant.valo.core.model.Rule
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.Statement
 import com.manikant.valo.core.model.TransactionSource
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asFlow
 import java.io.File
 import kotlin.time.Instant
 
-/** The database, in memory. */
+/**
+ * The database, in memory. Like the real one it can be locked (as after a restart): then [open]
+ * waits for [unlock], fails [openFailures] more times, and every read or write fails until it has
+ * opened.
+ */
 class FakeLedgerStore : LedgerStore {
     var ledger = StoredLedger.EMPTY
     val templates = linkedMapOf<String, LearnedTemplate>()
     var storedRules = emptyList<Rule>()
     var clears = 0
+    var replaces = 0
+    var openFailures = 0
+    private var isOpen = true
+    private var unlocked = CompletableDeferred(Unit)
+
+    /** Closes the database until [unlock], as when the process restarts. */
+    fun lock() {
+        isOpen = false
+        unlocked = CompletableDeferred()
+    }
+
+    fun unlock() {
+        unlocked.complete(Unit)
+    }
+
+    override suspend fun open() {
+        unlocked.await()
+        if (openFailures > 0) {
+            openFailures--
+            throw IllegalStateException("The database key can't be read yet")
+        }
+        isOpen = true
+    }
 
     override suspend fun replaceLedger(ledger: StoredLedger) {
+        checkOpen()
+        replaces++
         this.ledger = ledger
     }
 
-    override suspend fun loadLedger() = ledger
+    override suspend fun loadLedger() = ledger.also { checkOpen() }
 
-    override suspend fun learnedTemplates() = templates.values.toList()
+    override suspend fun learnedTemplates() = templates.values.toList().also { checkOpen() }
 
     override suspend fun saveLearnedTemplate(template: LearnedTemplate) {
+        checkOpen()
         templates[template.id] = template
     }
 
-    override suspend fun rules() = storedRules
+    override suspend fun rules() = storedRules.also { checkOpen() }
 
     override suspend fun replaceRules(rules: List<Rule>) {
+        checkOpen()
         storedRules = rules
     }
 
+    private fun checkOpen() = check(isOpen) { "The database isn't open" }
+
     override suspend fun clearAll() {
+        checkOpen()
         clears++
         ledger = StoredLedger.EMPTY
         templates.clear()

@@ -96,7 +96,8 @@ internal class PlaygroundPrompts(
             }.trim()
         }
 
-        private val FORMAT_TOKEN = Regex("""\{\{|}}|\{(\w+)}""")
+        // Every literal brace escaped: Android's ICU regex engine rejects a bare `}` that the JVM accepts (#89).
+        private val FORMAT_TOKEN = Regex("""\{\{|\}\}|\{(\w+)\}""")
 
         /** `compact_tool_list` from `evals/spikes/tool_eval.py`: one line per tool, then the enums. */
         fun compactToolList(schema: JsonObject): String {

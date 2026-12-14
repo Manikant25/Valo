@@ -50,6 +50,7 @@ internal fun HubScreen(state: HubUiState, actions: HubActions) {
 
 @Composable
 private fun datasetText(dataset: Dataset): String = when (dataset) {
+    Dataset.Restoring -> stringResource(R.string.debug_hub_dataset_restoring)
     Dataset.Empty -> stringResource(R.string.debug_hub_dataset_empty)
     is Dataset.Persona -> stringResource(R.string.debug_hub_dataset_persona, dataset.name)
     Dataset.RealCapture -> stringResource(R.string.debug_hub_dataset_real)

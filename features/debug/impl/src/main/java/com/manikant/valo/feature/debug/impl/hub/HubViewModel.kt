@@ -3,6 +3,7 @@ package com.manikant.valo.feature.debug.impl.hub
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.manikant.valo.core.data.pipeline.Activity
+import com.manikant.valo.core.data.pipeline.ActivityKind
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.feature.debug.impl.ui.WHILE_SUBSCRIBED
@@ -12,6 +13,9 @@ import kotlinx.coroutines.flow.stateIn
 
 /** What the data on the developer screens comes from. */
 internal sealed interface Dataset {
+    /** The stored ledger hasn't been read yet: not the same as empty. */
+    data object Restoring : Dataset
+
     data object Empty : Dataset
 
     data class Persona(val name: String) : Dataset
@@ -52,6 +56,7 @@ internal class HubViewModel(repository: PipelineRepository) : ViewModel() {
 internal fun PipelineState.dataset(): Dataset {
     val persona = fixture?.persona
     return when {
+        activity?.kind == ActivityKind.RESTORING -> Dataset.Restoring
         persona != null -> Dataset.Persona(persona)
         restored -> Dataset.Restored
         messages.isEmpty() && ledger.transactions.isEmpty() -> Dataset.Empty

@@ -5,6 +5,7 @@ import com.manikant.valo.buildlogic.configureKotlinAndroid
 import com.manikant.valo.buildlogic.configureSpotless
 import com.manikant.valo.buildlogic.libs
 import com.manikant.valo.buildlogic.modulegraph.configureModuleGraphCheck
+import com.manikant.valo.buildlogic.regexcheck.configureIcuRegexCheck
 import com.manikant.valo.buildlogic.version
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -44,6 +45,7 @@ class AndroidTestConventionPlugin : Plugin<Project> {
         configureSpotless()
         configureDetekt()
         configureModuleGraphCheck()
+        configureIcuRegexCheck()
     }
 
     private companion object {

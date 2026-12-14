@@ -5,6 +5,7 @@ import com.manikant.valo.buildlogic.library
 import com.manikant.valo.buildlogic.libs
 import com.manikant.valo.buildlogic.modulegraph.configureModuleGraphCheck
 import com.manikant.valo.buildlogic.pluginId
+import com.manikant.valo.buildlogic.regexcheck.configureIcuRegexCheck
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension
@@ -39,6 +40,7 @@ class JvmLibraryConventionPlugin : Plugin<Project> {
         configureSpotless()
         configureDetekt()
         configureModuleGraphCheck()
+        configureIcuRegexCheck()
 
         dependencies {
             add("testImplementation", libs.library("junit"))

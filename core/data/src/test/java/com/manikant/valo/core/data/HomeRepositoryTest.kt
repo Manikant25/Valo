@@ -80,4 +80,20 @@ class HomeRepositoryTest {
 
         assertTrue(restarted.home.value is HomeState.Ready)
     }
+
+    @Test
+    fun `while the database is still locked Home is loading, not empty`() = runTest {
+        pipeline().loadPersona("student")
+        runCurrent()
+        store.lock()
+
+        val restarted = home(pipeline())
+        runCurrent()
+        assertEquals(HomeState.Loading, restarted.home.value)
+
+        store.unlock()
+        restarted.awaitLoaded()
+
+        assertTrue(restarted.home.value is HomeState.Ready)
+    }
 }

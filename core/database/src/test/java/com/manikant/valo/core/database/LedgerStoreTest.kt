@@ -54,6 +54,15 @@ class LedgerStoreTest {
     )
 
     @Test
+    fun openingTwiceIsHarmless() = runTest {
+        store.open()
+        store.replaceLedger(ledger)
+        store.open()
+
+        assertEquals(ledger.transactions.toSet(), store.loadLedger().transactions.toSet())
+    }
+
+    @Test
     fun aReplacedLedgerReadsBackWhole() = runTest {
         store.replaceLedger(ledger)
 
