@@ -1,3 +1,5 @@
+import com.manikant.valo.buildlogic.releasecheck.configureReleaseContentCheck
+
 plugins {
     alias(libs.plugins.valo.android.application)
     alias(libs.plugins.valo.android.compose)
@@ -128,6 +130,10 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("debug")
 androidComponents.onVariants { variant ->
     if (variant.buildType != "debug") variant.sources.kotlin?.addStaticSourceDirectory("src/nonDebug/java")
 }
+
+// checkReleaseContents: the release APKs carry no developer screens, LLM playground, LiteRT-LM
+// runtime, fixtures or prompts.
+configureReleaseContentCheck()
 
 // Baseline + Startup Profiles from :benchmarks (see BaselineProfileGenerator). Both flavors share
 // the startup path, so the profile is merged into src/main. Generation is manual, not part of builds.

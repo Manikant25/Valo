@@ -17,7 +17,7 @@ import org.koin.dsl.module
  * Debug builds: the developer screens (T-11), the data layer they run on and the LLM playground's
  * runtime. Release build types compile `src/nonDebug` instead, where this object adds nothing, and
  * `:core:data`, `:features:debug:*` and `:ai:llm-litertlm` are `debugImplementation` only, so
- * release APKs contain none of it.
+ * release APKs contain none of it (`checkReleaseContents`).
  */
 internal object DeveloperScreens {
 
