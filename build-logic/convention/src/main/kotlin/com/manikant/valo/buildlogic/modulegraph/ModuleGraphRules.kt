@@ -67,6 +67,9 @@ object ModuleGraphRules {
 
     private val FEATURE_IMPL = Regex("""^:features:[^:]+:impl$""")
 
+    private const val LLM_RUNTIME_MODULE = ":ai:llm-litertlm"
+    private const val LLM_RUNTIME_GROUP = "com.google.ai.edge.litertlm"
+
     /** Returns one message per broken rule; empty when the module is fine. */
     fun check(module: ModuleSnapshot): List<String> {
         // AGP adds a module to its own test classpaths; that edge isn't a dependency between modules.
@@ -77,6 +80,7 @@ object ModuleGraphRules {
         return buildList {
             addAll(featureImplOnlyFromApp(module.path, projects))
             addAll(featuresUseInterfaces(module.path, projects))
+            addAll(featuresUseLlmInterfaces(module.path, projects, externals))
             addAll(domainIsPureKotlin(module, projects, externals))
             addAll(designSystemHasNoMoneyTypes(module.path, projects))
             addAll(smsOnlyInFullFlavor(module.path, projects))
@@ -98,6 +102,24 @@ object ModuleGraphRules {
         return deps.filter { it.target == ":core:database" || it.target.startsWith(":capture:") }.map {
             "$path depends on ${it.target} (${it.configuration}). Features must not use :core:database " +
                 "or capture:* directly; go through :core:data."
+        }
+    }
+
+    /**
+     * Features see the model through `:ai:llm`'s interfaces. The runtime (`:ai:llm-litertlm` and the
+     * LiteRT-LM library) is bound by `:app` in Koin, so changing runtimes never touches a feature.
+     */
+    private fun featuresUseLlmInterfaces(
+        path: String,
+        projects: List<DeclaredDependency>,
+        externals: List<DeclaredDependency>,
+    ): List<String> {
+        if (!path.startsWith(":features:")) return emptyList()
+        val runtimes = projects.filter { it.target == LLM_RUNTIME_MODULE } +
+            externals.filter { it.target.startsWith(LLM_RUNTIME_GROUP) }
+        return runtimes.map {
+            "$path depends on ${it.target} (${it.configuration}). Features use the model through " +
+                ":ai:llm's interfaces; :app binds the runtime in Koin."
         }
     }
 

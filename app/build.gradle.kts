@@ -1,3 +1,5 @@
+import com.manikant.valo.buildlogic.releasecheck.configureReleaseContentCheck
+
 plugins {
     alias(libs.plugins.valo.android.application)
     alias(libs.plugins.valo.android.compose)
@@ -78,8 +80,49 @@ val packageFixtureAssets = tasks.register<PackageFixtureAssets>("packageFixtureA
     outputDirectory.set(layout.buildDirectory.dir("generated/fixtureAssets"))
 }
 
+/**
+ * Copies the S1 prompts (`evals/spikes/prompts`) and seed questions and tools (`evals/seeds`) under
+ * `playground/` for the debug LLM playground, flat, as the files are named in the repository.
+ * Debug builds only, like the fixtures.
+ */
+abstract class PackagePlaygroundAssets : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val sources: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @get:Inject
+    abstract val fileSystem: FileSystemOperations
+
+    @TaskAction
+    fun copy() {
+        fileSystem.sync {
+            from(sources) { into("playground") }
+            into(outputDirectory)
+        }
+    }
+}
+
+val packagePlaygroundAssets = tasks.register<PackagePlaygroundAssets>("packagePlaygroundAssets") {
+    val evals = rootProject.layout.projectDirectory.dir("evals")
+    sources.from(
+        evals.file("spikes/prompts/extraction_system.txt"),
+        evals.file("spikes/prompts/extraction_schema.json"),
+        evals.file("spikes/prompts/tools_system.txt"),
+        evals.file("seeds/questions.jsonl"),
+        evals.file("seeds/tools.json"),
+    )
+    outputDirectory.set(layout.buildDirectory.dir("generated/playgroundAssets"))
+}
+
 androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
     variant.sources.assets?.addGeneratedSourceDirectory(packageFixtureAssets, PackageFixtureAssets::outputDirectory)
+    variant.sources.assets?.addGeneratedSourceDirectory(
+        packagePlaygroundAssets,
+        PackagePlaygroundAssets::outputDirectory,
+    )
 }
 
 // Every build type but debug (release and the baseline-profile copies of it) compiles the
@@ -87,6 +130,10 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("debug")
 androidComponents.onVariants { variant ->
     if (variant.buildType != "debug") variant.sources.kotlin?.addStaticSourceDirectory("src/nonDebug/java")
 }
+
+// checkReleaseContents: the release APKs carry no developer screens, LLM playground, LiteRT-LM
+// runtime, fixtures or prompts.
+configureReleaseContentCheck()
 
 // Baseline + Startup Profiles from :benchmarks (see BaselineProfileGenerator). Both flavors share
 // the startup path, so the profile is merged into src/main. Generation is manual, not part of builds.
@@ -134,6 +181,8 @@ dependencies {
     // The developer screens (T-11) and the data layer they run on: debug builds only.
     debugImplementation(projects.features.debug.api)
     debugImplementation(projects.features.debug.impl)
+    // The LLM playground's runtime (LiteRT-LM, with its native library): debug builds only.
+    debugImplementation(projects.ai.llmLitertlm)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

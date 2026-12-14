@@ -43,6 +43,17 @@ class ModuleGraphRulesTest {
     }
 
     @Test
+    fun featuresUseTheLlmInterfacesNotTheRuntime() {
+        assertOk(module(":features:debug:impl", projects = listOf(dep(":ai:llm"))))
+        assertBroken(module(":features:debug:impl", projects = listOf(dep(":ai:llm-litertlm"))))
+        val debugOnly = DeclaredDependency("debugImplementation", ":ai:llm-litertlm")
+        assertBroken(module(":features:assistant:impl", projects = listOf(debugOnly)))
+        val library = dep("com.google.ai.edge.litertlm:litertlm-android")
+        assertBroken(module(":features:assistant:impl", externals = listOf(library)))
+        assertOk(module(":app", projects = listOf(debugOnly)))
+    }
+
+    @Test
     fun domainMayUseOtherDomainAndPureCoreModules() {
         val deps = listOf(dep(":domain:ledger"), dep(":core:common"), dep(":core:model"))
         val coroutines = dep("org.jetbrains.kotlinx:kotlinx-coroutines-core")

@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LLM playground (debug builds only). English only: it is for whoever builds Valo. -->
+<resources>
+    <string name="debug_hub_playground">LLM playground</string>
+    <string name="debug_hub_playground_body">Load the on-device model, chat with it, run the S1 extraction on a message</string>
+
+    <string name="debug_pg_title">LLM playground</string>
+    <string name="debug_pg_tab_model">Model</string>
+    <string name="debug_pg_tab_chat">Chat</string>
+    <string name="debug_pg_tab_extract">Extract</string>
+    <string name="debug_pg_private">Everything runs on this phone. Questions, messages and answers are shown here only: never logged, never sent, never written to the ledger.</string>
+
+    <!-- Model -->
+    <string name="debug_pg_file">Model file</string>
+    <string name="debug_pg_path">Path</string>
+    <string name="debug_pg_present">On the phone</string>
+    <string name="debug_pg_present_yes">Yes</string>
+    <string name="debug_pg_present_no">No</string>
+    <string name="debug_pg_size">Size</string>
+    <string name="debug_pg_size_value">%1$s bytes (expected %2$s)</string>
+    <string name="debug_pg_push">Copy it from your computer (this screen has already made the folder; a folder made by adb isn\'t readable by the app):</string>
+    <string name="debug_pg_refresh">Look again</string>
+    <string name="debug_pg_verify">Verify SHA-256</string>
+    <string name="debug_pg_verify_running">Hashing the whole file…</string>
+    <string name="debug_pg_verify_passed">Matches the catalogue (%1$s)</string>
+    <string name="debug_pg_verify_failed">Doesn\'t match (%1$s)</string>
+    <string name="debug_pg_backend">Backend</string>
+    <string name="debug_pg_mode_auto">Auto: GPU, then CPU if GPU fails</string>
+    <string name="debug_pg_mode_gpu">GPU only</string>
+    <string name="debug_pg_mode_cpu">CPU only</string>
+    <string name="debug_pg_mtp">Multi-token prediction (MTP)</string>
+    <string name="debug_pg_mtp_note">MTP runs on GPU only; a CPU load, also after a fallback, has it off.</string>
+    <string name="debug_pg_engine">Engine</string>
+    <string name="debug_pg_state">State</string>
+    <string name="debug_pg_state_unloaded">Not loaded</string>
+    <string name="debug_pg_state_loading">Loading…</string>
+    <string name="debug_pg_state_loaded">Loaded</string>
+    <string name="debug_pg_state_failed">Load failed</string>
+    <string name="debug_pg_load">Load</string>
+    <string name="debug_pg_unload">Unload</string>
+    <string name="debug_pg_load_time">Load time</string>
+    <string name="debug_pg_backend_used">Backend</string>
+    <string name="debug_pg_fell_back">%1$s (fell back)</string>
+    <string name="debug_pg_mtp_state">MTP</string>
+    <string name="debug_pg_on">On</string>
+    <string name="debug_pg_off">Off</string>
+    <string name="debug_pg_attempts">Attempts</string>
+    <string name="debug_pg_attempt">%1$s: %2$s</string>
+    <string name="debug_pg_outcome_loaded">loaded</string>
+    <string name="debug_pg_outcome_failed">failed</string>
+    <string name="debug_pg_outcome_missing">model file missing</string>
+    <string name="debug_pg_outcome_failed_before">skipped, failed before</string>
+    <string name="debug_pg_outcome_crashed_before">skipped, crashed the app before</string>
+    <string name="debug_pg_problem_missing">The model file isn\'t at %1$s. Push it with the command above.</string>
+    <string name="debug_pg_problem_size">The file is %1$s bytes, expected %2$s. Push it again.</string>
+    <string name="debug_pg_problem_hash">SHA-256 %1$s, expected %2$s. The file is damaged or a different model; push it again.</string>
+    <string name="debug_pg_problem_backends">No backend loaded the model.</string>
+    <string name="debug_pg_unload_note">Leaving the playground unloads the model.</string>
+
+    <!-- Chat -->
+    <string name="debug_pg_system">System prompt</string>
+    <string name="debug_pg_system_hint">Optional. Read once into a parent session; each conversation runs on a fork of it.</string>
+    <string name="debug_pg_tools_preset">S1 tools prompt</string>
+    <string name="debug_pg_clear">Clear</string>
+    <string name="debug_pg_tools_note">The S1 tools prompt has a sample persona\'s snapshot (synthetic) and the tool list from evals/seeds/tools.json.</string>
+    <string name="debug_pg_seeds">Seed questions</string>
+    <string name="debug_pg_english">English</string>
+    <string name="debug_pg_hinglish">Hinglish</string>
+    <string name="debug_pg_question">Ask the model</string>
+    <string name="debug_pg_send">Send</string>
+    <string name="debug_pg_stop">Stop</string>
+    <string name="debug_pg_new_chat">New chat</string>
+    <string name="debug_pg_not_loaded">Load the model on the Model tab first.</string>
+    <string name="debug_pg_reforked">Stopped. A stopped session can\'t run again, so the next question starts a new fork of the system prompt (earlier turns are not in it).</string>
+    <string name="debug_pg_turn_streaming">Writing…</string>
+    <string name="debug_pg_turn_stopped">Stopped</string>
+    <string name="debug_pg_turn_failed">Failed: %1$s</string>
+    <string name="debug_pg_expected">S1 expects: %1$s</string>
+    <string name="debug_pg_ttft">First token</string>
+    <string name="debug_pg_total">Total</string>
+    <string name="debug_pg_speed">Decode</string>
+    <string name="debug_pg_speed_value">%1$s tok/s</string>
+    <string name="debug_pg_decode_tokens">Reply tokens</string>
+    <string name="debug_pg_context">Context tokens</string>
+    <string name="debug_pg_context_value">%1$d of 4,000</string>
+    <string name="debug_pg_read_prompt">Includes reading the system prompt</string>
+
+    <!-- Extract -->
+    <string name="debug_pg_message">Message</string>
+    <string name="debug_pg_from_messages">Pipeline messages</string>
+    <string name="debug_pg_paste">Paste text</string>
+    <string name="debug_pg_filter">Filter by text or sender</string>
+    <string name="debug_pg_messages_count">Showing %1$d of %2$d messages, newest first</string>
+    <string name="debug_pg_messages_persona">Persona %1$s: the generator\'s truth is shown next to the model.</string>
+    <string name="debug_pg_messages_none">No messages yet. Load a persona under Data sources, or paste text.</string>
+    <string name="debug_pg_paste_hint">An SMS or notification text</string>
+    <string name="debug_pg_selected">Selected</string>
+    <string name="debug_pg_run">Extract</string>
+    <string name="debug_pg_running">Extracting…</string>
+    <string name="debug_pg_raw">Model reply (raw JSON)</string>
+    <string name="debug_pg_fields">Fields</string>
+    <string name="debug_pg_col_field">Field</string>
+    <string name="debug_pg_col_model">Model</string>
+    <string name="debug_pg_col_template">Template</string>
+    <string name="debug_pg_col_truth">Truth</string>
+    <string name="debug_pg_invalid_json">The reply isn\'t a JSON object.</string>
+    <string name="debug_pg_reading">Pipeline reading</string>
+    <string name="debug_pg_reading_read">Readable: the pipeline would take it</string>
+    <string name="debug_pg_reading_not_txn">The model says no money moved</string>
+    <string name="debug_pg_reading_unreadable">Unreadable: %1$s</string>
+    <string name="debug_pg_template">Template parser</string>
+    <string name="debug_pg_template_txn">Matched %1$s</string>
+    <string name="debug_pg_template_notice">Notice %1$s (no money moved)</string>
+    <string name="debug_pg_template_none">No template matched</string>
+    <string name="debug_pg_score">Correct fields</string>
+    <string name="debug_pg_score_value">Model %1$d of 9 · template %2$s</string>
+    <string name="debug_pg_ledger_note">Shown only; nothing is written to the ledger.</string>
+</resources>

@@ -59,6 +59,11 @@ jobs:
       - name: Lint the LLM runtime
         run: ./gradlew :ai:llm-litertlm:lintDebug --stacktrace
 
+      # Builds both release APKs and fails if either has debug-only content: the developer screens,
+      # the LLM playground, the LiteRT-LM runtime, fixtures or prompts.
+      - name: Release APKs carry no debug content
+        run: ./gradlew :app:checkReleaseContents --stacktrace
+
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v4

@@ -31,4 +31,7 @@ internal object DebugRoutes {
 
     @Serializable
     data object Import
+
+    @Serializable
+    data object Playground
 }
