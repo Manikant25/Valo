@@ -3,7 +3,6 @@ package com.manikant.valo.debug
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
-import com.manikant.valo.core.data.dataModule
 import com.manikant.valo.feature.debug.impl.DeveloperEntry
 import com.manikant.valo.feature.debug.impl.debugModule
 import com.manikant.valo.feature.debug.impl.debugScreens
@@ -14,10 +13,10 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 /**
- * Debug builds: the developer screens (T-11), the data layer they run on and the LLM playground's
- * runtime. Release build types compile `src/nonDebug` instead, where this object adds nothing, and
- * `:core:data`, `:features:debug:*` and `:ai:llm-litertlm` are `debugImplementation` only, so
- * release APKs contain none of it (`checkReleaseContents`).
+ * Debug builds: the developer screens (T-11) and the LLM playground's runtime. Release build
+ * types compile `src/nonDebug` instead, where this object adds nothing, and `:features:debug:*`
+ * and `:ai:llm-litertlm` are `debugImplementation` only, so release APKs contain none of it
+ * (`checkReleaseContents`). The data layer they run on is in every build.
  */
 internal object DeveloperScreens {
 
@@ -26,7 +25,7 @@ internal object DeveloperScreens {
         single<PlaygroundRuntime> { LiteRtPlaygroundRuntime(androidContext()) }
     }
 
-    val modules: List<Module> = listOf(dataModule, debugModule, playgroundModule)
+    val modules: List<Module> = listOf(debugModule, playgroundModule)
 
     /** The card on Home that opens the developer screens. */
     val entry: ((NavController) -> @Composable () -> Unit)? = { navController ->

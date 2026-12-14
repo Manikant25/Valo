@@ -11,6 +11,7 @@ import com.manikant.valo.feature.alerts.impl.alertsScreen
 import com.manikant.valo.feature.assistant.impl.assistantSection
 import com.manikant.valo.feature.home.api.HomeRoute
 import com.manikant.valo.feature.home.impl.homeScreen
+import com.manikant.valo.feature.home.impl.navigateToHomeCoverage
 import com.manikant.valo.feature.lock.impl.lockScreen
 import com.manikant.valo.feature.onboarding.impl.onboardingScreen
 import com.manikant.valo.feature.plan.impl.planSection
@@ -23,7 +24,8 @@ import com.manikant.valo.feature.widgets.impl.widgetsScreen
  *
  * - The five main sections ([TopLevelDestination]) draw inside the shell's top bar and
  *   navigation.
- * - Alerts and Settings open from the top bar as full screens with a back arrow.
+ * - Alerts and Settings open from the top bar as full screens with a back arrow, as does
+ *   Home's coverage screen (H-03) from its meter.
  * - Lock, onboarding and the widget's options are registered but not linked from any screen yet:
  *   app lock (L-01), setup (O-01) and the widget (W-01) will open them.
  * - Debug builds add the developer screens and their entry on Home and in Settings ([DeveloperScreens]).
@@ -37,7 +39,11 @@ internal fun ValoNavHost(appState: ValoAppState, modifier: Modifier = Modifier) 
         startDestination = HomeRoute,
         modifier = modifier,
     ) {
-        homeScreen(developerEntry = developerEntry)
+        homeScreen(
+            onOpenCoverage = navController::navigateToHomeCoverage,
+            onBack = appState::navigateBack,
+            developerEntry = developerEntry,
+        )
         activitySection()
         assistantSection()
         planSection()

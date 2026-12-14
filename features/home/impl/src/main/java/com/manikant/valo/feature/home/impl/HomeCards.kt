@@ -1,0 +1,352 @@
+package com.manikant.valo.feature.home.impl
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.common.money.sum
+import com.manikant.valo.core.data.home.BillStatus
+import com.manikant.valo.core.data.home.CoverageSummary
+import com.manikant.valo.core.data.home.Holding
+import com.manikant.valo.core.data.home.HomeSnapshot
+import com.manikant.valo.core.data.home.OwedAccount
+import com.manikant.valo.core.data.home.OwedSummary
+import com.manikant.valo.core.data.home.ReallyYours
+import com.manikant.valo.core.data.home.SafeToSpend
+import com.manikant.valo.core.data.home.SpentSummary
+import com.manikant.valo.core.designsystem.component.Meter
+import com.manikant.valo.core.designsystem.component.StatusPill
+import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.core.ui.money.AmountText
+import com.manikant.valo.core.ui.money.ChannelChip
+import com.manikant.valo.core.ui.money.MoneyBar
+import com.manikant.valo.core.ui.money.MoneyBarSegment
+import com.manikant.valo.core.ui.money.color
+
+/** "Really yours" with safe to spend today beneath it (H-01 §2). */
+@Composable
+internal fun ReallyYoursCard(
+    reallyYours: ReallyYours,
+    safeToSpend: SafeToSpend,
+    asOfLabel: String,
+    modifier: Modifier = Modifier,
+) {
+    ValoCard(modifier.testTag(REALLY_YOURS_TAG)) {
+        CardTitle(stringResource(R.string.home_really_yours_title))
+        AmountText(amount = reallyYours.total, style = ValoTheme.typography.displayAmount)
+        Caption(stringResource(R.string.home_really_yours_body, asOfLabel))
+        Column(
+            modifier = Modifier.padding(top = ValoTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
+        ) {
+            reallyYours.holdings.forEach { HoldingRow(it) }
+        }
+        if (reallyYours.holdings.any { it.balance != null && !it.exact }) {
+            Caption(stringResource(R.string.home_really_yours_estimate), Modifier.padding(top = ValoTheme.spacing.sm))
+        }
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = ValoTheme.spacing.lg),
+            color = ValoTheme.colors.border.subtle,
+        )
+        SafeToSpendSection(safeToSpend)
+    }
+}
+
+@Composable
+private fun HoldingRow(holding: Holding) {
+    val channel = holding.instrument.type.moneyChannel
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
+    ) {
+        Icon(
+            painter = painterResource(channel.icon),
+            contentDescription = null,
+            tint = channel.color,
+            modifier = Modifier.size(ROW_ICON_SIZE),
+        )
+        Text(
+            text = holding.instrument.displayName(),
+            modifier = Modifier.weight(1f),
+            style = ValoTheme.typography.bodyMd,
+            color = ValoTheme.colors.content.secondary,
+        )
+        val balance = holding.balance
+        if (balance == null) {
+            Text(
+                text = stringResource(R.string.home_balance_unknown),
+                style = ValoTheme.typography.bodyMd,
+                color = ValoTheme.colors.content.tertiary,
+            )
+        } else {
+            AmountText(amount = balance)
+        }
+    }
+}
+
+@Composable
+private fun SafeToSpendSection(safeToSpend: SafeToSpend) {
+    Column(
+        modifier = Modifier
+            .testTag(SAFE_TO_SPEND_TAG)
+            .semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
+    ) {
+        Text(
+            text = stringResource(R.string.home_safe_title),
+            style = ValoTheme.typography.titleSm,
+            color = ValoTheme.colors.content.primary,
+        )
+        when (safeToSpend) {
+            SafeToSpend.NotAvailableYet -> {
+                Text(
+                    text = stringResource(R.string.home_safe_unavailable),
+                    style = ValoTheme.typography.amountLg,
+                    color = ValoTheme.colors.content.tertiary,
+                )
+                Caption(stringResource(R.string.home_safe_unavailable_body))
+            }
+
+            is SafeToSpend.Available -> {
+                AmountText(amount = safeToSpend.today, style = ValoTheme.typography.displayAmount)
+                safeToSpend.payday?.let { Caption(stringResource(R.string.home_safe_until_payday, dayAndMonth(it))) }
+            }
+        }
+    }
+}
+
+/** This month's *Spent* by channel, with the coverage meter that opens H-03 (H-01 §3). */
+@Composable
+internal fun SpentCard(snapshot: HomeSnapshot, onOpenCoverage: () -> Unit, modifier: Modifier = Modifier) {
+    val spent: SpentSummary = snapshot.spent
+    ValoCard(modifier.testTag(SPENT_TAG)) {
+        val title = if (snapshot.isCurrentMonth) {
+            stringResource(R.string.home_spent_title_current)
+        } else {
+            stringResource(R.string.home_spent_title_past, monthName(snapshot.period.start))
+        }
+        CardTitle(title)
+        AmountText(amount = spent.total, style = ValoTheme.typography.amountLg)
+        Caption(pluralStringResource(R.plurals.home_spent_count, spent.transactionCount, spent.transactionCount))
+        if (spent.byChannel.isNotEmpty()) {
+            MoneyBar(
+                segments = spent.byChannel.map { MoneyBarSegment(it.channel.moneyChannel, it.amount) },
+                modifier = Modifier.padding(top = ValoTheme.spacing.lg),
+            )
+        }
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = ValoTheme.spacing.lg),
+            color = ValoTheme.colors.border.subtle,
+        )
+        CoverageMeter(snapshot.coverage, onOpenCoverage)
+    }
+}
+
+@Composable
+private fun CoverageMeter(coverage: CoverageSummary, onOpen: () -> Unit) {
+    val actionLabel = stringResource(R.string.home_coverage_action)
+    Column(
+        modifier = Modifier
+            .testTag(COVERAGE_TAG)
+            .fillMaxWidth()
+            .heightIn(min = ValoTheme.spacing.minTouchTarget)
+            .clickable(onClickLabel = actionLabel, role = Role.Button, onClick = onOpen)
+            .semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
+    ) {
+        Text(
+            text = stringResource(R.string.home_coverage, coverage.percent),
+            style = ValoTheme.typography.titleSm,
+            color = ValoTheme.colors.content.primary,
+        )
+        Meter(
+            fraction = coverage.percent / PERCENT,
+            color = if (coverage.percent >=
+                GOOD_COVERAGE
+            ) {
+                ValoTheme.colors.status.positive
+            } else {
+                ValoTheme.colors.status.caution
+            },
+        )
+        if (!coverage.unexplained.isZero) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.home_coverage_unexplained),
+                    modifier = Modifier.weight(1f),
+                    style = ValoTheme.typography.bodyMd,
+                    color = ValoTheme.colors.content.secondary,
+                )
+                AmountText(amount = coverage.unexplained)
+            }
+        }
+    }
+}
+
+/** Spent by category, largest first; the long tail folds into one row (H-01 §3). */
+@Composable
+internal fun CategoriesCard(spent: SpentSummary, modifier: Modifier = Modifier) {
+    ValoCard(modifier.testTag(CATEGORIES_TAG)) {
+        CardTitle(stringResource(R.string.home_categories_title))
+        val shown = spent.byCategory.take(SHOWN_CATEGORIES)
+        val rest = spent.byCategory.drop(SHOWN_CATEGORIES)
+        val largest = shown.maxOfOrNull { it.amount.minor }?.takeIf { it > 0 } ?: 1L
+        Column(
+            modifier = Modifier.padding(top = ValoTheme.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
+        ) {
+            shown.forEach { category ->
+                CategoryRow(
+                    name = categoryName(category.categoryId),
+                    amount = category.amount,
+                    fraction = category.amount.minor.toFloat() / largest,
+                )
+            }
+            if (rest.isNotEmpty()) {
+                CategoryRow(
+                    name = pluralStringResource(R.plurals.home_categories_rest, rest.size, rest.size),
+                    amount = rest.map { it.amount }.sum(spent.total.currency),
+                    fraction = null,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryRow(name: String, amount: Money, fraction: Float?) {
+    Column(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = name,
+                modifier = Modifier.weight(1f),
+                style = ValoTheme.typography.bodyMd,
+                color = ValoTheme.colors.content.primary,
+            )
+            AmountText(amount = amount)
+        }
+        if (fraction != null) {
+            Meter(fraction = fraction, color = ValoTheme.colors.brand.ink, thickness = CATEGORY_METER)
+        }
+    }
+}
+
+/** Each card and BNPL account with what it is owed and its bill; the nearest due date stands out (H-01 §4). */
+@Composable
+internal fun OwedCard(owed: OwedSummary, modifier: Modifier = Modifier) {
+    ValoCard(modifier.testTag(OWED_TAG)) {
+        CardTitle(stringResource(R.string.home_owed_title))
+        if (owed.accounts.isEmpty()) {
+            Caption(stringResource(R.string.home_owed_none))
+            return@ValoCard
+        }
+        AmountText(amount = owed.total, style = ValoTheme.typography.amountLg, color = ValoTheme.colors.money.owed)
+        val nearest = owed.nearestDue
+        Column(
+            modifier = Modifier.padding(top = ValoTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
+        ) {
+            owed.accounts.forEach { OwedRow(it, highlighted = it == nearest) }
+        }
+        if (owed.accounts.any { !it.anchored }) {
+            Caption(stringResource(R.string.home_owed_unanchored), Modifier.padding(top = ValoTheme.spacing.md))
+        }
+    }
+}
+
+@Composable
+private fun OwedRow(account: OwedAccount, highlighted: Boolean) {
+    Column(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val instrument = account.instrument
+            val channel = instrument.type.moneyChannel
+            ChannelChip(
+                channel = channel,
+                label = instrument.issuer ?: stringResource(channel.label),
+                last4 = instrument.last4,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
+                AmountText(amount = account.outstanding)
+            }
+        }
+        val bill = account.bill ?: return@Column
+        val (text, tone) = when (bill.status) {
+            BillStatus.DUE -> stringResource(R.string.home_bill_due, dayAndMonth(bill.dueDate)) to
+                if (highlighted) StatusTone.Caution else StatusTone.Info
+
+            BillStatus.OVERDUE -> stringResource(R.string.home_bill_overdue, dayAndMonth(bill.dueDate)) to
+                StatusTone.Critical
+
+            BillStatus.PAID -> stringResource(R.string.home_bill_paid) to StatusTone.Positive
+        }
+        StatusPill(text = text, tone = tone)
+    }
+}
+
+@Composable
+internal fun CardTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier
+            .padding(bottom = ValoTheme.spacing.xs)
+            .semantics { heading() },
+        style = ValoTheme.typography.titleMd,
+        color = ValoTheme.colors.content.primary,
+    )
+}
+
+@Composable
+internal fun Caption(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier,
+        style = ValoTheme.typography.caption,
+        color = ValoTheme.colors.content.secondary,
+    )
+}
+
+private const val PERCENT = 100f
+
+/** At or above this, the meter is green; below it, amber (never red: a gap isn't an error). */
+private const val GOOD_COVERAGE = 90
+private const val SHOWN_CATEGORIES = 6
+private val ROW_ICON_SIZE = 20.dp
+private val CATEGORY_METER = 4.dp
+
+internal const val REALLY_YOURS_TAG = "home-really-yours"
+internal const val SAFE_TO_SPEND_TAG = "home-safe-to-spend"
+internal const val SPENT_TAG = "home-spent"
+internal const val COVERAGE_TAG = "home-coverage"
+internal const val CATEGORIES_TAG = "home-categories"
+internal const val OWED_TAG = "home-owed"

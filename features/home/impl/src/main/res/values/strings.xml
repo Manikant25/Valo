@@ -1,7 +1,88 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_placeholder_title">Your money map is on its way</string>
-    <string name="home_placeholder_body">I\'ll show what you spent, what you owe and what\'s safe to spend today, all worked out on this phone.</string>
+    <!-- H-01 header. %1$s is a month name, e.g. "December so far". -->
+    <string name="home_period_current">%1$s so far</string>
+    <string name="home_period_latest">Nothing yet this month, so here\'s %1$s, the latest month I have.</string>
+
+    <!-- Really yours and safe to spend. -->
+    <string name="home_really_yours_title">Really yours</string>
+    <!-- %1$s is a date, e.g. "11 Dec". -->
+    <string name="home_really_yours_body">In your bank accounts, UPI Lite, wallets and cash at the end of %1$s.</string>
+    <string name="home_really_yours_estimate">Cash, UPI Lite and wallet amounts are estimates. Spends I haven\'t seen would make them lower.</string>
+    <!-- %1$s lists places whose balance is unknown, e.g. "Cash". -->
+    <string name="home_really_yours_unknown">Not counted yet: %1$s.</string>
+    <string name="home_balance_unknown">Not known yet</string>
+    <string name="home_safe_title">Safe to spend today</string>
+    <string name="home_safe_unavailable">Not available yet</string>
+    <string name="home_safe_unavailable_body">I\'ll work this out once I know your bills, dues and payday.</string>
+    <!-- %1$s is a date, e.g. "31 Dec". -->
+    <string name="home_safe_until_payday">Until payday on %1$s</string>
+
+    <!-- Spent card. %1$s is a month name. -->
+    <string name="home_spent_title_current">Spent this month</string>
+    <string name="home_spent_title_past">Spent in %1$s</string>
+    <plurals name="home_spent_count">
+        <item quantity="one">%d payment</item>
+        <item quantity="other">%d payments</item>
+    </plurals>
+    <string name="home_coverage">%1$d%% of spending accounted for</string>
+    <string name="home_coverage_action">See what isn\'t accounted for</string>
+    <string name="home_coverage_unexplained">Not accounted for</string>
+
+    <!-- Categories card. -->
+    <string name="home_categories_title">Where it went</string>
+    <plurals name="home_categories_rest">
+        <item quantity="one">%d more category</item>
+        <item quantity="other">%d more categories</item>
+    </plurals>
+
+    <!-- Owed card. %1$s is a date, e.g. "23 Dec". -->
+    <string name="home_owed_title">Owed on cards and pay later</string>
+    <string name="home_owed_none">No cards or pay-later accounts yet.</string>
+    <string name="home_bill_due">Due %1$s</string>
+    <string name="home_bill_overdue">Overdue since %1$s</string>
+    <string name="home_bill_paid">Bill paid</string>
+    <string name="home_owed_unanchored">Import a statement so I can include what was owed before.</string>
+
+    <!-- Empty state. -->
+    <string name="home_empty_title">Nothing to show yet</string>
+    <string name="home_empty_body">When your bank messages and statements arrive, I\'ll show what you spent, what you owe and what\'s yours, all worked out on this phone.</string>
+
+    <string name="home_cash">Cash</string>
+
+    <!-- H-03 Coverage and unexplained money. -->
+    <string name="coverage_title">Coverage</string>
+    <string name="coverage_headline">%1$d%% accounted for</string>
+    <string name="coverage_body">Money that went into cash, UPI Lite and wallets, where I haven\'t seen what it bought. It isn\'t counted as spent.</string>
+    <string name="coverage_spent">Spent and recorded</string>
+    <string name="coverage_unexplained">Not accounted for</string>
+    <string name="coverage_loaded">Put in</string>
+    <string name="coverage_logged">Spends recorded</string>
+    <string name="coverage_estimate">Estimate</string>
+    <string name="coverage_estimate_body">I don\'t have balances for both ends of this period everywhere, so these are estimates.</string>
+    <string name="coverage_none_title">Everything is accounted for</string>
+    <string name="coverage_none_body">Every rupee that went into cash, UPI Lite and wallets has a record of what it bought.</string>
+
+    <!-- Spending categories. -->
+    <string name="category_bills_utilities">Bills and utilities</string>
+    <string name="category_dining_out">Eating out</string>
+    <string name="category_education">Education</string>
+    <string name="category_emi_loans">EMIs and loans</string>
+    <string name="category_entertainment">Entertainment</string>
+    <string name="category_family_p2p">Family and friends</string>
+    <string name="category_fees_interest">Fees and interest</string>
+    <string name="category_food_delivery">Food delivery</string>
+    <string name="category_fuel">Fuel</string>
+    <string name="category_groceries">Groceries</string>
+    <string name="category_health">Health</string>
+    <string name="category_rent">Rent</string>
+    <string name="category_shopping">Shopping</string>
+    <string name="category_subscriptions">Subscriptions</string>
+    <string name="category_transport">Transport</string>
+    <string name="category_travel">Travel</string>
+    <string name="category_other">Other</string>
+
+    <!-- Temporary: Appearance moves to Settings (T-01). -->
     <string name="home_theme_title">Appearance</string>
     <string name="home_theme_system">System</string>
     <string name="home_theme_light">Light</string>

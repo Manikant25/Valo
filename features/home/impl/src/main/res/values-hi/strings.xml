@@ -1,7 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_placeholder_title">आपका मनी मैप आ रहा है</string>
-    <string name="home_placeholder_body">मैं दिखाऊँगा कि आपने कितना खर्च किया, कितना बकाया है और आज कितना खर्च करना सुरक्षित है, सब कुछ इसी फ़ोन पर।</string>
+    <string name="home_period_current">%1$s में अब तक</string>
+    <string name="home_period_latest">इस महीने अभी कुछ नहीं है, इसलिए यह %1$s है, मेरे पास का सबसे नया महीना।</string>
+
+    <string name="home_really_yours_title">सच में आपका</string>
+    <string name="home_really_yours_body">%1$s के आख़िर में आपके बैंक खातों, UPI Lite, वॉलेट और नकद में।</string>
+    <string name="home_really_yours_estimate">नकद, UPI Lite और वॉलेट की रकम अनुमान है। जो खर्च मैंने नहीं देखे, वे इसे कम कर देंगे।</string>
+    <string name="home_really_yours_unknown">अभी गिना नहीं गया: %1$s।</string>
+    <string name="home_balance_unknown">अभी पता नहीं</string>
+    <string name="home_safe_title">आज खर्च करना सुरक्षित</string>
+    <string name="home_safe_unavailable">अभी उपलब्ध नहीं</string>
+    <string name="home_safe_unavailable_body">आपके बिल, बकाया और सैलरी का दिन पता चलते ही मैं इसे निकाल दूँगा।</string>
+    <string name="home_safe_until_payday">%1$s को सैलरी आने तक</string>
+
+    <string name="home_spent_title_current">इस महीने का खर्च</string>
+    <string name="home_spent_title_past">%1$s का खर्च</string>
+    <plurals name="home_spent_count">
+        <item quantity="one">%d भुगतान</item>
+        <item quantity="other">%d भुगतान</item>
+    </plurals>
+    <string name="home_coverage">%1$d%% खर्च का हिसाब मिला</string>
+    <string name="home_coverage_action">देखें किसका हिसाब नहीं मिला</string>
+    <string name="home_coverage_unexplained">हिसाब नहीं मिला</string>
+
+    <string name="home_categories_title">पैसा कहाँ गया</string>
+    <plurals name="home_categories_rest">
+        <item quantity="one">%d और श्रेणी</item>
+        <item quantity="other">%d और श्रेणियाँ</item>
+    </plurals>
+
+    <string name="home_owed_title">कार्ड और पे लेटर का बकाया</string>
+    <string name="home_owed_none">अभी कोई कार्ड या पे लेटर खाता नहीं है।</string>
+    <string name="home_bill_due">%1$s तक देय</string>
+    <string name="home_bill_overdue">%1$s से बकाया</string>
+    <string name="home_bill_paid">बिल चुका दिया</string>
+    <string name="home_owed_unanchored">स्टेटमेंट इम्पोर्ट करें, ताकि मैं पहले का बकाया भी जोड़ सकूँ।</string>
+
+    <string name="home_empty_title">अभी दिखाने को कुछ नहीं</string>
+    <string name="home_empty_body">जब आपके बैंक मैसेज और स्टेटमेंट आएँगे, मैं दिखाऊँगा कि आपने कितना खर्च किया, कितना बकाया है और कितना आपका है, सब कुछ इसी फ़ोन पर।</string>
+
+    <string name="home_cash">नकद</string>
+
+    <string name="coverage_title">हिसाब</string>
+    <string name="coverage_headline">%1$d%% का हिसाब मिला</string>
+    <string name="coverage_body">नकद, UPI Lite और वॉलेट में गया पैसा, जिससे क्या ख़रीदा गया यह मैंने नहीं देखा। इसे खर्च में नहीं गिना गया है।</string>
+    <string name="coverage_spent">खर्च, जिसका रिकॉर्ड है</string>
+    <string name="coverage_unexplained">हिसाब नहीं मिला</string>
+    <string name="coverage_loaded">डाला गया</string>
+    <string name="coverage_logged">रिकॉर्ड हुए खर्च</string>
+    <string name="coverage_estimate">अनुमान</string>
+    <string name="coverage_estimate_body">हर जगह इस अवधि की शुरुआत और आख़िर का बैलेंस मेरे पास नहीं है, इसलिए ये अनुमान हैं।</string>
+    <string name="coverage_none_title">हर चीज़ का हिसाब मिल गया</string>
+    <string name="coverage_none_body">नकद, UPI Lite और वॉलेट में गए हर रुपये का रिकॉर्ड है कि उससे क्या ख़रीदा गया।</string>
+
+    <string name="category_bills_utilities">बिल और यूटिलिटी</string>
+    <string name="category_dining_out">बाहर खाना</string>
+    <string name="category_education">पढ़ाई</string>
+    <string name="category_emi_loans">EMI और लोन</string>
+    <string name="category_entertainment">मनोरंजन</string>
+    <string name="category_family_p2p">परिवार और दोस्त</string>
+    <string name="category_fees_interest">फ़ीस और ब्याज</string>
+    <string name="category_food_delivery">फ़ूड डिलीवरी</string>
+    <string name="category_fuel">पेट्रोल-डीज़ल</string>
+    <string name="category_groceries">राशन</string>
+    <string name="category_health">सेहत</string>
+    <string name="category_rent">किराया</string>
+    <string name="category_shopping">शॉपिंग</string>
+    <string name="category_subscriptions">सब्सक्रिप्शन</string>
+    <string name="category_transport">आना-जाना</string>
+    <string name="category_travel">यात्रा</string>
+    <string name="category_other">अन्य</string>
+
     <string name="home_theme_title">दिखावट</string>
     <string name="home_theme_system">सिस्टम</string>
     <string name="home_theme_light">लाइट</string>

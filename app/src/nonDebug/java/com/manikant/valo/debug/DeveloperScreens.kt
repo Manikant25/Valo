@@ -6,8 +6,8 @@ import androidx.navigation.NavGraphBuilder
 import org.koin.core.module.Module
 
 /**
- * Release build types (release and the profiling copies of it): no developer screens, no data
- * layer for them, and no entry on Home. The debug build type's version is in `src/debug`.
+ * Release build types (release and the profiling copies of it): no developer screens and no
+ * entry on Home. The debug build type's version is in `src/debug`.
  */
 internal object DeveloperScreens {
 

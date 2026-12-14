@@ -1,17 +1,16 @@
 package com.manikant.valo.feature.home.impl
 
-import androidx.activity.compose.ReportDrawn
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SegmentedButton
@@ -19,76 +18,140 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
+import com.manikant.valo.core.data.home.HomeSnapshot
 import com.manikant.valo.core.datastore.ThemePreference
+import com.manikant.valo.core.designsystem.component.EmptyState
+import com.manikant.valo.core.designsystem.component.SkeletonCard
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
-import com.manikant.valo.core.designsystem.R as DesignR
 
 /**
- * Placeholder for H-01 Home. It proves the wiring (splash → NavHost → feature module → design
- * tokens). The money map, Owed card and safe-to-spend arrive in S3.
+ * H-01 Home, the money map (APP_SPEC §8.1): this month's spending by channel and category, what
+ * the cards and BNPL accounts are owed, what is really yours with safe to spend today, and the
+ * coverage meter that opens H-03. Skeletons while the ledger is read; an empty state (with the
+ * developer screens' entry in debug builds) before anything is captured.
+ *
+ * One column on phones; two from medium width (the Fold4's inner screen), never stretched wider.
+ * The privacy eye in the top bar masks every amount through `LocalPrivacyMode`.
  */
 @Composable
 internal fun HomeScreen(
+    state: HomeUiState,
     theme: ThemePreference?,
     onThemeSelected: (ThemePreference) -> Unit,
+    onOpenCoverage: () -> Unit,
     modifier: Modifier = Modifier,
     developerEntry: (@Composable () -> Unit)? = null,
 ) {
-    // Time to full display: Home has no async content yet. When the S3 snapshot arrives, switch to
-    // ReportDrawnWhen { snapshotLoaded }.
-    ReportDrawn()
-    Column(
+    // Time to full display: the money map, or the empty state, is on screen.
+    ReportDrawnWhen { state !is HomeUiState.Loading }
+    BoxWithConstraints(
         modifier = modifier
             .semantics { testTagsAsResourceId = true }
             .testTag(HOME_TEST_TAG)
-            .fillMaxSize()
-            .background(ValoTheme.colors.background.canvas)
-            .verticalScroll(rememberScrollState())
-            .safeDrawingPadding()
-            .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.xxl),
-        verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),
+            .fillMaxSize(),
     ) {
-        Image(
-            painter = painterResource(DesignR.drawable.ic_valo_mark),
-            contentDescription = null,
+        val twoColumns = maxWidth >= TWO_COLUMN_WIDTH
+        val gap = ValoTheme.spacing.lg
+        Column(
             modifier = Modifier
-                .size(COMPANION_SIZE)
-                .align(Alignment.Start),
-        )
-        Text(
-            text = stringResource(DesignR.string.app_name),
-            style = ValoTheme.typography.headlineLg,
-            color = ValoTheme.colors.brand.ink,
-        )
-        ValoCard(Modifier.fillMaxWidth()) {
-            Text(
-                text = stringResource(R.string.home_placeholder_title),
-                style = ValoTheme.typography.titleMd,
-            )
-            Spacer(Modifier.height(ValoTheme.spacing.xs))
-            Text(
-                text = stringResource(R.string.home_placeholder_body),
-                style = ValoTheme.typography.bodyMd,
-                color = ValoTheme.colors.content.secondary,
-            )
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            when (state) {
+                HomeUiState.Loading -> Cards(twoColumns, first = { LoadingColumn(FIRST_COLUMN_LINES) }) {
+                    LoadingColumn(SECOND_COLUMN_LINES)
+                }
+
+                HomeUiState.Empty -> EmptyState(
+                    title = stringResource(R.string.home_empty_title),
+                    body = stringResource(R.string.home_empty_body),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(HOME_EMPTY_TAG),
+                )
+
+                is HomeUiState.Ready -> {
+                    PeriodHeader(state.snapshot)
+                    Cards(
+                        twoColumns,
+                        first = {
+                            ReallyYoursCard(
+                                reallyYours = state.snapshot.reallyYours,
+                                safeToSpend = state.safeToSpend,
+                                asOfLabel = dayAndMonth(state.snapshot.period.endInclusive),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            SpentCard(state.snapshot, onOpenCoverage, Modifier.fillMaxWidth())
+                        },
+                    ) {
+                        OwedCard(state.snapshot.owed, Modifier.fillMaxWidth())
+                        CategoriesCard(state.snapshot.spent, Modifier.fillMaxWidth())
+                    }
+                }
+            }
+            if (state !is HomeUiState.Loading) {
+                ThemeCard(theme = theme, onThemeSelected = onThemeSelected, modifier = Modifier.fillMaxWidth())
+                developerEntry?.invoke()
+            }
         }
-        ThemeCard(theme = theme, onThemeSelected = onThemeSelected, modifier = Modifier.fillMaxWidth())
-        developerEntry?.invoke()
     }
 }
 
-/** Temporary: Appearance moves to Settings (T-01) when that screen exists. */
+/** Two columns side by side, or the second under the first. */
+@Composable
+private fun Cards(
+    twoColumns: Boolean,
+    first: @Composable ColumnScope.() -> Unit,
+    second: @Composable ColumnScope.() -> Unit,
+) {
+    val gap = ValoTheme.spacing.lg
+    if (twoColumns) {
+        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap), content = first)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap), content = second)
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            first()
+            second()
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.LoadingColumn(lines: List<Int>) {
+    lines.forEach { SkeletonCard(Modifier.fillMaxWidth(), lines = it) }
+}
+
+@Composable
+private fun PeriodHeader(snapshot: HomeSnapshot) {
+    val month = monthName(snapshot.period.start)
+    Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
+        Text(
+            text = if (snapshot.isCurrentMonth) stringResource(R.string.home_period_current, month) else month,
+            modifier = Modifier.semantics { heading() },
+            style = ValoTheme.typography.headlineSm,
+            color = ValoTheme.colors.brand.ink,
+        )
+        if (!snapshot.isCurrentMonth) Caption(stringResource(R.string.home_period_latest, month))
+    }
+}
+
+/** Temporary: Appearance moves to Settings (T-01) when that screen has it. */
 @Composable
 private fun ThemeCard(
     theme: ThemePreference?,
@@ -123,14 +186,28 @@ private val THEME_OPTIONS = listOf(
 
 /** Used by :benchmarks to detect that Home is on screen. */
 internal const val HOME_TEST_TAG = "home"
+internal const val HOME_EMPTY_TAG = "home-empty"
 
-/** Valo's companion size in the Home header (APP_SPEC §1). */
-private val COMPANION_SIZE = 56.dp
+/** Medium width (600 dp) and up: the Fold4's inner screen, tablets. */
+private val TWO_COLUMN_WIDTH = 600.dp
+
+/** Skeleton lines per card, shaped like the cards they stand in for. */
+private val FIRST_COLUMN_LINES = listOf(4, 5)
+private val SECOND_COLUMN_LINES = listOf(3, 4)
+
+internal class HomePreviewStates : PreviewParameterProvider<HomeUiState> {
+    override val values = sequenceOf(
+        HomeUiState.Ready(HomePreviewData.snapshot, HomePreviewData.safeToSpendUnavailable),
+        HomeUiState.Ready(HomePreviewData.pastMonthSnapshot, HomePreviewData.safeToSpendAvailable),
+        HomeUiState.Loading,
+        HomeUiState.Empty,
+    )
+}
 
 @ValoPreviews
 @Composable
-private fun HomeScreenPreview() {
+private fun HomeScreenPreview(@PreviewParameter(HomePreviewStates::class) state: HomeUiState) {
     ValoPreviewTheme {
-        HomeScreen(theme = ThemePreference.System, onThemeSelected = {})
+        HomeScreen(state = state, theme = ThemePreference.System, onThemeSelected = {}, onOpenCoverage = {})
     }
 }

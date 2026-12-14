@@ -6,4 +6,16 @@
     <string name="amount_spoken_minus">minus %1$s</string>
     <string name="amount_spoken_plus">plus %1$s</string>
     <string name="amount_spoken_transfer">%1$s, transfer, not counted</string>
+
+    <!-- Payment channels (APP_SPEC §10.3 channel roles), on money-map bars and channel chips. -->
+    <string name="channel_card">Credit cards</string>
+    <string name="channel_upi">UPI and transfers</string>
+    <string name="channel_debit">Debit cards</string>
+    <string name="channel_wallet">UPI Lite and wallets</string>
+    <string name="channel_bnpl">Pay later</string>
+    <string name="channel_cash">Cash</string>
+    <!-- Screen-reader text for a card or account number. %1$s is the last four digits. -->
+    <string name="channel_ending">ending %1$s</string>
+    <!-- Screen-reader text for one part of a money bar: "UPI and transfers, 52 percent". -->
+    <string name="money_bar_share">%1$s, %2$d percent</string>
 </resources>

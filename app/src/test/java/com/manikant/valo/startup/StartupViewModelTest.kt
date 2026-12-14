@@ -47,12 +47,23 @@ class StartupViewModelTest {
             },
         )
 
-        advanceTimeBy(250)
+        advanceTimeBy(150)
         assertFalse(vm.isReady.value)
         advanceUntilIdle()
 
         assertTrue(vm.isReady.value)
         assertEquals(2, ran)
+    }
+
+    /** Tasks are independent and run side by side: two 1 s tasks clear the splash at 1 s, under the cap. */
+    @Test
+    fun tasksRunSideBySide() = runTest(dispatcher) {
+        val vm = viewModel({ delay(1_000) }, { delay(1_000) })
+
+        advanceTimeBy(1_001)
+        runCurrent()
+
+        assertTrue(vm.isReady.value)
     }
 
     @Test

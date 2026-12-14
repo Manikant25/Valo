@@ -1,5 +1,7 @@
 package com.manikant.valo.feature.home.impl
 
+import com.manikant.valo.core.data.home.HomeRepository
+import com.manikant.valo.core.data.home.SafeToSpendSource
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -11,6 +13,12 @@ class HomeModuleTest {
     /** Core modules provide the rest when `:app` assembles the graph; list only those types here. */
     @Test
     fun homeModuleNeedsOnlyCoreBindings() {
-        homeModule.verify(extraTypes = listOf(AppPreferencesRepository::class))
+        homeModule.verify(
+            extraTypes = listOf(
+                AppPreferencesRepository::class,
+                HomeRepository::class,
+                SafeToSpendSource::class,
+            ),
+        )
     }
 }

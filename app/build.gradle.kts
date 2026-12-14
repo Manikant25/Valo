@@ -152,6 +152,7 @@ dependencies {
     implementation(projects.capture.statements)
     // SMS only in the direct-APK build: the play flavor has no SMS code or permission (checkSmsPermissions).
     fullImplementation(projects.capture.sms)
+    implementation(projects.core.data)
     implementation(projects.core.database)
     implementation(projects.core.datastore)
     implementation(projects.core.designsystem)
@@ -178,7 +179,6 @@ dependencies {
     implementation(projects.features.widgets.api)
     implementation(projects.features.widgets.impl)
     // The developer screens (T-11) and the data layer they run on: debug builds only.
-    debugImplementation(projects.core.data)
     debugImplementation(projects.features.debug.api)
     debugImplementation(projects.features.debug.impl)
     // The LLM playground's runtime (LiteRT-LM, with its native library): debug builds only.
