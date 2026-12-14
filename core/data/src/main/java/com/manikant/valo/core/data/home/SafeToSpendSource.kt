@@ -7,7 +7,7 @@ import kotlinx.datetime.LocalDate
 
 /** Safe to spend today (H-01, H-02), as Home shows it. */
 sealed interface SafeToSpend {
-    /** The engine isn't wired in yet, or it can't work the number out (no payday, no balances). */
+    /** Still loading, or the engine can't work the number out (no payday, no bank balance). */
     data object NotAvailableYet : SafeToSpend
 
     data class Available(
@@ -18,12 +18,12 @@ sealed interface SafeToSpend {
     ) : SafeToSpend
 }
 
-/** Where Home reads safe-to-spend from; the SafeToSpend engine will provide it. */
+/** Where Home reads safe-to-spend from ([EngineSafeToSpendSource] in the app). */
 interface SafeToSpendSource {
     val safeToSpend: Flow<SafeToSpend>
 }
 
-/** Until the SafeToSpend engine is wired in, Home says so honestly instead of showing a number. */
+/** A source with no number, for previews and tests: Home says so instead of guessing. */
 internal class NotAvailableSafeToSpendSource : SafeToSpendSource {
     override val safeToSpend: Flow<SafeToSpend> = flowOf(SafeToSpend.NotAvailableYet)
 }

@@ -3,8 +3,8 @@ package com.manikant.valo.core.data
 import com.manikant.valo.core.data.fixture.AssetFixtureFiles
 import com.manikant.valo.core.data.fixture.FixtureFiles
 import com.manikant.valo.core.data.home.DefaultHomeRepository
+import com.manikant.valo.core.data.home.EngineSafeToSpendSource
 import com.manikant.valo.core.data.home.HomeRepository
-import com.manikant.valo.core.data.home.NotAvailableSafeToSpendSource
 import com.manikant.valo.core.data.home.SafeToSpendSource
 import com.manikant.valo.core.data.pipeline.DefaultPipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineRepository
@@ -51,6 +51,7 @@ val dataModule = module {
             workDispatcher = Dispatchers.Default,
         )
     }
-    // Replaced by the SafeToSpend engine's source once it is wired in (#29).
-    single<SafeToSpendSource> { NotAvailableSafeToSpendSource() }
+    single<SafeToSpendSource> {
+        EngineSafeToSpendSource(pipeline = get(), clock = Clock.System, workDispatcher = Dispatchers.Default)
+    }
 }
