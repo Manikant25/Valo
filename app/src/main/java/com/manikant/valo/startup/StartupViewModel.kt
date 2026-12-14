@@ -16,10 +16,10 @@ import kotlinx.coroutines.withTimeoutOrNull
  * The splash stays up until every [StartupTask] finishes, with a hard cap of [SPLASH_HARD_CAP_MILLIS].
  * After the cap, Home appears anyway and shows placeholder (skeleton) states for anything not ready.
  * Tasks are `StartupTask` bindings in the Koin graph (see `appModule`), such as reading the display
- * preferences and unlocking the encrypted database. Loading the Home snapshot comes in S3.
+ * preferences, unlocking the encrypted database and loading the Home snapshot.
  *
  * Guarantees:
- * - Tasks run on [workDispatcher], never on the main thread, and the splash waits for them only
+ * - Tasks run side by side on [workDispatcher], never on the main thread, and the splash waits for them only
  *   through a cancellable join. A task that blocks its thread still can't hold the splash past the cap;
  *   it keeps running in the background and its result arrives late.
  * - A task that throws is logged (exception type only, never data) and skipped. The splash always clears.
@@ -38,8 +38,9 @@ class StartupViewModel(
     val isReady: StateFlow<Boolean> = _isReady.asStateFlow()
 
     init {
+        // Side by side: tasks are independent, so one slow task never delays the others.
         val work = viewModelScope.launch(workDispatcher) {
-            tasks.forEach { task -> runSafely(task) }
+            tasks.forEach { task -> launch { runSafely(task) } }
         }
         viewModelScope.launch {
             try {

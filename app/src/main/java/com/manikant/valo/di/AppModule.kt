@@ -3,6 +3,7 @@ package com.manikant.valo.di
 import android.util.Log
 import com.manikant.valo.capture.notifications.notificationsModule
 import com.manikant.valo.capture.statements.statementsModule
+import com.manikant.valo.core.data.dataModule
 import com.manikant.valo.core.database.databaseModule
 import com.manikant.valo.core.datastore.dataStoreModule
 import com.manikant.valo.core.security.securityModule
@@ -18,6 +19,7 @@ import com.manikant.valo.feature.plan.impl.planModule
 import com.manikant.valo.feature.settings.impl.settingsModule
 import com.manikant.valo.feature.widgets.impl.widgetsModule
 import com.manikant.valo.shell.ShellViewModel
+import com.manikant.valo.startup.LoadHomeSnapshotTask
 import com.manikant.valo.startup.StartupLogger
 import com.manikant.valo.startup.StartupTask
 import com.manikant.valo.startup.StartupViewModel
@@ -55,6 +57,7 @@ val appModule = module {
 
     factoryOf(::LoadDisplayPreferencesTask) bind StartupTask::class
     factoryOf(::UnlockDatabaseTask) bind StartupTask::class
+    factoryOf(::LoadHomeSnapshotTask) bind StartupTask::class
     viewModel {
         StartupViewModel(
             tasks = getAll<StartupTask>(),
@@ -76,6 +79,7 @@ val valoModules: List<Module> = listOf(
     dataStoreModule,
     securityModule,
     databaseModule,
+    dataModule,
     notificationsModule,
     statementsModule,
     homeModule,
