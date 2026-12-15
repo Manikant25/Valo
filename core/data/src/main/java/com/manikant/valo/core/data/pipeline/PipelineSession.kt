@@ -2,6 +2,7 @@ package com.manikant.valo.core.data.pipeline
 
 import com.manikant.valo.core.data.fixture.FixtureTruth
 import com.manikant.valo.core.model.ExtractedTransaction
+import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.LearnedTemplate
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.Rule
@@ -26,7 +27,8 @@ internal enum class SessionKind {
 
 /**
  * The pipeline's inputs since the last load or clear, in memory: one [IngestPipeline] (seen ids,
- * learned templates, review queue), every message's trace, and what the ledger is rebuilt from.
+ * learned templates, review queue), every message's trace, and what the ledger is rebuilt from,
+ * with what the user decided about instruments ([choices], read from the database).
  * Not thread-safe; the repository uses it under its lock.
  */
 internal class PipelineSession(
@@ -34,6 +36,7 @@ internal class PipelineSession(
     learnedTemplates: List<LearnedTemplate>,
     val rules: List<Rule>,
     val fixture: FixtureTruth? = null,
+    var choices: List<InstrumentChoice> = emptyList(),
 ) {
     private val pipeline = IngestPipeline(learnedTemplates = learnedTemplates)
 
@@ -51,7 +54,7 @@ internal class PipelineSession(
 
     fun reviewQueue() = pipeline.reviewQueue.pending
 
-    fun inputs() = LedgerInputs(captured.toList(), cardStatements.toList(), statements.toList(), rules)
+    fun inputs() = LedgerInputs(captured.toList(), cardStatements.toList(), statements.toList(), rules, choices)
 
     suspend fun process(message: RawMessage, origin: MessageOrigin) {
         val trace = when (val result = pipeline.process(message)) {

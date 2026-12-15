@@ -7,6 +7,7 @@ import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.data.pipeline.StatementImportOutcome
 import com.manikant.valo.core.data.pipeline.StatementTarget
 import com.manikant.valo.core.model.ExtractedTransaction
+import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.SourceType
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -54,6 +55,10 @@ class FakePipelineRepository(initial: PipelineState = PipelineState()) : Pipelin
         imports += Triple(file, password?.concatToString(), target)
         return checkNotNull(importOutcome)
     }
+
+    override suspend fun decideInstrument(choice: InstrumentChoice) = Unit
+
+    override suspend fun forgetInstrumentChoice(instrumentId: String) = Unit
 
     override suspend fun clearAll() {
         clears++
