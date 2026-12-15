@@ -9,7 +9,7 @@ data class DateSpan(val printed: String, val date: LocalDate, val range: IntRang
 
 /**
  * Reads the dates Indian bank, card and UPI messages print: `05-02-26`, `07/04/2026`, `14Sep26`,
- * `21-Mar-26`, `26-OCT-26`, `02 Jan 2026`, `17 Jan`, `Mar 05, 2026` and `2026-02-04`. Day comes
+ * `21-Mar-26`, `26-OCT-26`, `12/DEC/2026`, `02 Jan 2026`, `17 Jan`, `Mar 05, 2026` and `2026-02-04`. Day comes
  * before month in numeric dates, as in India. A two-digit year is 20yy. A date without a year
  * takes the year of the day the message arrived, or the year before when that would put it more
  * than a day after the message.
@@ -22,7 +22,7 @@ object DateText {
     private val ISO = Regex("""(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)""")
     private val DAY_MONTH_YEAR = Regex("""(?<![\d/.-])(\d{1,2})([-/.])(\d{1,2})\2(\d{4}|\d{2})(?![\d/.-]\d|\d)""")
     private val DAY_NAME_YEAR = Regex(
-        """(?<![\d])(\d{1,2})[ -]?($MONTHS)(?![a-z])(?:[ ,-]{0,2}(\d{4}|\d{2})(?![\d:]))?""",
+        """(?<![\d])(\d{1,2})(?:[ -]?|/)($MONTHS)(?![a-z])(?:(?:[ ,-]{0,2}|/)(\d{4}|\d{2})(?![\d:]))?""",
         RegexOption.IGNORE_CASE,
     )
     private val NAME_DAY_YEAR = Regex(

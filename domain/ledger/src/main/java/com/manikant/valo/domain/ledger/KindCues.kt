@@ -18,6 +18,8 @@ internal object KindCues {
     private val EMI = word("""emi|loan""")
     private val INCOME = word("""salary|sal\s+cr|payroll|stipend|pension|dividend|wages""")
     private val CARD_BILL = word("""credit\s*card|card\s*bill|cc\s*bill|cc\s*payment|card\s*payment""")
+    private val BILL_PAY_APP = word("""cred(?:\s*club)?""")
+    private val CASHBACK = word("""cash\s*back""")
     private val UPI_LITE_NAME = word("""upi\s*lite""")
     private val WALLET_NAME = Regex("""^(.+?)\s+wallet$""", RegexOption.IGNORE_CASE)
 
@@ -50,6 +52,18 @@ internal object KindCues {
         val vpa = Counterparty.vpaParts(payee) ?: return CARD_BILL.containsMatchIn(payee)
         return vpa.first.split('.', '-', '_').any { it == "bill" || it.endsWith("cardbill") || it == "ccpay" }
     }
+
+    /**
+     * An app people pay card bills through ("CRED Club", `cred.club@axisb`). Paying it is a bill
+     * payment only when a card credit of the same amount follows: the app takes other payments too.
+     */
+    fun isBillPayApp(payee: String): Boolean {
+        val vpa = Counterparty.vpaParts(payee) ?: return BILL_PAY_APP.matches(payee.trim())
+        return vpa.first.split('.', '-', '_').firstOrNull() == "cred"
+    }
+
+    /** A card credit the bank pays as a reward ("Cashback"): earned, neither a bill payment nor a refund. */
+    fun isCashback(payer: String): Boolean = !Counterparty.isVpa(payer) && CASHBACK.containsMatchIn(payer)
 
     /** A payer whose words say the money is earned, never refunded: "ACME SALARY", "PENSION". */
     fun isIncome(payer: String): Boolean = !Counterparty.isVpa(payer) && INCOME.containsMatchIn(payer)

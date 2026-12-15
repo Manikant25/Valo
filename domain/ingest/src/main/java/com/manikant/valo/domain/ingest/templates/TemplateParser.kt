@@ -29,7 +29,8 @@ sealed interface TemplateMatch {
  * float), a date through [DateText]. Anything that doesn't read is no match rather than a guess.
  *
  * SMS formats match only messages from a registered sender header (or text the user shared):
- * a perfectly formatted "bank" SMS from a phone number is not trusted.
+ * a perfectly formatted "bank" SMS from a phone number is not trusted. A real bank's format
+ * matches only that bank's header, whatever operator prefix or type suffix it carries.
  */
 class TemplateParser(
     private val confidence: Float = DEFAULT_CONFIDENCE,
@@ -42,16 +43,22 @@ class TemplateParser(
     fun parse(message: RawMessage, receivedOn: LocalDate): TemplateMatch? {
         val text = message.body.trim()
         return BuiltInTemplates.ALL.asSequence()
-            .filter { accepts(it.channel, message) }
+            .filter { accepts(it, message) }
             .mapNotNull { template -> template.match(text)?.let { read(template, it, message, receivedOn) } }
             .firstOrNull()
     }
 
-    private fun accepts(channel: Channel, message: RawMessage): Boolean = when (message.sourceType) {
+    private fun accepts(template: BuiltInTemplate, message: RawMessage): Boolean = when (message.sourceType) {
         SourceType.SHARE -> true
-        SourceType.SMS -> channel == Channel.SMS && Senders.isHeader(message.sender)
-        SourceType.NOTIFICATION -> channel == Channel.APP
+        SourceType.SMS -> template.channel == Channel.SMS && fromBank(template, message.sender)
+        SourceType.NOTIFICATION -> template.channel == Channel.APP
         SourceType.STATEMENT, SourceType.QUICK_ADD -> false
+    }
+
+    /** A registered header, and the format's own bank when the format belongs to one. */
+    private fun fromBank(template: BuiltInTemplate, sender: String): Boolean {
+        val code = Senders.headerCode(sender) ?: return false
+        return template.senders.isEmpty() || code in template.senders
     }
 
     private fun read(

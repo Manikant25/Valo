@@ -43,7 +43,7 @@ class DateTextTest {
         val expected = LocalDate(2026, 3, 5)
         listOf(
             "05-03-26", "05/03/2026", "05/03/26", "05-03-2026", "05Mar26", "05-Mar-26", "05-MAR-26",
-            "05 Mar 2026", "5 Mar", "Mar 05, 2026", "2026-03-05",
+            "05 Mar 2026", "5 Mar", "Mar 05, 2026", "2026-03-05", "05/MAR/2026", "05/Mar/26",
         ).forEach { assertEquals(it, expected, DateText.parse(it, DAY)) }
     }
 
@@ -64,6 +64,12 @@ class DateTextTest {
     fun `finds a date inside a card alert's timestamp`() {
         val spans = DateText.spans("spent at TRENDORA*PUN on 2026-02-04:21:12:01. Avl Lmt", DAY)
         assertEquals(listOf(LocalDate(2026, 2, 4)), spans.map { it.date })
+    }
+
+    @Test
+    fun `finds a slashed month-name date glued to the words after it`() {
+        val spans = DateText.spans("credited to your card ending 4417 On 05/MAR/2026_value Date 05/MAR/2026", DAY)
+        assertEquals(listOf(LocalDate(2026, 3, 5), LocalDate(2026, 3, 5)), spans.map { it.date })
     }
 }
 

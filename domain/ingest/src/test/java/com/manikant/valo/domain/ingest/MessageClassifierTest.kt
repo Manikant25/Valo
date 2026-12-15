@@ -42,6 +42,35 @@ class MessageClassifierTest {
     }
 
     @Test
+    fun `notices that name money the bank never moved, or already reported, are not transactions`() {
+        val notices = mapOf(
+            "BANK_CORRECTION" to "Dear Customer, transaction alerts for A/c XX5521 debited on 18-03-26 were resent " +
+                "in error due to a technical issue. Please disregard them. -Zenora Bank",
+            "INVESTMENT_NOTICE" to "Dear Investor, your SIP of Rs.5,000.00 in Northwind Flexi Cap Fund, Folio " +
+                "No 1234567/89, has been processed at NAV 45.67. Units allotted: 109.48.",
+            "PENDING_REFUND" to "Your payment of Rs.450 for order 4821 was not completed. Any amount debited " +
+                "will get refunded to your source account in 5-7 working days.",
+            "GOVERNMENT_NOTICE" to "PUC certificate for vehicle KA00XX0000 issued on 18-03-26, fee Rs.120 paid. " +
+                "Valid till 17-09-26.",
+        )
+        notices.forEach { (rule, body) ->
+            val classification = classifier.classify(sms(body))
+            assertEquals(body, MessageClass.OTHER to rule, classification.messageClass to classification.rule)
+            assertTrue(classification.certain)
+        }
+    }
+
+    @Test
+    fun `bank alerts whose payee only sounds like a notice stay transactions`() {
+        listOf(
+            upi("120.00", "CITY PUC CENTRE"),
+            upi("80.00", "NAV DURGA STORES"),
+            "PAYMENT ALERT! INR 5,000.00 deducted from HDFC Bank A/C No 5521 towards NORTHWIND MUTUAL FUND " +
+                "UMRN: HDFC0000000000123456",
+        ).forEach { assertEquals(it, MessageClass.TRANSACTION, classOf(it, "AD-HDFCBK-S")) }
+    }
+
+    @Test
     fun `scams are flagged before anything else`() {
         listOf(
             "Rs.4,999 has been credited to your account by mistake. Kindly return it to +91 5569267112.",
@@ -83,4 +112,14 @@ class MessageClassifierTest {
         val other = classifier.classify(sms("Our branch will be closed on Saturday."))
         assertFalse(other.certain || other.mayBeTransaction)
     }
+
+    private fun upi(amount: String, payee: String) = listOf(
+        "Sent Rs.$amount",
+        "From HDFC Bank A/C *5521",
+        "To $payee",
+        "On 18/03/26",
+        "Ref 600712345678",
+        "Not You?",
+    )
+        .joinToString("\n")
 }

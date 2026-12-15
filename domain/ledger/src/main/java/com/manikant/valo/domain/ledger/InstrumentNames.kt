@@ -21,20 +21,28 @@ internal object InstrumentNames {
         else -> InstrumentType.BANK_ACCOUNT
     }
 
+    /**
+     * [issuer] is the SMS sender code. A bank in [BANKS] gets its name and a label the user would
+     * write ("HDFC Bank ••2235", "HDFC Card ••1049"); any other keeps the code.
+     */
     fun numbered(last4: String, type: InstrumentType, issuer: String?): Instrument {
+        val bank = issuer?.let(BANKS::get)
         val what = when (type) {
-            InstrumentType.CREDIT_CARD -> "Credit Card"
+            InstrumentType.CREDIT_CARD -> if (bank != null) "Card" else "Credit Card"
             InstrumentType.DEBIT_CARD -> "Debit Card"
-            else -> "A/c"
+            else -> if (bank != null) "Bank" else "A/c"
         }
         return unconfirmed(
             id = "i-$last4",
             type = type,
-            issuer = issuer,
+            issuer = bank?.let { "$it Bank" } ?: issuer,
             last4 = last4,
-            label = listOfNotNull(issuer, what, "••$last4").joinToString(" "),
+            label = listOfNotNull(bank ?: issuer, what, "••$last4").joinToString(" "),
         )
     }
+
+    /** Sender codes of banks whose messages the built-in templates read, and the name people call each by. */
+    private val BANKS = mapOf("HDFCBK" to "HDFC", "AXISBK" to "Axis")
 
     /**
      * [provider] is the app or issuer key, or the UPI ID itself for a [InstrumentType.UPI_HANDLE].

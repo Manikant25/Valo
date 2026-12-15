@@ -26,6 +26,8 @@ internal object MessageHints {
     private val TYPE_CUES: List<Pair<Regex, InstrumentType>> = listOf(
         cue("""credit\s*card""") to InstrumentType.CREDIT_CARD,
         cue("""debit\s*card""") to InstrumentType.DEBIT_CARD,
+        // HDFC prints its credit cards as "HDFC Bank Card x1049" and writes to its "Cardmember".
+        cue("""bank\s+card|card\s*member|card\s+ending""") to InstrumentType.CREDIT_CARD,
         cue("""upi\s+lite""") to InstrumentType.UPI_LITE,
         cue("""wallet""") to InstrumentType.WALLET,
         cue("""pay\s*later|postpaid|your\s+(?:[a-z]+\s+)?bill""") to InstrumentType.BNPL,
