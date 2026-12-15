@@ -18,8 +18,8 @@ import com.manikant.valo.core.model.TxnLink
  *    biller, so the next one is recognised even when its other leg never arrives.
  * 2. **Single legs**: own payees and payers, UPI Lite and wallet loads, ATM descriptors, biller
  *    IDs, a payee-less credit to a card (a bill payment) or to UPI Lite or a wallet (a top-up), a
- *    merchant credit to a card (a refund: cards don't earn income), and fee, interest and EMI
- *    wording on a "purchase".
+ *    merchant credit to a card (a refund: cards don't earn income, except the bank's cashback),
+ *    and fee, interest and EMI wording on a "purchase".
  * 3. **Links** ([LinkMatcher]): reversal → failed debit, refund → purchase. A credit that reads
  *    like income from a merchant the user recently paid, for no more than an open purchase, is a
  *    refund of it ([RefundEvidence]): UPI refunds to an account print like any other credit.
@@ -119,6 +119,7 @@ class KindClassifier(private val registry: InstrumentRegistry, private val confi
         val generic = credit.kindHint == TxnKind.PURCHASE || credit.kindHint == TxnKind.INCOME
         val type = typeOf(credit.instrumentId)
         return when {
+            credit.counterparties.any(KindCues::isCashback) -> TxnKind.INCOME
             type in TransferMatcher.LIABILITIES && payment -> TxnKind.CARD_BILL_PAYMENT
             type in TransferMatcher.LIABILITIES && generic -> TxnKind.REFUND
             type in TransferMatcher.PAYABLE && payment -> TxnKind.TOPUP
