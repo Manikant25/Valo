@@ -8,6 +8,7 @@ import com.manikant.valo.core.database.dao.GoalDao
 import com.manikant.valo.core.database.dao.InstrumentDao
 import com.manikant.valo.core.database.dao.LearnedTemplateDao
 import com.manikant.valo.core.database.dao.MerchantDao
+import com.manikant.valo.core.database.dao.ModelAnswerDao
 import com.manikant.valo.core.database.dao.RuleDao
 import com.manikant.valo.core.database.dao.TransactionDao
 import com.manikant.valo.core.database.dao.UserNoteDao
@@ -17,6 +18,7 @@ import com.manikant.valo.core.database.entity.GoalEntity
 import com.manikant.valo.core.database.entity.InstrumentEntity
 import com.manikant.valo.core.database.entity.LearnedTemplateEntity
 import com.manikant.valo.core.database.entity.MerchantEntity
+import com.manikant.valo.core.database.entity.ModelAnswerEntity
 import com.manikant.valo.core.database.entity.RuleEntity
 import com.manikant.valo.core.database.entity.TransactionEntity
 import com.manikant.valo.core.database.entity.TxnLinkEntity
@@ -42,6 +44,7 @@ import com.manikant.valo.core.database.entity.UserNoteEntity
         GoalEntity::class,
         BudgetEntity::class,
         UserNoteEntity::class,
+        ModelAnswerEntity::class,
     ],
 )
 abstract class ValoDatabase : RoomDatabase() {
@@ -63,8 +66,10 @@ abstract class ValoDatabase : RoomDatabase() {
 
     abstract fun userNoteDao(): UserNoteDao
 
+    abstract fun modelAnswerDao(): ModelAnswerDao
+
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         const val FILE_NAME = "valo.db"
     }
 }
