@@ -19,6 +19,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)
+    // The model's background work (ModelExtractionWorker).
+    implementation(libs.androidx.work.runtime)
 
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(platform(libs.koin.bom))

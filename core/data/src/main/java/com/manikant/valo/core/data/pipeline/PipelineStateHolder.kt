@@ -19,11 +19,15 @@ internal class PipelineStateHolder(private val store: LedgerStore) {
 
     fun idle() = mutableState.update { it.copy(activity = null) }
 
+    /** Replaces the state; the model's counters carry over, as they count work done in this process. */
     fun reset(state: PipelineState = PipelineState()) {
-        mutableState.value = state
+        mutableState.update { current -> state.copy(modelQueue = current.modelQueue.copy(waiting = 0)) }
     }
 
     fun skipLive() = mutableState.update { it.copy(liveSkipped = it.liveSkipped + 1) }
+
+    fun modelQueue(change: (ModelQueue) -> ModelQueue) =
+        mutableState.update { it.copy(modelQueue = change(it.modelQueue)) }
 
     /** Rebuilds the ledger from [session]'s inputs, stores it whole and publishes it. */
     suspend fun rebuild(session: PipelineSession) {

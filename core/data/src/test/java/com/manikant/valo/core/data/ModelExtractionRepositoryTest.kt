@@ -1,0 +1,257 @@
+package com.manikant.valo.core.data
+
+import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.data.llm.ExtractionModel
+import com.manikant.valo.core.data.llm.ExtractionModelHost
+import com.manikant.valo.core.data.llm.FakeExtractionModel
+import com.manikant.valo.core.data.llm.FakeLlmEngine
+import com.manikant.valo.core.data.llm.FakeModelWorkScheduler
+import com.manikant.valo.core.data.llm.LiteReason
+import com.manikant.valo.core.data.llm.ModelAvailability
+import com.manikant.valo.core.data.llm.ModelRunOutcome
+import com.manikant.valo.core.data.llm.ModelStatus
+import com.manikant.valo.core.data.llm.ModelWorkRequest
+import com.manikant.valo.core.data.llm.TestPrompts
+import com.manikant.valo.core.data.pipeline.DefaultPipelineRepository
+import com.manikant.valo.core.data.pipeline.MessageOutcome
+import com.manikant.valo.core.data.pipeline.MessageTrace
+import com.manikant.valo.core.database.InMemoryModelAnswerStore
+import com.manikant.valo.core.model.ParsedBy
+import com.manikant.valo.core.model.RawMessage
+import com.manikant.valo.core.model.SourceType
+import com.manikant.valo.core.model.rawMessage
+import com.manikant.valo.domain.ingest.review.ReviewReason
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.time.Instant
+
+/** The repository with the on-device model: templates at once, the model in the background, lite mode without it. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ModelExtractionRepositoryTest {
+
+    private val store = FakeLedgerStore()
+    private val answers = InMemoryModelAnswerStore()
+    private val scheduler = FakeModelWorkScheduler()
+
+    private fun sms(body: String, sender: String, time: String): RawMessage =
+        rawMessage(SourceType.SMS, sender, body, Instant.parse("2026-03-20T$time+05:30"))
+
+    /** A format the built-in templates read. */
+    private val templated = sms(
+        "Rs.292.00 debited from Zenora Bank A/c XX8744 on 20-03-26 to VPA tiffintrail.pay@zenora. " +
+            "UPI Ref No 607913128383. Avl Bal Rs.46536.97. Not you? Call 1800-555-0101",
+        "VM-ZENBNK-T",
+        "08:00:00",
+    )
+
+    /** A format no template knows: the model reads it. */
+    private fun netbanking(amount: String, ref: String, balance: String, time: String) = sms(
+        "Rs.$amount paid from A/c XX9363 to ARJUN MEHTA via NetBanking on 20-Mar-26. Ref $ref. Avl Bal Rs.$balance",
+        "AX-TIDEBK-T",
+        time,
+    )
+
+    private val older = netbanking("35000.00", "600210721189", "61500.00", "09:00:00")
+    private val newer = netbanking("1000.00", "600210721190", "60500.00", "10:00:00")
+    private val inbox = listOf(templated, older, newer)
+
+    /** Reads each message's amount right, except the newer one's: it invents 10000.00. */
+    private fun reply(prompt: String): List<String> {
+        val ref = Regex("""Ref (\d+)""").findAll(prompt).last().groupValues[1]
+        val (amount, balance) = if (ref.endsWith("90")) "10000.00" to "60500.00" else "35000.00" to "61500.00"
+        return listOf(
+            """{"is_txn": true, "kind": "INTERNAL_TRANSFER", "amount": "$amount", "direction": "DEBIT", """ +
+                """"account_last4": "9363", "merchant": "ARJUN MEHTA", "ref_no": "$ref", "balance": "$balance", """ +
+                """"date": "20-Mar-26"}""",
+        )
+    }
+
+    private fun TestScope.repository(model: ExtractionModel, vararg sources: FakeSource): DefaultPipelineRepository {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        return DefaultPipelineRepository(
+            store = store,
+            sources = sources.toList(),
+            fixtureFiles = TestFixtures.files,
+            statementReader = FakeStatementReader(),
+            scope = backgroundScope,
+            workDispatcher = dispatcher,
+            model = ExtractionModelHost(model, { TestPrompts.s1 }, dispatcher),
+            answers = answers,
+            modelWorkScheduler = scheduler,
+        )
+    }
+
+    private fun DefaultPipelineRepository.trace(message: RawMessage): MessageTrace =
+        state.value.messages.last { it.message.id == message.id }
+
+    @Test
+    fun `templates read the inbox at once and the rest waits for the model's background work`() = runTest {
+        val model = FakeExtractionModel(FakeLlmEngine(reply = ::reply))
+        val repository = repository(model, FakeSource(SourceType.SMS, history = inbox))
+
+        repository.backfill(SourceType.SMS)
+
+        assertEquals(MessageOutcome.ACCEPTED, repository.trace(templated).outcome)
+        assertEquals(setOf(ReviewReason.NO_PARSER), repository.trace(older).reviewReasons)
+        assertEquals(2, repository.state.value.modelQueue.waiting)
+        assertEquals(listOf(ModelWorkRequest(SourceType.SMS, null) to true), scheduler.scheduled)
+        assertEquals("the model loads only when the work runs", 0, model.loads)
+        assertEquals(ModelStatus.Unloaded, repository.modelStatus.value)
+    }
+
+    @Test
+    fun `the model's readings are validated - a right one reaches the ledger, an invented amount goes to review`() =
+        runTest {
+            val engine = FakeLlmEngine(reply = ::reply)
+            val repository = repository(FakeExtractionModel(engine), FakeSource(SourceType.SMS, history = inbox))
+            repository.backfill(SourceType.SMS)
+
+            assertEquals(ModelRunOutcome.Done, repository.runModelWork(ModelWorkRequest(SourceType.SMS)))
+
+            val read = repository.trace(older)
+            assertEquals(MessageOutcome.ACCEPTED, read.outcome)
+            assertEquals(ParsedBy.LLM, read.extraction!!.parsedBy)
+            val invented = repository.trace(newer)
+            assertEquals(MessageOutcome.NEEDS_REVIEW, invented.outcome)
+            assertEquals(setOf(ReviewReason.AMOUNT_NOT_IN_TEXT), invented.reviewReasons)
+
+            // Newest first: the newer message was asked about first.
+            assertTrue(engine.forks.first().prompts.single().contains("600210721190"))
+            val state = repository.state.value
+            assertEquals(2, state.ledger.transactions.size)
+            assertEquals(store.ledger.transactions, state.ledger.transactions)
+            assertEquals(0 to 2, state.modelQueue.waiting to state.modelQueue.modelTurns)
+            assertFalse(state.modelQueue.running)
+            assertEquals("the model is freed when the queue is done", 1, engine.unloads)
+        }
+
+    @Test
+    fun `confirming the model's reading from review teaches a learned template`() = runTest {
+        val repository = repository(
+            FakeExtractionModel(FakeLlmEngine(reply = ::reply)),
+            FakeSource(SourceType.SMS, history = inbox),
+        )
+        repository.backfill(SourceType.SMS)
+        repository.runModelWork(ModelWorkRequest(SourceType.SMS))
+        val item = repository.state.value.reviewQueue.single()
+        assertEquals(newer.id, item.id)
+
+        repository.confirm(item.id, item.proposal!!.copy(amount = Money(100_000, Currency.INR)))
+
+        assertEquals(1, store.templates.size)
+        assertEquals(MessageOutcome.CONFIRMED, repository.trace(newer).outcome)
+    }
+
+    @Test
+    fun `without the model file the pipeline runs templates only and says why`() = runTest {
+        val model = FakeExtractionModel(availability = ModelAvailability.Missing("/sdcard/models/gemma.litertlm"))
+        val repository = repository(model, FakeSource(SourceType.SMS, history = inbox))
+
+        repository.backfill(SourceType.SMS)
+
+        assertEquals(
+            ModelStatus.Lite(LiteReason.Missing("/sdcard/models/gemma.litertlm")),
+            repository.modelStatus.value,
+        )
+        assertTrue("no background work in lite mode", scheduler.scheduled.isEmpty())
+        assertEquals(setOf(ReviewReason.NO_PARSER), repository.trace(older).reviewReasons)
+        assertEquals(ModelRunOutcome.Lite, repository.runModelWork(ModelWorkRequest()))
+        assertEquals(2, repository.state.value.reviewQueue.size)
+        assertEquals(0, model.loads)
+    }
+
+    @Test
+    fun `a model that fails to load leaves the messages in review, never a crash`() = runTest {
+        val model = FakeExtractionModel(loadFailure = UnsatisfiedLinkError("no GPU or CPU backend"))
+        val repository = repository(model, FakeSource(SourceType.SMS, history = inbox))
+        repository.backfill(SourceType.SMS)
+
+        assertEquals(ModelRunOutcome.Lite, repository.runModelWork(ModelWorkRequest()))
+
+        assertTrue(repository.modelStatus.value.isLite)
+        assertEquals(2, repository.state.value.modelQueue.waiting)
+        assertEquals(MessageOutcome.NEEDS_REVIEW, repository.trace(older).outcome)
+    }
+
+    @Test
+    fun `unplugged work stops at its limit and leaves the rest waiting`() = runTest {
+        val repository = repository(
+            FakeExtractionModel(FakeLlmEngine(reply = ::reply)),
+            FakeSource(SourceType.SMS, history = inbox),
+        )
+        repository.backfill(SourceType.SMS)
+
+        assertEquals(ModelRunOutcome.MoreLeft, repository.runModelWork(ModelWorkRequest(SourceType.SMS), 1))
+        assertEquals(1, repository.state.value.modelQueue.waiting)
+        assertEquals(MessageOutcome.NEEDS_REVIEW, repository.trace(older).outcome)
+        assertEquals(ModelRunOutcome.Done, repository.runModelWork(ModelWorkRequest(SourceType.SMS)))
+        assertEquals(MessageOutcome.ACCEPTED, repository.trace(older).outcome)
+    }
+
+    @Test
+    fun `after a restart the work reads the inbox again and reuses the stored answers`() = runTest {
+        val first = repository(
+            FakeExtractionModel(FakeLlmEngine(reply = ::reply)),
+            FakeSource(SourceType.SMS, history = inbox),
+        )
+        first.backfill(SourceType.SMS)
+        first.runModelWork(ModelWorkRequest(SourceType.SMS))
+        val ledger = store.ledger
+
+        // A new process: the messages are gone, the ledger and the answers are stored.
+        val model = FakeExtractionModel(FakeLlmEngine(reply = ::reply))
+        val restarted = repository(model, FakeSource(SourceType.SMS, history = inbox))
+        runCurrent()
+        assertTrue(restarted.state.value.restored)
+
+        assertEquals(ModelRunOutcome.Done, restarted.runModelWork(ModelWorkRequest(SourceType.SMS)))
+
+        assertEquals("every answer came from the store", 0, model.loads)
+        assertEquals(2, restarted.state.value.modelQueue.fromStore)
+        assertEquals(MessageOutcome.ACCEPTED, restarted.trace(older).outcome)
+        assertEquals(ledger.transactions.map { it.amount }, store.ledger.transactions.map { it.amount })
+    }
+
+    @Test
+    fun `a live message waits for the background work when the model isn't loaded`() = runTest {
+        val sms = FakeSource(SourceType.SMS)
+        val model = FakeExtractionModel(FakeLlmEngine(reply = ::reply))
+        val repository = repository(model, sms)
+        runCurrent()
+
+        sms.liveFeed.emit(older)
+        runCurrent()
+
+        assertEquals(MessageOutcome.NEEDS_REVIEW, repository.trace(older).outcome)
+        assertEquals(listOf(ModelWorkRequest() to false), scheduler.scheduled)
+        assertEquals(0, model.loads)
+    }
+
+    @Test
+    fun `cancelling the work stops the model and keeps the messages waiting`() = runTest {
+        val engine = FakeLlmEngine(reply = ::reply, chunkDelayMillis = 1_000)
+        val repository = repository(FakeExtractionModel(engine), FakeSource(SourceType.SMS, history = inbox))
+        repository.backfill(SourceType.SMS)
+
+        val work = backgroundScope.launch { repository.runModelWork(ModelWorkRequest(SourceType.SMS)) }
+        runCurrent()
+        assertTrue(repository.state.value.modelQueue.running)
+        work.cancel()
+        runCurrent()
+
+        val state = repository.state.value
+        assertFalse(state.modelQueue.running)
+        assertEquals(2, state.modelQueue.waiting)
+        assertEquals(1, engine.unloads)
+        assertEquals(MessageOutcome.NEEDS_REVIEW, repository.trace(newer).outcome)
+    }
+}

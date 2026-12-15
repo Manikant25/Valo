@@ -33,6 +33,8 @@ data class PipelineState(
     val restored: Boolean = false,
     /** Live messages that arrived while a persona was loaded; they don't mix with synthetic data. */
     val liveSkipped: Int = 0,
+    /** Messages no template read and the on-device model's progress on them. */
+    val modelQueue: ModelQueue = ModelQueue(),
 ) {
     /** The first trace of message [id]. */
     fun message(id: String): MessageTrace? = messages.lastOrNull { it.message.id == id }
@@ -74,6 +76,30 @@ enum class MessageOutcome {
 
     /** Seen before (live and backfill overlap): never a second transaction. */
     DUPLICATE,
+}
+
+/**
+ * The on-device model's work: messages no template read wait for it (in the review queue too, so
+ * the user can settle them by hand meanwhile).
+ */
+data class ModelQueue(
+    /** Messages waiting for the model. */
+    val waiting: Int = 0,
+    /** The model is reading them now. */
+    val running: Boolean = false,
+    /** Messages the model answered (or failed to answer) since the process started. */
+    val read: Int = 0,
+    /** Of [read], answers taken from the stored answers rather than asked again. */
+    val fromStore: Int = 0,
+    /** Turns that ran out of time or gave no JSON. */
+    val noAnswer: Int = 0,
+    /** Wall-clock time of every turn the model actually ran, for the average. */
+    val modelMillis: Long = 0,
+    val modelTurns: Int = 0,
+    val lastMillis: Long? = null,
+) {
+    /** Mean time per extraction the model ran, or `null` before the first one. */
+    val averageMillis: Long? get() = if (modelTurns == 0) null else modelMillis / modelTurns
 }
 
 /** Where a message came from. */

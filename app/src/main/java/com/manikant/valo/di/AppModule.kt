@@ -4,6 +4,8 @@ import android.util.Log
 import com.manikant.valo.capture.notifications.notificationsModule
 import com.manikant.valo.capture.statements.statementsModule
 import com.manikant.valo.core.data.dataModule
+import com.manikant.valo.core.data.llm.ExtractionModel
+import com.manikant.valo.core.data.llm.NoExtractionModel
 import com.manikant.valo.core.database.databaseModule
 import com.manikant.valo.core.datastore.dataStoreModule
 import com.manikant.valo.core.security.securityModule
@@ -66,6 +68,8 @@ val appModule = module {
         )
     }
     viewModelOf(::ShellViewModel)
+    // No on-device model yet: messages no template reads wait in review (lite mode).
+    single<ExtractionModel> { NoExtractionModel }
 }
 
 /**

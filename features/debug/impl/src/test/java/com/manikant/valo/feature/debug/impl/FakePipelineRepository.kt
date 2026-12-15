@@ -1,5 +1,10 @@
 package com.manikant.valo.feature.debug.impl
 
+import com.manikant.valo.core.data.llm.LiteReason
+import com.manikant.valo.core.data.llm.ModelRunOutcome
+import com.manikant.valo.core.data.llm.ModelStatus
+import com.manikant.valo.core.data.llm.ModelWorkRequest
+import com.manikant.valo.core.data.llm.ModelWorkState
 import com.manikant.valo.core.data.pipeline.CaptureSourceStatus
 import com.manikant.valo.core.data.pipeline.PickedFile
 import com.manikant.valo.core.data.pipeline.PipelineRepository
@@ -26,6 +31,26 @@ class FakePipelineRepository(initial: PipelineState = PipelineState()) : Pipelin
     val dismissed = mutableListOf<String>()
     val imports = mutableListOf<Triple<PickedFile, String?, StatementTarget>>()
     var clears = 0
+    var modelWorkStarts = 0
+    var modelWorkCancels = 0
+    var modelRetries = 0
+
+    override val modelStatus = MutableStateFlow<ModelStatus>(ModelStatus.Lite(LiteReason.NoRuntime))
+    override val modelWork = MutableStateFlow(ModelWorkState.Idle)
+
+    override fun startModelWork() {
+        modelWorkStarts++
+    }
+
+    override fun cancelModelWork() {
+        modelWorkCancels++
+    }
+
+    override suspend fun retryModel() {
+        modelRetries++
+    }
+
+    override suspend fun runModelWork(request: ModelWorkRequest, maxMessages: Int?) = ModelRunOutcome.Done
 
     override fun captureSources() = sources
 
