@@ -142,7 +142,8 @@ class RecurringEngine(private val snapshot: LedgerSnapshot) {
         val payments = snapshot.transactions.filter {
             it.direction == Direction.DEBIT && it.kind in CHARGED && snapshot.dateOf(it) <= asOf
         }
-        val series = payments.groupBy { (it.kind == TxnKind.EMI) to Payees.key(it) }
+        // A series is in one currency: its price is compared payment to payment, never converted.
+        val series = payments.groupBy { Triple(it.kind == TxnKind.EMI, Payees.key(it), it.amount.currency) }
             .flatMap { (key, group) -> key.second?.let { payee -> seriesOf(payee, group, asOf) }.orEmpty() }
             .sortedWith(compareBy({ !it.active }, { it.nextExpected }, { it.payeeId }, { it.firstPaid }))
         return RecurringView(asOf, series)

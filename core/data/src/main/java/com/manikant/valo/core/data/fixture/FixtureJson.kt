@@ -1,6 +1,5 @@
 package com.manikant.valo.core.data.fixture
 
-import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -17,7 +16,7 @@ internal fun JsonObject.obj(key: String): JsonObject = getValue(key).jsonObject
 
 internal fun JsonObject.string(key: String): String? = get(key)?.takeUnless { it is JsonNull }?.jsonPrimitive?.content
 
-internal fun JsonObject.money(key: String) = Money(getValue(key).jsonPrimitive.long, Currency.INR)
+internal fun JsonObject.money(key: String) = Money(getValue(key).jsonPrimitive.long, PersonaFixtureReader.CURRENCY)
 
 internal fun JsonObject.amounts(key: String): Map<String, Money> =
-    obj(key).mapValues { Money(it.value.jsonPrimitive.long, Currency.INR) }
+    obj(key).mapValues { Money(it.value.jsonPrimitive.long, PersonaFixtureReader.CURRENCY) }

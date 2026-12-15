@@ -2,13 +2,14 @@ package com.manikant.valo.domain.engines
 
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
-import com.manikant.valo.core.common.money.sum
 import com.manikant.valo.core.model.CardCycle
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.LinkType
 import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.core.model.TxnLink
+import com.manikant.valo.core.model.fx.FxConverter
+import com.manikant.valo.core.model.fx.FxRateSource
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -17,16 +18,29 @@ import kotlinx.datetime.toLocalDateTime
  * What the engines read: the reconciled ledger (one transaction per money movement, kinds settled,
  * links made) with merchants and categories filled in. The engines never change it; every total
  * is computed from it in integer [Money].
+ *
+ * **Currencies.** A ledger may hold amounts in several currencies (a dollar card, a euro account,
+ * a foreign purchase on a rupee card). Every total is in [homeCurrency]: each amount is converted
+ * on its own at the rate for the day it moved ([toHome]; balances and dues at the day they are
+ * read for), then the converted amounts are added. An amount with no known rate is never treated
+ * as worth the same in another currency: it is left out of the total, and the view that left it
+ * out lists it, so the screens can say a total is missing something. A ledger in one currency
+ * equal to [homeCurrency] needs no rates and gives exactly the totals it always did.
  */
 data class LedgerSnapshot(
     val instruments: List<Instrument>,
     val transactions: List<Transaction>,
     val links: List<TxnLink>,
     val cycles: List<CardCycle> = emptyList(),
-    val currency: Currency = Currency.INR,
+    /** The currency every total is in: the user's setting, by default their region's currency. */
+    val homeCurrency: Currency,
     /** The user's time zone: days, months and ranges are read in it. */
     val zone: TimeZone = TimeZone.of("Asia/Kolkata"),
+    /** Exchange rates for amounts not in [homeCurrency]; without any, those amounts are left out of totals. */
+    val rates: FxRateSource = FxRateSource.NONE,
 ) {
+    private val converter = FxConverter(homeCurrency, rates)
+
     private val instrumentsById = instruments.associateBy { it.id }
     private val transactionsById = transactions.associateBy { it.id }
 
@@ -73,9 +87,11 @@ data class LedgerSnapshot(
     /** Transactions dated inside [range], in ledger order. */
     fun within(range: DateRange): List<Transaction> = transactions.filter { dateOf(it) in range }
 
-    internal fun zero(): Money = Money.zero(currency)
+    /** [amount] in [homeCurrency] at [on]'s rate, or `null` when no rate is known. */
+    fun toHome(amount: Money, on: LocalDate): Money? = converter.toHome(amount, on)
 
-    internal fun total(amounts: Iterable<Money>): Money = amounts.sum(currency)
+    /** [amount] in [to] at [on]'s rate, or `null` when no rate is known. */
+    fun convert(amount: Money, to: Currency, on: LocalDate): Money? = converter.convert(amount, to, on)
 
     companion object {
         val LIABILITIES = setOf(InstrumentType.CREDIT_CARD, InstrumentType.BNPL)

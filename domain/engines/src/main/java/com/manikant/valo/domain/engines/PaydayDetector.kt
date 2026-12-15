@@ -76,10 +76,12 @@ class PaydayDetector(private val snapshot: LedgerSnapshot) {
         val income = snapshot.transactions.filter {
             it.kind == TxnKind.INCOME && it.direction == Direction.CREDIT && snapshot.holdsMoney(it.instrumentId)
         }
-        return income.groupBy(::payerOf).mapNotNull { (payer, credits) -> recurring(payer, credits) }
+        // One payer's credits in one currency make a candidate; candidates compare in the home currency.
+        return income.groupBy { payerOf(it) to it.amount.currency }
+            .mapNotNull { (key, credits) -> recurring(key.first, credits) }
             .maxWithOrNull(
                 compareBy<Payday> {
-                    it.typicalAmount
+                    snapshot.toHome(it.typicalAmount, it.paidOn.last())?.minor
                 }.thenBy { it.paidOn.size }.thenByDescending { it.payer },
             )
     }

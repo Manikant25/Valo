@@ -1,5 +1,6 @@
 package com.manikant.valo.domain.engines
 
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.TxnKind
@@ -62,6 +63,7 @@ class CoverageEngineTest {
             listOf(ACCOUNT),
             listOf(txn("atm", "2026-01-05", ACCOUNT, TxnKind.ATM_WITHDRAWAL, 2_000_00)),
             emptyList(),
+            homeCurrency = Currency.INR,
         )
         val outflow = CoverageEngine(snapshot).coverage(JANUARY).outflows.single()
         assertEquals(CoverageEngine.CASH, outflow.instrumentId)

@@ -84,7 +84,7 @@ fun snapshot(
     transactions: List<Transaction>,
     links: List<TxnLink> = emptyList(),
     cycles: List<CardCycle> = emptyList(),
-) = LedgerSnapshot(ALL_INSTRUMENTS, transactions, links, cycles)
+) = LedgerSnapshot(ALL_INSTRUMENTS, transactions, links, cycles, Currency.INR)
 
 fun date(text: String): LocalDate = LocalDate.parse(text)
 
