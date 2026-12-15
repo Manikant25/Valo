@@ -154,6 +154,49 @@ class InstrumentRegistryTest {
     }
 
     @Test
+    fun `a known bank's instruments get its name and the label people use`() {
+        val registry = InstrumentRegistry()
+        val messages = listOf(
+            hdfc("m1", 5521, "Sent Rs.139.00\nFrom HDFC Bank A/C *5521\nTo TIFFIN TRAIL"),
+            hdfc("m2", 4417, "Spent Rs.2477 On HDFC Bank Card 4417 At QUICKBASKET On 2026-03-10:10:00:00.Not You?"),
+            hdfc("m3", 4417, PAYMENT_CREDITED),
+            Msg(
+                "m4",
+                "2026-03-10 11:00:00",
+                450_00,
+                last4 = "7730",
+                sender = "JX-AXISBK-S",
+                body = "Spent INR 450 using Axis Bank Credit Card no. XX7730",
+            ),
+            Msg("m5", "2026-03-10 12:00:00", 100_00),
+        )
+
+        val ids = messages.map { resolve(registry, it).instrumentId!! }
+
+        assertEquals(
+            listOf(
+                Triple(InstrumentType.BANK_ACCOUNT, "HDFC Bank", "HDFC Bank ••5521"),
+                Triple(InstrumentType.CREDIT_CARD, "HDFC Bank", "HDFC Card ••4417"),
+                Triple(InstrumentType.CREDIT_CARD, "HDFC Bank", "HDFC Card ••4417"),
+                Triple(InstrumentType.CREDIT_CARD, "Axis Bank", "Axis Card ••7730"),
+                Triple(InstrumentType.BANK_ACCOUNT, "ZENBNK", "ZENBNK A/c ••8744"),
+            ),
+            ids.map { id -> registry.instrument(id)!!.let { Triple(it.type, it.issuer, it.label) } },
+        )
+        assertEquals(listOf("HDFCBK"), registry.evidence(ids[1])!!.senders)
+    }
+
+    @Test
+    fun `HDFC's card wording names a card even without the words credit card`() {
+        assertEquals(InstrumentType.CREDIT_CARD, resolve(InstrumentRegistry(), hdfc("m1", 4417, PAYMENT_CREDITED)).type)
+        val spent = hdfc("m2", 6120, "Rs.99 spent on HDFC Bank Card x6120 at STREAMLY on 2026-03-11:10:00:00.Not U?")
+        assertEquals(InstrumentType.CREDIT_CARD, resolve(InstrumentRegistry(), spent).type)
+    }
+
+    private fun hdfc(id: String, last4: Int, body: String) =
+        Msg(id, "2026-03-10 09:00:00", 100_00, last4 = last4.toString(), sender = "AD-HDFCBK-S", body = body)
+
+    @Test
     fun `confirming labels the instrument and takes it off the confirm list`() {
         val registry = InstrumentRegistry()
         val id = resolve(registry, Msg("m1", "2026-01-02 10:00:00", 100_00)).instrumentId!!
@@ -197,5 +240,10 @@ class InstrumentRegistryTest {
         )
         assertEquals(18, registry.instrument(card.id)!!.statementDay)
         assertEquals(10, registry.instrument(card.id)!!.dueDay)
+    }
+
+    private companion object {
+        const val PAYMENT_CREDITED = "HDFC Bank Cardmember, Online Payment of Rs.2477 vide Ref# QX12 was credited " +
+            "to your card ending 4417"
     }
 }
