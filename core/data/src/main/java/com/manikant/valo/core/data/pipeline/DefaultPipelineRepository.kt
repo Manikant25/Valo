@@ -137,6 +137,8 @@ internal class DefaultPipelineRepository(
 
     override suspend fun loadPersona(persona: String, withStatements: Boolean, withMerchantCorrections: Boolean) =
         change(ActivityKind.LOADING_PERSONA) {
+            // Real messages waiting for the model are gone with the real session.
+            modelWorkScheduler.cancel()
             val fixture = fixtures.read(persona)
             store.clearAll()
             val rules = if (withMerchantCorrections) fixture.merchantRules else emptyList()
@@ -239,6 +241,7 @@ internal class DefaultPipelineRepository(
     }
 
     override suspend fun clearAll() = change(ActivityKind.CLEARING) {
+        modelWorkScheduler.cancel()
         store.clearAll()
         session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList())
         holder.reset()

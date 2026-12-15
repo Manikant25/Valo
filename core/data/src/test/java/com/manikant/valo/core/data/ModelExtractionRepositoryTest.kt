@@ -222,6 +222,15 @@ class ModelExtractionRepositoryTest {
     }
 
     @Test
+    fun `clearing everything or loading a persona stops the model's work`() = runTest {
+        val repository = repository(FakeExtractionModel(), FakeSource(SourceType.SMS, history = inbox))
+        repository.backfill(SourceType.SMS)
+        repository.clearAll()
+        repository.loadPersona("student", withStatements = false)
+        assertEquals(2, scheduler.cancels)
+    }
+
+    @Test
     fun `a live message waits for the background work when the model isn't loaded`() = runTest {
         val sms = FakeSource(SourceType.SMS)
         val model = FakeExtractionModel(FakeLlmEngine(reply = ::reply))
