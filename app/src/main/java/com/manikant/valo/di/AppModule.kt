@@ -4,12 +4,11 @@ import android.util.Log
 import com.manikant.valo.capture.notifications.notificationsModule
 import com.manikant.valo.capture.statements.statementsModule
 import com.manikant.valo.core.data.dataModule
-import com.manikant.valo.core.data.llm.ExtractionModel
-import com.manikant.valo.core.data.llm.NoExtractionModel
 import com.manikant.valo.core.database.databaseModule
 import com.manikant.valo.core.datastore.dataStoreModule
 import com.manikant.valo.core.security.securityModule
 import com.manikant.valo.debug.DeveloperScreens
+import com.manikant.valo.debug.ModelRuntime
 import com.manikant.valo.feature.accounts.impl.accountsModule
 import com.manikant.valo.feature.activity.impl.activityModule
 import com.manikant.valo.feature.alerts.impl.alertsModule
@@ -68,15 +67,14 @@ val appModule = module {
         )
     }
     viewModelOf(::ShellViewModel)
-    // No on-device model yet: messages no template reads wait in review (lite mode).
-    single<ExtractionModel> { NoExtractionModel }
 }
 
 /**
  * The whole graph, started in `ValoApplication`: `:app` plus one module per core, capture and
- * `:impl` module, plus the flavor's own ([flavorModules]: the SMS source in `full`) and, in debug
- * builds, the developer screens' ([DeveloperScreens.modules]). Definitions are lazy, so listing a
- * module here costs nothing until something asks for it.
+ * `:impl` module, plus the flavor's own ([flavorModules]: the SMS source in `full`), the on-device
+ * model's runtime ([ModelRuntime.modules]: LiteRT-LM in debug builds, none in release) and, in
+ * debug builds, the developer screens' ([DeveloperScreens.modules]). Definitions are lazy, so
+ * listing a module here costs nothing until something asks for it.
  */
 val valoModules: List<Module> = listOf(
     appModule,
@@ -96,4 +94,4 @@ val valoModules: List<Module> = listOf(
     lockModule,
     onboardingModule,
     widgetsModule,
-) + flavorModules + DeveloperScreens.modules
+) + flavorModules + ModelRuntime.modules + DeveloperScreens.modules
