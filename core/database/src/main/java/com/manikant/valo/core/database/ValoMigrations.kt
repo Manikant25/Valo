@@ -11,11 +11,21 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  */
 internal object ValoMigrations {
 
+    /** Adds `model_answers`: the on-device model's answers, so stopped LLM work resumes. */
+    val MIGRATION_1_2 = object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `model_answers` (`message_id` TEXT NOT NULL, " +
+                    "`fingerprint` TEXT NOT NULL, `answer` TEXT NOT NULL, PRIMARY KEY(`message_id`))",
+            )
+        }
+    }
+
     /**
      * Adds `instrument_choices`: what the user decided about each instrument (confirmed, merged,
      * not mine), kept apart from the ledger tables that every rebuild rewrites.
      */
-    val MIGRATION_1_2 = object : Migration(1, 2) {
+    val MIGRATION_2_3 = object : Migration(2, 3) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
                 "CREATE TABLE IF NOT EXISTS `instrument_choices` (`instrument_id` TEXT NOT NULL, " +
@@ -27,5 +37,5 @@ internal object ValoMigrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2)
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 }

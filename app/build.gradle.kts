@@ -147,6 +147,8 @@ baselineProfile {
 dependencies {
     baselineProfile(projects.benchmarks)
     implementation(libs.androidx.profileinstaller)
+    // WorkManager is initialised on demand by ValoApplication (the model's background work).
+    implementation(libs.androidx.work.runtime)
 
     implementation(projects.capture.notifications)
     implementation(projects.capture.statements)

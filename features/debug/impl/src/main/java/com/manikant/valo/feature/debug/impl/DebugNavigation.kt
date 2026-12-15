@@ -49,6 +49,9 @@ fun NavGraphBuilder.debugScreens(navController: NavController) {
                     onMonth = { navController.navigate(DebugRoutes.Month) },
                     onImport = { navController.navigate(DebugRoutes.Import) },
                     onPlayground = { navController.navigate(DebugRoutes.Playground) },
+                    onRunModel = viewModel::runModel,
+                    onCancelModel = viewModel::cancelModel,
+                    onRetryModel = viewModel::retryModel,
                 ),
             )
         }

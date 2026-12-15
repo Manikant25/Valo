@@ -92,10 +92,10 @@ class MigrationTest {
         assertEquals("8535", database.instrumentDao().getById("savings")!!.toModel().last4)
     }
 
-    /** Version 1 had no instrument choices: the table starts empty and takes the user's first decision. */
+    /** Version 2 had no instrument choices: the table starts empty and takes the user's first decision. */
     @Test
-    fun version1GainsAnEmptyInstrumentChoicesTable() = runTest {
-        helper.createDatabase(TEST_DB, 1).apply {
+    fun version2GainsAnEmptyInstrumentChoicesTable() = runTest {
+        helper.createDatabase(TEST_DB, 2).apply {
             execSQL(
                 "INSERT INTO instruments (id, type, issuer, last4, label, funded_by, statement_day, due_day, " +
                     "confirmed_by_user) VALUES ('i-1049', 'CREDIT_CARD', 'HDFC Bank', '1049', " +
@@ -103,7 +103,7 @@ class MigrationTest {
             )
             close()
         }
-        helper.runMigrationsAndValidate(TEST_DB, 2, true, ValoMigrations.MIGRATION_1_2).close()
+        helper.runMigrationsAndValidate(TEST_DB, 3, true, ValoMigrations.MIGRATION_2_3).close()
 
         val database = Room.databaseBuilder(
             ApplicationProvider.getApplicationContext(),

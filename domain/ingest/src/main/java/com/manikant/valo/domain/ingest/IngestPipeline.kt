@@ -7,6 +7,7 @@ import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.domain.ingest.learned.LearnedTemplates
 import com.manikant.valo.domain.ingest.llm.ExtractionExample
 import com.manikant.valo.domain.ingest.llm.ExtractionRequest
+import com.manikant.valo.domain.ingest.llm.LlmExtraction
 import com.manikant.valo.domain.ingest.llm.LlmExtractionReader
 import com.manikant.valo.domain.ingest.llm.LlmExtractor
 import com.manikant.valo.domain.ingest.review.Confirmation
@@ -39,13 +40,22 @@ import kotlinx.datetime.toLocalDateTime
  * Confirming a review item ([confirm]) can teach a learned template. Calls are serialised by a
  * lock, so one pipeline can be shared; its state (learned templates, review items, balance
  * chains, seen ids) lives in memory, seeded through the constructor by whoever persists it.
+ *
+ * **Deferred model reads.** The model takes seconds per message, so a caller that can't wait
+ * (a backfill of the whole inbox) builds the pipeline with [deferModel] and no [llmExtractor]:
+ * [process] then runs the templates only, and a message they can't read waits in review (as
+ * [ReviewReason.NO_PARSER] or [ReviewReason.UNCLASSIFIED]) and in [awaitingModel]. The caller
+ * runs the model outside the pipeline's lock, from [modelRequest], and hands the answer to
+ * [applyModelAnswer], which validates it like an inline reading.
  */
+@Suppress("TooManyFunctions") // The understand step in one place: one small function per stage and entry point.
 class IngestPipeline(
     private val config: IngestConfig = IngestConfig(),
     learnedTemplates: Collection<LearnedTemplate> = emptyList(),
     private val llmExtractor: LlmExtractor? = null,
     private val llmClassifier: LlmClassifier? = null,
     processedIds: Collection<String> = emptyList(),
+    private val deferModel: Boolean = false,
 ) {
     private val classifier = MessageClassifier()
     private val templates = TemplateParser(IngestConfig.fraction(config.templateConfidencePercent), config.currency)
@@ -58,6 +68,11 @@ class IngestPipeline(
     private val seen = processedIds.toHashSet()
     private val examples = ExampleStore(config)
     private val lock = Mutex()
+
+    /** Messages no template read that wait for the model ([deferModel]), by id. */
+    private val awaiting = HashMap<String, Awaiting>()
+
+    private class Awaiting(val message: RawMessage, val classification: Classification)
 
     /** Items waiting for the user. Read it; change it only through [confirm] and [dismiss]. */
     val reviewQueue = ReviewQueue(learned, config.zone)
@@ -81,8 +96,59 @@ class IngestPipeline(
         }
     }
 
+    /**
+     * Ids of the messages waiting for the model ([deferModel]), newest first: a backfill reads the
+     * newest first, so the recent ledger fills in first.
+     */
+    suspend fun awaitingModel(): List<String> = lock.withLock {
+        awaiting.values
+            .sortedWith(compareByDescending<Awaiting> { it.message.receivedAt }.thenBy { it.message.id })
+            .map { it.message.id }
+    }
+
+    /** What to ask the model about message [messageId]; `null` once it no longer waits for one. */
+    suspend fun modelRequest(messageId: String): ExtractionRequest? = lock.withLock {
+        awaiting[messageId]?.let { request(it.message) }
+    }
+
+    /**
+     * The model's [answer] for waiting message [messageId] (`null`: it gave none, e.g. a timeout),
+     * read and validated as an inline reading would be: the ledger, review with reasons, or (for
+     * an unclassified message the model says moved no money) dropped. `null` when the message no
+     * longer waits: the user confirmed or dismissed it meanwhile.
+     */
+    suspend fun applyModelAnswer(messageId: String, answer: LlmExtraction?): IngestResult? = lock.withLock {
+        val waiting = awaiting.remove(messageId) ?: return@withLock null
+        reviewQueue.remove(messageId)
+        val message = waiting.message
+        val classification = waiting.classification
+        val receivedOn = message.receivedAt.toLocalDateTime(config.zone).date
+        when {
+            classification.messageClass == MessageClass.TRANSACTION ->
+                readWith(message, classification, modelReading(message, answer, receivedOn))
+
+            answer == null -> review(
+                ReviewItem(message, null, setOf(ReviewReason.UNCLASSIFIED, ReviewReason.MODEL_NO_ANSWER)),
+                classification,
+            )
+
+            !answer.isTxn -> IngestResult.Dropped(message, classification.copy(rule = MODEL_RULE))
+
+            else -> {
+                val byModel = classification.copy(
+                    messageClass = MessageClass.TRANSACTION,
+                    rule = MODEL_RULE,
+                    certain = true,
+                    mayBeTransaction = false,
+                )
+                readWith(message, byModel, modelReading(message, answer, receivedOn))
+            }
+        }
+    }
+
     /** Confirms a review item; see [ReviewQueue.confirm]. Its balance then counts for later checks. */
     suspend fun confirm(itemId: String, correction: ExtractedTransaction? = null): Confirmation = lock.withLock {
+        awaiting.remove(itemId)
         val confirmation = reviewQueue.confirm(itemId, correction)
         val (message, extraction) = confirmation.captured
         validator.record(message, extraction)
@@ -91,7 +157,10 @@ class IngestPipeline(
     }
 
     /** The user says the item moved no money. */
-    suspend fun dismiss(itemId: String): ReviewItem = lock.withLock { reviewQueue.dismiss(itemId) }
+    suspend fun dismiss(itemId: String): ReviewItem = lock.withLock {
+        awaiting.remove(itemId)
+        reviewQueue.dismiss(itemId)
+    }
 
     private suspend fun classify(message: RawMessage): Classification {
         val byRules = classifier.classify(message)
@@ -99,7 +168,7 @@ class IngestPipeline(
         return if (byModel == null) {
             byRules
         } else {
-            byRules.copy(messageClass = byModel, rule = "llm", certain = true, mayBeTransaction = false)
+            byRules.copy(messageClass = byModel, rule = MODEL_RULE, certain = true, mayBeTransaction = false)
         }
     }
 
@@ -117,7 +186,10 @@ class IngestPipeline(
     }
 
     private suspend fun read(message: RawMessage, classification: Classification, receivedOn: LocalDate): IngestResult =
-        when (val reading = reading(message, receivedOn)) {
+        readWith(message, classification, reading(message, receivedOn))
+
+    private fun readWith(message: RawMessage, classification: Classification, reading: Reading): IngestResult =
+        when (reading) {
             is Reading.Failed -> review(ReviewItem(message, null, setOf(reading.reason)), classification)
             is Reading.Parsed -> validate(message, reading, classification)
         }
@@ -134,11 +206,17 @@ class IngestPipeline(
     }
 
     private suspend fun byModel(message: RawMessage, receivedOn: LocalDate): Reading {
-        val answer = llmExtractor?.extract(ExtractionRequest(message, examples.forSender(message.sender)))
+        val extractor = llmExtractor ?: return Reading.Failed(ReviewReason.NO_PARSER)
+        return modelReading(message, extractor.extract(request(message)), receivedOn)
+    }
+
+    private fun request(message: RawMessage) = ExtractionRequest(message, examples.forSender(message.sender))
+
+    private fun modelReading(message: RawMessage, answer: LlmExtraction?, receivedOn: LocalDate): Reading {
         val confidence = IngestConfig.fraction(config.llmConfidencePercent)
         val read = answer?.let { LlmExtractionReader.read(message, it, receivedOn, confidence, config.currency) }
         return when (read) {
-            null -> Reading.Failed(ReviewReason.NO_PARSER)
+            null -> Reading.Failed(ReviewReason.MODEL_NO_ANSWER)
             is LlmExtractionReader.Result.Read -> Reading.Parsed(read.extraction, null)
             LlmExtractionReader.Result.NotTransaction -> Reading.Failed(ReviewReason.EXTRACTOR_SAYS_NOT_TRANSACTION)
             is LlmExtractionReader.Result.Unreadable -> Reading.Failed(ReviewReason.UNREADABLE_EXTRACTION)
@@ -165,7 +243,19 @@ class IngestPipeline(
 
     private fun review(item: ReviewItem, classification: Classification): IngestResult {
         reviewQueue.add(item)
+        val modelMayRead = item.reasons.any { it in FOR_THE_MODEL } && ReviewReason.MODEL_NO_ANSWER !in item.reasons
+        if (deferModel && item.proposal == null && modelMayRead) {
+            awaiting[item.id] = Awaiting(item.message, classification)
+        }
         return IngestResult.NeedsReview(item, classification)
+    }
+
+    private companion object {
+        /** [Classification.rule] when the model decided the class. */
+        const val MODEL_RULE = "llm"
+
+        /** Review reasons a deferred model read can still resolve. */
+        val FOR_THE_MODEL = setOf(ReviewReason.NO_PARSER, ReviewReason.UNCLASSIFIED)
     }
 }
 

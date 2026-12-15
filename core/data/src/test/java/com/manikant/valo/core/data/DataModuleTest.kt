@@ -2,6 +2,7 @@ package com.manikant.valo.core.data
 
 import com.manikant.valo.capture.statements.PdfStatementImporter
 import com.manikant.valo.capture.statements.StatementImporter
+import com.manikant.valo.core.data.llm.ExtractionModel
 import com.manikant.valo.core.model.TransactionSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -13,7 +14,7 @@ import org.koin.test.verify.verify
 class DataModuleTest {
 
     /**
-     * The importers and the capture sources come from the modules `:app` adds next to this one;
+     * The importers, the capture sources and the model's runtime come from the modules `:app` adds next to this one;
      * the repository's scope and dispatcher are built in its definition.
      */
     @Test
@@ -23,6 +24,7 @@ class DataModuleTest {
                 StatementImporter::class,
                 PdfStatementImporter::class,
                 TransactionSource::class,
+                ExtractionModel::class,
                 CoroutineScope::class,
                 CoroutineDispatcher::class,
             ),

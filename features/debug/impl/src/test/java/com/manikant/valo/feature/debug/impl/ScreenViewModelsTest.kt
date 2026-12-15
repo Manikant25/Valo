@@ -1,9 +1,13 @@
 package com.manikant.valo.feature.debug.impl
 
+import com.manikant.valo.core.data.llm.LiteReason
+import com.manikant.valo.core.data.llm.ModelStatus
+import com.manikant.valo.core.data.llm.ModelWorkState
 import com.manikant.valo.core.data.pipeline.Activity
 import com.manikant.valo.core.data.pipeline.ActivityKind
 import com.manikant.valo.core.data.pipeline.CaptureSourceStatus
 import com.manikant.valo.core.data.pipeline.MessageOutcome
+import com.manikant.valo.core.data.pipeline.ModelQueue
 import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.model.LinkType
 import com.manikant.valo.core.model.MessageClass
@@ -47,6 +51,33 @@ class ScreenViewModelsTest {
         repository.state.value = PipelineState(activity = Activity(ActivityKind.RESTORING))
         assertEquals(Dataset.Restoring, state.value.dataset)
     }
+
+    @Test
+    fun `the hub shows lite mode, the model's progress and who read the messages, and runs or stops the work`() =
+        runTest {
+            val viewModel = HubViewModel(repository)
+            val state = collect(viewModel.uiState)
+
+            assertEquals(ModelStatus.Lite(LiteReason.NoRuntime), state.value.model.status)
+            val traces = repository.state.value.messages
+            val byTemplate = traces.count { it.outcome == MessageOutcome.ACCEPTED }
+            assertEquals(byTemplate, state.value.model.acceptedBy.values.sum())
+
+            repository.modelStatus.value = ModelStatus.Ready("GPU")
+            repository.modelWork.value = ModelWorkState.Running
+            repository.state.value = repository.state.value.copy(
+                modelQueue = ModelQueue(waiting = 3, running = true, read = 4, modelMillis = 6_000, modelTurns = 2),
+            )
+            assertEquals(ModelStatus.Ready("GPU"), state.value.model.status)
+            assertEquals(ModelWorkState.Running, state.value.model.work)
+            assertEquals(3_000L, state.value.model.queue.averageMillis)
+
+            viewModel.runModel()
+            viewModel.cancelModel()
+            viewModel.retryModel()
+            val calls = Triple(repository.modelWorkStarts, repository.modelWorkCancels, repository.modelRetries)
+            assertEquals(Triple(2, 1, 1), calls)
+        }
 
     @Test
     fun `data sources load a persona with the chosen options and compare it with the truth`() = runTest {

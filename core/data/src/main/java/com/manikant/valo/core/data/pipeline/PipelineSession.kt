@@ -9,6 +9,8 @@ import com.manikant.valo.core.model.Rule
 import com.manikant.valo.domain.ingest.IngestPipeline
 import com.manikant.valo.domain.ingest.IngestResult
 import com.manikant.valo.domain.ingest.MessageNotice
+import com.manikant.valo.domain.ingest.llm.ExtractionRequest
+import com.manikant.valo.domain.ingest.llm.LlmExtraction
 import com.manikant.valo.domain.ledger.CapturedTransaction
 
 /** What a session holds data from. */
@@ -31,6 +33,7 @@ internal enum class SessionKind {
  * with what the user decided about instruments ([choices], read from the database).
  * Not thread-safe; the repository uses it under its lock.
  */
+@Suppress("TooManyFunctions") // The ingest pipeline's operations, each with its trace bookkeeping.
 internal class PipelineSession(
     val kind: SessionKind,
     learnedTemplates: List<LearnedTemplate>,
@@ -38,7 +41,8 @@ internal class PipelineSession(
     val fixture: FixtureTruth? = null,
     var choices: List<InstrumentChoice> = emptyList(),
 ) {
-    private val pipeline = IngestPipeline(learnedTemplates = learnedTemplates)
+    /** Templates only; what they can't read waits for the model, which the repository runs outside its lock. */
+    private val pipeline = IngestPipeline(learnedTemplates = learnedTemplates, deferModel = true)
 
     /** Oldest first. */
     private val traces = ArrayList<MessageTrace>()
@@ -57,7 +61,26 @@ internal class PipelineSession(
     fun inputs() = LedgerInputs(captured.toList(), cardStatements.toList(), statements.toList(), rules, choices)
 
     suspend fun process(message: RawMessage, origin: MessageOrigin) {
-        val trace = when (val result = pipeline.process(message)) {
+        val trace = trace(pipeline.process(message), origin)
+        firstTrace.putIfAbsent(message.id, traces.size)
+        traces += trace
+    }
+
+    /** Ids of the messages waiting for the model, newest first. */
+    suspend fun awaitingModel(): List<String> = pipeline.awaitingModel()
+
+    suspend fun modelRequest(messageId: String): ExtractionRequest? = pipeline.modelRequest(messageId)
+
+    /** Hands the model's [answer] to the pipeline: what it made of it, `null` if the message no longer waits. */
+    suspend fun applyModelAnswer(messageId: String, answer: LlmExtraction?): IngestResult? {
+        val result = pipeline.applyModelAnswer(messageId, answer) ?: return null
+        updateTrace(messageId) { trace(result, it.origin) }
+        return result
+    }
+
+    private fun trace(result: IngestResult, origin: MessageOrigin): MessageTrace {
+        val message = result.message
+        return when (result) {
             is IngestResult.Accepted -> {
                 captured += result.captured
                 MessageTrace(
@@ -100,8 +123,6 @@ internal class PipelineSession(
 
             is IngestResult.Duplicate -> MessageTrace(message, MessageOutcome.DUPLICATE, null, null, origin = origin)
         }
-        firstTrace.putIfAbsent(message.id, traces.size)
-        traces += trace
     }
 
     /** Confirms a review item; returns the template it taught, if any, for storing. */

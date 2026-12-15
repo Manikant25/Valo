@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "5eb37d144aee5aff79ef283bbf5ecbfa",
+    "identityHash": "b73b00e19a5ba5095109cd8eb067a2e2",
     "entities": [
       {
         "tableName": "instruments",
@@ -642,81 +642,39 @@
         }
       },
       {
-        "tableName": "instrument_choices",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`instrument_id` TEXT NOT NULL, `type` TEXT NOT NULL, `issuer` TEXT, `last4` TEXT, `label` TEXT NOT NULL, `funded_by` TEXT, `statement_day` INTEGER, `due_day` INTEGER, `confirmed_by_user` INTEGER NOT NULL, `merged_into` TEXT, `not_mine` INTEGER NOT NULL, PRIMARY KEY(`instrument_id`))",
+        "tableName": "model_answers",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`message_id` TEXT NOT NULL, `fingerprint` TEXT NOT NULL, `answer` TEXT NOT NULL, PRIMARY KEY(`message_id`))",
         "fields": [
           {
-            "fieldPath": "instrumentId",
-            "columnName": "instrument_id",
+            "fieldPath": "messageId",
+            "columnName": "message_id",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "type",
-            "columnName": "type",
+            "fieldPath": "fingerprint",
+            "columnName": "fingerprint",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "issuer",
-            "columnName": "issuer",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "last4",
-            "columnName": "last4",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "label",
-            "columnName": "label",
+            "fieldPath": "answer",
+            "columnName": "answer",
             "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "fundedBy",
-            "columnName": "funded_by",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "statementDay",
-            "columnName": "statement_day",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "dueDay",
-            "columnName": "due_day",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "confirmedByUser",
-            "columnName": "confirmed_by_user",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "mergedInto",
-            "columnName": "merged_into",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "notMine",
-            "columnName": "not_mine",
-            "affinity": "INTEGER",
             "notNull": true
           }
         ],
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": [
-            "instrument_id"
+            "message_id"
           ]
         }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '5eb37d144aee5aff79ef283bbf5ecbfa')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b73b00e19a5ba5095109cd8eb067a2e2')"
     ]
   }
 }

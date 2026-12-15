@@ -3,6 +3,7 @@ package com.manikant.valo
 import android.app.Application
 import android.os.StrictMode
 import android.util.Log
+import androidx.work.Configuration
 import com.manikant.valo.core.designsystem.theme.warmUpValoFonts
 import com.manikant.valo.di.valoModules
 import org.koin.android.ext.koin.androidContext
@@ -12,7 +13,16 @@ import org.koin.core.context.startKoin
  * Keep [onCreate] cheap: everything here runs before the first frame. Heavy work belongs in a
  * splash StartupTask (off the main thread, capped at 1.5 s) or behind lazy initialisation.
  */
-class ValoApplication : Application() {
+class ValoApplication :
+    Application(),
+    Configuration.Provider {
+
+    /**
+     * WorkManager (the model's background extraction) is initialised on first use instead of at
+     * launch: its startup initializer is removed in the manifest.
+     */
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().build()
 
     override fun onCreate() {
         super.onCreate()
