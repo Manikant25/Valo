@@ -1,6 +1,7 @@
 package com.manikant.valo.core.database
 
 import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
  * Every hand-written migration, oldest first. To change the schema: bump
@@ -9,5 +10,22 @@ import androidx.room.migration.Migration
  * a missing migration fails loudly instead of wiping someone's ledger.
  */
 internal object ValoMigrations {
-    val ALL: Array<Migration> = emptyArray()
+
+    /**
+     * Adds `instrument_choices`: what the user decided about each instrument (confirmed, merged,
+     * not mine), kept apart from the ledger tables that every rebuild rewrites.
+     */
+    val MIGRATION_1_2 = object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `instrument_choices` (`instrument_id` TEXT NOT NULL, " +
+                    "`type` TEXT NOT NULL, `issuer` TEXT, `last4` TEXT, `label` TEXT NOT NULL, " +
+                    "`funded_by` TEXT, `statement_day` INTEGER, `due_day` INTEGER, " +
+                    "`confirmed_by_user` INTEGER NOT NULL, `merged_into` TEXT, `not_mine` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`instrument_id`))",
+            )
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2)
 }

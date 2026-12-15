@@ -21,4 +21,5 @@ val databaseModule = module {
     single { get<ValoDatabase>().goalDao() }
     single { get<ValoDatabase>().budgetDao() }
     single { get<ValoDatabase>().userNoteDao() }
+    single { get<ValoDatabase>().instrumentChoiceDao() }
 }

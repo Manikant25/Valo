@@ -6,7 +6,9 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.manikant.valo.core.database.mapper.toEntity
 import com.manikant.valo.core.database.mapper.toModel
+import com.manikant.valo.core.model.InstrumentChoice
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -88,6 +90,33 @@ class MigrationTest {
         assertEquals("groceries", stored.transaction.categoryId)
         assertEquals(listOf("raw-1"), stored.sources.map { it.rawRef })
         assertEquals("8535", database.instrumentDao().getById("savings")!!.toModel().last4)
+    }
+
+    /** Version 1 had no instrument choices: the table starts empty and takes the user's first decision. */
+    @Test
+    fun version1GainsAnEmptyInstrumentChoicesTable() = runTest {
+        helper.createDatabase(TEST_DB, 1).apply {
+            execSQL(
+                "INSERT INTO instruments (id, type, issuer, last4, label, funded_by, statement_day, due_day, " +
+                    "confirmed_by_user) VALUES ('i-1049', 'CREDIT_CARD', 'HDFC Bank', '1049', " +
+                    "'HDFC Card ••1049', NULL, 12, 2, 0)",
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB, 2, true, ValoMigrations.MIGRATION_1_2).close()
+
+        val database = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            ValoDatabase::class.java,
+            TEST_DB,
+        ).addMigrations(*ValoMigrations.ALL).build().also(opened::add)
+
+        val choices = database.instrumentChoiceDao()
+        assertEquals(emptyList<Any>(), choices.getAll())
+        val card = database.instrumentDao().getById("i-1049")!!.toModel()
+        val choice = InstrumentChoice(card.copy(label = "Travel card", confirmedByUser = true))
+        choices.upsert(choice.toEntity())
+        assertEquals(listOf(choice), choices.getAll().map { it.toModel() })
     }
 
     private companion object {
