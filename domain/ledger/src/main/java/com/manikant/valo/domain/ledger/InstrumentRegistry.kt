@@ -15,10 +15,19 @@ data class InstrumentMatch(val instrumentId: String?, val type: InstrumentType?)
  * sender header (the issuer) and what the text names ("UPI Lite", "Credit Card"), and stay
  * unconfirmed (`confirmedByUser = false`) until the user confirms and labels them.
  *
+ * The user's [choices] apply from the start: confirmed instruments keep their label, type and
+ * funding, a merged instrument resolves to the one it was merged into, and one marked "not mine"
+ * is still recognised (so its messages can be left out) but never listed.
+ *
  * Discovery is deterministic: the same messages in the same order give the same ids. Not
  * thread-safe; the ledger runs on one coroutine.
  */
-class InstrumentRegistry(known: Collection<Instrument> = emptyList(), ownerNames: Collection<String> = emptyList()) {
+class InstrumentRegistry(
+    known: Collection<Instrument> = emptyList(),
+    ownerNames: Collection<String> = emptyList(),
+    /** What the user said about instruments; [InstrumentChoices.isNotMine] tells whose messages to leave out. */
+    val choices: InstrumentChoices = InstrumentChoices(),
+) {
 
     private val byId = LinkedHashMap<String, Instrument>()
     private val log = EvidenceLog()
@@ -28,12 +37,19 @@ class InstrumentRegistry(known: Collection<Instrument> = emptyList(), ownerNames
 
     init {
         known.forEach { require(byId.put(it.id, it) == null) { "duplicate instrument id ${it.id}" } }
+        choices.seeds.forEach { byId.putIfAbsent(it.id, it) }
     }
 
-    /** Every instrument, confirmed or not, sorted by id. */
-    val instruments: List<Instrument> get() = byId.values.sortedBy { it.id }
+    /**
+     * Every instrument of the user's, confirmed or not, sorted by id. Funding that points at a
+     * merged instrument points at the one it was merged into.
+     */
+    val instruments: List<Instrument>
+        get() = byId.values.filterNot { choices.isNotMine(it.id) }.sortedBy { it.id }.map(choices::withFunding)
 
-    fun instrument(id: String): Instrument? = byId[id]
+    /** The instrument [id] is (after merges), unless the user said it isn't theirs. */
+    fun instrument(id: String): Instrument? =
+        byId[choices.canonicalId(id)]?.takeUnless { choices.isNotMine(it.id) }?.let(choices::withFunding)
 
     fun evidence(id: String): InstrumentEvidence? = byId[id]?.let(log::of)
 
@@ -57,10 +73,7 @@ class InstrumentRegistry(known: Collection<Instrument> = emptyList(), ownerNames
             cue != null -> MessageHints.issuerNamed(
                 message.body,
                 extraction.merchant,
-                byId.values.filter {
-                    it.type ==
-                        cue
-                },
+                byId.values.filter { it.type == cue && !choices.isNotMine(it.id) },
             )
 
             else -> null
@@ -94,16 +107,19 @@ class InstrumentRegistry(known: Collection<Instrument> = emptyList(), ownerNames
      * to an account). Ignored for confirmed instruments and ones whose funding is already known.
      */
     fun inferFundedBy(id: String, fundedBy: String) {
-        val current = byId[id] ?: return
+        val current = byId[choices.canonicalId(id)] ?: return
+        val funding = choices.canonicalId(fundedBy)
         val settled = current.confirmedByUser || current.fundedBy != null
-        if (settled || id == fundedBy || fundedBy !in byId) return
-        byId[id] = current.copy(fundedBy = fundedBy)
+        val usable = funding != current.id && funding in byId && !choices.isNotMine(funding)
+        if (settled || !usable) return
+        byId[current.id] = current.copy(fundedBy = funding)
     }
 
     /** A debit card is funded by its issuer's account, when the user has exactly one account there. */
     fun inferDebitCardFunding() {
         byId.values.filter { it.type == InstrumentType.DEBIT_CARD && it.issuer != null }.forEach { card ->
-            byId.values.singleOrNull { it.type == InstrumentType.BANK_ACCOUNT && it.issuer == card.issuer }
+            byId.values.filterNot { choices.isNotMine(it.id) }
+                .singleOrNull { it.type == InstrumentType.BANK_ACCOUNT && it.issuer == card.issuer }
                 ?.let { inferFundedBy(card.id, it.id) }
         }
     }
@@ -131,10 +147,12 @@ class InstrumentRegistry(known: Collection<Instrument> = emptyList(), ownerNames
         return confirmed
     }
 
-    private fun add(instrument: Instrument): Instrument {
-        byId[instrument.id] = instrument
-        return instrument
-    }
+    /**
+     * A newly discovered [instrument], unless the user already knows it: one they confirmed (even
+     * with another type) or the one they merged it into.
+     */
+    private fun add(instrument: Instrument): Instrument =
+        byId[choices.canonicalId(instrument.id)] ?: byId.getOrPut(instrument.id) { instrument }
 }
 
 /** The app name and the SMS sender code of one provider ("Pocketly", "PCKTLY") are the same provider. */

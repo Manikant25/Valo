@@ -49,9 +49,13 @@ internal class StatementMatcher(private val registry: InstrumentRegistry, privat
         return rejected
     }
 
-    /** The instrument the user picked on import, else the one with the statement's last-4 digits. */
+    /**
+     * The instrument the user picked on import, else the one with the statement's last-4 digits;
+     * `null` for an instrument the user said isn't theirs.
+     */
     private fun instrumentOf(statement: Statement): Instrument? = statement.instrumentId?.let(registry::instrument)
         ?: statement.instrumentLast4?.let { registry.numbered(it, InstrumentType.BANK_ACCOUNT) }
+            ?.takeUnless { registry.choices.isNotMine(it.id) }
 
     private fun fits(draft: Draft, observation: Observation, date: LocalDate): Boolean {
         val conflicting =
