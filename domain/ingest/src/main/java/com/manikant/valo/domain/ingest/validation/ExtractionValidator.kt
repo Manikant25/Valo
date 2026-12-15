@@ -1,6 +1,7 @@
 package com.manikant.valo.domain.ingest.validation
 
 import com.manikant.valo.core.model.ExtractedTransaction
+import com.manikant.valo.core.model.ParsedBy
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.domain.ingest.IngestConfig
 import com.manikant.valo.domain.ingest.review.ReviewReason
@@ -28,6 +29,9 @@ data class Validation(val extraction: ExtractedTransaction, val balance: Balance
  *   accepted message for the same account (previous balance − debit, or + credit), or lead to the
  *   next one. A break lowers the confidence by [IngestConfig.balanceBreakPenaltyPercent]: messages
  *   go missing, so a break alone isn't proof of a misread.
+ * - **Confidence from the checks.** A model's reading whose balance is [BalanceCheck.CONFIRMED]
+ *   rises to [IngestConfig.llmBalanceConfirmedPercent]: its amount and balance both agree with
+ *   the account's history, which a guess rarely does.
  * - **Confident enough.** Below [IngestConfig.reviewThresholdPercent] the reading goes to review.
  *
  * Call [record] for every reading that reaches the ledger, so later messages are checked against it.
@@ -39,8 +43,14 @@ class ExtractionValidator(private val config: IngestConfig = IngestConfig()) {
     fun validate(message: RawMessage, extraction: ExtractedTransaction): Validation {
         val reasons = textProblems(message, extraction).toMutableSet()
         val balance = if (reasons.isEmpty()) chains.check(message, extraction) else BalanceCheck.UNCHECKED
-        val percent = percentOf(extraction.confidence) -
-            if (balance == BalanceCheck.BROKEN) config.balanceBreakPenaltyPercent else 0
+        val percent = when {
+            balance == BalanceCheck.BROKEN -> percentOf(extraction.confidence) - config.balanceBreakPenaltyPercent
+
+            balance == BalanceCheck.CONFIRMED && extraction.parsedBy == ParsedBy.LLM ->
+                maxOf(percentOf(extraction.confidence), config.llmBalanceConfirmedPercent)
+
+            else -> percentOf(extraction.confidence)
+        }
         val adjusted = extraction.copy(confidence = IngestConfig.fraction(percent.coerceIn(0, IngestConfig.PERCENT)))
         if (percent < config.reviewThresholdPercent) {
             reasons += ReviewReason.LOW_CONFIDENCE

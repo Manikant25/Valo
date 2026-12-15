@@ -271,6 +271,7 @@
     <string name="debug_reason_no_parser">No template reads this format, and there is no model yet</string>
     <string name="debug_reason_unclassified">No rule recognised it, but it mentions money</string>
     <string name="debug_reason_not_transaction">The model says no money moved</string>
+    <string name="debug_reason_model_no_answer">The model gave no answer (timeout or invalid JSON)</string>
     <string name="debug_reason_unreadable">The model\'s answer couldn\'t be read</string>
     <string name="debug_reason_outcome">The text says failed or reversed, the reading says otherwise</string>
     <string name="debug_reason_amount">The amount isn\'t in the text</string>

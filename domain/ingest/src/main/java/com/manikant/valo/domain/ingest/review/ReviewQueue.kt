@@ -76,6 +76,9 @@ class ReviewQueue(private val learned: LearnedTemplates, private val zone: TimeZ
         return Confirmation(CapturedTransaction(item.message, confirmed), template)
     }
 
+    /** Takes item [id] out without a verdict: the pipeline is about to read it again. */
+    internal fun remove(id: String): ReviewItem? = items.remove(id)
+
     /** The user says item [id] moved no money. */
     fun dismiss(id: String): ReviewItem = requireNotNull(items.remove(id)) { "no review item $id" }
 }
