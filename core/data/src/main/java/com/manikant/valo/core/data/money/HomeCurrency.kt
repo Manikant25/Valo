@@ -1,6 +1,8 @@
 package com.manikant.valo.core.data.money
 
 import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.core.datastore.AppPreferencesRepository
+import kotlinx.coroutines.flow.first
 import java.util.Locale
 
 /**
@@ -25,6 +27,15 @@ object HomeCurrencies {
         val code = runCatching { java.util.Currency.getInstance(locale)?.currencyCode }.getOrNull()
         return code?.let(Currency::forCode) ?: FALLBACK
     }
+}
+
+/** The user's chosen home currency, else the device region's. */
+internal class PreferencesHomeCurrency(
+    private val preferences: AppPreferencesRepository,
+    private val locale: () -> Locale = Locale::getDefault,
+) : HomeCurrencySource {
+    override suspend fun homeCurrency(): Currency =
+        preferences.preferences.first().homeCurrency ?: HomeCurrencies.forLocale(locale())
 }
 
 /** The device region's currency, read each time it is asked for. */

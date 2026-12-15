@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.NumberingStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +51,12 @@ internal class DataStoreAppPreferencesRepository(private val dataStore: DataStor
         }
     }
 
+    override suspend fun setHomeCurrency(currency: Currency?) {
+        dataStore.edit {
+            if (currency == null) it.remove(Keys.HOME_CURRENCY) else it[Keys.HOME_CURRENCY] = currency.code
+        }
+    }
+
     override suspend fun setOnboardingStep(step: OnboardingStep) {
         dataStore.edit { it[Keys.ONBOARDING_STEP] = step.storageKey }
     }
@@ -68,6 +75,9 @@ internal class DataStoreAppPreferencesRepository(private val dataStore: DataStor
         val LOCK_TIMEOUT = stringPreferencesKey("app_lock_timeout")
         val PRIVACY_MODE = booleanPreferencesKey("privacy_mode")
         val NUMBERING_STYLE = stringPreferencesKey("numbering_style")
+
+        /** An ISO 4217 code. */
+        val HOME_CURRENCY = stringPreferencesKey("home_currency")
         val ONBOARDING_STEP = stringPreferencesKey("onboarding_step")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
@@ -86,6 +96,7 @@ private fun Preferences.toAppPreferences(): AppPreferences {
         ),
         privacyMode = this[keys.PRIVACY_MODE] ?: defaults.privacyMode,
         numberingStyle = NumberingStyle.entries.byKey(this[keys.NUMBERING_STYLE]) { it.storageKey },
+        homeCurrency = this[keys.HOME_CURRENCY]?.let(Currency::forCode),
         onboarding = OnboardingProgress(
             currentStep = OnboardingStep.entries.byKey(this[keys.ONBOARDING_STEP]) { it.storageKey }
                 ?: defaults.onboarding.currentStep,

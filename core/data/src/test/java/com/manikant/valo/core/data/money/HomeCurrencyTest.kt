@@ -1,6 +1,15 @@
 package com.manikant.valo.core.data.money
 
 import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.core.common.money.NumberingStyle
+import com.manikant.valo.core.datastore.AppPreferences
+import com.manikant.valo.core.datastore.AppPreferencesRepository
+import com.manikant.valo.core.datastore.LockTimeout
+import com.manikant.valo.core.datastore.OnboardingStep
+import com.manikant.valo.core.datastore.ThemePreference
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -38,5 +47,27 @@ class HomeCurrencyTest {
         assertEquals(Currency.INR, source.homeCurrency())
         locale = Locale.forLanguageTag("fr-FR")
         assertEquals(Currency.EUR, source.homeCurrency())
+    }
+
+    @Test
+    fun theUsersChoiceWinsOverTheRegion() = runTest {
+        val preferences = FakePreferences()
+        val source = PreferencesHomeCurrency(preferences) { Locale.forLanguageTag("en-IN") }
+        assertEquals(Currency.INR, source.homeCurrency())
+        preferences.setHomeCurrency(Currency.JPY)
+        assertEquals(Currency.JPY, source.homeCurrency())
+    }
+
+    private class FakePreferences : AppPreferencesRepository {
+        private val stored = MutableStateFlow(AppPreferences())
+        override val preferences: Flow<AppPreferences> = stored
+        override suspend fun setTheme(theme: ThemePreference) = Unit
+        override suspend fun setAppLockEnabled(enabled: Boolean) = Unit
+        override suspend fun setLockTimeout(timeout: LockTimeout) = Unit
+        override suspend fun setPrivacyMode(enabled: Boolean) = Unit
+        override suspend fun setNumberingStyle(style: NumberingStyle?) = Unit
+        override suspend fun setHomeCurrency(currency: Currency?) = stored.update { it.copy(homeCurrency = currency) }
+        override suspend fun setOnboardingStep(step: OnboardingStep) = Unit
+        override suspend fun completeOnboarding() = Unit
     }
 }

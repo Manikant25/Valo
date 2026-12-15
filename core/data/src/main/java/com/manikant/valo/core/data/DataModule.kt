@@ -11,6 +11,8 @@ import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.ExtractionPromptSource
 import com.manikant.valo.core.data.llm.ModelWorkScheduler
 import com.manikant.valo.core.data.llm.WorkManagerModelWorkScheduler
+import com.manikant.valo.core.data.money.HomeCurrencySource
+import com.manikant.valo.core.data.money.PreferencesHomeCurrency
 import com.manikant.valo.core.data.pipeline.DefaultPipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.statement.ImporterStatementReader
@@ -28,7 +30,7 @@ import org.koin.dsl.module
 import kotlin.time.Clock
 
 /**
- * The data layer. Needs `databaseModule`, `statementsModule` and the capture sources bound as
+ * The data layer. Needs `databaseModule`, `dataStoreModule`, `statementsModule` and the capture sources bound as
  * `TransactionSource`, and an `ExtractionModel`: the on-device model's runtime, or
  * `NoExtractionModel` in builds without one (templates only). Nothing is created until a screen
  * asks for the repository; creating it reads the stored ledger and starts live capture. Home's
@@ -48,6 +50,7 @@ val dataModule = module {
     single<ExtractionPromptSource> { AssetExtractionPrompts(androidContext().assets) }
     single { ExtractionModelHost(model = get(), prompts = get(), ioDispatcher = Dispatchers.IO) }
     single<ModelWorkScheduler> { WorkManagerModelWorkScheduler(androidContext()) }
+    single<HomeCurrencySource> { PreferencesHomeCurrency(get()) }
     single<PipelineRepository> {
         DefaultPipelineRepository(
             store = get(),
@@ -59,6 +62,7 @@ val dataModule = module {
             model = get(),
             answers = get(),
             modelWorkScheduler = get(),
+            homeCurrency = get(),
         )
     }
     single<HomeRepository> {
