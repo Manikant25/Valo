@@ -53,12 +53,15 @@ fun interface LlmClassifier {
  *    it", disconnection threats, app-install links, requests to share an OTP or PIN, and money
  *    talk with a link or a call-back from a phone number (banks send from registered headers).
  * 2. **OTP**, 3. **collect request**, 4. **mandate** ("will be debited", AutoPay set-up),
- *    5. **statement generated** (statements, dues and bill reminders): these name amounts but move
- *    no money, so they are ruled out before the transaction rule.
- * 6. **Transaction**: an amount and a past-tense money verb (debited, credited, spent, paid,
+ *    5. **statement generated** (statements, dues and bill reminders), 6. **notices** that name an
+ *    amount the user's bank already reported or never moved: a bank's "alerts sent in error,
+ *    please disregard", a mutual fund's SIP receipt (the bank's debit is the transaction), a
+ *    merchant's "payment not completed, will be refunded", a PUC certificate notice. These move no
+ *    money, so they are ruled out before the transaction rule.
+ * 7. **Transaction**: an amount and a past-tense money verb (debited, credited, spent, paid,
  *    received, withdrawn, refunded, reversed, failed…). Failed and reversed payments are
  *    transactions with an [TxnOutcome].
- * 7. **Balance info**, 8. **promo**, else [MessageClass.OTHER], uncertain (and flagged
+ * 8. **Balance info**, 9. **promo**, else [MessageClass.OTHER], uncertain (and flagged
  *    [Classification.mayBeTransaction] when it has a money verb and a bare number).
  *
  * A wrong "transaction" is the costly mistake: noise must never reach the ledger. So every
@@ -107,6 +110,10 @@ class MessageClassifier {
         COLLECT(MessageClass.COLLECT_REQUEST),
         MANDATE(MessageClass.MANDATE),
         STATEMENT(MessageClass.STATEMENT_GENERATED),
+        BANK_CORRECTION(MessageClass.OTHER),
+        INVESTMENT_NOTICE(MessageClass.OTHER),
+        PENDING_REFUND(MessageClass.OTHER),
+        GOVERNMENT_NOTICE(MessageClass.OTHER),
     }
 
     private companion object {
@@ -157,6 +164,16 @@ class MessageClassifier {
                     """(?:total|min(?:imum)?\.?)\s+(?:amt\.?\s+|amount\s+)?due""",
                 RegexOption.IGNORE_CASE,
             ),
+            NoiseRule.BANK_CORRECTION to
+                words("""(?:re-?sent|sent|triggered)\s+in\s+error|(?:please|kindly|pls)\s+disregard"""),
+            NoiseRule.INVESTMENT_NOTICE to words(
+                """folio|dear\s+investor|units?\s+(?:allot+ed|allocated)|allot+ed\s+[\d.,]+\s+units|""" +
+                    """nav\s+(?:of\s+)?(?:rs\.?\s?|inr\s?|₹\s?)?\d[\d.,]*""",
+            ),
+            NoiseRule.PENDING_REFUND to words(
+                """(?:will|would|shall)\s+(?:be|get)\s+refunded|not\s+(?:been\s+)?completed""",
+            ),
+            NoiseRule.GOVERNMENT_NOTICE to words("""pollution\s+under\s+control|puc\s+(?:certificate|cert\.?)"""),
         )
 
         val MONEY_VERB = words(
