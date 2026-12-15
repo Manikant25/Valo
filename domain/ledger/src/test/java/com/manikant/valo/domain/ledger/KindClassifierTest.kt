@@ -401,4 +401,50 @@ class KindClassifierTest {
         assertEquals(TxnKind.INTERNAL_TRANSFER, result.kinds["c2"])
         assertEquals(listOf(TxnLink("d", "c", LinkType.TRANSFER_PAIR)), result.links)
     }
+
+    @Test
+    fun `a card bill paid through a bill-pay app pairs with the card's payment alert days later`() {
+        val viaApp = txn("d", "2026-03-10 09:00:00", 12_480_50).paying("CRED Club")
+        val received = txn("c", "2026-03-11 18:30:00", 12_480_50, "i-8148").credit()
+            .hinted(TxnKind.CARD_BILL_PAYMENT)
+
+        val result = KindClassifier(registry).classify(listOf(viaApp, received))
+
+        assertEquals(TxnKind.CARD_BILL_PAYMENT, result.kinds["d"])
+        assertEquals(TxnKind.CARD_BILL_PAYMENT, result.kinds["c"])
+        assertEquals(listOf(TxnLink("d", "c", LinkType.TRANSFER_PAIR)), result.links)
+
+        val nextMonth = txn("d2", "2026-04-10 09:00:00", 9_000_00).paying("CRED Club")
+        assertEquals(TxnKind.CARD_BILL_PAYMENT, classifier.classify(listOf(viaApp, received, nextMonth)).kinds["d2"])
+    }
+
+    @Test
+    fun `paying a bill-pay app with no card credit to match stays a purchase`() {
+        val viaApp = txn("d", "2026-03-10 09:00:00", 12_480_50).paying("CRED Club")
+        val otherAmount = txn("c", "2026-03-11 18:30:00", 12_000_00, "i-8148").credit()
+            .hinted(TxnKind.CARD_BILL_PAYMENT)
+
+        val result = KindClassifier(
+            InstrumentRegistry().apply {
+                numbered("8744", InstrumentType.BANK_ACCOUNT, "ZENBNK")
+                numbered("8148", InstrumentType.CREDIT_CARD, "KSTRBK")
+            },
+        ).classify(listOf(viaApp, otherAmount))
+
+        assertEquals(TxnKind.PURCHASE, result.kinds["d"])
+        assertEquals(TxnKind.CARD_BILL_PAYMENT, result.kinds["c"])
+        assertTrue(result.links.isEmpty())
+    }
+
+    @Test
+    fun `cashback credited to a card is earned, not a bill payment or a refund`() {
+        val cashback = txn("c", "2026-03-11 18:30:00", 150_00, "i-8148").credit().paying("Cashback")
+        val sameAmount = txn("d", "2026-03-11 18:35:00", 150_00)
+
+        val result = classifier.classify(listOf(sameAmount, cashback))
+
+        assertEquals(TxnKind.INCOME, result.kinds["c"])
+        assertEquals(TxnKind.PURCHASE, result.kinds["d"])
+        assertTrue(result.links.isEmpty())
+    }
 }

@@ -13,8 +13,8 @@ internal data class TransferPair(val debit: TxnCandidate, val credit: TxnCandida
  *    NEFT and UPI print the same RRN on both sides);
  * 2. a payee-less credit to a card, BNPL account, UPI Lite or wallet ("credited to your card",
  *    "₹500 added to UPI Lite") and an account debit of the same amount: one that looks like
- *    paying it (biller ID, "credit card", a UPI Lite or wallet load, a payee that paid this
- *    instrument before) within [LedgerConfig.billPaymentWindow], else any purchase-like one
+ *    paying it (biller ID, "credit card", a bill-pay app such as CRED, a UPI Lite or wallet load,
+ *    a payee that paid this instrument before) within [LedgerConfig.billPaymentWindow], else any purchase-like one
  *    within [LedgerConfig.looseTransferWindow].
  *
  * The pair's kind follows the receiving instrument: card or BNPL → bill payment, UPI Lite or
@@ -58,10 +58,14 @@ internal class TransferMatcher(private val registry: InstrumentRegistry, private
         return billLike.minWithOrNull(order) ?: loose.minWithOrNull(order)
     }
 
-    private fun billLike(debit: TxnCandidate, payableId: String): Boolean = debit.kindHint in OWN_MOVE_HINTS ||
-        debit.counterparties.any {
-            KindCues.isCardBill(it) || KindCues.topup(it) != null || registry.ownParties.instrumentFor(it) == payableId
-        }
+    private fun billLike(debit: TxnCandidate, payableId: String): Boolean {
+        val card = registry.instrument(payableId)?.type in LIABILITIES
+        return debit.kindHint in OWN_MOVE_HINTS ||
+            debit.counterparties.any {
+                KindCues.isCardBill(it) || (card && KindCues.isBillPayApp(it)) || KindCues.topup(it) != null ||
+                    registry.ownParties.instrumentFor(it) == payableId
+            }
+    }
 
     private fun sameMoney(a: TxnCandidate, b: TxnCandidate) = a.amount == b.amount
 
