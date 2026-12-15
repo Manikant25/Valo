@@ -1,6 +1,10 @@
 package com.manikant.valo.core.data.pipeline
 
 import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.data.llm.ModelRunOutcome
+import com.manikant.valo.core.data.llm.ModelStatus
+import com.manikant.valo.core.data.llm.ModelWorkRequest
+import com.manikant.valo.core.data.llm.ModelWorkState
 import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
@@ -55,8 +59,33 @@ interface PipelineRepository {
     /**
      * Reads the history of the [sourceType] sources (the SMS inbox), newest first, at most [limit]
      * messages, and runs it through the pipeline. Returns how many messages were read.
+     *
+     * The templates run at once; messages they can't read wait in review and, when the on-device
+     * model can be used, for the model's background work ([modelWork]), which this schedules.
      */
     suspend fun backfill(sourceType: SourceType, limit: Int? = null): Int
+
+    /** Whether messages no template reads go to the on-device model, or only to review (lite mode). */
+    val modelStatus: StateFlow<ModelStatus>
+
+    /** The model's background work; its progress is in [PipelineState.modelQueue]. */
+    val modelWork: Flow<ModelWorkState>
+
+    /** Schedules the model's background work for the messages waiting now. */
+    fun startModelWork()
+
+    /** Stops the model's background work; the messages keep waiting, in review. */
+    fun cancelModelWork()
+
+    /** Forgets that the model failed to load, so the next run tries again. */
+    suspend fun retryModel()
+
+    /**
+     * The background work itself: runs the model over the waiting messages, newest first, at most
+     * [maxMessages]. In a new process it first reads [ModelWorkRequest.sourceType] again, as the
+     * messages were kept in memory only. Never throws for a model that can't be used.
+     */
+    suspend fun runModelWork(request: ModelWorkRequest, maxMessages: Int? = null): ModelRunOutcome
 
     /** Confirms review item [itemId] as proposed, or as the user's [correction]; teaches a learned template. */
     suspend fun confirm(itemId: String, correction: ExtractedTransaction? = null)

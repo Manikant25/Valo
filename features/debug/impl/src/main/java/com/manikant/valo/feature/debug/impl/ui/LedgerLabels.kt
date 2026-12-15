@@ -64,10 +64,12 @@ internal fun LinkType.label(outgoing: Boolean): Int = when (this) {
 }
 
 @StringRes
+@Suppress("CyclomaticComplexMethod") // A flat mapping: one branch per reason.
 internal fun ReviewReason.label(): Int = when (this) {
     ReviewReason.NO_PARSER -> R.string.debug_reason_no_parser
     ReviewReason.UNCLASSIFIED -> R.string.debug_reason_unclassified
     ReviewReason.EXTRACTOR_SAYS_NOT_TRANSACTION -> R.string.debug_reason_not_transaction
+    ReviewReason.MODEL_NO_ANSWER -> R.string.debug_reason_model_no_answer
     ReviewReason.UNREADABLE_EXTRACTION -> R.string.debug_reason_unreadable
     ReviewReason.OUTCOME_CONFLICT -> R.string.debug_reason_outcome
     ReviewReason.AMOUNT_NOT_IN_TEXT -> R.string.debug_reason_amount

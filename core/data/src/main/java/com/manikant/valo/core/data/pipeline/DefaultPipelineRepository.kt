@@ -2,9 +2,19 @@ package com.manikant.valo.core.data.pipeline
 
 import com.manikant.valo.core.data.fixture.FixtureFiles
 import com.manikant.valo.core.data.fixture.PersonaFixtureReader
+import com.manikant.valo.core.data.llm.ExtractionModelHost
+import com.manikant.valo.core.data.llm.ModelRunOutcome
+import com.manikant.valo.core.data.llm.ModelStatus
+import com.manikant.valo.core.data.llm.ModelWorkRequest
+import com.manikant.valo.core.data.llm.ModelWorkScheduler
+import com.manikant.valo.core.data.llm.ModelWorkState
+import com.manikant.valo.core.data.llm.NoExtractionModel
+import com.manikant.valo.core.data.llm.NoModelWorkScheduler
 import com.manikant.valo.core.data.statement.StatementRead
 import com.manikant.valo.core.data.statement.StatementReader
+import com.manikant.valo.core.database.InMemoryModelAnswerStore
 import com.manikant.valo.core.database.LedgerStore
+import com.manikant.valo.core.database.ModelAnswerStore
 import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
@@ -13,8 +23,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
@@ -39,13 +51,18 @@ import kotlin.time.Duration.Companion.seconds
  *
  * Every change runs under one lock, on [workDispatcher]. Nothing is logged.
  */
+@Suppress("TooManyFunctions") // One override per repository operation, plus the restore and live-capture paths.
 internal class DefaultPipelineRepository(
     private val store: LedgerStore,
     private val sources: List<TransactionSource>,
     fixtureFiles: FixtureFiles,
     private val statementReader: StatementReader,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     private val workDispatcher: CoroutineDispatcher,
+    private val model: ExtractionModelHost = ExtractionModelHost(NoExtractionModel, { null }, workDispatcher),
+    private val answers: ModelAnswerStore = InMemoryModelAnswerStore(),
+    private val modelWorkScheduler: ModelWorkScheduler = NoModelWorkScheduler,
+    private val nanoTime: () -> Long = System::nanoTime,
 ) : PipelineRepository {
 
     private val fixtures = PersonaFixtureReader(fixtureFiles)
@@ -54,7 +71,14 @@ internal class DefaultPipelineRepository(
     private var session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList())
     private val holder = PipelineStateHolder(store)
 
+    private val modelRunner =
+        PipelineModelRunner(lock, holder, model, answers, workDispatcher, nanoTime) { session }
+
     override val state: StateFlow<PipelineState> = holder.state
+
+    override val modelStatus: StateFlow<ModelStatus> = model.status
+
+    override val modelWork: Flow<ModelWorkState> = modelWorkScheduler.state
 
     override val personas: List<String> by lazy { fixtures.available() }
 
@@ -68,6 +92,7 @@ internal class DefaultPipelineRepository(
             sources.forEach { source -> launch { source.live().collect { arrived.send(it) } } }
             restore()
             ready.complete(Unit)
+            model.refresh()
             for (message in arrived) onLive(message)
         }
     }
@@ -112,6 +137,8 @@ internal class DefaultPipelineRepository(
 
     override suspend fun loadPersona(persona: String, withStatements: Boolean, withMerchantCorrections: Boolean) =
         change(ActivityKind.LOADING_PERSONA) {
+            // Real messages waiting for the model are gone with the real session.
+            modelWorkScheduler.cancel()
             val fixture = fixtures.read(persona)
             store.clearAll()
             val rules = if (withMerchantCorrections) fixture.merchantRules else emptyList()
@@ -129,7 +156,17 @@ internal class DefaultPipelineRepository(
             holder.rebuild(session)
         }
 
-    override suspend fun backfill(sourceType: SourceType, limit: Int?): Int = change(ActivityKind.READING_INBOX) {
+    override suspend fun backfill(sourceType: SourceType, limit: Int?): Int {
+        val read = readInbox(sourceType, limit)
+        model.refresh()
+        if (!model.status.value.isLite && holder.state.value.modelQueue.waiting > 0) {
+            modelWorkScheduler.schedule(ModelWorkRequest(sourceType, limit))
+        }
+        return read
+    }
+
+    /** Templates now; what they can't read waits for the model. */
+    private suspend fun readInbox(sourceType: SourceType, limit: Int?): Int = change(ActivityKind.READING_INBOX) {
         startRealSession()
         val read = mutableListOf<RawMessage>()
         sources.filter { it.sourceType == sourceType }.forEach { source ->
@@ -180,7 +217,31 @@ internal class DefaultPipelineRepository(
         }
     }
 
+    override fun startModelWork() = modelWorkScheduler.schedule(ModelWorkRequest())
+
+    override fun cancelModelWork() = modelWorkScheduler.cancel()
+
+    override suspend fun retryModel() = model.retry()
+
+    override suspend fun runModelWork(request: ModelWorkRequest, maxMessages: Int?): ModelRunOutcome {
+        ready.await()
+        val sourceType = request.sourceType
+        val kind = lock.withLock { session.kind }
+        // A new process: the messages were in memory only, so read them again. Templates and
+        // stored answers make that quick.
+        if (sourceType != null && (kind == SessionKind.EMPTY || kind == SessionKind.RESTORED)) {
+            readInbox(sourceType, request.limit)
+        }
+        return try {
+            modelRunner.run(maxMessages)
+        } finally {
+            // The model takes gigabytes: free it when the queue is done or the work is stopped.
+            withContext(NonCancellable) { model.unload() }
+        }
+    }
+
     override suspend fun clearAll() = change(ActivityKind.CLEARING) {
+        modelWorkScheduler.cancel()
         store.clearAll()
         session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList())
         holder.reset()
@@ -195,6 +256,7 @@ internal class DefaultPipelineRepository(
                 try {
                     block()
                 } finally {
+                    modelRunner.refreshWaiting()
                     holder.idle()
                 }
             }
@@ -206,7 +268,7 @@ internal class DefaultPipelineRepository(
      * is traced, and the ledger is rebuilt by the next backfill, import or review.
      */
     private suspend fun onLive(message: RawMessage) {
-        lock.withLock {
+        val waits = lock.withLock {
             withContext(workDispatcher) {
                 when (session.kind) {
                     SessionKind.FIXTURE -> holder.skipLive()
@@ -222,8 +284,20 @@ internal class DefaultPipelineRepository(
                         holder.rebuild(session)
                     }
                 }
+                modelRunner.refreshWaiting()
+                session.kind != SessionKind.FIXTURE && message.id in session.awaitingModel()
             }
         }
+        if (waits) scope.launch(workDispatcher) { readLive(message.id) }
+    }
+
+    /**
+     * A live message no template read: the model reads it now if it is loaded; otherwise it waits
+     * for the background work, which loads the model when the phone allows.
+     */
+    private suspend fun readLive(messageId: String) {
+        val readNow = modelRunner.readIfLoaded(messageId)
+        if (!readNow && !model.status.value.isLite) modelWorkScheduler.schedule(ModelWorkRequest(), replace = false)
     }
 
     /** Leaves a persona or a restored ledger for real capture, keeping what the user taught. */

@@ -18,6 +18,12 @@ data class IngestConfig(
     val learnedConfidencePercent: Int = 90,
     /** The LLM extractor, after its answer passed the text checks. */
     val llmConfidencePercent: Int = 80,
+    /**
+     * The LLM extractor, when the running balance it read also follows from the previous message
+     * for the account ([com.manikant.valo.domain.ingest.validation.BalanceCheck.CONFIRMED]): the
+     * amount and the balance were then both checked against the account's history.
+     */
+    val llmBalanceConfirmedPercent: Int = 90,
     /** Below this, an extraction goes to the review queue instead of the ledger. */
     val reviewThresholdPercent: Int = 80,
     /**
@@ -34,6 +40,7 @@ data class IngestConfig(
             templateConfidencePercent,
             learnedConfidencePercent,
             llmConfidencePercent,
+            llmBalanceConfirmedPercent,
             reviewThresholdPercent,
             balanceBreakPenaltyPercent,
         )

@@ -8,6 +8,7 @@ import com.manikant.valo.core.database.databaseModule
 import com.manikant.valo.core.datastore.dataStoreModule
 import com.manikant.valo.core.security.securityModule
 import com.manikant.valo.debug.DeveloperScreens
+import com.manikant.valo.debug.ModelRuntime
 import com.manikant.valo.feature.accounts.impl.accountsModule
 import com.manikant.valo.feature.activity.impl.activityModule
 import com.manikant.valo.feature.alerts.impl.alertsModule
@@ -70,9 +71,10 @@ val appModule = module {
 
 /**
  * The whole graph, started in `ValoApplication`: `:app` plus one module per core, capture and
- * `:impl` module, plus the flavor's own ([flavorModules]: the SMS source in `full`) and, in debug
- * builds, the developer screens' ([DeveloperScreens.modules]). Definitions are lazy, so listing a
- * module here costs nothing until something asks for it.
+ * `:impl` module, plus the flavor's own ([flavorModules]: the SMS source in `full`), the on-device
+ * model's runtime ([ModelRuntime.modules]: LiteRT-LM in debug builds, none in release) and, in
+ * debug builds, the developer screens' ([DeveloperScreens.modules]). Definitions are lazy, so
+ * listing a module here costs nothing until something asks for it.
  */
 val valoModules: List<Module> = listOf(
     appModule,
@@ -92,4 +94,4 @@ val valoModules: List<Module> = listOf(
     lockModule,
     onboardingModule,
     widgetsModule,
-) + flavorModules + DeveloperScreens.modules
+) + flavorModules + ModelRuntime.modules + DeveloperScreens.modules

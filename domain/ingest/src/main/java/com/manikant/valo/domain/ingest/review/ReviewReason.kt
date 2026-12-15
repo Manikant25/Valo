@@ -11,6 +11,9 @@ enum class ReviewReason {
     /** The classifier says transaction; the extractor says no money moved. */
     EXTRACTOR_SAYS_NOT_TRANSACTION,
 
+    /** The model gave no usable answer: it timed out, or its reply wasn't the JSON asked for. */
+    MODEL_NO_ANSWER,
+
     /** The extractor returned a value that isn't an amount, a date or four digits. */
     UNREADABLE_EXTRACTION,
 
