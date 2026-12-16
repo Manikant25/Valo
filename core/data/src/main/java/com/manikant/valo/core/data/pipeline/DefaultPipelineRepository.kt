@@ -10,6 +10,8 @@ import com.manikant.valo.core.data.llm.ModelWorkScheduler
 import com.manikant.valo.core.data.llm.ModelWorkState
 import com.manikant.valo.core.data.llm.NoExtractionModel
 import com.manikant.valo.core.data.llm.NoModelWorkScheduler
+import com.manikant.valo.core.data.money.HomeCurrencySource
+import com.manikant.valo.core.data.money.LocaleHomeCurrency
 import com.manikant.valo.core.data.statement.StatementRead
 import com.manikant.valo.core.data.statement.StatementReader
 import com.manikant.valo.core.database.InMemoryModelAnswerStore
@@ -64,13 +66,14 @@ internal class DefaultPipelineRepository(
     private val answers: ModelAnswerStore = InMemoryModelAnswerStore(),
     private val modelWorkScheduler: ModelWorkScheduler = NoModelWorkScheduler,
     private val nanoTime: () -> Long = System::nanoTime,
+    private val homeCurrency: HomeCurrencySource = LocaleHomeCurrency(),
 ) : PipelineRepository {
 
     private val fixtures = PersonaFixtureReader(fixtureFiles)
     private val lock = Mutex()
     private val ready = CompletableDeferred<Unit>()
     private var session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList())
-    private val holder = PipelineStateHolder(store)
+    private val holder = PipelineStateHolder(store, homeCurrency)
 
     private val modelRunner =
         PipelineModelRunner(lock, holder, model, answers, workDispatcher, nanoTime) { session }
@@ -117,7 +120,10 @@ internal class DefaultPipelineRepository(
                     val kind = if (stored.transactions.isEmpty()) SessionKind.EMPTY else SessionKind.RESTORED
                     val choices = store.instrumentChoices()
                     session = PipelineSession(kind, store.learnedTemplates(), store.rules(), choices = choices)
-                    val ledger = with(stored) { LedgerView(instruments, transactions, sources, links, cycles) }
+                    val home = homeCurrency.homeCurrency()
+                    val ledger = with(stored) {
+                        LedgerView(instruments, transactions, sources, links, cycles, homeCurrency = home)
+                    }
                     holder.reset(
                         PipelineState(
                             ledger = ledger,
@@ -276,7 +282,7 @@ internal class DefaultPipelineRepository(
         modelWorkScheduler.cancel()
         store.clearAll()
         session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList())
-        holder.reset()
+        holder.reset(PipelineState(ledger = LedgerView.empty(homeCurrency.homeCurrency())))
     }
 
     /** Waits for the restore, then runs [block] under the lock on the work dispatcher, showing [kind] meanwhile. */

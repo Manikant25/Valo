@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.manikant.valo.core.common.money.AmountKind
-import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.pipeline.MonthReport
 import com.manikant.valo.core.data.pipeline.TotalKind
@@ -86,7 +85,7 @@ private fun SpentSection(state: MonthUiState, report: MonthReport) {
         categories.forEach { category ->
             AmountLine(
                 categoryName(category),
-                report.spent.byCategory[category] ?: zero(),
+                report.spent.byCategory[category] ?: report.zero(),
                 expected = state.expected(TotalKind.SPENT_BY_CATEGORY, category),
             )
         }
@@ -127,7 +126,7 @@ private fun OwedSection(state: MonthUiState, report: MonthReport) {
         keys.forEach { key ->
             AmountLine(
                 state.instruments[key] ?: key,
-                outstanding[key] ?: zero(),
+                outstanding[key] ?: report.zero(),
                 expected = state.expected(TotalKind.OWED_BY_INSTRUMENT, key),
             )
         }
@@ -167,4 +166,5 @@ private fun CoverageSection(state: MonthUiState, report: MonthReport) {
     }
 }
 
-private fun zero() = Money.zero(Currency.INR)
+/** Zero in the ledger's home currency, which every total of the report is in. */
+private fun MonthReport.zero() = Money.zero(spent.total.currency)

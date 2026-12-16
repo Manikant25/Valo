@@ -23,7 +23,7 @@ sealed interface SafeToSpend {
         val daysLeft: Int,
         /** Every bank account, UPI Lite, wallet and cash, known or not. */
         val balances: List<HeldBalance>,
-        /** The known balances added up: what is really yours today. */
+        /** The known balances added up, in the home currency: what is really yours today. */
         val held: Money,
         /** Card and BNPL bills due before payday (and overdue ones), what is left to pay on them. */
         val cardBills: List<Due>,
@@ -35,7 +35,7 @@ sealed interface SafeToSpend {
         val buffer: Money,
         /** held − card bills − bills − goal savings − buffer; negative is a shortfall. */
         val available: Money,
-        /** [available] ÷ [daysLeft], rounded down to whole rupees; zero when nothing is available. */
+        /** [available] ÷ [daysLeft], rounded down to whole major units; zero when nothing is available. */
         val perDay: Money,
     ) : SafeToSpend {
         /** Card bills and other bills before payday together. */
@@ -43,6 +43,23 @@ sealed interface SafeToSpend {
 
         /** Every instrument's balance is known; when not, [held] may be low. */
         val complete: Boolean get() = balances.all { it.balance != null }
+
+        /** Known balances in another currency with no rate for today: left out of [held]. */
+        val unconvertedBalances: List<HeldBalance> get() = balances.filter {
+            it.balance != null &&
+                it.homeBalance == null
+        }
+
+        /** Dues in another currency with no rate for today: left out of the dues totals. */
+        val unconvertedDues: List<Due> get() = (cardBills + bills).filter { it.homeAmount == null }
+
+        /**
+         * Everything was converted to the home currency: no balance, due or transaction was left
+         * out for want of an exchange rate.
+         */
+        val converted: Boolean
+            get() = unconvertedBalances.isEmpty() && unconvertedDues.isEmpty() &&
+                balances.all { it.unconverted.isEmpty() }
 
         /** How much the dues and set-asides exceed what is held, when they do. */
         val shortfall: Money? get() = (-available).takeIf { available.isNegative }
@@ -81,7 +98,9 @@ sealed interface SafeToSpend {
  * 5. **Per day:** what is left ÷ days to payday (today included), rounded down to whole rupees so
  *    it never overstates; zero when nothing is left.
  *
- * Integer [Money] throughout.
+ * Integer [Money] throughout, in the ledger's home currency: balances and dues in another
+ * currency are converted at today's rate, and left out (and listed) when no rate is known
+ * ([SafeToSpend.Available.converted]).
  */
 class SafeToSpendEngine(private val snapshot: LedgerSnapshot) {
 
@@ -112,9 +131,9 @@ class SafeToSpendEngine(private val snapshot: LedgerSnapshot) {
         val dues = DuesEngine(snapshot).upcoming(DateRange(today, next.minus(1, DateTimeUnit.DAY)), today).open
         val (cardBills, recurring) = dues.partition { it.kind == DueKind.CARD_BILL || it.kind == DueKind.BNPL_BILL }
         val bills = recurring.filter { it.fromMoneyHeld }
-        val held = snapshot.total(balances.mapNotNull { it.balance })
-        val cardBillsTotal = snapshot.total(cardBills.map { it.amount })
-        val billsTotal = snapshot.total(bills.map { it.amount })
+        val held = snapshot.total(balances.mapNotNull { it.homeBalance })
+        val cardBillsTotal = snapshot.total(cardBills.mapNotNull { it.homeAmount })
+        val billsTotal = snapshot.total(bills.mapNotNull { it.homeAmount })
         val available = held - cardBillsTotal - billsTotal - goalSavings - buffer
         val daysLeft = today.daysUntil(next)
         return SafeToSpend.Available(

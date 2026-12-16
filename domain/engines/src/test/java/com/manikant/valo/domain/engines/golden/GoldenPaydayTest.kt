@@ -44,7 +44,13 @@ class GoldenPaydayTest {
         val fixture = PersonaFixture.load(persona, root)
         val ledger = MerchantResolver(rules = FixtureCorrections.oneRulePerMerchant(fixture))
             .categorize(FixtureLedger.reconcile(fixture, FixtureStatements.load(persona, root)).ledger)
-        return LedgerSnapshot(ledger.instruments, ledger.transactions, ledger.links, ledger.cycles)
+        return LedgerSnapshot(
+            ledger.instruments,
+            ledger.transactions,
+            ledger.links,
+            ledger.cycles,
+            PersonaFixture.CURRENCY,
+        )
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.manikant.valo.core.datastore
 
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.NumberingStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -24,6 +25,9 @@ interface AppPreferencesRepository {
 
     /** `null` clears the choice, so the app follows the device region again. */
     suspend fun setNumberingStyle(style: NumberingStyle?)
+
+    /** `null` clears the choice, so the home currency follows the device region again. */
+    suspend fun setHomeCurrency(currency: Currency?)
 
     /** Records the screen to resume at. */
     suspend fun setOnboardingStep(step: OnboardingStep)

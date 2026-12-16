@@ -1,5 +1,6 @@
 package com.manikant.valo.feature.accounts.impl
 
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.pipeline.ActivityKind
 import com.manikant.valo.core.data.pipeline.LedgerView
@@ -124,8 +125,8 @@ internal data class InstrumentItem(
     val instrument: Instrument,
     /** The label of the instrument that pays for this one. */
     val fundedByLabel: String?,
-    /** ISO 4217 codes of the amounts seen on it; empty before any transaction. */
-    val currencies: List<String>,
+    /** The currencies of the amounts seen on it, by ISO 4217 code; empty before any transaction. */
+    val currencies: List<Currency>,
     val transactions: Int,
     val firstSeen: LocalDate?,
     val lastSeen: LocalDate?,
@@ -165,7 +166,7 @@ private fun Instrument.toItem(ledger: LedgerView, choices: List<InstrumentChoice
     return InstrumentItem(
         instrument = this,
         fundedByLabel = fundedBy?.let { ledger.instrument(it)?.label },
-        currencies = own.map { it.amount.currency.code }.distinct().sorted(),
+        currencies = own.map { it.amount.currency }.distinct().sortedBy { it.code },
         transactions = own.size,
         firstSeen = dates.minOrNull(),
         lastSeen = dates.maxOrNull(),

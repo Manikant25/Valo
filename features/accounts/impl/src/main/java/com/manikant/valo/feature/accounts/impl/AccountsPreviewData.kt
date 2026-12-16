@@ -11,8 +11,6 @@ import kotlinx.datetime.LocalDate
 @Suppress("MagicNumber")
 internal object AccountsPreviewData {
 
-    private val euro = Currency("EUR", "€", 2, Currency.UnitName("euro", "euros"), Currency.UnitName("cent", "cents"))
-
     val account = instrument("i-2235", InstrumentType.BANK_ACCOUNT, "Northwind Bank ••2235", "2235", confirmed = true)
     val card = instrument("i-1049", InstrumentType.CREDIT_CARD, "Northwind Card ••1049", "1049")
     val debit = instrument("i-7781", InstrumentType.DEBIT_CARD, "Debit Card ••7781", "7781").copy(fundedBy = account.id)
@@ -27,7 +25,7 @@ internal object AccountsPreviewData {
             ),
             AccountGroup.BANK_ACCOUNTS to listOf(
                 item(account, 230, Money(4_680_000, Currency.INR), Currency.INR),
-                item(travel, 18, Money(98_050, euro), euro),
+                item(travel, 18, Money(98_050, Currency.EUR), Currency.EUR),
             ),
         ),
         notMine = listOf(parent),
@@ -44,7 +42,7 @@ internal object AccountsPreviewData {
     ) = InstrumentItem(
         instrument = instrument,
         fundedByLabel = fundedBy,
-        currencies = listOf(currency.code),
+        currencies = listOf(currency),
         transactions = transactions,
         firstSeen = LocalDate(2026, 1, 3),
         lastSeen = LocalDate(2026, 12, 14),

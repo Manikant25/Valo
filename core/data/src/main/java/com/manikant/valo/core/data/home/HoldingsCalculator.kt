@@ -44,7 +44,10 @@ internal class HoldingsCalculator(
             Holding(refs.of(outflow.instrumentId, outflow.type), balance, exact)
         }
         val holdings = accounts + gaps
-        return ReallyYours(total = holdings.mapNotNull { it.balance }.sum(snapshot.currency), holdings = holdings)
+        // Each balance in the home currency at the day's rate; one with no known rate is left out like an unknown one.
+        val total = holdings.mapNotNull { holding -> holding.balance?.let { snapshot.toHome(it, end) } }
+            .sum(snapshot.homeCurrency)
+        return ReallyYours(total = total, holdings = holdings)
     }
 
     private fun bankBalance(account: Instrument, end: LocalDate): Money? {
@@ -81,8 +84,10 @@ internal class HoldingsCalculator(
         val known = (listOfNotNull(fromMessage) + fromStatements)
             .maxWithOrNull(compareBy<KnownBalance> { it.after }.thenBy { it.fromStatement })
             ?: return null
-        return known.balance +
-            moves.drop(known.after).filter { it.kind !in NEVER_MOVES }.map(::signed).sum(snapshot.currency)
+        // Later moves in another currency are converted into the balance's; one with no known rate is left out.
+        return moves.drop(known.after).filter { it.kind !in NEVER_MOVES }
+            .mapNotNull { snapshot.convert(signed(it), known.balance.currency, snapshot.dateOf(it)) }
+            .fold(known.balance) { total, amount -> total + amount }
     }
 
     /**
@@ -106,8 +111,10 @@ internal class HoldingsCalculator(
             else -> {
                 val since = CoverageEngine(snapshot).coverage(DateRange(anchor.date, end)).outflows
                     .firstOrNull { it.instrumentId == instrumentId }
-                val change = since?.let { it.loaded - it.logged } ?: Money.zero(snapshot.currency)
-                anchor.balance + change to false
+                // The coverage engine reports in the home currency.
+                val start = snapshot.toHome(anchor.balance, anchor.date)
+                val change = since?.let { it.loaded - it.logged } ?: Money.zero(snapshot.homeCurrency)
+                start?.plus(change) to false
             }
         }
     }

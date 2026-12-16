@@ -1,5 +1,6 @@
 package com.manikant.valo.feature.home.impl
 
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.home.HomeRepository
 import com.manikant.valo.core.data.home.HomeState
@@ -41,6 +42,8 @@ internal class FakePreferences(initial: AppPreferences = AppPreferences()) : App
     override suspend fun setPrivacyMode(enabled: Boolean) = Unit
 
     override suspend fun setNumberingStyle(style: NumberingStyle?) = Unit
+
+    override suspend fun setHomeCurrency(currency: Currency?) = Unit
 
     override suspend fun setOnboardingStep(step: OnboardingStep) = Unit
 

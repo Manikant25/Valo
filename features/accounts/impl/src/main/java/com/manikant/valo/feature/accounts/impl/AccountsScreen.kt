@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.EmptyState
 import com.manikant.valo.core.designsystem.component.SkeletonCard
@@ -190,13 +191,17 @@ private fun NotMineRow(instrument: Instrument, onClick: () -> Unit) {
     }
 }
 
-/** "Credit card · ending 1049 · INR". */
+/** "Credit card · ending 1049 · EUR €". */
 @Composable
-internal fun typeLine(instrument: Instrument, currencies: List<String>): String = listOfNotNull(
+internal fun typeLine(instrument: Instrument, currencies: List<Currency>): String = listOfNotNull(
     stringResource(instrument.type.label()),
     instrument.last4?.let { stringResource(R.string.accounts_ending, it) },
-    currencies.takeIf { it.isNotEmpty() }?.joinToString(", "),
+    currencies.takeIf { it.isNotEmpty() }?.joinToString(", ", transform = ::currencyLabel),
 ).joinToString(" · ")
+
+/** The ISO code, with the symbol when it says more than the code ("EUR €", but "CHF"). */
+internal fun currencyLabel(currency: Currency): String =
+    if (currency.symbol == currency.code) currency.code else "${currency.code} ${currency.symbol}"
 
 @Composable
 internal fun Secondary(text: String, modifier: Modifier = Modifier) {

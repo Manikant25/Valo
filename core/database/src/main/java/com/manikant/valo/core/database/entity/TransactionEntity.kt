@@ -9,7 +9,7 @@ import androidx.room.PrimaryKey
 /**
  * Row for [com.manikant.valo.core.model.Transaction].
  *
- * Money is a whole number of minor units (paise for INR) plus the ISO 4217 code, never a Float or
+ * Money is a whole number of minor units (cents, paise, whole yen) plus the ISO 4217 code, never a Float or
  * Double. [balanceAfterMinor] shares [currency] with the amount; the model enforces that.
  * [occurredAt] is epoch milliseconds (UTC).
  *

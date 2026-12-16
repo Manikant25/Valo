@@ -42,7 +42,7 @@ class AccountsViewModelTest {
     private val sameCard = instrument("i-1049b", InstrumentType.CREDIT_CARD, "NWBANK Credit Card ••1049", "1049")
     private val parent = instrument("i-9001", InstrumentType.CREDIT_CARD, "Kestrel Card ••9001", "9001")
 
-    private val euro = Currency("EUR", "€", 2, Currency.UnitName("euro", "euros"), Currency.UnitName("cent", "cents"))
+    private val euro = Currency.EUR
 
     private val ledger = LedgerView(
         instruments = listOf(account, card, debit, sameCard),
@@ -70,6 +70,7 @@ class AccountsViewModelTest {
         ),
         links = emptyList(),
         cycles = emptyList(),
+        homeCurrency = Currency.INR,
     )
     private val ready = PipelineState(
         ledger = ledger,
@@ -105,11 +106,12 @@ class AccountsViewModelTest {
 
         val main = state.item(account.id)!!
         assertEquals(2, main.transactions)
-        assertEquals(listOf("INR"), main.currencies)
+        assertEquals(listOf(Currency.INR), main.currencies)
         assertEquals(Money(880_000, Currency.INR), main.balance)
         assertEquals(LocalDate(2026, 1, 3), main.firstSeen)
         assertEquals(setOf(SourceType.SMS, SourceType.STATEMENT), main.sources)
-        assertEquals(listOf("EUR"), state.item(card.id)!!.currencies)
+        assertEquals(listOf(Currency.EUR), state.item(card.id)!!.currencies)
+        assertEquals("EUR €", currencyLabel(Currency.EUR))
         assertEquals(account.label, state.item(debit.id)!!.fundedByLabel)
     }
 

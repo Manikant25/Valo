@@ -48,6 +48,7 @@ class PipelineRepositoryTest {
     private val inbox by lazy { salaried.messages.sortedBy { it.receivedAt }.take(INBOX_SIZE) }
 
     private fun TestScope.repository(vararg sources: FakeSource) = DefaultPipelineRepository(
+        homeCurrency = { Currency.INR },
         store = store,
         sources = sources.toList(),
         fixtureFiles = TestFixtures.files,
