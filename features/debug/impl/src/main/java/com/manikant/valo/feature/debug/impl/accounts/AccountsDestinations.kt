@@ -6,6 +6,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import com.manikant.valo.feature.accounts.api.AccountsConfirmRoute
 import com.manikant.valo.feature.debug.impl.DebugRoutes
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -17,6 +18,7 @@ internal fun NavGraphBuilder.accountsDestinations(navController: NavController) 
         AccountsScreen(
             state,
             onAccount = { navController.navigate(DebugRoutes.Account(it)) },
+            onConfirmAndLabel = { navController.navigate(AccountsConfirmRoute) },
             onBack = navController::popBackStack,
         )
     }

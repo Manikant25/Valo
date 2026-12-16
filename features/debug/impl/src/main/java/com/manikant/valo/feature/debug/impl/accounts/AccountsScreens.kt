@@ -25,8 +25,19 @@ import com.manikant.valo.feature.debug.impl.ui.display
 import com.manikant.valo.feature.debug.impl.ui.label
 
 @Composable
-internal fun AccountsScreen(state: AccountsUiState, onAccount: (String) -> Unit, onBack: () -> Unit) {
+internal fun AccountsScreen(
+    state: AccountsUiState,
+    onAccount: (String) -> Unit,
+    onConfirmAndLabel: () -> Unit,
+    onBack: () -> Unit,
+) {
     DebugScaffold(stringResource(R.string.debug_hub_accounts), onBack) {
+        item(key = "confirm-and-label") {
+            ValoCard(Modifier.fillMaxWidth(), onClick = onConfirmAndLabel) {
+                Text(stringResource(R.string.debug_accounts_confirm_title), style = ValoTheme.typography.titleMd)
+                Note(stringResource(R.string.debug_accounts_confirm_body))
+            }
+        }
         if (state.rows.isEmpty()) item { Note(stringResource(R.string.debug_accounts_empty)) }
         items(state.rows, key = { it.instrument.id }) { row ->
             ValoCard(Modifier.fillMaxWidth(), onClick = { onAccount(row.instrument.id) }) {
