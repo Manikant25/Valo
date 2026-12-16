@@ -49,6 +49,7 @@ include(":ai:llm-litertlm")
 include(":domain:engines")
 include(":domain:ingest")
 include(":domain:ledger")
+include(":domain:regions")
 
 include(":features:accounts:api")
 include(":features:accounts:impl")

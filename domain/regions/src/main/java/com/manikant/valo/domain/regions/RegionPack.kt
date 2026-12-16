@@ -1,0 +1,149 @@
+package com.manikant.valo.domain.regions
+
+import com.manikant.valo.core.model.Merchant
+import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.regions.formats.MessageFormat
+
+/**
+ * Everything country-specific that ingest and the ledger need, behind one interface (PROJECT §4,
+ * "Region-neutral core and regional packs"). The core asks the active packs ([ActiveRegions]);
+ * a pack never reaches into the core's internals. Packs are pure Kotlin data and rules, bundled
+ * with the app and versioned; `:app` hands them to the [RegionPackRegistry].
+ */
+interface RegionPack {
+    /** Stable id, stored in settings: `"in"`. Never renamed. */
+    val id: String
+
+    /** ISO 3166-1 alpha-2 codes of the countries the pack covers, upper case (`"IN"`). */
+    val countries: Set<String>
+
+    val defaults: RegionDefaults
+
+    /** How the region's SMS senders identify themselves. */
+    val senders: SenderScheme
+
+    /** Message templates, read without a model. */
+    val formats: List<MessageFormat>
+
+    val classifier: ClassifierRules
+
+    val rails: RailRules
+
+    /** Bank and issuer names for instrument labels, by sender code (`"HDFCBK"` → `"HDFC"`). */
+    val banks: Map<String, String>
+
+    val merchants: MerchantRules
+
+    val statements: StatementRules
+
+    val safety: ScamHelp
+
+    /** Package names of the region's bank and payment apps whose notifications may be read. */
+    val notificationApps: Set<String>
+}
+
+/** A pack's defaults: the core never assumes any of these. */
+data class RegionDefaults(
+    /** ISO 4217 code of the region's currency (`"INR"`). Only the code: money types stay in the core. */
+    val currencyCode: String,
+    /** The order of day and month in the dates the region's messages print. */
+    val dateOrder: DateOrder,
+    /** BCP 47 language tags of the messages and examples the pack knows, most common first. */
+    val languages: List<String>,
+)
+
+enum class DateOrder { DAY_MONTH_YEAR, MONTH_DAY_YEAR, YEAR_MONTH_DAY }
+
+/**
+ * A region's SMS sender-ID scheme. India's DLT headers (`VM-HDFCBK-S`: operator and circle, the
+ * entity's code, a message-type suffix) are one; others are plain alphanumeric IDs or short codes.
+ */
+fun interface SenderScheme {
+    /** The entity code [sender] carries under this scheme (`"HDFCBK"`), or `null` when it isn't one of its senders. */
+    fun code(sender: String): String?
+}
+
+/** Which ordered noise stage of the classifier a rule belongs to; each stage gives a message class. */
+enum class RuleStage { SCAM, OTP, COLLECT, MANDATE, STATEMENT, NOTICE }
+
+/** A named classifier rule a pack adds to one [RuleStage]. Pack rules run before the generic ones of the stage. */
+class ClassifierRule(val name: String, val stage: RuleStage, val pattern: Regex)
+
+/** What a pack adds to the message classifier. */
+class ClassifierRules(
+    /** An amount with the region's currency marker (`Rs.500`, `₹ 500`, `500 INR`). */
+    val amount: Regex? = null,
+    /**
+     * Matches at the end of the few characters glued in front of a number when they are a
+     * currency marker (`Rs500`), so the number still counts as an amount.
+     */
+    val gluedAmountMarker: Regex? = null,
+    /** Past-tense money verbs in the region's languages, beyond the generic English ones. */
+    val moneyVerbs: Regex? = null,
+    /** Words that say a payment was reversed, beyond the generic ones (a rail's reversal code). */
+    val reversalWords: Regex? = null,
+    val rules: List<ClassifierRule> = emptyList(),
+)
+
+/** A region's payment rails and what their names tell the ledger. */
+class RailRules(
+    /** Rail names, for labels and model hints: UPI, IMPS, NEFT… */
+    val names: List<String> = emptyList(),
+    /** The kind a printed rail or mode label gives away (`ATM`, `CHRG`, a rail's reversal code). */
+    val modeKinds: Map<String, TxnKind> = emptyMap(),
+    /** Tokens a payment handle's local part carries for the rail without naming the payee (`upi`). */
+    val handleNoise: Set<String> = emptySet(),
+    /** Reference-number words the region's messages print before a reference (`utr`). */
+    val referenceWords: Regex? = null,
+    /** A rail's stored-value balance on the phone (UPI Lite), if the region has one. */
+    val storedValue: StoredValueRail? = null,
+    /** Apps people pay card bills through, whose payments are bill payments only when a card credit follows. */
+    val billPayApps: BillPayApps? = null,
+)
+
+/** A stored-value balance tied to a rail: topped up from an account, spent without per-payment alerts. */
+class StoredValueRail(
+    /** Its name in labels: "UPI Lite". */
+    val label: String,
+    /** Provider key when a message names the balance but not the app that holds it. */
+    val unnamedProvider: String,
+    /** A payee that is the balance itself ("UPI Lite"); matched against the whole payee. */
+    val payeeName: Regex,
+    /** The balance named in a message's text, for the instrument it describes. */
+    val textCue: Regex,
+    /** Payment-handle local parts that load it (`upilite@…`). */
+    val handlePrefixes: List<String>,
+)
+
+/** Apps people pay card bills through: a whole payee name, or a handle whose first token is one of [handleTokens]. */
+class BillPayApps(val payeeName: Regex, val handleTokens: Set<String>)
+
+/** What a pack adds to merchant naming. */
+class MerchantRules(
+    /** The seed dictionary: common merchants and billers with their category. */
+    val seeds: List<Merchant> = emptyList(),
+    /** Words that mark a business rather than a person in the region's payee names. */
+    val businessWords: Set<String> = emptySet(),
+)
+
+/** How the region's bank statements describe a line. */
+class StatementRules(
+    /**
+     * A rail narration with three groups: a reversal prefix (non-empty means a reversal), the
+     * counterparty's name, and a tail (a payment handle, or `FAILED`).
+     */
+    val railNarrations: List<Regex> = emptyList(),
+    /** Narrations whose first group is the counterparty's name: a rail or mandate prefix around it. */
+    val namedNarrations: List<Regex> = emptyList(),
+)
+
+/**
+ * The fixed scam-warning text (PROJECT §9): a string-resource key the app resolves in the user's
+ * language, plus the region's helpline and reporting site.
+ */
+data class ScamHelp(val textKey: String, val helpline: String?, val reportSite: String?) {
+    companion object {
+        /** No pack: never share an OTP; call the number on your card; report to the police or consumer authority. */
+        val GENERIC = ScamHelp(textKey = "scam_help_generic", helpline = null, reportSite = null)
+    }
+}

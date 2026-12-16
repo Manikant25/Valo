@@ -54,6 +54,29 @@ class ModuleGraphRulesTest {
     }
 
     @Test
+    fun packsUseOnlyThePackContractAndPureCore() {
+        val contract = listOf(dep(":domain:regions"), dep(":core:model"), dep(":core:common"))
+        assertOk(module(":packs:india", projects = contract))
+        assertBroken(module(":packs:india", projects = listOf(dep(":domain:ingest"))))
+        assertBroken(module(":packs:india", projects = listOf(dep(":core:data"))))
+        assertBroken(module(":packs:india", externals = listOf(dep("androidx.core:core-ktx"))))
+        assertBroken(module(":packs:india", plugins = setOf("com.android.library")))
+        val testOnly = DeclaredDependency("testImplementation", ":domain:ingest")
+        assertOk(module(":packs:india", projects = contract + testOnly))
+    }
+
+    @Test
+    fun coreAndDomainNeverDependOnAPackOutsideTests() {
+        assertBroken(module(":domain:ingest", projects = listOf(dep(":packs:india"))))
+        assertBroken(module(":core:data", projects = listOf(dep(":packs:india"))))
+        assertOk(module(":domain:ingest", projects = listOf(DeclaredDependency("testImplementation", ":packs:india"))))
+        val fixtures = DeclaredDependency("testFixturesImplementation", ":packs:india")
+        assertOk(module(":domain:ledger", projects = listOf(fixtures)))
+        assertOk(module(":core:data", projects = listOf(DeclaredDependency("testImplementation", ":packs:india"))))
+        assertOk(module(":app", projects = listOf(dep(":packs:india"))))
+    }
+
+    @Test
     fun domainMayUseOtherDomainAndPureCoreModules() {
         val deps = listOf(dep(":domain:ledger"), dep(":core:common"), dep(":core:model"))
         val coroutines = dep("org.jetbrains.kotlinx:kotlinx-coroutines-core")

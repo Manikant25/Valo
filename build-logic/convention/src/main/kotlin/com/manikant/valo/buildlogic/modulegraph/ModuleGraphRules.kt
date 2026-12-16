@@ -55,6 +55,9 @@ object ModuleGraphRules {
     /** Modules a `domain:*` module may use: other domain modules and the pure-Kotlin core modules. */
     private val PURE_KOTLIN_MODULES = listOf(":domain:", ":core:common", ":core:model", ":core:testing")
 
+    /** Modules a region pack may use (PROJECT §13): the pack contract and the pure-Kotlin core types. */
+    private val PACK_MODULES = setOf(":domain:regions", ":core:model", ":core:common")
+
     /** Library groups that mean Android, Compose, Room or an on-device LLM runtime. */
     private val NON_PURE_GROUPS = listOf(
         "androidx.",
@@ -82,6 +85,8 @@ object ModuleGraphRules {
             addAll(featuresUseInterfaces(module.path, projects))
             addAll(featuresUseLlmInterfaces(module.path, projects, externals))
             addAll(domainIsPureKotlin(module, projects, externals))
+            addAll(packsArePureKotlin(module, projects, externals))
+            addAll(coreAndDomainNeverUsePacks(module.path, projects))
             addAll(designSystemHasNoMoneyTypes(module.path, projects))
             addAll(smsOnlyInFullFlavor(module.path, projects))
         }
@@ -138,11 +143,52 @@ object ModuleGraphRules {
             "$path depends on ${it.target} (${it.configuration}). domain:* modules are pure Kotlin: " +
                 "no Android, Compose, Room or LLM-runtime libraries."
         }
-        val modules = projects.filter { dep -> PURE_KOTLIN_MODULES.none { dep.target.startsWith(it) } }.map {
+        val modules = projects.filter { dep ->
+            // A pack is pure Kotlin too; tests use one to run the real rules.
+            val packInTests = isPack(dep.target) && isTestConfiguration(dep.configuration)
+            !packInTests && PURE_KOTLIN_MODULES.none { dep.target.startsWith(it) }
+        }.map {
             "$path depends on ${it.target} (${it.configuration}). domain:* modules may only use other " +
                 "domain modules, :core:common, :core:model and :core:testing."
         }
         return plugins + libraries + modules
+    }
+
+    /**
+     * A region pack is pure Kotlin data and rules over the pack contract: no Android, Compose, Room
+     * or LLM runtime, and only `:domain:regions`, `:core:model` and `:core:common` (tests may use more).
+     */
+    private fun packsArePureKotlin(
+        module: ModuleSnapshot,
+        projects: List<DeclaredDependency>,
+        externals: List<DeclaredDependency>,
+    ): List<String> {
+        val path = module.path
+        if (!isPack(path)) return emptyList()
+        val plugins = module.plugins.sorted().map {
+            "$path applies plugin $it. packs:* modules are pure Kotlin: no Android, Compose or Room."
+        }
+        val libraries = externals.filter { dep -> NON_PURE_GROUPS.any { dep.target.startsWith(it) } }.map {
+            "$path depends on ${it.target} (${it.configuration}). packs:* modules are pure Kotlin: " +
+                "no Android, Compose, Room or LLM-runtime libraries."
+        }
+        val modules = projects.filter { !isTestConfiguration(it.configuration) && it.target !in PACK_MODULES }.map {
+            "$path depends on ${it.target} (${it.configuration}). A region pack may only use :domain:regions, " +
+                ":core:model and :core:common."
+        }
+        return plugins + libraries + modules
+    }
+
+    /**
+     * The core asks the packs through `:domain:regions` and never names one: only `:app` wires
+     * them. Tests may use a pack, to run the real rules.
+     */
+    private fun coreAndDomainNeverUsePacks(path: String, deps: List<DeclaredDependency>): List<String> {
+        if (!path.startsWith(":core:") && !path.startsWith(":domain:")) return emptyList()
+        return deps.filter { isPack(it.target) && !isTestConfiguration(it.configuration) }.map {
+            "$path depends on ${it.target} (${it.configuration}). core:* and domain:* never depend on a " +
+                "region pack; ask :domain:regions and let :app wire the packs."
+        }
     }
 
     /** The design system knows nothing about money types; `:core:ui` connects the two. */
@@ -163,3 +209,9 @@ object ModuleGraphRules {
 
     private fun isApp(path: String) = path == ":app" || path.startsWith(":app:")
 }
+
+private fun isPack(path: String) = path.startsWith(":packs:")
+
+/** `testImplementation`, `testFixturesImplementation`, `testDebugImplementation`, `androidTestImplementation`… */
+private fun isTestConfiguration(configuration: String) =
+    configuration.startsWith("test") || configuration.startsWith("androidTest")
