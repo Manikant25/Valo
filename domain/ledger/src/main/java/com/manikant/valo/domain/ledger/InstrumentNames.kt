@@ -24,23 +24,27 @@ internal object InstrumentNames {
 
     /**
      * [issuer] is the SMS sender code. A bank an active pack names ([bankName]) gets its name and a
-     * label the user would write ("Zenora Bank ••2235", "Zenora Card ••1049"); any other keeps the code.
+     * label the user would write ("Zenora Bank ••2235", "Zenora Card ••1049", and for a name that
+     * already says bank, "Bank of Zenora ••2235"); any other keeps the code.
      */
     fun numbered(last4: String, type: InstrumentType, issuer: String?, bankName: String?): Instrument {
         val bank = bankName
+        val namesBank = bank != null && BANK_WORD.containsMatchIn(bank)
         val what = when (type) {
             InstrumentType.CREDIT_CARD -> if (bank != null) "Card" else "Credit Card"
             InstrumentType.DEBIT_CARD -> "Debit Card"
-            else -> if (bank != null) "Bank" else "A/c"
+            else -> if (bank == null) "A/c" else "Bank".takeUnless { namesBank }
         }
         return unconfirmed(
             id = "i-$last4",
             type = type,
-            issuer = bank?.let { "$it Bank" } ?: issuer,
+            issuer = bank?.let { if (namesBank) it else "$it Bank" } ?: issuer,
             last4 = last4,
             label = listOfNotNull(bank ?: issuer, what, "••$last4").joinToString(" "),
         )
     }
+
+    private val BANK_WORD = Regex("""\bBank\b""")
 
     /**
      * [provider] is the app or issuer key, or the UPI ID itself for a [InstrumentType.UPI_HANDLE].
