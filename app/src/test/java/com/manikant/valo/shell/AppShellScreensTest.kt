@@ -13,9 +13,11 @@ import com.manikant.valo.core.data.home.HomeRepository
 import com.manikant.valo.core.data.home.HomeState
 import com.manikant.valo.core.data.home.SafeToSpend
 import com.manikant.valo.core.data.home.SafeToSpendSource
+import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.feature.accounts.impl.ACCOUNTS_TEST_TAG
+import com.manikant.valo.feature.accounts.impl.accountsModule
 import com.manikant.valo.feature.activity.impl.ACTIVITY_TEST_TAG
 import com.manikant.valo.feature.alerts.impl.ALERTS_TEST_TAG
 import com.manikant.valo.feature.alerts.impl.alertsModule
@@ -39,8 +41,8 @@ import org.robolectric.annotation.Config
 
 /**
  * The real NavHost inside the shell: every tab and every top-bar action opens its feature's
- * screen. Only Home has a ViewModel, so Koin gets Home's and Alerts' modules, in-memory
- * preferences and an empty money map.
+ * screen. Koin gets the modules of the features with ViewModels (Home, Alerts, Accounts),
+ * in-memory preferences, an empty money map and an empty pipeline.
  *
  * Runs on a plain Application: `ValoApplication` would start the app's own Koin graph.
  */
@@ -68,8 +70,10 @@ class AppShellScreensTest {
                         }
                     }
                 },
+                module { single<PipelineRepository> { EmptyPipelineRepository() } },
                 homeModule,
                 alertsModule,
+                accountsModule,
             )
         }
     }
