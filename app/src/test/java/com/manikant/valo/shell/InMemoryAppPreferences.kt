@@ -27,6 +27,8 @@ internal class InMemoryAppPreferences(initial: AppPreferences = AppPreferences()
 
     override suspend fun setNumberingStyle(style: NumberingStyle?) = stored.update { it.copy(numberingStyle = style) }
 
+    override suspend fun setRegionPacks(ids: Set<String>?) = stored.update { it.copy(regionPacks = ids) }
+
     override suspend fun setOnboardingStep(step: OnboardingStep) =
         stored.update { it.copy(onboarding = it.onboarding.copy(currentStep = step)) }
 

@@ -57,6 +57,21 @@ class DataStoreAppPreferencesRepositoryTest {
     }
 
     @Test
+    fun regionPacksAreAChoiceOnceSetEvenWhenEmpty() = runTest {
+        val repo = repository()
+        assertEquals(null, repo.preferences.first().regionPacks)
+
+        repo.setRegionPacks(setOf("in", "ke"))
+        assertEquals(setOf("in", "ke"), repo.preferences.first().regionPacks)
+
+        repo.setRegionPacks(emptySet())
+        assertEquals(emptySet<String>(), repo.preferences.first().regionPacks)
+
+        repo.setRegionPacks(null)
+        assertEquals(null, repo.preferences.first().regionPacks)
+    }
+
+    @Test
     fun clearingTheNumberingStyleFollowsTheDeviceAgain() = runTest {
         val repo = repository()
         repo.setNumberingStyle(NumberingStyle.Indian)

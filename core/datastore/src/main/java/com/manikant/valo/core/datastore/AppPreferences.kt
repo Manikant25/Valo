@@ -16,6 +16,12 @@ data class AppPreferences(
      * until the user picks one: the app then follows the device region.
      */
     val numberingStyle: NumberingStyle? = null,
+    /**
+     * Ids of the region packs the user turned on (Settings → Regions and currency; several at
+     * once, or none). `null` until they choose: the app then suggests packs from the SIM, network
+     * and locale country.
+     */
+    val regionPacks: Set<String>? = null,
     val onboarding: OnboardingProgress = OnboardingProgress(),
 )
 

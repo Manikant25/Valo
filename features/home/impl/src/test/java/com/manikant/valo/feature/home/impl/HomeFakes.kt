@@ -42,6 +42,8 @@ internal class FakePreferences(initial: AppPreferences = AppPreferences()) : App
 
     override suspend fun setNumberingStyle(style: NumberingStyle?) = Unit
 
+    override suspend fun setRegionPacks(ids: Set<String>?) = Unit
+
     override suspend fun setOnboardingStep(step: OnboardingStep) = Unit
 
     override suspend fun completeOnboarding() = Unit

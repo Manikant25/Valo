@@ -13,7 +13,10 @@ import com.manikant.valo.core.data.llm.ModelWorkScheduler
 import com.manikant.valo.core.data.llm.WorkManagerModelWorkScheduler
 import com.manikant.valo.core.data.pipeline.DefaultPipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineRepository
+import com.manikant.valo.core.data.regions.DeviceRegionSignals
 import com.manikant.valo.core.data.regions.FixtureRegions
+import com.manikant.valo.core.data.regions.PreferencesRegionPacks
+import com.manikant.valo.core.data.regions.RegionPackSource
 import com.manikant.valo.core.data.statement.ImporterStatementReader
 import com.manikant.valo.core.data.statement.StatementReader
 import com.manikant.valo.core.database.LedgerStore
@@ -30,8 +33,8 @@ import kotlin.time.Clock
 
 /**
  * The data layer. Needs `databaseModule`, `statementsModule`, the capture sources bound as
- * `TransactionSource`, the region packs (a `RegionPackSource` and the personas' `FixtureRegions`,
- * which `:app` wires from the bundled packs), and an `ExtractionModel`: the on-device model's runtime, or
+ * `TransactionSource`, `dataStoreModule` (the region-pack setting), the bundled packs' `RegionPackRegistry`
+ * and the personas' `FixtureRegions` (which `:app` wires), and an `ExtractionModel`: the on-device model's runtime, or
  * `NoExtractionModel` in builds without one (templates only). Nothing is created until a screen
  * asks for the repository; creating it reads the stored ledger and starts live capture. Home's
  * snapshot is worked out from the repository's ledger and cached for every screen that shows it.
@@ -50,6 +53,9 @@ val dataModule = module {
     single<ExtractionPromptSource> { AssetExtractionPrompts(androidContext().assets) }
     single { ExtractionModelHost(model = get(), prompts = get(), ioDispatcher = Dispatchers.IO) }
     single<ModelWorkScheduler> { WorkManagerModelWorkScheduler(androidContext()) }
+    single<RegionPackSource> {
+        PreferencesRegionPacks(preferences = get(), registry = get(), signals = DeviceRegionSignals(androidContext()))
+    }
     single<PipelineRepository> {
         DefaultPipelineRepository(
             store = get(),

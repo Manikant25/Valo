@@ -15,6 +15,8 @@ dependencies {
     // The on-device model through :ai:llm's interfaces; :app binds the runtime (ExtractionModel).
     api(projects.ai.llm)
     implementation(projects.core.database)
+    // The region-pack setting.
+    implementation(projects.core.datastore)
     implementation(projects.capture.statements)
     implementation(libs.kotlinx.serialization.json)
     implementation(platform(libs.koin.bom))
