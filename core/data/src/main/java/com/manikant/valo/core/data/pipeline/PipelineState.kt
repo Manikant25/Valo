@@ -3,6 +3,7 @@ package com.manikant.valo.core.data.pipeline
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.fixture.FixtureTruth
 import com.manikant.valo.core.model.ExtractedTransaction
+import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.MessageClass
 import com.manikant.valo.core.model.RawMessage
@@ -33,6 +34,8 @@ data class PipelineState(
     val restored: Boolean = false,
     /** Live messages that arrived while a persona was loaded; they don't mix with synthetic data. */
     val liveSkipped: Int = 0,
+    /** What the user decided about instruments, including the ones merged away or not theirs. */
+    val instrumentChoices: List<InstrumentChoice> = emptyList(),
     /** Messages no template read and the on-device model's progress on them. */
     val modelQueue: ModelQueue = ModelQueue(),
 ) {

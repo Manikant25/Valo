@@ -3,4 +3,73 @@
     <string name="accounts_empty_title">अभी कोई खाता नहीं</string>
     <string name="accounts_empty_body">मुझे जो बैंक खाते, कार्ड, UPI हैंडल और वॉलेट मिलेंगे, वे यहाँ दिखेंगे, साथ में हर एक में कितना है या कितना बकाया है।</string>
     <string name="accounts_detail_empty">कोई खाता चुनें, मैं उसका बैलेंस और इतिहास दिखाऊँगा।</string>
+
+    <string name="accounts_confirm_title">अपने खाते पक्के करें</string>
+    <plurals name="accounts_to_confirm_banner">
+        <item quantity="one">मुझे %d ऐसा खाता या कार्ड मिला जिसके बारे में मैं पक्का नहीं हूँ। इसे देख लें ताकि आपका हिसाब सही रहे।</item>
+        <item quantity="other">मुझे %d ऐसे खाते और कार्ड मिले जिनके बारे में मैं पक्का नहीं हूँ। हर एक को देख लें ताकि आपका हिसाब सही रहे।</item>
+    </plurals>
+    <string name="accounts_restored_note">नाम और प्रकार तुरंत बदल जाते हैं। कुछ कुल रकम अगली बार आपके मैसेज पढ़ने पर पूरी तरह अपडेट होंगी।</string>
+
+    <string name="accounts_group_to_confirm">पक्का करना है</string>
+    <string name="accounts_group_bank_accounts">बैंक खाते</string>
+    <string name="accounts_group_cards">कार्ड</string>
+    <string name="accounts_group_upi">UPI</string>
+    <string name="accounts_group_wallets">वॉलेट और UPI Lite</string>
+    <string name="accounts_group_pay_later">बाद में भुगतान</string>
+    <string name="accounts_group_cash">नकद</string>
+    <string name="accounts_group_not_mine">आपके नहीं</string>
+
+    <string name="accounts_type_bank_account">बैंक खाता</string>
+    <string name="accounts_type_debit_card">डेबिट कार्ड</string>
+    <string name="accounts_type_credit_card">क्रेडिट कार्ड</string>
+    <string name="accounts_type_upi_handle">UPI ID</string>
+    <string name="accounts_type_upi_lite">UPI Lite</string>
+    <string name="accounts_type_wallet">वॉलेट</string>
+    <string name="accounts_type_bnpl">बाद में भुगतान</string>
+    <string name="accounts_type_cash">नकद</string>
+
+    <string name="accounts_status_to_confirm">पक्का करना है</string>
+    <string name="accounts_status_confirmed">पक्का</string>
+    <string name="accounts_status_not_mine">आपका नहीं</string>
+    <string name="accounts_ending">आख़िरी अंक %1$s</string>
+    <string name="accounts_funded_by">%1$s से खर्च होता है</string>
+    <string name="accounts_currency">मुद्रा: %1$s</string>
+    <plurals name="accounts_transactions">
+        <item quantity="one">%d लेन-देन</item>
+        <item quantity="other">%d लेन-देन</item>
+    </plurals>
+    <string name="accounts_seen_between">%1$s से %2$s तक दिखा</string>
+    <string name="accounts_seen_in">कहाँ से पढ़ा: %1$s</string>
+    <string name="accounts_source_sms">SMS</string>
+    <string name="accounts_source_notification">नोटिफ़िकेशन</string>
+    <string name="accounts_source_statement">स्टेटमेंट</string>
+    <string name="accounts_source_manual">आपकी एंट्री</string>
+    <string name="accounts_last_balance">आख़िरी दिखा बैलेंस</string>
+
+    <string name="accounts_edit_title">नाम और प्रकार</string>
+    <string name="accounts_label">नाम</string>
+    <string name="accounts_label_error">इसका कोई नाम दें।</string>
+    <string name="accounts_type">प्रकार</string>
+    <string name="accounts_funding">किससे खर्च होता है</string>
+    <string name="accounts_funding_none">जुड़ा नहीं</string>
+    <string name="accounts_statement_day">स्टेटमेंट का दिन</string>
+    <string name="accounts_due_day">भुगतान का दिन</string>
+    <string name="accounts_day_error">1 से 31 तक का कोई दिन</string>
+    <string name="accounts_confirm">पक्का करें</string>
+    <string name="accounts_save">बदलाव सेव करें</string>
+
+    <string name="accounts_merge">किसी दूसरे खाते जैसा ही है</string>
+    <string name="accounts_merge_sheet_title">यह किसके जैसा ही है?</string>
+    <string name="accounts_merge_sheet_body">इसके लेन-देन वहाँ चले जाएँगे, और जो मैसेज दो बार गिने गए थे वे एक हो जाएँगे।</string>
+    <string name="accounts_merge_suggestion">ये एक ही लगते हैं: %1$s और %2$s।</string>
+    <string name="accounts_merge_suggestion_action">इन्हें मिलाएँ</string>
+    <string name="accounts_merged_in_title">इसमें ये भी शामिल हैं</string>
+    <string name="accounts_separate">अलग करें</string>
+
+    <string name="accounts_not_mine">मेरा नहीं</string>
+    <string name="accounts_not_mine_body">जैसे माता-पिता का कार्ड, जिसके अलर्ट आपके फ़ोन पर आते हैं। इसके मैसेज आपके हिसाब में नहीं गिने जाएँगे।</string>
+    <string name="accounts_not_mine_detail">आपने बताया कि यह आपका नहीं है, इसलिए इसकी जानकारी आपके हिसाब में नहीं गिनी जाती।</string>
+    <string name="accounts_its_mine">यह मेरा है</string>
+    <string name="accounts_cancel">रद्द करें</string>
 </resources>

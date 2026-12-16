@@ -18,6 +18,7 @@ import com.manikant.valo.core.database.InMemoryModelAnswerStore
 import com.manikant.valo.core.database.LedgerStore
 import com.manikant.valo.core.database.ModelAnswerStore
 import com.manikant.valo.core.model.ExtractedTransaction
+import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TransactionSource
@@ -117,12 +118,19 @@ internal class DefaultPipelineRepository(
                     store.open()
                     val stored = store.loadLedger()
                     val kind = if (stored.transactions.isEmpty()) SessionKind.EMPTY else SessionKind.RESTORED
-                    session = PipelineSession(kind, store.learnedTemplates(), store.rules())
+                    val choices = store.instrumentChoices()
+                    session = PipelineSession(kind, store.learnedTemplates(), store.rules(), choices = choices)
                     val home = homeCurrency.homeCurrency()
                     val ledger = with(stored) {
                         LedgerView(instruments, transactions, sources, links, cycles, homeCurrency = home)
                     }
-                    holder.reset(PipelineState(ledger = ledger, restored = kind == SessionKind.RESTORED))
+                    holder.reset(
+                        PipelineState(
+                            ledger = ledger,
+                            restored = kind == SessionKind.RESTORED,
+                            instrumentChoices = choices,
+                        ),
+                    )
                 }
                 true
             } catch (e: CancellationException) {
@@ -223,6 +231,30 @@ internal class DefaultPipelineRepository(
         }
     }
 
+    override suspend fun decideInstrument(choice: InstrumentChoice) = change(ActivityKind.REBUILDING) {
+        // A merge target the user hasn't decided about is pinned as it is now, so the merge
+        // holds even when a later rebuild doesn't discover the target first.
+        val target = choice.mergedInto?.takeIf { id -> session.choices.none { it.instrumentId == id } }
+        target?.let(holder.state.value.ledger::instrument)?.let { store.saveInstrumentChoice(InstrumentChoice(it)) }
+        store.saveInstrumentChoice(choice)
+        applyChoices()
+    }
+
+    override suspend fun forgetInstrumentChoice(instrumentId: String) = change(ActivityKind.REBUILDING) {
+        store.deleteInstrumentChoice(instrumentId)
+        applyChoices()
+    }
+
+    /** Rebuilds with the stored choices; a restored ledger, which can't be rebuilt, gets them applied. */
+    private suspend fun applyChoices() {
+        session.choices = store.instrumentChoices()
+        if (session.kind == SessionKind.FIXTURE || session.kind == SessionKind.REAL) {
+            holder.rebuild(session)
+        } else {
+            holder.applyChoices(session)
+        }
+    }
+
     override fun startModelWork() = modelWorkScheduler.schedule(ModelWorkRequest())
 
     override fun cancelModelWork() = modelWorkScheduler.cancel()
@@ -310,7 +342,12 @@ internal class DefaultPipelineRepository(
     private suspend fun startRealSession() {
         if (session.kind == SessionKind.REAL) return
         if (session.kind == SessionKind.FIXTURE) store.clearAll()
-        session = PipelineSession(SessionKind.REAL, store.learnedTemplates(), store.rules())
+        session = PipelineSession(
+            SessionKind.REAL,
+            store.learnedTemplates(),
+            store.rules(),
+            choices = store.instrumentChoices(),
+        )
     }
 
     private companion object {

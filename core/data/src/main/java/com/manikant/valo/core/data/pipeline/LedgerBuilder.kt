@@ -4,6 +4,7 @@ import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.model.CardCycle
 import com.manikant.valo.core.model.Instrument
+import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.Rule
@@ -14,6 +15,7 @@ import com.manikant.valo.domain.engines.LedgerSnapshot
 import com.manikant.valo.domain.ingest.MessageNotice
 import com.manikant.valo.domain.ingest.text.Senders
 import com.manikant.valo.domain.ledger.CapturedTransaction
+import com.manikant.valo.domain.ledger.InstrumentChoices
 import com.manikant.valo.domain.ledger.InstrumentRegistry
 import com.manikant.valo.domain.ledger.Reconciler
 import com.manikant.valo.domain.ledger.merchant.MerchantResolver
@@ -28,6 +30,8 @@ internal class LedgerInputs(
     val cardStatements: List<Pair<RawMessage, MessageNotice.CardStatement>>,
     val statements: List<PendingStatement>,
     val rules: List<Rule>,
+    /** What the user decided about instruments: applied on every rebuild. */
+    val choices: List<InstrumentChoice> = emptyList(),
 )
 
 internal class BuiltLedger(
@@ -41,13 +45,14 @@ internal class BuiltLedger(
  * Rebuilds the whole ledger from its inputs: the reconciler's result depends only on what was
  * captured, never on the order it arrived in, so a rebuild after each change gives the ledger
  * the app would have had with everything at once. Instrument ids are deterministic too, so a
- * statement's chosen instrument stays valid across rebuilds.
+ * statement's chosen instrument stays valid across rebuilds, and so do the user's instrument
+ * choices.
  */
 internal object LedgerBuilder {
 
-    /** Builds the ledger with its totals in [homeCurrency]. */
+    /** Builds the ledger with its totals in [homeCurrency], applying the user's instrument choices. */
     fun build(inputs: LedgerInputs, homeCurrency: Currency): BuiltLedger {
-        val registry = InstrumentRegistry()
+        val registry = InstrumentRegistry(choices = InstrumentChoices(inputs.choices))
         val cycles = inputs.cardStatements.map { (message, notice) ->
             val card = registry.numbered(
                 notice.cardLast4,

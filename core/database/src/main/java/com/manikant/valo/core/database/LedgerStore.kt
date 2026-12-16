@@ -5,6 +5,7 @@ import com.manikant.valo.core.database.mapper.toEntity
 import com.manikant.valo.core.database.mapper.toModel
 import com.manikant.valo.core.model.CardCycle
 import com.manikant.valo.core.model.Instrument
+import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.LearnedTemplate
 import com.manikant.valo.core.model.Rule
 import com.manikant.valo.core.model.Transaction
@@ -29,7 +30,8 @@ data class StoredLedger(
 /**
  * The ledger as one unit, for the data layer: the reconciler rebuilds the whole ledger from what
  * was captured, so it is written back as a whole, in one database transaction, and readers never
- * see half of it. Learned templates and rules are kept across rebuilds.
+ * see half of it. Learned templates, rules and the user's instrument choices are kept across
+ * rebuilds.
  */
 interface LedgerStore {
 
@@ -53,7 +55,19 @@ interface LedgerStore {
 
     suspend fun replaceRules(rules: List<Rule>)
 
-    /** Deletes everything in the database: the ledger, learned templates, rules, goals, budgets and notes. */
+    /** What the user decided about instruments, for every rebuild to apply. */
+    suspend fun instrumentChoices(): List<InstrumentChoice>
+
+    /** Saves [choice], replacing any earlier one for the same instrument. */
+    suspend fun saveInstrumentChoice(choice: InstrumentChoice)
+
+    /** Forgets what the user decided about [instrumentId]: it is a discovered instrument again. */
+    suspend fun deleteInstrumentChoice(instrumentId: String)
+
+    /**
+     * Deletes everything in the database: the ledger, learned templates, rules, instrument
+     * choices, goals, budgets and notes.
+     */
     suspend fun clearAll()
 }
 
@@ -116,6 +130,18 @@ class RoomLedgerStore(private val database: () -> ValoDatabase, private val ioDi
             db.ruleDao().deleteAll()
             rules.forEach { db.ruleDao().upsert(it.toEntity()) }
         }
+    }
+
+    override suspend fun instrumentChoices(): List<InstrumentChoice> = withContext(ioDispatcher) {
+        database().instrumentChoiceDao().getAll().map { it.toModel() }
+    }
+
+    override suspend fun saveInstrumentChoice(choice: InstrumentChoice) = withContext(ioDispatcher) {
+        database().instrumentChoiceDao().upsert(choice.toEntity())
+    }
+
+    override suspend fun deleteInstrumentChoice(instrumentId: String) = withContext(ioDispatcher) {
+        database().instrumentChoiceDao().delete(instrumentId)
     }
 
     override suspend fun clearAll() = withContext(ioDispatcher) { database().clearAllTables() }

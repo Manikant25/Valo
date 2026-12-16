@@ -4,6 +4,7 @@ import com.manikant.valo.core.data.fixture.PersonaFixtureReader
 import com.manikant.valo.core.data.money.HomeCurrencySource
 import com.manikant.valo.core.database.LedgerStore
 import com.manikant.valo.core.database.StoredLedger
+import com.manikant.valo.domain.ledger.InstrumentChoices
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,6 +43,22 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
         publish(session, built)
     }
 
+    /**
+     * Applies [session]'s instrument choices to the ledger on show, stores it and publishes it:
+     * for a restored ledger, whose messages weren't kept, so it can't be rebuilt.
+     */
+    suspend fun applyChoices(session: PipelineSession) {
+        val current = state.value.ledger
+        val view = current.withChoices(InstrumentChoices(session.choices))
+        if (view != current) {
+            store.replaceLedger(
+                StoredLedger(view.instruments, view.transactions, view.sources, view.links, view.cycles),
+            )
+        }
+        mutableState.update { it.copy(ledger = view) }
+        publish(session)
+    }
+
     /** Publishes [session]'s messages and review queue, with [built] when the ledger changed. */
     fun publish(session: PipelineSession, built: BuiltLedger? = null) = mutableState.update { current ->
         current.copy(
@@ -53,6 +70,7 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
             fixture = session.fixture,
             restored = session.kind == SessionKind.RESTORED,
             liveSkipped = if (session.kind == SessionKind.FIXTURE) current.liveSkipped else 0,
+            instrumentChoices = session.choices,
         )
     }
 }
