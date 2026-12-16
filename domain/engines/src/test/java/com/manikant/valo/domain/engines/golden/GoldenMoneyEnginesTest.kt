@@ -104,7 +104,16 @@ class GoldenMoneyEnginesTest(private val persona: String) {
         val ledger = MerchantResolver(
             rules = FixtureCorrections.oneRulePerMerchant(fixture),
         ).categorize(reconciled.ledger)
-        return Seen(reconciled, LedgerSnapshot(ledger.instruments, ledger.transactions, ledger.links, ledger.cycles))
+        return Seen(
+            reconciled,
+            LedgerSnapshot(
+                ledger.instruments,
+                ledger.transactions,
+                ledger.links,
+                ledger.cycles,
+                PersonaFixture.CURRENCY,
+            ),
+        )
     }
 
     private fun typeOf(truthInstrument: String) = fixture.instruments.first { it.id == truthInstrument }.type

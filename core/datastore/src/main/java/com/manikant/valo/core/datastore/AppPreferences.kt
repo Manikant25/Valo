@@ -1,5 +1,6 @@
 package com.manikant.valo.core.datastore
 
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.NumberingStyle
 
 /**
@@ -16,6 +17,11 @@ data class AppPreferences(
      * until the user picks one: the app then follows the device region.
      */
     val numberingStyle: NumberingStyle? = null,
+    /**
+     * The ledger's home currency: every total is shown in it, and amounts in other currencies are
+     * converted into it. `null` until the user picks one: the app then follows the device region.
+     */
+    val homeCurrency: Currency? = null,
     val onboarding: OnboardingProgress = OnboardingProgress(),
 )
 

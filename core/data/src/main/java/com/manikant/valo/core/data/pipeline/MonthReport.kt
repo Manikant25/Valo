@@ -1,6 +1,5 @@
 package com.manikant.valo.core.data.pipeline
 
-import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.fixture.FixtureTruth
 import com.manikant.valo.core.data.fixture.TruthInstrument
@@ -107,7 +106,7 @@ private fun checks(
     coverage: CoverageReport,
     ids: InstrumentMap,
 ): List<TotalCheck> {
-    val zero = Money.zero(Currency.INR)
+    val zero = Money.zero(spent.total.currency)
     val categories = (spent.byCategory.keys + month.spentByCategory.keys).sorted()
     val owedOurs = owed.lines.associate { it.instrumentId to it.outstanding }
     val owedExpected = month.owedByInstrument.mapKeys { (truthId, _) -> ids.ours(truthId) ?: "truth:$truthId" }

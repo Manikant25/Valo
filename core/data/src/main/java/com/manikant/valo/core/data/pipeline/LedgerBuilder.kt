@@ -1,5 +1,6 @@
 package com.manikant.valo.core.data.pipeline
 
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.model.CardCycle
 import com.manikant.valo.core.model.Instrument
@@ -44,7 +45,8 @@ internal class BuiltLedger(
  */
 internal object LedgerBuilder {
 
-    fun build(inputs: LedgerInputs): BuiltLedger {
+    /** Builds the ledger with its totals in [homeCurrency]. */
+    fun build(inputs: LedgerInputs, homeCurrency: Currency): BuiltLedger {
         val registry = InstrumentRegistry()
         val cycles = inputs.cardStatements.map { (message, notice) ->
             val card = registry.numbered(
@@ -69,6 +71,7 @@ internal object LedgerBuilder {
             cycles = reconciled.cycles,
             merchantNames = resolutions.mapNotNull { (id, resolution) -> resolution.displayName?.let { id to it } }
                 .toMap(),
+            homeCurrency = homeCurrency,
         )
         val rejected = reconciled.rejectedStatements.toSet()
         val summaries = statements.map { (pending, statement) -> summarize(pending, statement, view, rejected) }

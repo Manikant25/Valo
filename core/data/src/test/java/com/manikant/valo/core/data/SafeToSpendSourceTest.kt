@@ -29,6 +29,7 @@ class SafeToSpendSourceTest {
     }
 
     private fun TestScope.pipeline() = DefaultPipelineRepository(
+        homeCurrency = { Currency.INR },
         store = FakeLedgerStore(),
         sources = emptyList(),
         fixtureFiles = TestFixtures.files,

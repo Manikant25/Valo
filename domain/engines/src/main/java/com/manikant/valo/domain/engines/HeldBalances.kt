@@ -25,11 +25,15 @@ enum class BalanceSource {
 data class HeldBalance(
     val instrumentId: String,
     val type: InstrumentType,
-    /** `null` when no balance was ever reported. */
+    /** In the currency the balance was reported in; `null` when no balance was ever reported. */
     val balance: Money?,
     val source: BalanceSource,
     /** The day the balance it starts from was known. */
     val knownOn: LocalDate?,
+    /** [balance] in the ledger's home currency at that day's rate; `null` when unknown or no rate is known. */
+    val homeBalance: Money? = balance,
+    /** Later transactions in another currency with no known rate, left out of [balance]. */
+    val unconverted: List<String> = emptyList(),
 )
 
 /**
@@ -44,6 +48,11 @@ data class HeldBalance(
  * a debit up to a minute before a reported credit counts after it: an automatic top-up). A
  * failed debit counts: the bank took the money, and its reversal gives it back. An anchor dated
  * the day after counts as the day's closing balance.
+ *
+ * A balance stays in the currency it was reported in; a later transaction in another currency
+ * (a foreign spend on the account's debit card) is converted into it at the rate of its day, or
+ * left out and listed when no rate is known. The balance is then valued in the home currency at
+ * the rate of the day asked for.
  */
 internal class HeldBalances(private val snapshot: LedgerSnapshot) {
 
@@ -61,25 +70,44 @@ internal class HeldBalances(private val snapshot: LedgerSnapshot) {
                 .maxByOrNull { it.date }
             when {
                 reportedBalance != null && reportedOn != null && (anchor == null || reportedOn >= anchor.date) ->
-                    HeldBalance(
-                        holder.id,
-                        holder.type,
-                        reportedBalance + snapshot.total(after(own, reported).map(::signed)),
-                        BalanceSource.REPORTED,
-                        reportedOn,
-                    )
+                    held(holder.id, holder.type, day, reportedBalance, after(own, reported), BalanceSource.REPORTED)
+                        .copy(knownOn = reportedOn)
 
-                anchor != null -> HeldBalance(
+                anchor != null -> held(
                     holder.id,
                     holder.type,
-                    anchor.balance + snapshot.total(own.filter { snapshot.dateOf(it) >= anchor.date }.map(::signed)),
+                    day,
+                    anchor.balance,
+                    own.filter { snapshot.dateOf(it) >= anchor.date },
                     BalanceSource.ANCHOR,
-                    anchor.date,
-                )
+                ).copy(knownOn = anchor.date)
 
                 else -> HeldBalance(holder.id, holder.type, null, BalanceSource.UNKNOWN, null)
             }
         }
+
+    /** [start] moved on by [moves], each converted into [start]'s currency at its day's rate. */
+    @Suppress("LongParameterList") // One balance's facts, named at both call sites.
+    private fun held(
+        id: String,
+        type: InstrumentType,
+        day: LocalDate,
+        start: Money,
+        moves: List<Transaction>,
+        source: BalanceSource,
+    ): HeldBalance {
+        val converted = moves.map { it to snapshot.convert(signed(it), start.currency, snapshot.dateOf(it)) }
+        val balance = converted.mapNotNull { it.second }.fold(start) { total, amount -> total + amount }
+        return HeldBalance(
+            instrumentId = id,
+            type = type,
+            balance = balance,
+            source = source,
+            knownOn = null,
+            homeBalance = snapshot.toHome(balance, day),
+            unconverted = converted.filter { it.second == null }.map { it.first.id },
+        )
+    }
 
     /**
      * What happened after the reported balance at [index]. A top-up's message can arrive a moment

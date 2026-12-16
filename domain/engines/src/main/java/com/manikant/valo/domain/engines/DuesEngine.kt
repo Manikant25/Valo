@@ -41,7 +41,7 @@ data class Due(
     val label: String,
     /** The recurring payment's payee; `null` for card and BNPL bills. */
     val payeeId: String?,
-    /** Still to pay: the bill's total minus what was paid, or the recurring payment's expected amount. */
+    /** Still to pay, in the bill's own currency: the total minus what was paid, or the expected amount. */
     val amount: Money,
     /** The bill's total and minimum due and what was paid so far; `null` for recurring payments. */
     val totalDue: Money?,
@@ -57,6 +57,8 @@ data class Due(
      * charged to a card isn't: it joins the card's next bill.
      */
     val fromMoneyHeld: Boolean,
+    /** [amount] in the ledger's home currency at the as-of day's rate; `null` when no rate is known. */
+    val homeAmount: Money? = amount,
 )
 
 /** Dues in [range] as seen on [asOf], in date order. */
@@ -64,11 +66,14 @@ data class DuesView(
     val range: DateRange,
     val asOf: LocalDate,
     val dues: List<Due>,
-    /** Everything still to pay: paid bills add nothing. */
+    /** Everything still to pay, in the home currency: paid bills add nothing. */
     val total: Money,
 ) {
     /** Dues with something still to pay. */
     val open: List<Due> get() = dues.filter { it.status != DueStatus.PAID }
+
+    /** Dues in another currency with no known rate: left out of [total]. */
+    val unconverted: List<Due> get() = dues.filter { it.homeAmount == null }
 }
 
 /**
@@ -85,7 +90,8 @@ data class DuesView(
  *   whose amount varies is marked estimated. A date already past by the as-of day is overdue.
  *
  * Dues are sorted by date, then kind, then label. Nothing is guessed: no cycle and no series
- * means no due.
+ * means no due. A due keeps its own currency; [DuesView.total] converts each at the as-of day's
+ * rate and leaves out (and lists) one with no known rate.
  */
 class DuesEngine(private val snapshot: LedgerSnapshot) {
 
@@ -99,12 +105,12 @@ class DuesEngine(private val snapshot: LedgerSnapshot) {
         val cardDues = (inRange + overdue).mapNotNull { bill(it, asOf) }
         val recurring = RecurringEngine(snapshot).recurring(asOf).active.flatMap { expected(it, range, asOf) }
         val dues = (cardDues + recurring).sortedWith(compareBy({ it.date }, { it.kind }, { it.label }))
-        return DuesView(range, asOf, dues, snapshot.total(dues.map { it.amount }))
+        return DuesView(range, asOf, dues, snapshot.total(dues.mapNotNull { it.homeAmount }))
     }
 
     private fun bill(cycle: CardCycle, asOf: LocalDate): Due? {
         val owed = cycle.totalDue ?: cycle.minDue ?: return null
-        val left = maxOf(owed - cycle.paid, snapshot.zero())
+        val left = maxOf(owed - cycle.paid, Money.zero(owed.currency))
         val instrument = snapshot.instrument(cycle.instrumentId)
         return Due(
             kind = if (instrument?.type == InstrumentType.BNPL) DueKind.BNPL_BILL else DueKind.CARD_BILL,
@@ -124,6 +130,7 @@ class DuesEngine(private val snapshot: LedgerSnapshot) {
             estimated = false,
             overdue = cycle.dueDate < asOf && !left.isZero,
             fromMoneyHeld = true,
+            homeAmount = snapshot.toHome(left, asOf),
         )
     }
 
@@ -153,6 +160,7 @@ class DuesEngine(private val snapshot: LedgerSnapshot) {
                     estimated = !series.fixedPrice,
                     overdue = date < asOf,
                     fromMoneyHeld = snapshot.holdsMoney(series.instrumentId),
+                    homeAmount = snapshot.toHome(series.expectedAmount, asOf),
                 )
             }.toList()
 }

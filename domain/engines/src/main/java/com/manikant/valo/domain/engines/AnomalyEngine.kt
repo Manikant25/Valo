@@ -31,7 +31,10 @@ data class Anomaly(
     val payeeId: String?,
     val payeeName: String?,
     val amount: Money,
-    /** For a large charge: the user's usual larger spend it was compared with (the 90th percentile). */
+    /**
+     * For a large charge: the user's usual larger spend it was compared with (the 90th
+     * percentile), in the home currency.
+     */
     val typical: Money? = null,
     /** For a possible duplicate: the earlier charge it repeats. */
     val duplicateOf: String? = null,
@@ -70,17 +73,19 @@ class AnomalyEngine(private val snapshot: LedgerSnapshot) {
         return AnomaliesView(range, items.sortedWith(compareBy({ it.date }, { it.type }, { it.transactionId })))
     }
 
+    /** Compared in the home currency, each purchase at its day's rate; one with no known rate is never large. */
     private fun large(txn: Transaction, purchases: List<Transaction>): Anomaly? {
         val day = snapshot.dateOf(txn)
         val since = day.minus(BASELINE_DAYS, DateTimeUnit.DAY)
+        val amount = snapshot.homeAmountOf(txn)
         val baseline = purchases.filter { snapshot.dateOf(it).let { date -> date >= since && date < day } }
-            .map { it.amount }.sorted()
-        if (baseline.size < MIN_BASELINE) return null
+            .mapNotNull { snapshot.homeAmountOf(it) }.sorted()
+        if (amount == null || baseline.size < MIN_BASELINE) return null
         val typical = baseline[baseline.size * PERCENTILE / PERCENT]
         val payee = Payees.key(txn)
         val payeeMax = purchases.filter { it.occurredAt < txn.occurredAt && payee != null && Payees.key(it) == payee }
-            .maxOfOrNull { it.amount }
-        val large = txn.amount >= typical * LARGE_MULTIPLE && (payeeMax == null || txn.amount > payeeMax * 2)
+            .mapNotNull { snapshot.homeAmountOf(it) }.maxOrNull()
+        val large = amount >= typical * LARGE_MULTIPLE && (payeeMax == null || amount > payeeMax * 2)
         return if (large) anomaly(AnomalyType.LARGE_CHARGE, txn, typical = typical) else null
     }
 

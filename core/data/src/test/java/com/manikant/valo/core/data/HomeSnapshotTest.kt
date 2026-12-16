@@ -92,6 +92,7 @@ class HomeSnapshotTest(private val persona: String) {
 
     private suspend fun TestScope.loadedState(): PipelineState {
         val repository = DefaultPipelineRepository(
+            homeCurrency = { Currency.INR },
             store = FakeLedgerStore(),
             sources = emptyList(),
             fixtureFiles = TestFixtures.files,

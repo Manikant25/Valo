@@ -19,10 +19,15 @@ data class PendingRefund(
     val failedOn: LocalDate,
     /** Days from the failed debit to the as-of day. */
     val daysWaiting: Int,
+    /** [amount] in the ledger's home currency at its day's rate; `null` when no rate is known. */
+    val homeAmount: Money? = amount,
 )
 
-/** Pending refunds as of [asOf], oldest first. */
-data class PendingRefundsView(val asOf: LocalDate, val items: List<PendingRefund>, val total: Money)
+/** Pending refunds as of [asOf], oldest first; [total] is in the home currency. */
+data class PendingRefundsView(val asOf: LocalDate, val items: List<PendingRefund>, val total: Money) {
+    /** Items in another currency with no known rate: left out of [total]. */
+    val unconverted: List<PendingRefund> get() = items.filter { it.homeAmount == null }
+}
 
 /** What an avoidable cost is. */
 enum class CostType {
@@ -52,15 +57,21 @@ data class AvoidableCost(
     val amount: Money,
     /** What the charge printed, e.g. "Annual Fee incl GST". */
     val label: String?,
+    /** [amount] in the ledger's home currency at its day's rate; `null` when no rate is known. */
+    val homeAmount: Money? = amount,
 )
 
 /** Avoidable costs in [range], oldest first. */
 data class AvoidableCostsView(
     val range: DateRange,
     val items: List<AvoidableCost>,
+    /** In the home currency, like [byType]. */
     val total: Money,
     val byType: Map<CostType, Money>,
-)
+) {
+    /** Items in another currency with no known rate: left out of [total] and [byType]. */
+    val unconverted: List<AvoidableCost> get() = items.filter { it.homeAmount == null }
+}
 
 /**
  * Money the user is owed or lost without needing to (PROJECT §2 "forgotten payments", §7
@@ -95,9 +106,10 @@ class MoneyWaitingEngine(private val snapshot: LedgerSnapshot) {
                 amount = txn.amount,
                 failedOn = snapshot.dateOf(txn),
                 daysWaiting = snapshot.dateOf(txn).daysUntil(asOf),
+                homeAmount = snapshot.homeAmountOf(txn),
             )
         }
-        return PendingRefundsView(asOf, items, snapshot.total(items.map { it.amount }))
+        return PendingRefundsView(asOf, items, snapshot.total(items.mapNotNull { it.homeAmount }))
     }
 
     fun avoidableCosts(range: DateRange): AvoidableCostsView {
@@ -109,13 +121,15 @@ class MoneyWaitingEngine(private val snapshot: LedgerSnapshot) {
                 type = typeOf(txn),
                 amount = txn.amount,
                 label = Payees.display(txn.counterparty ?: txn.note),
+                homeAmount = snapshot.homeAmountOf(txn),
             )
         }
         return AvoidableCostsView(
             range = range,
             items = items,
-            total = snapshot.total(items.map { it.amount }),
-            byType = items.groupBy { it.type }.mapValues { (_, costs) -> snapshot.total(costs.map { it.amount }) },
+            total = snapshot.total(items.mapNotNull { it.homeAmount }),
+            byType = items.groupBy { it.type }
+                .mapValues { (_, costs) -> snapshot.total(costs.mapNotNull { it.homeAmount }) },
         )
     }
 

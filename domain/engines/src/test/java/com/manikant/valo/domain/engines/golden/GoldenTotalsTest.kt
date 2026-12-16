@@ -52,7 +52,8 @@ class GoldenTotalsTest(private val persona: String, private val mode: String) {
     )
     private val ledger = MerchantResolver(rules = FixtureCorrections.oneRulePerMerchant(fixture))
         .categorize(reconciled.ledger)
-    private val snapshot = LedgerSnapshot(ledger.instruments, ledger.transactions, ledger.links, ledger.cycles)
+    private val snapshot =
+        LedgerSnapshot(ledger.instruments, ledger.transactions, ledger.links, ledger.cycles, PersonaFixture.CURRENCY)
 
     /** Our instrument id → the generator's. */
     private val truthId: Map<String, String> = ledger.instruments.associate {

@@ -1,5 +1,7 @@
 package com.manikant.valo.core.data.pipeline
 
+import com.manikant.valo.core.data.fixture.PersonaFixtureReader
+import com.manikant.valo.core.data.money.HomeCurrencySource
 import com.manikant.valo.core.database.LedgerStore
 import com.manikant.valo.core.database.StoredLedger
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -8,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** The repository's published [PipelineState], and the rebuild that writes the ledger and publishes it. */
-internal class PipelineStateHolder(private val store: LedgerStore) {
+internal class PipelineStateHolder(private val store: LedgerStore, private val homeCurrency: HomeCurrencySource) {
 
     /** Restoring until the stored ledger has been read, so screens can tell "not read yet" from "empty". */
     private val mutableState = MutableStateFlow(PipelineState(activity = Activity(ActivityKind.RESTORING)))
@@ -32,7 +34,9 @@ internal class PipelineStateHolder(private val store: LedgerStore) {
     /** Rebuilds the ledger from [session]'s inputs, stores it whole and publishes it. */
     suspend fun rebuild(session: PipelineSession) {
         progress(ActivityKind.REBUILDING, 0)
-        val built = LedgerBuilder.build(session.inputs())
+        // A generator persona is Indian data, in rupees whatever the device says.
+        val home = if (session.fixture != null) PersonaFixtureReader.CURRENCY else homeCurrency.homeCurrency()
+        val built = LedgerBuilder.build(session.inputs(), home)
         val view = built.view
         store.replaceLedger(StoredLedger(view.instruments, view.transactions, view.sources, view.links, view.cycles))
         publish(session, built)
