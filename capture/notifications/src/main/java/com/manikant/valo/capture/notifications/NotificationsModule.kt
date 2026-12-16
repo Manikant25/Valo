@@ -7,9 +7,9 @@ import org.koin.dsl.module
 
 /**
  * The notification source, as itself (for [PaymentNotificationListener]) and as a
- * [TransactionSource] (for the ingest pipeline's `getAll<TransactionSource>()`).
+ * [TransactionSource] (for the ingest pipeline's `getAll<TransactionSource>()`). Needs a
+ * [PaymentAppAllowList], which `:app` builds from the region packs' app lists.
  */
 val notificationsModule = module {
-    single { PaymentAppAllowList() }
     single { NotificationSource(androidContext(), get()) } bind TransactionSource::class
 }

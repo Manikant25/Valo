@@ -5,6 +5,7 @@ import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.RawMessage
+import com.manikant.valo.domain.regions.ActiveRegions
 
 /** Which instrument a message describes: an id when the registry could tell, else just the type the text names. */
 data class InstrumentMatch(val instrumentId: String?, val type: InstrumentType?)
@@ -18,10 +19,15 @@ data class InstrumentMatch(val instrumentId: String?, val type: InstrumentType?)
  * Discovery is deterministic: the same messages in the same order give the same ids. Not
  * thread-safe; the ledger runs on one coroutine.
  */
-class InstrumentRegistry(known: Collection<Instrument> = emptyList(), ownerNames: Collection<String> = emptyList()) {
+class InstrumentRegistry(
+    known: Collection<Instrument> = emptyList(),
+    ownerNames: Collection<String> = emptyList(),
+    /** The region packs the user has on: sender scheme, bank names and rails for discovery and kinds. */
+    val regions: ActiveRegions = ActiveRegions.NONE,
+) {
 
     private val byId = LinkedHashMap<String, Instrument>()
-    private val log = EvidenceLog()
+    private val log = EvidenceLog(regions)
 
     /** The user's own names and payees that pay into their instruments. */
     val ownParties = OwnParties(ownerNames)
@@ -47,12 +53,15 @@ class InstrumentRegistry(known: Collection<Instrument> = emptyList(), ownerNames
      * reconciler then takes the instrument from the SMS it duplicates.
      */
     fun resolve(message: RawMessage, extraction: ExtractedTransaction): InstrumentMatch {
-        val cue = MessageHints.instrumentType(message.body, extraction.merchant)
+        val cue = MessageHints.instrumentType(message.body, extraction.merchant, regions)
         val last4 = extraction.accountLast4
         val found = when {
-            last4 != null -> numbered(last4, InstrumentNames.numberedType(cue), MessageHints.issuerCode(message.sender))
+            last4 != null -> numbered(last4, InstrumentNames.numberedType(cue), regions.senderCode(message.sender))
 
-            cue != null && cue in InstrumentNames.PROVIDED_TYPES -> provided(cue, MessageHints.providerKey(message))
+            cue != null && cue in InstrumentNames.PROVIDED_TYPES -> provided(
+                cue,
+                MessageHints.providerKey(message, regions),
+            )
 
             cue != null -> MessageHints.issuerNamed(
                 message.body,
@@ -74,7 +83,8 @@ class InstrumentRegistry(known: Collection<Instrument> = emptyList(), ownerNames
      * statements, whose cycles name the card by its last-4 digits.
      */
     fun numbered(last4: String, type: InstrumentType, issuer: String? = null): Instrument =
-        byId.values.firstOrNull { it.last4 == last4 } ?: add(InstrumentNames.numbered(last4, type, issuer))
+        byId.values.firstOrNull { it.last4 == last4 }
+            ?: add(InstrumentNames.numbered(last4, type, issuer, issuer?.let(regions::bankName)))
 
     /**
      * The UPI Lite, wallet, BNPL account or UPI handle of [provider] (an app or issuer key, or the
@@ -86,7 +96,7 @@ class InstrumentRegistry(known: Collection<Instrument> = emptyList(), ownerNames
         val existing = sameType.firstOrNull { InstrumentNames.providerOf(it) == key }
             ?: sameType.firstOrNull { sameProvider(InstrumentNames.providerOf(it), key, type) }
             ?: sameType.singleOrNull()?.takeIf { type == InstrumentType.UPI_LITE || type == InstrumentType.CASH }
-        return existing ?: add(InstrumentNames.provided(type, key))
+        return existing ?: add(InstrumentNames.provided(type, key, InstrumentNames.storedValueLabel(regions)))
     }
 
     /**

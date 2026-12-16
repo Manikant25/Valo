@@ -78,6 +78,8 @@ class ModelExtractionRepositoryTest {
     private fun TestScope.repository(model: ExtractionModel, vararg sources: FakeSource): DefaultPipelineRepository {
         val dispatcher = StandardTestDispatcher(testScheduler)
         return DefaultPipelineRepository(
+            regions = INDIA_PACKS,
+            fixtureRegions = INDIA,
             store = store,
             sources = sources.toList(),
             fixtureFiles = TestFixtures.files,

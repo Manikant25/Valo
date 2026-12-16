@@ -9,6 +9,7 @@ import com.manikant.valo.core.model.Statement
 import com.manikant.valo.core.model.StatementLine
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.core.model.TxnLink
+import com.manikant.valo.domain.ledger.golden.INDIA
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
 import org.junit.Assert.assertEquals
@@ -75,8 +76,12 @@ class ReconcilerTest {
             Msg("x", "2026-01-23 10:00:00", 99_00, merchant = "rideroo@kestrel", ref = "602310000001"),
             cardSms("y", "2026-01-23 11:00:00", 450_00, "CAFEMONSOON*BLR"),
         )
-        val forward = Reconciler(InstrumentRegistry()).reconcile(messages.map { it.captured() })
-        val backward = Reconciler(InstrumentRegistry()).reconcile(messages.reversed().map { it.captured() })
+        val forward = Reconciler(InstrumentRegistry(regions = INDIA)).reconcile(messages.map { it.captured() })
+        val backward = Reconciler(InstrumentRegistry(regions = INDIA)).reconcile(
+            messages.reversed().map {
+                it.captured()
+            },
+        )
         assertEquals(3, forward.transactions.size)
         assertEquals(forward, backward)
     }
@@ -141,7 +146,7 @@ class ReconcilerTest {
             ),
         )
         val ledger = Reconciler(
-            InstrumentRegistry(),
+            InstrumentRegistry(regions = INDIA),
         ).reconcile(listOf(sms.captured(), notif.captured()), listOf(statement))
 
         assertEquals(2, ledger.transactions.size)
@@ -169,7 +174,7 @@ class ReconcilerTest {
             closingBalance = inr(10_000_00),
             lines = listOf(line("l1", LocalDate(2026, 1, 25), 40_00, "SMS CHRG", null)),
         )
-        val ledger = Reconciler(InstrumentRegistry()).reconcile(emptyList(), listOf(statement))
+        val ledger = Reconciler(InstrumentRegistry(regions = INDIA)).reconcile(emptyList(), listOf(statement))
         assertEquals(listOf("bad"), ledger.rejectedStatements)
         assertTrue(ledger.transactions.isEmpty())
     }
@@ -194,7 +199,7 @@ class ReconcilerTest {
             closingBalance = inr(10_000_00 - 2_262_00),
             lines = listOf(line("l1", LocalDate(2026, 1, 3), 2_262_00, "POS 8440 HIGHWAY FUELS", "6003")),
         )
-        val ledger = Reconciler(InstrumentRegistry()).reconcile(
+        val ledger = Reconciler(InstrumentRegistry(regions = INDIA)).reconcile(
             listOf(account, card).map {
                 it.captured()
             },
@@ -212,7 +217,7 @@ class ReconcilerTest {
 
     @Test
     fun `a BNPL statement goes to the account the user picked, with what it owes as a negative balance`() {
-        val registry = InstrumentRegistry()
+        val registry = InstrumentRegistry(regions = INDIA)
         val bnpl = registry.provided(InstrumentType.BNPL, "LaterLane")
         val statement = Statement(
             id = "ll-jan",
@@ -253,7 +258,7 @@ class ReconcilerTest {
 
     @Test
     fun `a bill payment is matched to the card's latest cycle and the cycle shows it paid`() {
-        val registry = InstrumentRegistry()
+        val registry = InstrumentRegistry(regions = INDIA)
         val card = registry.numbered("8148", InstrumentType.CREDIT_CARD, "KSTRBK")
         val january = cycle(card.id, LocalDate(2026, 1, 18), LocalDate(2026, 2, 7), 27_103_14)
         val december = cycle(card.id, LocalDate(2025, 12, 18), LocalDate(2026, 1, 7), 11_000_00)
@@ -273,7 +278,7 @@ class ReconcilerTest {
 
     @Test
     fun `an account-side bill payment matches the one open cycle whose due amount it equals`() {
-        val registry = InstrumentRegistry()
+        val registry = InstrumentRegistry(regions = INDIA)
         val card = registry.numbered("9664", InstrumentType.CREDIT_CARD, "AMBRBK")
         val open = cycle(card.id, LocalDate(2026, 1, 5), LocalDate(2026, 1, 23), 6_210_00)
         val pay = Msg("pay", "2026-01-22 19:01:56", 6_210_00, merchant = "amber.bill@amber", ref = "602219941533")
@@ -286,7 +291,7 @@ class ReconcilerTest {
 
     @Test
     fun `an account-side bill payment that fits two cycles is left unmatched`() {
-        val registry = InstrumentRegistry()
+        val registry = InstrumentRegistry(regions = INDIA)
         val first = registry.numbered("9664", InstrumentType.CREDIT_CARD, "AMBRBK")
         val second = registry.numbered("8148", InstrumentType.CREDIT_CARD, "KSTRBK")
         val pay = Msg("pay", "2026-01-22 19:01:56", 5_000_00, merchant = "amber.bill@amber", ref = "1")
@@ -331,8 +336,10 @@ class ReconcilerTest {
         CardCycle(card, statement, due, totalDue = inr(total), minDue = inr(total / 20), paid = inr(0))
 }
 
-private fun reconcile(vararg messages: Msg, registry: InstrumentRegistry = InstrumentRegistry()): ReconciledLedger =
-    Reconciler(registry).reconcile(messages.map { it.captured() })
+private fun reconcile(
+    vararg messages: Msg,
+    registry: InstrumentRegistry = InstrumentRegistry(regions = INDIA),
+): ReconciledLedger = Reconciler(registry).reconcile(messages.map { it.captured() })
 
 private fun ReconciledLedger.only() = transactions.single()
 

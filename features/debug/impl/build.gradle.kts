@@ -18,6 +18,8 @@ dependencies {
     implementation(libs.androidx.activity.compose)
 
     testImplementation(libs.kotlinx.coroutines.test)
+    // A persona's messages are read with the India pack, as :app wires it.
+    testImplementation(projects.packs.india)
 }
 
 // The playground's prompt tests read the S1 prompts and seeds that :app packages as debug assets.

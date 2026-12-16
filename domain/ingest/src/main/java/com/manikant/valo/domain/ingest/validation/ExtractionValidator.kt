@@ -38,7 +38,7 @@ data class Validation(val extraction: ExtractedTransaction, val balance: Balance
  */
 class ExtractionValidator(private val config: IngestConfig = IngestConfig()) {
 
-    private val chains = BalanceChains()
+    private val chains = BalanceChains(config.regions)
 
     fun validate(message: RawMessage, extraction: ExtractedTransaction): Validation {
         val reasons = textProblems(message, extraction).toMutableSet()
@@ -67,9 +67,18 @@ class ExtractionValidator(private val config: IngestConfig = IngestConfig()) {
     private fun textProblems(message: RawMessage, extraction: ExtractedTransaction): Set<ReviewReason> = buildSet {
         val text = message.body
         val receivedOn = message.receivedAt.toLocalDateTime(config.zone).date
-        if (!AmountText.contains(text, extraction.amount)) add(ReviewReason.AMOUNT_NOT_IN_TEXT)
+        if (!AmountText.contains(
+                text,
+                extraction.amount,
+                config.regions.gluedAmountMarkers,
+            )
+        ) {
+            add(ReviewReason.AMOUNT_NOT_IN_TEXT)
+        }
         extraction.date?.let { if (!DateText.contains(text, it, receivedOn)) add(ReviewReason.DATE_NOT_IN_TEXT) }
-        extraction.balance?.let { if (!AmountText.contains(text, it)) add(ReviewReason.BALANCE_NOT_IN_TEXT) }
+        extraction.balance?.let {
+            if (!AmountText.contains(text, it, config.regions.gluedAmountMarkers)) add(ReviewReason.BALANCE_NOT_IN_TEXT)
+        }
         extraction.accountLast4?.let { if (!printedDigits(text, it)) add(ReviewReason.ACCOUNT_NOT_IN_TEXT) }
         extraction.merchant?.let { if (!printedText(text, it)) add(ReviewReason.MERCHANT_NOT_IN_TEXT) }
         extraction.refNo?.let { if (!printedText(text, it)) add(ReviewReason.REFERENCE_NOT_IN_TEXT) }

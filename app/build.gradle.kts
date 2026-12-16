@@ -160,6 +160,8 @@ dependencies {
     implementation(projects.core.designsystem)
     implementation(projects.core.security)
     implementation(projects.core.ui)
+    // The region packs this build bundles; :app wires them into the core's registry.
+    implementation(projects.packs.india)
     implementation(projects.features.home.api)
     implementation(projects.features.home.impl)
     implementation(projects.features.activity.api)

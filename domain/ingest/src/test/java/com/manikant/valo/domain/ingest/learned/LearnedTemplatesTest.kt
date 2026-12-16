@@ -3,6 +3,7 @@ package com.manikant.valo.domain.ingest.learned
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.ParsedBy
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.ingest.INDIA
 import com.manikant.valo.domain.ingest.TestMessages.DAY
 import com.manikant.valo.domain.ingest.TestMessages.extraction
 import com.manikant.valo.domain.ingest.TestMessages.inr
@@ -38,7 +39,7 @@ class LearnedTemplatesTest {
 
     @Test
     fun `one verified extraction reads the next message in the format`() {
-        val templates = LearnedTemplates()
+        val templates = LearnedTemplates(regions = INDIA)
         val learned = templates.learn(first, verified, DAY)!!
         assertEquals("TIDEBK", learned.senderHeader)
         assertEquals(1, learned.verifiedCount)
@@ -58,7 +59,7 @@ class LearnedTemplatesTest {
 
     @Test
     fun `templates are per sender and match whole messages only`() {
-        val templates = LearnedTemplates()
+        val templates = LearnedTemplates(regions = INDIA)
         templates.learn(first, verified, DAY)
         assertNull(templates.parse(sms(first.body, "AX-ZENBNK-T"), DAY))
         assertNull(templates.parse(sms(first.body + " Not you? Call us.", sender), DAY))
@@ -67,7 +68,7 @@ class LearnedTemplatesTest {
 
     @Test
     fun `learning the same format again counts a verification`() {
-        val templates = LearnedTemplates()
+        val templates = LearnedTemplates(regions = INDIA)
         val id = templates.learn(first, verified, DAY)!!.id
         val again = imps("500.00", "RAVI KUMAR", "609988776655", "61000.00")
         val againVerified = verified.copy(
@@ -85,8 +86,8 @@ class LearnedTemplatesTest {
 
     @Test
     fun `nothing is learned from a value the text doesn't print`() {
-        assertNull(LearnedTemplates.derive(first, verified.copy(amount = inr(35001)), DAY))
-        assertNull(LearnedTemplates.derive(first, verified.copy(refNo = "999"), DAY))
+        assertNull(LearnedTemplates.derive(first, verified.copy(amount = inr(35001)), DAY, INDIA))
+        assertNull(LearnedTemplates.derive(first, verified.copy(refNo = "999"), DAY, INDIA))
     }
 
     @Test
@@ -103,7 +104,7 @@ class LearnedTemplatesTest {
             )
         assertEquals(
             "FAILED",
-            LearnedTemplates.derive(failed, failedVerified, DAY)!!.fieldMap[LearnedTemplates.KIND_KEY],
+            LearnedTemplates.derive(failed, failedVerified, DAY, INDIA)!!.fieldMap[LearnedTemplates.KIND_KEY],
         )
         val refundAsIncome =
             sms("A/c XX8744 credited with INR 418.55 on 21-Mar-26 by UPI from TRENDORA. Ref 608018214405", sender)
@@ -111,7 +112,7 @@ class LearnedTemplatesTest {
             extraction(refundAsIncome, amount = inr(418, 55), direction = Direction.CREDIT, kind = TxnKind.REFUND)
         assertEquals(
             "INCOME",
-            LearnedTemplates.derive(refundAsIncome, refund, DAY)!!.fieldMap[LearnedTemplates.KIND_KEY],
+            LearnedTemplates.derive(refundAsIncome, refund, DAY, INDIA)!!.fieldMap[LearnedTemplates.KIND_KEY],
         )
     }
 }

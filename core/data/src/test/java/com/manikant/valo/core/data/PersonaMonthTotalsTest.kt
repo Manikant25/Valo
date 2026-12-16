@@ -30,6 +30,8 @@ class PersonaMonthTotalsTest(private val persona: String, private val upiRefunds
     @Test
     fun `every month matches the truth to the paisa`() = runTest {
         val repository = DefaultPipelineRepository(
+            regions = INDIA_PACKS,
+            fixtureRegions = INDIA,
             store = FakeLedgerStore(),
             sources = emptyList(),
             fixtureFiles = TestFixtures.files,

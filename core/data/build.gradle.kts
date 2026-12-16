@@ -23,6 +23,8 @@ dependencies {
     implementation(libs.androidx.work.runtime)
 
     testImplementation(libs.kotlinx.coroutines.test)
+    // The generator personas are Indian: the tests read them with the India pack, as :app does.
+    testImplementation(projects.packs.india)
     testImplementation(platform(libs.koin.bom))
     testImplementation(libs.koin.test)
 }

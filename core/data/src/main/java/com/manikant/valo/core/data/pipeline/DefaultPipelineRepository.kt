@@ -10,6 +10,7 @@ import com.manikant.valo.core.data.llm.ModelWorkScheduler
 import com.manikant.valo.core.data.llm.ModelWorkState
 import com.manikant.valo.core.data.llm.NoExtractionModel
 import com.manikant.valo.core.data.llm.NoModelWorkScheduler
+import com.manikant.valo.core.data.regions.RegionPackSource
 import com.manikant.valo.core.data.statement.StatementRead
 import com.manikant.valo.core.data.statement.StatementReader
 import com.manikant.valo.core.database.InMemoryModelAnswerStore
@@ -19,6 +20,7 @@ import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TransactionSource
+import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -63,12 +65,16 @@ internal class DefaultPipelineRepository(
     private val answers: ModelAnswerStore = InMemoryModelAnswerStore(),
     private val modelWorkScheduler: ModelWorkScheduler = NoModelWorkScheduler,
     private val nanoTime: () -> Long = System::nanoTime,
+    /** The packs real messages are read with: the user's choice, else the phone's region. */
+    private val regions: RegionPackSource = RegionPackSource.NONE,
+    /** The packs the generator's personas were written for: personas are read with these, whatever is active. */
+    private val fixtureRegions: ActiveRegions = ActiveRegions.NONE,
 ) : PipelineRepository {
 
-    private val fixtures = PersonaFixtureReader(fixtureFiles)
+    private val fixtures = PersonaFixtureReader(fixtureFiles, fixtureRegions)
     private val lock = Mutex()
     private val ready = CompletableDeferred<Unit>()
-    private var session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList())
+    private var session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), ActiveRegions.NONE)
     private val holder = PipelineStateHolder(store)
 
     private val modelRunner =
@@ -114,7 +120,7 @@ internal class DefaultPipelineRepository(
                     store.open()
                     val stored = store.loadLedger()
                     val kind = if (stored.transactions.isEmpty()) SessionKind.EMPTY else SessionKind.RESTORED
-                    session = PipelineSession(kind, store.learnedTemplates(), store.rules())
+                    session = PipelineSession(kind, store.learnedTemplates(), store.rules(), regions.activeRegions())
                     val ledger = with(stored) { LedgerView(instruments, transactions, sources, links, cycles) }
                     holder.reset(PipelineState(ledger = ledger, restored = kind == SessionKind.RESTORED))
                 }
@@ -143,7 +149,7 @@ internal class DefaultPipelineRepository(
             store.clearAll()
             val rules = if (withMerchantCorrections) fixture.merchantRules else emptyList()
             store.replaceRules(rules)
-            session = PipelineSession(SessionKind.FIXTURE, emptyList(), rules, fixture.truth)
+            session = PipelineSession(SessionKind.FIXTURE, emptyList(), rules, fixtureRegions, fixture.truth)
             fixture.messages.sortedBy { it.receivedAt }.forEachIndexed { index, message ->
                 session.process(message, MessageOrigin.FIXTURE)
                 if (index % PROGRESS_STEP == 0) holder.progress(ActivityKind.LOADING_PERSONA, index)
@@ -243,7 +249,7 @@ internal class DefaultPipelineRepository(
     override suspend fun clearAll() = change(ActivityKind.CLEARING) {
         modelWorkScheduler.cancel()
         store.clearAll()
-        session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList())
+        session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), regions.activeRegions())
         holder.reset()
     }
 
@@ -304,7 +310,7 @@ internal class DefaultPipelineRepository(
     private suspend fun startRealSession() {
         if (session.kind == SessionKind.REAL) return
         if (session.kind == SessionKind.FIXTURE) store.clearAll()
-        session = PipelineSession(SessionKind.REAL, store.learnedTemplates(), store.rules())
+        session = PipelineSession(SessionKind.REAL, store.learnedTemplates(), store.rules(), regions.activeRegions())
     }
 
     private companion object {

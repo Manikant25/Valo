@@ -1,7 +1,10 @@
 package com.manikant.valo.domain.ingest.text
 
+import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.domain.ingest.INDIA
 import com.manikant.valo.domain.ingest.TestMessages.DAY
 import com.manikant.valo.domain.ingest.TestMessages.inr
+import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,15 +19,21 @@ class AmountTextTest {
         val text = "Rs.13,437.49 credited. Avl Lmt Rs.1,42,632.00. INR500 and ₹2,031.34 and 123,456.78"
         assertEquals(
             listOf(inr(13437, 49), inr(142632), inr(500), inr(2031, 34), inr(123456, 78)),
-            AmountText.tokens(text).map { it.money },
+            AmountText.tokens(text, Currency.INR, INDIA.gluedAmountMarkers).map { it.money },
         )
     }
 
     @Test
     fun `account masks and references are not amounts`() {
-        val tokens = AmountText.tokens("A/c XX8744 Txn ID PK2650588083 Rs 99").map { it.money }
+        val tokens = AmountText.tokens(
+            "A/c XX8744 Txn ID PK2650588083 Rs 99",
+            Currency.INR,
+            INDIA.gluedAmountMarkers,
+        ).map {
+            it.money
+        }
         assertEquals(listOf(inr(99)), tokens)
-        assertFalse(AmountText.contains("A/c XX8744", inr(8744)))
+        assertFalse(AmountText.contains("A/c XX8744", inr(8744), INDIA.gluedAmountMarkers))
     }
 
     @Test
@@ -77,10 +86,12 @@ class SendersTest {
 
     @Test
     fun `header codes, phone numbers and app keys`() {
-        assertEquals("ZENBNK", Senders.headerCode("CP-ZENBNK-T"))
-        assertEquals("ZENBNK", Senders.key("AD-ZENBNK"))
-        assertEquals("paykite", Senders.key("PayKite"))
+        assertEquals("ZENBNK", INDIA.senderCode("CP-ZENBNK-T"))
+        assertEquals("ZENBNK", Senders.key("AD-ZENBNK", INDIA))
+        assertEquals("paykite", Senders.key("PayKite", INDIA))
         assertTrue(Senders.isPhoneNumber("+915546407684"))
-        assertFalse(Senders.isHeader("+915546407684"))
+        assertNull(INDIA.senderCode("+915546407684"))
+        // With no pack, a sender is its own key.
+        assertEquals("ad-zenbnk", Senders.key("AD-ZENBNK", ActiveRegions.NONE))
     }
 }

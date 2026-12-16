@@ -5,12 +5,14 @@ import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.LearnedTemplate
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.Rule
+import com.manikant.valo.domain.ingest.IngestConfig
 import com.manikant.valo.domain.ingest.IngestPipeline
 import com.manikant.valo.domain.ingest.IngestResult
 import com.manikant.valo.domain.ingest.MessageNotice
 import com.manikant.valo.domain.ingest.llm.ExtractionRequest
 import com.manikant.valo.domain.ingest.llm.LlmExtraction
 import com.manikant.valo.domain.ledger.CapturedTransaction
+import com.manikant.valo.domain.regions.ActiveRegions
 
 /** What a session holds data from. */
 internal enum class SessionKind {
@@ -36,10 +38,13 @@ internal class PipelineSession(
     val kind: SessionKind,
     learnedTemplates: List<LearnedTemplate>,
     val rules: List<Rule>,
+    /** The region packs this session reads messages with. */
+    val regions: ActiveRegions,
     val fixture: FixtureTruth? = null,
 ) {
     /** Templates only; what they can't read waits for the model, which the repository runs outside its lock. */
-    private val pipeline = IngestPipeline(learnedTemplates = learnedTemplates, deferModel = true)
+    private val pipeline =
+        IngestPipeline(IngestConfig(regions = regions), learnedTemplates = learnedTemplates, deferModel = true)
 
     /** Oldest first. */
     private val traces = ArrayList<MessageTrace>()
@@ -55,7 +60,7 @@ internal class PipelineSession(
 
     fun reviewQueue() = pipeline.reviewQueue.pending
 
-    fun inputs() = LedgerInputs(captured.toList(), cardStatements.toList(), statements.toList(), rules)
+    fun inputs() = LedgerInputs(captured.toList(), cardStatements.toList(), statements.toList(), rules, regions)
 
     suspend fun process(message: RawMessage, origin: MessageOrigin) {
         val trace = trace(pipeline.process(message), origin)

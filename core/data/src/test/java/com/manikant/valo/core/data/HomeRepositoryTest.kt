@@ -30,6 +30,8 @@ class HomeRepositoryTest {
     }
 
     private fun TestScope.pipeline() = DefaultPipelineRepository(
+        regions = INDIA_PACKS,
+        fixtureRegions = INDIA,
         store = store,
         sources = emptyList(),
         fixtureFiles = TestFixtures.files,

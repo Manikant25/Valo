@@ -29,6 +29,8 @@ class SafeToSpendSourceTest {
     }
 
     private fun TestScope.pipeline() = DefaultPipelineRepository(
+        regions = INDIA_PACKS,
+        fixtureRegions = INDIA,
         store = FakeLedgerStore(),
         sources = emptyList(),
         fixtureFiles = TestFixtures.files,

@@ -82,6 +82,7 @@ val valoModules: List<Module> = listOf(
     securityModule,
     databaseModule,
     dataModule,
+    regionsModule,
     notificationsModule,
     statementsModule,
     homeModule,

@@ -92,6 +92,8 @@ class HomeSnapshotTest(private val persona: String) {
 
     private suspend fun TestScope.loadedState(): PipelineState {
         val repository = DefaultPipelineRepository(
+            regions = INDIA_PACKS,
+            fixtureRegions = INDIA,
             store = FakeLedgerStore(),
             sources = emptyList(),
             fixtureFiles = TestFixtures.files,

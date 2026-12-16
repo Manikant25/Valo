@@ -15,7 +15,7 @@ import org.junit.Test
  */
 class ClassifierFixtureTest {
 
-    private val classifier = MessageClassifier()
+    private val classifier = MessageClassifier(INDIA)
 
     private val inboxes: List<FixtureMessage> by lazy {
         listOf(null, "v1").flatMap { version -> Fixtures.PERSONAS.flatMap { Fixtures.persona(it, version).messages } }

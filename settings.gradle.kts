@@ -75,5 +75,6 @@ include(":features:widgets:api")
 include(":features:widgets:impl")
 
 include(":lint-rules")
+include(":packs:india")
 
 include(":spikes:llm-bench")
