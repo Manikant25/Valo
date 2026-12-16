@@ -41,6 +41,8 @@ class ActiveRegions(packs: Collection<RegionPack>) {
     /** Every pack's seed merchants, first pack first. */
     val merchantSeeds: List<Merchant> = this.packs.flatMap { it.merchants.seeds }
     val businessWords: Set<String> = this.packs.flatMapTo(linkedSetOf()) { it.merchants.businessWords }
+    val gateways: Set<String> = this.packs.flatMapTo(linkedSetOf()) { it.merchants.gateways }
+    val channelPrefixes: Set<String> = this.packs.flatMapTo(linkedSetOf()) { it.merchants.channelPrefixes }
 
     val railNarrations: List<Regex> = this.packs.flatMap { it.statements.railNarrations }
     val namedNarrations: List<Regex> = this.packs.flatMap { it.statements.namedNarrations }

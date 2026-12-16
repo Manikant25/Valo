@@ -124,6 +124,10 @@ class MerchantRules(
     val seeds: List<Merchant> = emptyList(),
     /** Words that mark a business rather than a person in the region's payee names. */
     val businessWords: Set<String> = emptySet(),
+    /** The region's payment gateways, never the merchant wherever printed (`razorpay`). */
+    val gateways: Set<String> = emptySet(),
+    /** Gateway codes and payment apps that only mark a channel before `*` or at a handle's start. */
+    val channelPrefixes: Set<String> = emptySet(),
 )
 
 /** How the region's bank statements describe a line. */

@@ -100,6 +100,11 @@ object IndiaPack : RegionPack {
         MerchantRules(
             seeds = IndiaMerchants.entries.map { Merchant(it.id, it.displayName, it.aliases, it.categoryId) },
             businessWords = setOf("kirana", "dhaba", "tapri", "chai", "mandi", "tiffin", "fastag", "bazaar", "bazar"),
+            gateways = setOf(
+                "razorpay", "rzp", "ccavenue", "billdesk", "cashfree", "bharatpe", "mswipe", "pinelabs", "ezetap",
+                "juspay", "instamojo",
+            ),
+            channelPrefixes = setOf("cca", "bd", "cf", "paytm", "paytmqr", "phonepe"),
         )
     }
 

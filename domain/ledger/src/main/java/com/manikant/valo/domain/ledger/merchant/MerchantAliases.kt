@@ -37,6 +37,8 @@ class MerchantAliases(regions: ActiveRegions = ActiveRegions.NONE) {
     val businessWords: Set<String> = regions.businessWords
 
     private val vpaNoise: Set<String> = VPA_NOISE + regions.handleNoise
+    private val gateways: Set<String> = GATEWAYS + regions.gateways
+    private val channelPrefixes: Set<String> = gateways + CHANNEL_PREFIXES + regions.channelPrefixes
 
     /** `Ref 1234`, `ORDER NO: AB12`, `#98431`, or a bare run of five or more digits. */
     private val reference: Regex = run {
@@ -64,15 +66,15 @@ class MerchantAliases(regions: ActiveRegions = ActiveRegions.NONE) {
     private fun fromVpa(local: String): PrintedName? {
         val tokens = local.split('.', '-', '_').map { token -> token.trimEnd { it.isDigit() } }
             .filter { it.isNotEmpty() && it !in vpaNoise }
-            .dropWhileNotAll { it in CHANNEL_PREFIXES }
+            .dropWhileNotAll { it in channelPrefixes }
         val key = tokens.joinToString("").takeIf { it.isNotEmpty() } ?: return null
         return PrintedName(key = key, display = tokens.joinToString(" ") { it.titleCase() }, isVpa = true)
     }
 
     private fun fromName(text: String): PrintedName? {
-        val named = descriptorName(text).replace(INSTALMENT, "")
+        val named = descriptorName(text, channelPrefixes).replace(INSTALMENT, "")
         val words = reference.replace(named, " ").split(NON_WORD).filter { it.isNotEmpty() }
-            .dropWhileNotAll { compact(it) in GATEWAYS }
+            .dropWhileNotAll { compact(it) in gateways }
             .toMutableList()
         while (words.size > 1 && compact(words.last()) in LEGAL_SUFFIXES) words.removeAt(words.lastIndex)
         val key = compact(words.joinToString(""))
@@ -82,20 +84,16 @@ class MerchantAliases(regions: ActiveRegions = ActiveRegions.NONE) {
 
     companion object {
 
-        /** Payment gateways: never the merchant, wherever they are printed. */
-        private val GATEWAYS = setOf(
-            "razorpay", "rzp", "payu", "ccavenue", "billdesk", "cashfree", "paypal", "bharatpe", "mswipe", "pinelabs",
-            "ezetap", "juspay", "instamojo",
-        )
+        /** Payment gateways: never the merchant, wherever they are printed (the packs add their region's). */
+        private val GATEWAYS = setOf("payu", "paypal")
 
         /**
          * Short gateway codes and app or platform names that only mark a payment channel when they
-         * come before `*` in a card descriptor or lead a UPI ID (`GOOGLE *YouTube`, `paytmqr.x@paytm`).
-         * As a plain name ("Google Play", "Paytm") they are the merchant.
+         * come before `*` in a card descriptor or lead a payment handle (`GOOGLE *YouTube`). As a
+         * plain name ("Google Play") they are the merchant. Gateways are channel prefixes too.
          */
-        private val CHANNEL_PREFIXES = GATEWAYS + setOf(
-            "pyu", "cca", "bd", "cf", "pp", "sq", "paytm", "paytmqr", "phonepe", "gpay", "googlepay", "amznpay",
-            "amazonpay", "google", "apple", "applecom",
+        private val CHANNEL_PREFIXES = setOf(
+            "pyu", "pp", "sq", "gpay", "googlepay", "amznpay", "amazonpay", "google", "apple", "applecom",
         )
 
         /** Tokens payment apps add to a handle's local part without naming the payee. */
@@ -122,11 +120,11 @@ class MerchantAliases(regions: ActiveRegions = ActiveRegions.NONE) {
          * A card descriptor's merchant part: `PAYU*SWIGGY` → `SWIGGY`, `UDUPITIFFINHOU*JPR` →
          * `UDUPITIFFINHOU`, `AMZN PAY*IN` → `AMZN PAY`.
          */
-        private fun descriptorName(text: String): String {
+        private fun descriptorName(text: String, channelPrefixes: Set<String>): String {
             if ('*' !in text) return text
             val parts = text.split('*').map { it.trim() }.filter { it.isNotEmpty() }
             val named = parts.filterNot { part ->
-                compact(part) in CHANNEL_PREFIXES || (part.length <= CITY_CODE_LENGTH && part.all { it.isLetter() })
+                compact(part) in channelPrefixes || (part.length <= CITY_CODE_LENGTH && part.all { it.isLetter() })
             }
             return named.firstOrNull() ?: parts.firstOrNull().orEmpty()
         }
