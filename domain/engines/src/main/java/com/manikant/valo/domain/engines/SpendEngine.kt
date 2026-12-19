@@ -29,6 +29,8 @@ data class SpentView(
     val byChannel: Map<SpendChannel, Money>,
     /** Spends and refunds counted. */
     val transactionCount: Int,
+    /** Spends and refunds in another currency with no known rate: left out of every total above. */
+    val unconverted: List<String> = emptyList(),
 )
 
 /** The *Cash flow* view of a range: money in and out of bank accounts, UPI Lite, wallets and cash. */
@@ -38,6 +40,8 @@ data class CashFlowView(
     /** Spends from those instruments and card and BNPL bill payments, minus refunds to them. */
     val moneyOut: Money,
     val transactionCount: Int,
+    /** Movements in another currency with no known rate: left out of every total above. */
+    val unconverted: List<String> = emptyList(),
 ) {
     val net: Money get() = moneyIn - moneyOut
 }
@@ -56,11 +60,16 @@ data class CashFlowView(
  *
  * Only what the ledger holds is counted: unlogged cash, UPI Lite and wallet spends are gaps, which
  * [CoverageEngine] reports instead of filling in.
+ *
+ * Amounts are in the ledger's home currency, each converted at its own day's rate; one with no
+ * known rate is left out and listed in the view's `unconverted` ([LedgerSnapshot]).
  */
 class SpendEngine(private val snapshot: LedgerSnapshot) {
 
     fun spent(range: DateRange): SpentView {
-        val counted = snapshot.within(range).mapNotNull { txn -> signedSpend(txn)?.let { txn to it } }
+        val spends = snapshot.within(range).mapNotNull { txn -> signedSpend(txn)?.let { txn to it } }
+        val converted = spends.map { (txn, amount) -> txn to snapshot.toHome(amount, snapshot.dateOf(txn)) }
+        val counted = converted.mapNotNull { (txn, amount) -> amount?.let { txn to it } }
         return SpentView(
             range = range,
             total = snapshot.total(counted.map { it.second }),
@@ -68,23 +77,28 @@ class SpendEngine(private val snapshot: LedgerSnapshot) {
             byInstrument = sumBy(counted) { (txn, _) -> txn.instrumentId },
             byChannel = sumBy(counted) { (txn, _) -> channelOf(txn) },
             transactionCount = counted.size,
+            unconverted = converted.filter { it.second == null }.map { it.first.id },
         )
     }
 
     fun cashFlow(range: DateRange): CashFlowView {
         val held = snapshot.within(range).filter { snapshot.holdsMoney(it.instrumentId) }
-        val moneyIn = held.filter { it.direction == Direction.CREDIT && it.kind in EARNED }
-        val out = held.filter { it.direction == Direction.DEBIT && it.kind in PAID_OUT }
-        val refunds = held.filter { it.direction == Direction.CREDIT && it.kind == TxnKind.REFUND }
+        val moneyIn = snapshot.sumInHome(held.filter { it.direction == Direction.CREDIT && it.kind in EARNED })
+        val out = snapshot.sumInHome(held.filter { it.direction == Direction.DEBIT && it.kind in PAID_OUT })
+        val refunds = snapshot.sumInHome(held.filter { it.direction == Direction.CREDIT && it.kind == TxnKind.REFUND })
         return CashFlowView(
             range = range,
-            moneyIn = snapshot.total(moneyIn.map { it.amount }),
-            moneyOut = snapshot.total(out.map { it.amount }) - snapshot.total(refunds.map { it.amount }),
-            transactionCount = moneyIn.size + out.size + refunds.size,
+            moneyIn = moneyIn.total,
+            moneyOut = out.total - refunds.total,
+            transactionCount = moneyIn.counted.size + out.counted.size + refunds.counted.size,
+            unconverted = moneyIn.unconvertedIds + out.unconvertedIds + refunds.unconvertedIds,
         )
     }
 
-    /** What [txn] adds to *Spent*: positive for a spend, negative for a refund, `null` if it isn't spending. */
+    /**
+     * What [txn] adds to *Spent*, in its own currency: positive for a spend, negative for a
+     * refund, `null` if it isn't spending.
+     */
     internal fun signedSpend(txn: Transaction): Money? = when {
         txn.direction == Direction.DEBIT && txn.kind in SPENDING -> txn.amount
         txn.direction == Direction.CREDIT && txn.kind == TxnKind.REFUND -> -txn.amount

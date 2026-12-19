@@ -80,6 +80,7 @@ class ModelExtractionRepositoryTest {
         return DefaultPipelineRepository(
             regions = INDIA_PACKS,
             fixtureRegions = INDIA,
+            homeCurrency = { Currency.INR },
             store = store,
             sources = sources.toList(),
             fixtureFiles = TestFixtures.files,

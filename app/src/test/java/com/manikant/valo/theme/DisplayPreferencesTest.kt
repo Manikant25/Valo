@@ -1,5 +1,6 @@
 package com.manikant.valo.theme
 
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.datastore.AppPreferences
 import com.manikant.valo.core.datastore.AppPreferencesRepository
@@ -52,6 +53,9 @@ class DisplayPreferencesTest {
             stored.update { it?.copy(regionPacks = ids) }
         }
 
+        override suspend fun setHomeCurrency(currency: Currency?) {
+            stored.update { it?.copy(homeCurrency = currency) }
+        }
         override suspend fun setOnboardingStep(step: OnboardingStep) {
             writes += "step=$step"
         }

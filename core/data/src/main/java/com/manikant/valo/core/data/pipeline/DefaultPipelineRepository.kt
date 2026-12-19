@@ -10,6 +10,8 @@ import com.manikant.valo.core.data.llm.ModelWorkScheduler
 import com.manikant.valo.core.data.llm.ModelWorkState
 import com.manikant.valo.core.data.llm.NoExtractionModel
 import com.manikant.valo.core.data.llm.NoModelWorkScheduler
+import com.manikant.valo.core.data.money.HomeCurrencySource
+import com.manikant.valo.core.data.money.LocaleHomeCurrency
 import com.manikant.valo.core.data.regions.RegionPackSource
 import com.manikant.valo.core.data.statement.StatementRead
 import com.manikant.valo.core.data.statement.StatementReader
@@ -17,6 +19,7 @@ import com.manikant.valo.core.database.InMemoryModelAnswerStore
 import com.manikant.valo.core.database.LedgerStore
 import com.manikant.valo.core.database.ModelAnswerStore
 import com.manikant.valo.core.model.ExtractedTransaction
+import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TransactionSource
@@ -65,6 +68,7 @@ internal class DefaultPipelineRepository(
     private val answers: ModelAnswerStore = InMemoryModelAnswerStore(),
     private val modelWorkScheduler: ModelWorkScheduler = NoModelWorkScheduler,
     private val nanoTime: () -> Long = System::nanoTime,
+    private val homeCurrency: HomeCurrencySource = LocaleHomeCurrency(),
     /** The packs real messages are read with: the user's choice, else the phone's region. */
     private val regions: RegionPackSource = RegionPackSource.NONE,
     /** The packs the generator's personas were written for: personas are read with these, whatever is active. */
@@ -75,7 +79,7 @@ internal class DefaultPipelineRepository(
     private val lock = Mutex()
     private val ready = CompletableDeferred<Unit>()
     private var session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), ActiveRegions.NONE)
-    private val holder = PipelineStateHolder(store)
+    private val holder = PipelineStateHolder(store, homeCurrency)
 
     private val modelRunner =
         PipelineModelRunner(lock, holder, model, answers, workDispatcher, nanoTime) { session }
@@ -120,9 +124,25 @@ internal class DefaultPipelineRepository(
                     store.open()
                     val stored = store.loadLedger()
                     val kind = if (stored.transactions.isEmpty()) SessionKind.EMPTY else SessionKind.RESTORED
-                    session = PipelineSession(kind, store.learnedTemplates(), store.rules(), regions.activeRegions())
-                    val ledger = with(stored) { LedgerView(instruments, transactions, sources, links, cycles) }
-                    holder.reset(PipelineState(ledger = ledger, restored = kind == SessionKind.RESTORED))
+                    val choices = store.instrumentChoices()
+                    session = PipelineSession(
+                        kind,
+                        store.learnedTemplates(),
+                        store.rules(),
+                        regions.activeRegions(),
+                        choices = choices,
+                    )
+                    val home = homeCurrency.homeCurrency()
+                    val ledger = with(stored) {
+                        LedgerView(instruments, transactions, sources, links, cycles, homeCurrency = home)
+                    }
+                    holder.reset(
+                        PipelineState(
+                            ledger = ledger,
+                            restored = kind == SessionKind.RESTORED,
+                            instrumentChoices = choices,
+                        ),
+                    )
                 }
                 true
             } catch (e: CancellationException) {
@@ -223,6 +243,30 @@ internal class DefaultPipelineRepository(
         }
     }
 
+    override suspend fun decideInstrument(choice: InstrumentChoice) = change(ActivityKind.REBUILDING) {
+        // A merge target the user hasn't decided about is pinned as it is now, so the merge
+        // holds even when a later rebuild doesn't discover the target first.
+        val target = choice.mergedInto?.takeIf { id -> session.choices.none { it.instrumentId == id } }
+        target?.let(holder.state.value.ledger::instrument)?.let { store.saveInstrumentChoice(InstrumentChoice(it)) }
+        store.saveInstrumentChoice(choice)
+        applyChoices()
+    }
+
+    override suspend fun forgetInstrumentChoice(instrumentId: String) = change(ActivityKind.REBUILDING) {
+        store.deleteInstrumentChoice(instrumentId)
+        applyChoices()
+    }
+
+    /** Rebuilds with the stored choices; a restored ledger, which can't be rebuilt, gets them applied. */
+    private suspend fun applyChoices() {
+        session.choices = store.instrumentChoices()
+        if (session.kind == SessionKind.FIXTURE || session.kind == SessionKind.REAL) {
+            holder.rebuild(session)
+        } else {
+            holder.applyChoices(session)
+        }
+    }
+
     override fun startModelWork() = modelWorkScheduler.schedule(ModelWorkRequest())
 
     override fun cancelModelWork() = modelWorkScheduler.cancel()
@@ -250,7 +294,7 @@ internal class DefaultPipelineRepository(
         modelWorkScheduler.cancel()
         store.clearAll()
         session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), regions.activeRegions())
-        holder.reset()
+        holder.reset(PipelineState(ledger = LedgerView.empty(homeCurrency.homeCurrency())))
     }
 
     /** Waits for the restore, then runs [block] under the lock on the work dispatcher, showing [kind] meanwhile. */
@@ -310,7 +354,13 @@ internal class DefaultPipelineRepository(
     private suspend fun startRealSession() {
         if (session.kind == SessionKind.REAL) return
         if (session.kind == SessionKind.FIXTURE) store.clearAll()
-        session = PipelineSession(SessionKind.REAL, store.learnedTemplates(), store.rules(), regions.activeRegions())
+        session = PipelineSession(
+            SessionKind.REAL,
+            store.learnedTemplates(),
+            store.rules(),
+            regions.activeRegions(),
+            choices = store.instrumentChoices(),
+        )
     }
 
     private companion object {

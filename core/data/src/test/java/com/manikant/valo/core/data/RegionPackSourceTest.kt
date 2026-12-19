@@ -1,5 +1,6 @@
 package com.manikant.valo.core.data
 
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.regions.PreferencesRegionPacks
 import com.manikant.valo.core.datastore.AppPreferences
@@ -53,6 +54,8 @@ class RegionPackSourceTest {
         override suspend fun setNumberingStyle(style: NumberingStyle?) = error("read only")
 
         override suspend fun setRegionPacks(ids: Set<String>?) = error("read only")
+
+        override suspend fun setHomeCurrency(currency: Currency?) = error("read only")
 
         override suspend fun setOnboardingStep(step: OnboardingStep) = error("read only")
 

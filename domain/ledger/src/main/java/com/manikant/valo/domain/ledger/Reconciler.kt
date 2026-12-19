@@ -17,6 +17,10 @@ import kotlin.time.Instant
  * 4. kinds are settled and refunds, reversals and transfer legs linked ([KindClassifier]);
  * 5. bill payments are matched to card cycles ([CycleMatcher]).
  *
+ * What the user said about instruments applies throughout, through the [registry]: merged
+ * instruments are one, and whatever happened on an instrument that isn't theirs is left out
+ * after duplicates merge (so a notification that only repeats such an SMS goes too).
+ *
  * Deterministic: the result depends only on the inputs and the registry's state, never on input
  * order. Amounts are only compared and added as [com.manikant.valo.core.common.money.Money].
  */
@@ -32,14 +36,21 @@ class Reconciler(private val registry: InstrumentRegistry, private val config: L
         }.sortedWith(compareBy({ it.message.receivedAt }, { it.message.id }))
         val drafts = DuplicateMerger(config).merge(arrivals.map(::observe)).toMutableList()
         drafts.filter { it.instrumentId == null }.forEach { it.assignInstrument(fallbackInstrument(it.instrumentType)) }
+        drafts.removeAll { draft -> draft.instrumentId?.let(registry.choices::isNotMine) == true }
+        val ownCycles = cycles.filterNot { registry.choices.isNotMine(it.instrumentId) }.map { cycle ->
+            registry.instrument(cycle.instrumentId)?.let { cycle.copy(instrumentId = it.id) } ?: cycle
+        }
         // Before statements: an account statement prints the payments made with its debit card.
         registry.inferDebitCardFunding()
         val rejected = StatementMatcher(registry, config).attach(statements, drafts)
         val classification = KindClassifier(registry, config).classify(drafts.map { it.toCandidate() })
-        registry.inferCycleDays(cycles)
+        registry.inferCycleDays(ownCycles)
         val ordered = drafts.sortedWith(compareBy({ it.occurredAt }, { it.id }))
         val transactions = ordered.map { it.toTransaction(classification.kinds.getValue(it.id)) }
-        val (paidCycles, cycleLinks) = CycleMatcher(registry, config).match(transactions, classification.links, cycles)
+        val (paidCycles, cycleLinks) = CycleMatcher(
+            registry,
+            config,
+        ).match(transactions, classification.links, ownCycles)
         return ReconciledLedger(
             instruments = registry.instruments,
             transactions = transactions,

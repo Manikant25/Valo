@@ -47,7 +47,7 @@ internal fun ValoNavHost(appState: ValoAppState, modifier: Modifier = Modifier) 
         activitySection()
         assistantSection()
         planSection()
-        accountsSection()
+        accountsSection(onBack = appState::navigateBack)
 
         alertsScreen(onBack = appState::navigateBack)
         settingsScreen(onBack = appState::navigateBack, developerEntry = developerEntry)

@@ -103,6 +103,7 @@ object TestLedger {
         links = listOf(TxnLink("t2", "t3", LinkType.TRANSFER_PAIR)),
         cycles = emptyList(),
         merchantNames = mapOf("t1" to "Udupi Tiffin House"),
+        homeCurrency = Currency.INR,
     )
 
     /** Newest first, as the repository publishes them. */

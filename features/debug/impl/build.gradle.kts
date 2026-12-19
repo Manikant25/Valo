@@ -11,6 +11,7 @@ android {
 // through :ai:llm's, never through the runtime: :app binds PlaygroundRuntime to LiteRT-LM.
 dependencies {
     implementation(projects.features.debug.api)
+    implementation(projects.features.accounts.api)
     implementation(projects.core.data)
     implementation(projects.ai.llm)
     implementation(libs.kotlinx.serialization.json)

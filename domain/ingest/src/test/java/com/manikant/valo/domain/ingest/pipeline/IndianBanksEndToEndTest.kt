@@ -1,5 +1,6 @@
 package com.manikant.valo.domain.ingest.pipeline
 
+import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.LinkType
 import com.manikant.valo.core.model.SourceType
@@ -9,6 +10,7 @@ import com.manikant.valo.domain.ingest.INDIA
 import com.manikant.valo.domain.ingest.INDIA_CONFIG
 import com.manikant.valo.domain.ingest.IngestPipeline
 import com.manikant.valo.domain.ingest.IngestResult
+import com.manikant.valo.domain.ledger.InstrumentChoices
 import com.manikant.valo.domain.ledger.InstrumentRegistry
 import com.manikant.valo.domain.ledger.ReconciledLedger
 import com.manikant.valo.domain.ledger.Reconciler
@@ -60,12 +62,12 @@ class IndianBanksEndToEndTest {
         ),
     )
 
-    private fun ledger(): ReconciledLedger = runBlocking {
+    private fun ledger(choices: InstrumentChoices = InstrumentChoices()): ReconciledLedger = runBlocking {
         val pipeline = IngestPipeline(INDIA_CONFIG)
         val results = inbox.map { pipeline.process(it) }
         assertEquals(results.toString(), inbox.size, results.count { it is IngestResult.Accepted })
         val captured = results.filterIsInstance<IngestResult.Accepted>().map { it.captured }
-        Reconciler(InstrumentRegistry(regions = INDIA)).reconcile(captured)
+        Reconciler(InstrumentRegistry(regions = INDIA, choices = choices)).reconcile(captured)
     }
 
     @Test
@@ -93,6 +95,20 @@ class IndianBanksEndToEndTest {
                 "PNB Bank ••9012" to "PNB Bank",
             ),
             ledger.instruments.filter { it.issuer?.endsWith("Bank") == true }.associate { it.label to it.issuer },
+        )
+    }
+
+    @Test
+    fun `a label the user confirmed beats the pack's bank name`() {
+        val discovered = ledger().instruments.single { it.id == "i-4417" }
+        val mine = discovered.copy(label = "Travel card", confirmedByUser = true)
+        val after = ledger(InstrumentChoices(listOf(InstrumentChoice(mine))))
+        val labels = after.instruments.associate { it.id to it.label }
+        assertEquals("Travel card", labels["i-4417"])
+        assertEquals("Kotak Bank ••5521", labels["i-5521"])
+        assertEquals(
+            listOf(TxnKind.PURCHASE, TxnKind.CARD_BILL_PAYMENT),
+            after.transactions.filter { it.instrumentId == "i-4417" }.map { it.kind },
         )
     }
 

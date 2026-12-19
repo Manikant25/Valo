@@ -17,8 +17,8 @@ import org.koin.test.verify.verify
 class DataModuleTest {
 
     /**
-     * The importers, the capture sources, the model's runtime and the region packs come from the modules `:app`
-     * adds next to this one;
+     * The importers, the capture sources, the model's runtime, the preferences and the region packs come
+     * from the modules `:app` adds next to this one;
      * the repository's scope and dispatcher are built in its definition.
      */
     @Test

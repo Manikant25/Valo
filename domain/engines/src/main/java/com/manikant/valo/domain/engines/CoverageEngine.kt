@@ -5,6 +5,7 @@ import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.core.model.TxnKind
+import kotlinx.datetime.LocalDate
 
 /** Money that went into cash, UPI Lite or a wallet and isn't accounted for yet. */
 data class UnexplainedOutflow(
@@ -19,6 +20,8 @@ data class UnexplainedOutflow(
     val balanceChange: Money?,
     /** loaded − logged − balance change: spent, but nobody said on what. */
     val unexplained: Money,
+    /** Loads and spends in another currency with no known rate: left out of the amounts above. */
+    val unconverted: List<String> = emptyList(),
 ) {
     /** Exact when the balance at both ends of the range is known; otherwise an estimate. */
     val exact: Boolean get() = balanceChange != null
@@ -62,6 +65,10 @@ data class CoverageReport(
  *   balance is assumed unchanged and the result is an estimate ([UnexplainedOutflow.exact]).
  *
  * Unexplained money never enters *Spent* or *Cash flow*; it lowers the coverage percentage.
+ *
+ * Amounts are in the ledger's home currency, each converted at its own day's rate; one with no
+ * known rate is left out and listed ([UnexplainedOutflow.unconverted]), and a balance with no
+ * known rate counts as not known.
  */
 class CoverageEngine(private val snapshot: LedgerSnapshot) {
 
@@ -69,23 +76,23 @@ class CoverageEngine(private val snapshot: LedgerSnapshot) {
 
     fun coverage(range: DateRange, balances: List<BalanceAnchor> = emptyList()): CoverageReport {
         val inRange = snapshot.within(range)
-        val loads = inRange.mapNotNull { txn -> loadTarget(txn)?.let { it to txn.amount } }
+        val loads = inRange.mapNotNull { txn -> loadTarget(txn)?.let { it to txn } }
         val outflows = gapInstruments().map { (id, type) ->
-            val loaded = snapshot.total(loads.filter { it.first == id }.map { it.second })
-            val logged = snapshot.total(
-                inRange.filter { it.instrumentId == id && it.direction == Direction.DEBIT && it.kind !in NEVER_MOVES }
-                    .map { it.amount },
+            val loaded = snapshot.sumInHome(loads.filter { it.first == id }.map { it.second })
+            val logged = snapshot.sumInHome(
+                inRange.filter { it.instrumentId == id && it.direction == Direction.DEBIT && it.kind !in NEVER_MOVES },
             )
-            val opening = balances.firstOrNull { it.instrumentId == id && it.date == range.start }
-            val closing = balances.firstOrNull { it.instrumentId == id && it.date == range.dayAfter }
-            val change = if (opening != null && closing != null) closing.balance - opening.balance else null
+            val opening = balanceOn(balances, id, range.start)
+            val closing = balanceOn(balances, id, range.dayAfter)
+            val change = if (opening != null && closing != null) closing - opening else null
             UnexplainedOutflow(
                 instrumentId = id,
                 type = type,
-                loaded = loaded,
-                logged = logged,
+                loaded = loaded.total,
+                logged = logged.total,
                 balanceChange = change,
-                unexplained = loaded - logged - (change ?: snapshot.zero()),
+                unexplained = loaded.total - logged.total - (change ?: snapshot.zero()),
+                unconverted = loaded.unconvertedIds + logged.unconvertedIds,
             )
         }
         return CoverageReport(
@@ -95,6 +102,10 @@ class CoverageEngine(private val snapshot: LedgerSnapshot) {
             outflows = outflows,
         )
     }
+
+    /** [id]'s balance anchored on [day], in the home currency; `null` when none is, or it has no known rate. */
+    private fun balanceOn(balances: List<BalanceAnchor>, id: String, day: LocalDate): Money? =
+        balances.firstOrNull { it.instrumentId == id && it.date == day }?.let { snapshot.toHome(it.balance, it.date) }
 
     /** Cash, UPI Lite and wallets, plus cash itself when the ledger never named it but money was withdrawn. */
     private fun gapInstruments(): List<Pair<String, InstrumentType>> {

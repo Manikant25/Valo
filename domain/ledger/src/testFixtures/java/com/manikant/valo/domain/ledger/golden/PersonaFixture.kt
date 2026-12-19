@@ -110,7 +110,10 @@ class PersonaFixture(
 
         private val json = Json { ignoreUnknownKeys = true }
 
-        fun inr(paise: Long) = Money(paise, Currency.INR)
+        /** The generator's personas are Indian: every amount, and the home currency, is in rupees. */
+        val CURRENCY: Currency = Currency.INR
+
+        fun inr(paise: Long) = Money(paise, CURRENCY)
 
         /**
          * The fixtures of generator [version]: `evals/fixtures` for v0 (`null`), `evals/fixtures/<version>`

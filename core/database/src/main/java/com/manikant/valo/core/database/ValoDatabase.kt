@@ -5,6 +5,7 @@ import androidx.room.RoomDatabase
 import com.manikant.valo.core.database.dao.BudgetDao
 import com.manikant.valo.core.database.dao.CardCycleDao
 import com.manikant.valo.core.database.dao.GoalDao
+import com.manikant.valo.core.database.dao.InstrumentChoiceDao
 import com.manikant.valo.core.database.dao.InstrumentDao
 import com.manikant.valo.core.database.dao.LearnedTemplateDao
 import com.manikant.valo.core.database.dao.MerchantDao
@@ -15,6 +16,7 @@ import com.manikant.valo.core.database.dao.UserNoteDao
 import com.manikant.valo.core.database.entity.BudgetEntity
 import com.manikant.valo.core.database.entity.CardCycleEntity
 import com.manikant.valo.core.database.entity.GoalEntity
+import com.manikant.valo.core.database.entity.InstrumentChoiceEntity
 import com.manikant.valo.core.database.entity.InstrumentEntity
 import com.manikant.valo.core.database.entity.LearnedTemplateEntity
 import com.manikant.valo.core.database.entity.MerchantEntity
@@ -44,6 +46,8 @@ import com.manikant.valo.core.database.entity.UserNoteEntity
         GoalEntity::class,
         BudgetEntity::class,
         UserNoteEntity::class,
+        InstrumentChoiceEntity::class,
+
         ModelAnswerEntity::class,
     ],
 )
@@ -66,10 +70,12 @@ abstract class ValoDatabase : RoomDatabase() {
 
     abstract fun userNoteDao(): UserNoteDao
 
+    abstract fun instrumentChoiceDao(): InstrumentChoiceDao
+
     abstract fun modelAnswerDao(): ModelAnswerDao
 
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
         const val FILE_NAME = "valo.db"
     }
 }

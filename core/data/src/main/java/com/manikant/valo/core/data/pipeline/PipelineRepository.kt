@@ -7,6 +7,7 @@ import com.manikant.valo.core.data.llm.ModelWorkRequest
 import com.manikant.valo.core.data.llm.ModelWorkState
 import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.Instrument
+import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.domain.engines.LedgerSnapshot
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.map
  *
  * Message text stays in memory on the device. Nothing here logs text, amounts or passwords.
  */
+@Suppress("TooManyFunctions") // One operation per thing the screens can ask of the pipeline.
 interface PipelineRepository {
 
     val state: StateFlow<PipelineState>
@@ -98,6 +100,18 @@ interface PipelineRepository {
      * never stored or logged.
      */
     suspend fun importStatement(file: PickedFile, password: CharArray?, target: StatementTarget): StatementImportOutcome
+
+    /**
+     * Saves what the user decided about one instrument (confirmed with a label, type, funding and
+     * statement days; merged into another; not theirs) and applies it: the ledger is rebuilt
+     * with it, and every later rebuild applies it again. A restored ledger, whose messages
+     * weren't kept, gets the labels, types, merges and "not mine" at once; transfer kinds follow at
+     * its next rebuild.
+     */
+    suspend fun decideInstrument(choice: InstrumentChoice)
+
+    /** Forgets what the user decided about [instrumentId]: undoes a merge or "not mine". */
+    suspend fun forgetInstrumentChoice(instrumentId: String)
 
     /** Deletes everything: the database (ledger, learned templates, rules) and the messages in memory. */
     suspend fun clearAll()

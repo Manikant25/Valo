@@ -8,6 +8,7 @@ import com.manikant.valo.core.data.statement.StatementRead
 import com.manikant.valo.core.data.statement.StatementReader
 import com.manikant.valo.core.database.LedgerStore
 import com.manikant.valo.core.database.StoredLedger
+import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.LearnedTemplate
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.Rule
@@ -30,6 +31,7 @@ class FakeLedgerStore : LedgerStore {
     var ledger = StoredLedger.EMPTY
     val templates = linkedMapOf<String, LearnedTemplate>()
     var storedRules = emptyList<Rule>()
+    val choices = sortedMapOf<String, InstrumentChoice>()
     var clears = 0
     var replaces = 0
     var openFailures = 0
@@ -77,6 +79,18 @@ class FakeLedgerStore : LedgerStore {
         storedRules = rules
     }
 
+    override suspend fun instrumentChoices() = choices.values.toList().also { checkOpen() }
+
+    override suspend fun saveInstrumentChoice(choice: InstrumentChoice) {
+        checkOpen()
+        choices[choice.instrumentId] = choice
+    }
+
+    override suspend fun deleteInstrumentChoice(instrumentId: String) {
+        checkOpen()
+        choices.remove(instrumentId)
+    }
+
     private fun checkOpen() = check(isOpen) { "The database isn't open" }
 
     override suspend fun clearAll() {
@@ -85,6 +99,7 @@ class FakeLedgerStore : LedgerStore {
         ledger = StoredLedger.EMPTY
         templates.clear()
         storedRules = emptyList()
+        choices.clear()
     }
 }
 

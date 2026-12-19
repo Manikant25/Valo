@@ -153,6 +153,9 @@ internal class PersonaFixtureReader(private val files: FixtureFiles, regions: Ac
     companion object {
         val PERSONAS = listOf("salaried", "freelancer", "student", "family")
 
+        /** The generator's personas are Indian: their amounts, and their ledger's home currency, are rupees. */
+        val CURRENCY: Currency = Currency.INR
+
         private val MERCHANT_KINDS =
             setOf(TxnKind.PURCHASE, TxnKind.EMI, TxnKind.REFUND, TxnKind.FAILED, TxnKind.REVERSAL)
     }

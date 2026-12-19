@@ -1,6 +1,7 @@
 package com.manikant.valo.core.datastore
 
 import androidx.datastore.preferences.core.edit
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.NumberingStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -39,6 +40,7 @@ class DataStoreAppPreferencesRepositoryTest {
         repo.setLockTimeout(LockTimeout.FiveMinutes)
         repo.setPrivacyMode(true)
         repo.setNumberingStyle(NumberingStyle.International)
+        repo.setHomeCurrency(Currency.of("KWD"))
         repo.setOnboardingStep(OnboardingStep.Permissions)
 
         assertEquals(
@@ -47,6 +49,7 @@ class DataStoreAppPreferencesRepositoryTest {
                 appLock = AppLockSettings(enabled = true, timeout = LockTimeout.FiveMinutes),
                 privacyMode = true,
                 numberingStyle = NumberingStyle.International,
+                homeCurrency = Currency.of("KWD"),
                 onboarding = OnboardingProgress(currentStep = OnboardingStep.Permissions, completed = false),
             ),
             repo.preferences.first(),
@@ -83,6 +86,18 @@ class DataStoreAppPreferencesRepositoryTest {
     }
 
     @Test
+    fun theHomeCurrencyIsUnsetUntilChosenAndCanBeCleared() = runTest {
+        val repo = repository()
+        assertEquals(null, repo.preferences.first().homeCurrency)
+
+        repo.setHomeCurrency(Currency.EUR)
+        assertEquals(Currency.EUR, repo.preferences.first().homeCurrency)
+
+        repo.setHomeCurrency(null)
+        assertEquals(null, repo.preferences.first().homeCurrency)
+    }
+
+    @Test
     fun completingOnboardingMovesToTheLastStep() = runTest {
         val repo = repository()
         repo.setOnboardingStep(OnboardingStep.AboutYou)
@@ -115,6 +130,7 @@ class DataStoreAppPreferencesRepositoryTest {
             it[DataStoreAppPreferencesRepository.Keys.LOCK_TIMEOUT] = "1h"
             it[DataStoreAppPreferencesRepository.Keys.ONBOARDING_STEP] = "O-99"
             it[DataStoreAppPreferencesRepository.Keys.NUMBERING_STYLE] = "roman"
+            it[DataStoreAppPreferencesRepository.Keys.HOME_CURRENCY] = "Rs"
         }
 
         assertEquals(AppPreferences(), DataStoreAppPreferencesRepository(dataStore).preferences.first())

@@ -1,10 +1,12 @@
 package com.manikant.valo.core.data.pipeline
 
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.model.CardCycle
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.core.model.TxnLink
 import com.manikant.valo.core.model.TxnSource
+import com.manikant.valo.core.model.fx.FxRateSource
 import com.manikant.valo.domain.engines.LedgerSnapshot
 import com.manikant.valo.domain.ledger.key
 
@@ -21,9 +23,14 @@ data class LedgerView(
     val cycles: List<CardCycle>,
     /** Transaction id → the merchant or payee name the resolver settled on. */
     val merchantNames: Map<String, String> = emptyMap(),
+    /** The currency every total is in ([LedgerSnapshot.homeCurrency]). */
+    val homeCurrency: Currency,
+    /** Rates for amounts in other currencies; none yet, so those are left out of totals and flagged. */
+    val rates: FxRateSource = FxRateSource.NONE,
 ) {
     /** What the engines read. */
-    val snapshot: LedgerSnapshot = LedgerSnapshot(instruments, transactions, links, cycles)
+    val snapshot: LedgerSnapshot =
+        LedgerSnapshot(instruments, transactions, links, cycles, homeCurrency = homeCurrency, rates = rates)
 
     private val instrumentsById = instruments.associateBy { it.id }
     private val transactionsById = transactions.associateBy { it.id }
@@ -52,6 +59,14 @@ data class LedgerView(
         transactions.filter { it.instrumentId == instrumentId }
 
     companion object {
-        val EMPTY = LedgerView(emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
+        /** An empty ledger in [homeCurrency]. */
+        fun empty(homeCurrency: Currency) =
+            LedgerView(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), homeCurrency = homeCurrency)
+
+        /**
+         * The placeholder until the stored ledger has been read (the state is restoring). It holds
+         * nothing, so its currency is never shown; the restored ledger carries the real one.
+         */
+        val EMPTY = empty(Currency.USD)
     }
 }

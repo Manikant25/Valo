@@ -94,6 +94,7 @@ class HomeSnapshotTest(private val persona: String) {
         val repository = DefaultPipelineRepository(
             regions = INDIA_PACKS,
             fixtureRegions = INDIA,
+            homeCurrency = { Currency.INR },
             store = FakeLedgerStore(),
             sources = emptyList(),
             fixtureFiles = TestFixtures.files,

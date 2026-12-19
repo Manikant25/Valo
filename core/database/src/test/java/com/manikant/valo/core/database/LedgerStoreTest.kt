@@ -6,6 +6,8 @@ import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.database.fixtures.Fixtures
 import com.manikant.valo.core.database.fixtures.inMemoryDatabase
 import com.manikant.valo.core.model.CardCycle
+import com.manikant.valo.core.model.InstrumentChoice
+import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.LearnedTemplate
 import com.manikant.valo.core.model.LinkType
 import com.manikant.valo.core.model.ParsedBy
@@ -106,5 +108,31 @@ class LedgerStoreTest {
         assertEquals(StoredLedger.EMPTY, store.loadLedger())
         assertEquals(emptyList<LearnedTemplate>(), store.learnedTemplates())
         assertEquals(emptyList<Rule>(), store.rules())
+    }
+
+    @Test
+    fun instrumentChoicesSurviveALedgerRebuildButNotClearAll() = runTest {
+        val confirmed = InstrumentChoice(
+            Fixtures.creditCard.copy(label = "Travel card", type = InstrumentType.CREDIT_CARD, confirmedByUser = true),
+        )
+        val merged = InstrumentChoice(Fixtures.savings.copy(id = "old"), mergedInto = Fixtures.savings.id)
+        val notMine = InstrumentChoice(Fixtures.savings.copy(id = "parent", last4 = "4321"), notMine = true)
+        store.saveInstrumentChoice(confirmed)
+        store.saveInstrumentChoice(merged)
+        store.saveInstrumentChoice(notMine)
+        store.saveInstrumentChoice(notMine.copy(notMine = false, mergedInto = Fixtures.savings.id))
+
+        store.replaceLedger(ledger)
+        assertEquals(
+            listOf(confirmed, merged, notMine.copy(notMine = false, mergedInto = Fixtures.savings.id))
+                .sortedBy { it.instrumentId },
+            store.instrumentChoices(),
+        )
+
+        store.deleteInstrumentChoice("old")
+        assertEquals(listOf(confirmed.instrumentId, "parent"), store.instrumentChoices().map { it.instrumentId })
+
+        store.clearAll()
+        assertEquals(emptyList<InstrumentChoice>(), store.instrumentChoices())
     }
 }

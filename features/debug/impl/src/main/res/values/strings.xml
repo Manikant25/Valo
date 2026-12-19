@@ -147,6 +147,8 @@
 
     <!-- Accounts -->
     <string name="debug_accounts_empty">No instruments yet.</string>
+    <string name="debug_accounts_confirm_title">Confirm and label</string>
+    <string name="debug_accounts_confirm_body">The real Accounts screen: confirm, rename, retype, link, merge or mark an instrument not mine. The ledger is rebuilt with each choice.</string>
     <string name="debug_accounts_type">Type</string>
     <string name="debug_accounts_issuer">Issuer</string>
     <string name="debug_accounts_funded_by">Funded by</string>

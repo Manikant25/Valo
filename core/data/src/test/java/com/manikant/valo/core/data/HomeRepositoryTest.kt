@@ -1,5 +1,6 @@
 package com.manikant.valo.core.data
 
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.data.home.DefaultHomeRepository
 import com.manikant.valo.core.data.home.HomeState
 import com.manikant.valo.core.data.pipeline.DefaultPipelineRepository
@@ -32,6 +33,7 @@ class HomeRepositoryTest {
     private fun TestScope.pipeline() = DefaultPipelineRepository(
         regions = INDIA_PACKS,
         fixtureRegions = INDIA,
+        homeCurrency = { Currency.INR },
         store = store,
         sources = emptyList(),
         fixtureFiles = TestFixtures.files,

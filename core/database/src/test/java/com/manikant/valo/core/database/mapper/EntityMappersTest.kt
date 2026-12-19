@@ -67,6 +67,17 @@ class EntityMappersTest {
     }
 
     @Test
+    fun anyIsoCurrencyRoundTripsWithItsMinorUnits() {
+        listOf("USD", "EUR", "JPY", "KWD", "CHF").forEach { code ->
+            val row = Fixtures.transaction(id = "t1").toEntity().copy(currency = code, amountMinor = 12_345L)
+            val amount = row.toModel().amount
+            assertEquals(Currency.of(code), amount.currency)
+            assertEquals(12_345L, amount.minor)
+            assertEquals(row, row.toModel().toEntity())
+        }
+    }
+
+    @Test
     fun unknownCurrencyFailsInsteadOfGuessing() {
         val row: TransactionEntity = Fixtures.transaction(id = "t1").toEntity().copy(currency = "XYZ")
         assertThrows(IllegalArgumentException::class.java) { row.toModel() }

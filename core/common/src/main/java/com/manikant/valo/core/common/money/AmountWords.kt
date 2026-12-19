@@ -26,8 +26,15 @@ object AmountWords {
         }
         val minorUnit = currency.minorUnit
         return when {
-            minor == 0uL || minorUnit == null -> majorWords
+            minor == 0uL -> majorWords
+
+            // No English name for the minor unit: the fraction is read as its digits, "point zero five".
+            minorUnit == null ->
+                "$majorWords point " +
+                    minor.toString().padStart(currency.minorDigits, '0').map { ONES[it - '0'] }.joinToString(" ")
+
             major == 0uL -> "${words(minor, style)} ${minorUnit.forCount(minor)}"
+
             else -> "$majorWords and ${words(minor, style)} ${minorUnit.forCount(minor)}"
         }
     }

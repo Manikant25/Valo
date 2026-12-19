@@ -1,6 +1,5 @@
 package com.manikant.valo.feature.debug.impl.accounts
 
-import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.pipeline.LedgerView
 import com.manikant.valo.core.model.Direction
@@ -39,7 +38,7 @@ internal data class AccountLedger(
          */
         fun of(view: LedgerView, instrumentId: String): AccountLedger {
             val transactions = view.transactionsOn(instrumentId)
-            val zero = Money.zero(transactions.firstOrNull()?.amount?.currency ?: Currency.INR)
+            val zero = Money.zero(transactions.firstOrNull()?.amount?.currency ?: view.snapshot.homeCurrency)
             val cumulative = transactions.runningFold(zero) { total, txn -> total + txn.signedAmount(zero) }.drop(1)
             val liability = view.instrument(instrumentId)?.type in LedgerSnapshot.LIABILITIES
             val anchorIndex = if (liability) -1 else transactions.indexOfLast { it.balanceAfter != null }
