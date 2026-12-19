@@ -1,0 +1,14 @@
+// The assistant (PROJECT.md §8 job 2, §13 `:ai:assistant`): prompt building, tool-call parsing
+// and the local tool loop over `:ai:llm`'s LlmEngine. Pure Kotlin: the runtime is injected, so the
+// loop runs in unit tests and, later, on a desktop runtime for the evals.
+plugins {
+    alias(libs.plugins.valo.jvm.library)
+}
+
+dependencies {
+    api(projects.ai.llm)
+    api(projects.domain.tools)
+    api(libs.kotlinx.coroutines.core)
+
+    testImplementation(libs.kotlinx.coroutines.test)
+}

@@ -239,8 +239,8 @@ object ToolSchemas {
         appendLine("Values:")
         ToolEnum.entries.forEach { appendLine("- ${it.wire}: ${it.values.joinToString("|")}") }
         append("- filter: {")
-        append(FilterKey.entries.joinToString(", ") { "\"${it.wire}\": [...]" })
-        append("}, at least one key")
+        append(FilterKey.entries.joinToString("|") { it.wire })
+        append(": [...]}, one key or more")
     }
 
     /**

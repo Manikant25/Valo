@@ -43,6 +43,7 @@ include(":core:security")
 include(":core:designsystem")
 include(":core:ui")
 
+include(":ai:assistant")
 include(":ai:llm")
 include(":ai:llm-litertlm")
 
