@@ -1,0 +1,102 @@
+package com.manikant.valo.domain.tools
+
+import com.manikant.valo.core.model.Transaction
+import com.manikant.valo.domain.engines.DateRange
+import com.manikant.valo.domain.engines.LedgerSnapshot
+import com.manikant.valo.domain.engines.NamedRange
+import com.manikant.valo.domain.engines.Payees
+import com.manikant.valo.domain.engines.RangeResolver
+import com.manikant.valo.domain.engines.RangeSpec
+import com.manikant.valo.domain.engines.SpendChannel
+import com.manikant.valo.domain.engines.SpendEngine
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/**
+ * Ranges and filters for one question: named ranges become dates with [ToolLedger.today] (the
+ * model never writes a date), and a [ToolFilter] narrows the ledger the engines read.
+ */
+internal class ToolScope(private val ledger: ToolLedger) {
+
+    private val snapshot = ledger.snapshot
+    private val resolver = RangeResolver(FixedClock(ledger.today.atStartOfDayIn(snapshot.zone)), snapshot.zone)
+
+    /** [range] as dates, or null when it can't be worked out (no payday yet, no card with a statement day). */
+    fun resolve(range: NamedRange): DateRange? = resolver.resolve(
+        RangeSpec.Named(range),
+        payday = ledger.payday,
+        cards = snapshot.instruments.filter { snapshot.isLiability(it.id) },
+        cycles = snapshot.cycles,
+    )
+
+    /**
+     * [range] for dues: "this week", "this month" and "this year" run to the end of the period, not
+     * to today, because the question is what is still coming.
+     */
+    fun resolveAhead(range: NamedRange): DateRange? {
+        val today = ledger.today
+        val resolved = resolve(range) ?: return null
+        val end = when (range) {
+            NamedRange.THIS_WEEK -> today.plus(DAYS_IN_WEEK - 1 - today.dayOfWeek.ordinal, DateTimeUnit.DAY)
+
+            NamedRange.THIS_MONTH -> LocalDate(
+                today.year,
+                today.month,
+                1,
+            ).plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY)
+
+            NamedRange.THIS_YEAR -> LocalDate(today.year, Month.DECEMBER, LAST_DAY_OF_DECEMBER)
+
+            else -> resolved.endInclusive
+        }
+        return DateRange(resolved.start, maxOf(end, resolved.endInclusive))
+    }
+
+    /** The ledger with only the transactions [filter] keeps; the whole ledger without one. */
+    fun filtered(filter: ToolFilter?): LedgerSnapshot = if (filter ==
+        null
+    ) {
+        snapshot
+    } else {
+        snapshot.copy(transactions = snapshot.transactions.filter { matches(it, filter) })
+    }
+
+    fun matches(txn: Transaction, filter: ToolFilter): Boolean =
+        (filter.categories.isEmpty() || categoryOf(txn) in filter.categories) &&
+            (filter.merchants.isEmpty() || filter.merchants.any { merchantMatches(txn, it) }) &&
+            (filter.instruments.isEmpty() || txn.instrumentId in filter.instruments) &&
+            (filter.channels.isEmpty() || ToolChannel.of(channelOf(txn)) in filter.channels) &&
+            (filter.currencies.isEmpty() || txn.amount.currency.code in filter.currencies)
+
+    fun categoryOf(txn: Transaction): String = SpendEngine(snapshot).categoryOf(txn)
+
+    fun channelOf(txn: Transaction): SpendChannel = SpendChannel.of(snapshot.typeOf(txn))
+
+    /**
+     * A merchant name matches the merchant's id, the name the user knows it by, or the printed
+     * payee, ignoring case, spaces and punctuation; "Swiggy" also matches "Swiggy Instamart".
+     */
+    private fun merchantMatches(txn: Transaction, name: String): Boolean {
+        val wanted = normalize(name)
+        if (wanted.isEmpty()) return false
+        val candidates = listOfNotNull(txn.merchantId, txn.merchantId?.let(ledger.names::get), Payees.name(txn))
+        return candidates.map(::normalize).any { it == wanted || it.startsWith(wanted) }
+    }
+
+    private fun normalize(text: String): String = text.lowercase().filter { it.isLetterOrDigit() }
+
+    private class FixedClock(private val instant: Instant) : Clock {
+        override fun now(): Instant = instant
+    }
+
+    private companion object {
+        const val DAYS_IN_WEEK = 7
+        const val LAST_DAY_OF_DECEMBER = 31
+    }
+}
