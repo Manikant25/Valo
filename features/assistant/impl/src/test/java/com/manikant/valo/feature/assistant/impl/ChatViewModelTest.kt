@@ -1,5 +1,8 @@
 package com.manikant.valo.feature.assistant.impl
 
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
 import com.manikant.valo.ai.assistant.AssistantAnswer
 import com.manikant.valo.ai.assistant.AssistantEvent
 import com.manikant.valo.ai.assistant.AssistantRequest
@@ -39,7 +42,13 @@ class ChatViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.viewModel(): ChatViewModel = ChatViewModel(runtime).also { testScheduler.advanceUntilIdle() }
+    private val app = object : LifecycleOwner {
+        val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
+        override val lifecycle: Lifecycle get() = registry
+    }
+
+    private fun TestScope.viewModel(): ChatViewModel =
+        ChatViewModel(runtime, app.lifecycle).also { testScheduler.advanceUntilIdle() }
 
     @Test
     fun `a question streams into Valo's bubble and ends with its tool runs`() = runTest(dispatcher) {
@@ -134,6 +143,24 @@ class ChatViewModelTest {
         assertTrue(vm.state.value.messages.isEmpty())
     }
 
+    @Test
+    fun `the app going to the background stops the answer and frees the model`() = runTest(dispatcher) {
+        runtime.script = {
+            flow {
+                emit(AssistantEvent.AnswerDelta("Most of it"))
+                awaitCancellation()
+            }
+        }
+        val vm = viewModel()
+        vm.ask("Why?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+
+        app.registry.currentState = Lifecycle.State.CREATED
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, runtime.backgrounded)
+        assertTrue((vm.state.value.messages.last() as ChatMessage.FromValo).stopped)
+    }
+
     private class FakeRuntime : AssistantRuntime {
         override val status = MutableStateFlow<AssistantStatus>(AssistantStatus.Ready)
         override val currentStatus: AssistantStatus get() = status.value
@@ -147,7 +174,11 @@ class ChatViewModelTest {
             return script()
         }
 
-        override suspend fun onBackground() = Unit
+        var backgrounded = 0
+
+        override suspend fun onBackground() {
+            backgrounded++
+        }
     }
 
     private companion object {

@@ -1,5 +1,9 @@
 package com.manikant.valo.feature.assistant.impl
 
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.manikant.valo.ai.assistant.AssistantEvent
@@ -19,7 +23,11 @@ import kotlinx.coroutines.launch
  * events into bubbles and Valo's state. The chat lives as long as the screen's ViewModel; storing
  * it on the phone comes with the chat history work.
  */
-internal class ChatViewModel(private val runtime: AssistantRuntime) : ViewModel() {
+internal class ChatViewModel(
+    private val runtime: AssistantRuntime,
+    /** The whole app's lifecycle (`ProcessLifecycleOwner`): its stop is the app going to the background. */
+    private val appLifecycle: Lifecycle = ProcessLifecycleOwner.get().lifecycle,
+) : ViewModel() {
 
     private val mutableState = MutableStateFlow(ChatUiState(status = runtime.currentStatus))
     val state: StateFlow<ChatUiState> = mutableState.asStateFlow()
@@ -27,10 +35,26 @@ internal class ChatViewModel(private val runtime: AssistantRuntime) : ViewModel(
     private var question: Job? = null
     private var nextId = 0L
 
+    /**
+     * Unloading the model when the app is backgrounded (PROJECT §8): stop the answer and let the
+     * runtime free the model, unless extraction is using it.
+     */
+    private val backgroundWatcher = object : DefaultLifecycleObserver {
+        override fun onStop(owner: LifecycleOwner) {
+            question?.cancel()
+            viewModelScope.launch { runtime.onBackground() }
+        }
+    }
+
     init {
         viewModelScope.launch {
             runtime.status.collect { status -> mutableState.update { it.copy(status = status) } }
         }
+        appLifecycle.addObserver(backgroundWatcher)
+    }
+
+    override fun onCleared() {
+        appLifecycle.removeObserver(backgroundWatcher)
     }
 
     fun onInputChange(text: String) = mutableState.update { it.copy(input = text) }

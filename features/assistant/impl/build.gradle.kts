@@ -18,6 +18,8 @@ dependencies {
     implementation(projects.core.data)
     implementation(projects.core.ui)
     implementation(libs.kotlinx.serialization.json)
+    // Frees the model when the whole app goes to the background.
+    implementation(libs.androidx.lifecycle.process)
 
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(platform(libs.androidx.compose.bom))
