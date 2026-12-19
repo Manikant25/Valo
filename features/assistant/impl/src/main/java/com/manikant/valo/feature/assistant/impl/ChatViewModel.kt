@@ -1,0 +1,144 @@
+package com.manikant.valo.feature.assistant.impl
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.manikant.valo.ai.assistant.AssistantEvent
+import com.manikant.valo.ai.assistant.AssistantRequest
+import com.manikant.valo.ai.assistant.ChatTurn
+import com.manikant.valo.core.common.money.NumberingStyle
+import com.manikant.valo.core.data.assistant.AssistantRuntime
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * K-01 Chat (APP_SPEC §8.3): sends questions to the [AssistantRuntime] one at a time and turns its
+ * events into bubbles and Valo's state. The chat lives as long as the screen's ViewModel; storing
+ * it on the phone comes with the chat history work.
+ */
+internal class ChatViewModel(private val runtime: AssistantRuntime) : ViewModel() {
+
+    private val mutableState = MutableStateFlow(ChatUiState(status = runtime.currentStatus))
+    val state: StateFlow<ChatUiState> = mutableState.asStateFlow()
+
+    private var question: Job? = null
+    private var nextId = 0L
+
+    init {
+        viewModelScope.launch {
+            runtime.status.collect { status -> mutableState.update { it.copy(status = status) } }
+        }
+    }
+
+    fun onInputChange(text: String) = mutableState.update { it.copy(input = text) }
+
+    /** Sends what was typed. */
+    fun send(numbering: NumberingStyle) {
+        val text = state.value.input.trim()
+        if (state.value.canSend && text.isNotEmpty()) ask(text, numbering)
+    }
+
+    /** Asks [text] directly: a suggested question. */
+    fun ask(text: String, numbering: NumberingStyle) {
+        val current = state.value
+        if (current.resting || current.phase.busy) return
+        val history = turns(current.messages)
+        val answerId = nextId + 1
+        mutableState.update {
+            it.copy(
+                messages = it.messages + ChatMessage.FromUser(nextId, text) + ChatMessage.FromValo(answerId),
+                input = "",
+                phase = ChatPhase.Preparing,
+            )
+        }
+        nextId += 2
+        question = viewModelScope.launch {
+            try {
+                runtime.ask(AssistantRequest(text, history), numbering).collect { onEvent(answerId, it) }
+            } finally {
+                // Stopped (or the screen went away) before the end: keep what arrived.
+                finishIfOpen(answerId)
+            }
+        }
+    }
+
+    /** The stop button: ends the answer here, keeping the text so far. */
+    fun stop() {
+        question?.cancel()
+    }
+
+    fun clear() {
+        question?.cancel()
+        mutableState.update { it.copy(messages = emptyList(), phase = ChatPhase.Idle) }
+    }
+
+    private fun onEvent(id: Long, event: AssistantEvent) {
+        when (event) {
+            AssistantEvent.PreparingModel -> setPhase(ChatPhase.Preparing)
+
+            is AssistantEvent.CheckingData -> setPhase(ChatPhase.Checking(event.call.name))
+
+            is AssistantEvent.ToolFinished -> updateAnswer(id) { it.copy(toolRuns = it.toolRuns + event.outcome) }
+
+            is AssistantEvent.AnswerDelta -> {
+                setPhase(ChatPhase.Answering)
+                updateAnswer(id) { it.copy(text = it.text + event.text) }
+            }
+
+            is AssistantEvent.Answered -> {
+                updateAnswer(id) {
+                    it.copy(text = event.answer.text, toolRuns = event.answer.toolRuns, streaming = false)
+                }
+                setPhase(ChatPhase.Idle)
+            }
+
+            is AssistantEvent.Failed -> {
+                updateAnswer(id) { it.copy(failure = event.reason, toolRuns = event.toolRuns, streaming = false) }
+                setPhase(ChatPhase.Idle)
+            }
+        }
+    }
+
+    private fun finishIfOpen(id: Long) {
+        mutableState.update { state ->
+            val open = state.messages.any { it is ChatMessage.FromValo && it.id == id && it.streaming }
+            if (!open) return@update state
+            state.copy(
+                messages = state.messages.map {
+                    if (it is ChatMessage.FromValo && it.id == id) it.copy(streaming = false, stopped = true) else it
+                },
+                phase = ChatPhase.Idle,
+            )
+        }
+    }
+
+    private fun setPhase(phase: ChatPhase) = mutableState.update { it.copy(phase = phase) }
+
+    private fun updateAnswer(id: Long, change: (ChatMessage.FromValo) -> ChatMessage.FromValo) =
+        mutableState.update { state ->
+            state.copy(
+                messages = state.messages.map {
+                    if (it is ChatMessage.FromValo &&
+                        it.id == id
+                    ) {
+                        change(it)
+                    } else {
+                        it
+                    }
+                },
+            )
+        }
+
+    /** Finished exchanges, oldest first, for the prompt's "earlier in this chat". */
+    private fun turns(messages: List<ChatMessage>): List<ChatTurn> =
+        messages.zipWithNext().mapNotNull { (asked, answered) ->
+            if (asked is ChatMessage.FromUser && answered is ChatMessage.FromValo && answered.finished) {
+                ChatTurn(asked.text, answered.text)
+            } else {
+                null
+            }
+        }
+}

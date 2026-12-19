@@ -4,8 +4,25 @@ plugins {
 
 android {
     namespace = "com.manikant.valo.feature.assistant.impl"
+
+    testOptions {
+        // Robolectric needs the merged resources for the chat's Compose tests.
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
+// The chat asks :core:data's AssistantRuntime (PROJECT §13: features use ai:assistant through
+// interfaces) and reads the user's numbering style from :core:ui.
 dependencies {
     implementation(projects.features.assistant.api)
+    implementation(projects.core.data)
+    implementation(projects.core.ui)
+    implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.junit)
+    testImplementation(libs.robolectric)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
