@@ -4,6 +4,8 @@ import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.model.CardCycle
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.ingest.INDIA
+import com.manikant.valo.domain.ingest.INDIA_CONFIG
 import com.manikant.valo.domain.ingest.IngestPipeline
 import com.manikant.valo.domain.ingest.IngestResult
 import com.manikant.valo.domain.ingest.MessageNotice
@@ -49,7 +51,7 @@ class EndToEndDryRunTest {
     )
 
     private fun run(persona: Persona, confirmReviews: Boolean): Outcome = runBlocking {
-        val pipeline = IngestPipeline()
+        val pipeline = IngestPipeline(INDIA_CONFIG)
         val byId = persona.messages.associateBy { it.id }
         val captured = mutableListOf<CapturedTransaction>()
         val statements = mutableListOf<Pair<FixtureMessage, MessageNotice.CardStatement>>()
@@ -74,9 +76,9 @@ class EndToEndDryRunTest {
             }
         }
         val acceptedNoise = captured.map { byId.getValue(it.message.id) }.filter { !it.truth.isTxn }.map { it.raw.body }
-        val registry = InstrumentRegistry()
+        val registry = InstrumentRegistry(regions = INDIA)
         val cycles = statements.map { (message, notice) ->
-            val issuer = Senders.headerCode(message.raw.sender)
+            val issuer = INDIA.senderCode(message.raw.sender)
             val card = registry.numbered(notice.cardLast4, InstrumentType.CREDIT_CARD, issuer)
             val unpaid = Money.zero(notice.totalDue.currency)
             CardCycle(card.id, notice.statementDate, notice.dueDate, notice.totalDue, notice.minDue, unpaid)
@@ -202,7 +204,7 @@ class EndToEndDryRunTest {
     fun `reserved formats fall through to review, never to the ledger or the bin`() = runBlocking {
         val reserved = Fixtures.reservedFormats()
         val messages = Fixtures.extractionSet().filter { it.formatId in reserved }
-        val pipeline = IngestPipeline()
+        val pipeline = IngestPipeline(INDIA_CONFIG)
         val results = messages.map { it to pipeline.process(it.raw) }
         val transactions = results.filter { it.first.truth.isTxn }
         val toReview = transactions.count { it.second is IngestResult.NeedsReview }

@@ -4,6 +4,8 @@ import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.domain.ledger.ReconciledLedger
+import com.manikant.valo.domain.ledger.golden.INDIA
+import com.manikant.valo.domain.ledger.golden.INDIA_ALIASES
 import com.manikant.valo.domain.ledger.inr
 import com.manikant.valo.domain.ledger.ist
 import kotlinx.coroutines.runBlocking
@@ -15,7 +17,7 @@ import org.junit.Test
 
 class MerchantResolverTest {
 
-    private val resolver = MerchantResolver()
+    private val resolver = MerchantResolver(MerchantDictionary.of(INDIA))
 
     private fun purchase(vararg printed: String) = resolver.resolve(printed.toList(), TxnKind.PURCHASE, Direction.DEBIT)
 
@@ -42,8 +44,13 @@ class MerchantResolverTest {
 
     @Test
     fun `a user's rule beats the dictionary and matches truncated printings`() {
-        val rule = MerchantResolver.ruleFromCorrection("r1", "Udupi Tiffin House", Categories.DINING_OUT)
-        val withRule = MerchantResolver(rules = listOf(rule))
+        val rule = MerchantResolver.ruleFromCorrection(
+            "r1",
+            "Udupi Tiffin House",
+            Categories.DINING_OUT,
+            aliases = INDIA_ALIASES,
+        )
+        val withRule = MerchantResolver(dictionary = MerchantDictionary.of(INDIA), rules = listOf(rule))
         listOf("UDUPITIFFINHOU*JPR", "udupitiffin@paykite", "UDUPI TIFFIN HOUSE").forEach {
             val resolution = withRule.resolve(listOf(it), TxnKind.PURCHASE, Direction.DEBIT)
             assertEquals(it, Categories.DINING_OUT, resolution.categoryId)
@@ -51,7 +58,7 @@ class MerchantResolverTest {
             assertEquals(it, "k-udupitiffinhouse", resolution.merchantId)
         }
         val swiggyAsGroceries = withRule.withRule(
-            MerchantResolver.ruleFromCorrection("r2", "Swiggy", Categories.GROCERIES),
+            MerchantResolver.ruleFromCorrection("r2", "Swiggy", Categories.GROCERIES, aliases = INDIA_ALIASES),
         )
         assertEquals(
             Categories.GROCERIES,
@@ -61,9 +68,20 @@ class MerchantResolverTest {
 
     @Test
     fun `the newest correction wins`() {
-        val older = MerchantResolver.ruleFromCorrection("old", "QuickBasket", Categories.SHOPPING)
-        val newer = MerchantResolver.ruleFromCorrection("new", "QUICKBASKET*BLR", Categories.GROCERIES)
+        val older = MerchantResolver.ruleFromCorrection(
+            "old",
+            "QuickBasket",
+            Categories.SHOPPING,
+            aliases = INDIA_ALIASES,
+        )
+        val newer = MerchantResolver.ruleFromCorrection(
+            "new",
+            "QUICKBASKET*BLR",
+            Categories.GROCERIES,
+            aliases = INDIA_ALIASES,
+        )
         val resolution = MerchantResolver(
+            dictionary = MerchantDictionary.of(INDIA),
             rules = listOf(older, newer),
         ).resolve(listOf("QuickBasket"), TxnKind.PURCHASE, Direction.DEBIT)
         assertEquals("new", resolution.ruleId)
@@ -167,7 +185,10 @@ class MerchantResolverTest {
                 },
             )
         }
-        val labelled = MerchantResolver(rules = rules).categorize(ledger).transactions.associate {
+        val labelled = MerchantResolver(
+            dictionary = MerchantDictionary.of(INDIA),
+            rules = rules,
+        ).categorize(ledger).transactions.associate {
             it.id to
                 it.categoryId
         }
@@ -180,7 +201,9 @@ class MerchantResolverTest {
             ),
             labelled,
         )
-        assertTrue(MerchantResolver(rules = rules).labelRequests(ledger).isEmpty())
+        assertTrue(
+            MerchantResolver(dictionary = MerchantDictionary.of(INDIA), rules = rules).labelRequests(ledger).isEmpty(),
+        )
     }
 
     private fun txn(id: String, printed: List<String>, paise: Long = 100_00, at: String = "2026-01-10 12:00:00") =

@@ -22,7 +22,7 @@ object FixtureCorrections {
         .groupBy { it.merchantKey!! }
         .map { (key, txns) ->
             val typical = txns.firstOrNull { it.kind == TxnKind.PURCHASE } ?: txns.first()
-            MerchantResolver.ruleFromCorrection(key, typical.merchant!!, typical.category)
+            MerchantResolver.ruleFromCorrection(key, typical.merchant!!, typical.category, aliases = INDIA_ALIASES)
         }
 
     /**

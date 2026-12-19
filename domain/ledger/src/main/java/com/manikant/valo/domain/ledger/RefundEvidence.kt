@@ -6,6 +6,7 @@ import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.domain.ledger.merchant.MerchantAliases
 import com.manikant.valo.domain.ledger.merchant.PersonNames
+import com.manikant.valo.domain.regions.ActiveRegions
 
 /**
  * Whether a credit that reads like income could be money back from a merchant: a UPI refund to a
@@ -23,7 +24,12 @@ import com.manikant.valo.domain.ledger.merchant.PersonNames
  * the same funding family, within [LedgerConfig.inferredRefundWindow], with at least the credit's
  * amount not yet refunded. Without one the credit stays income.
  */
-internal class RefundEvidence(ordered: List<TxnCandidate>, private val kinds: Map<String, TxnKind>) {
+internal class RefundEvidence(
+    ordered: List<TxnCandidate>,
+    private val kinds: Map<String, TxnKind>,
+    private val regions: ActiveRegions,
+) {
+    private val aliases = MerchantAliases(regions)
 
     private val paid = ordered.filter { it.direction == Direction.DEBIT && kinds[it.id] == TxnKind.PURCHASE }
     private val received = ordered.filter { it.direction == Direction.CREDIT && kinds[it.id] in MONEY_BACK_KINDS }
@@ -33,7 +39,7 @@ internal class RefundEvidence(ordered: List<TxnCandidate>, private val kinds: Ma
         credit.kindHint in GENERIC_HINTS &&
         credit.counterparties.isNotEmpty() &&
         credit.counterparties.none(KindCues::isIncome) &&
-        !PersonNames.looksLikePerson(credit.counterparties.mapNotNull(MerchantAliases::clean)) &&
+        !PersonNames.looksLikePerson(credit.counterparties.mapNotNull(aliases::clean), regions.businessWords) &&
         sum(received, credit) <= sum(paid, credit)
 
     /** What [among] adds up to for the party [credit] names. */
@@ -43,7 +49,7 @@ internal class RefundEvidence(ordered: List<TxnCandidate>, private val kinds: Ma
     }
 
     private fun sameParty(a: TxnCandidate, b: TxnCandidate): Boolean =
-        a.counterparties.any { x -> b.counterparties.any { y -> Counterparty.sameParty(x, y) } }
+        a.counterparties.any { x -> b.counterparties.any { y -> Counterparty.sameParty(x, y, regions.handleNoise) } }
 
     private companion object {
         val GENERIC_HINTS = setOf(TxnKind.INCOME, TxnKind.PURCHASE)

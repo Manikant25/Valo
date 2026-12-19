@@ -1,6 +1,7 @@
 package com.manikant.valo.domain.ingest.templates
 
 import com.manikant.valo.core.model.ExtractedTransaction
+import com.manikant.valo.domain.ingest.INDIA
 import com.manikant.valo.domain.ingest.TestMessages.DAY
 import com.manikant.valo.domain.ingest.TestMessages.sms
 import org.junit.Assert.assertEquals
@@ -16,7 +17,7 @@ import org.junit.Test
  */
 class BankFormatTemplatesTest {
 
-    private val parser = TemplateParser()
+    private val parser = TemplateParser(INDIA)
 
     private fun read(body: String, sender: String): Pair<String, ExtractedTransaction>? =
         (parser.parse(sms(body, sender), DAY) as? TemplateMatch.Transaction)?.let { it.formatId to it.extraction }

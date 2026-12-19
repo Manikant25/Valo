@@ -31,6 +31,8 @@ class HomeRepositoryTest {
     }
 
     private fun TestScope.pipeline() = DefaultPipelineRepository(
+        regions = INDIA_PACKS,
+        fixtureRegions = INDIA,
         homeCurrency = { Currency.INR },
         store = store,
         sources = emptyList(),

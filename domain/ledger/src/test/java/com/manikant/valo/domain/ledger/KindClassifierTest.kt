@@ -5,6 +5,7 @@ import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.LinkType
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.core.model.TxnLink
+import com.manikant.valo.domain.ledger.golden.INDIA
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,7 +17,7 @@ import org.junit.Test
  */
 class KindClassifierTest {
 
-    private val registry = InstrumentRegistry().apply {
+    private val registry = InstrumentRegistry(regions = INDIA).apply {
         numbered("8744", InstrumentType.BANK_ACCOUNT, "ZENBNK")
         numbered("8367", InstrumentType.BANK_ACCOUNT, "KSTRBK")
         numbered("8148", InstrumentType.CREDIT_CARD, "KSTRBK")
@@ -425,7 +426,7 @@ class KindClassifierTest {
             .hinted(TxnKind.CARD_BILL_PAYMENT)
 
         val result = KindClassifier(
-            InstrumentRegistry().apply {
+            InstrumentRegistry(regions = INDIA).apply {
                 numbered("8744", InstrumentType.BANK_ACCOUNT, "ZENBNK")
                 numbered("8148", InstrumentType.CREDIT_CARD, "KSTRBK")
             },

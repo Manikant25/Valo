@@ -2,6 +2,7 @@ package com.manikant.valo.di
 
 import android.content.Context
 import com.manikant.valo.debug.DeveloperScreens
+import com.manikant.valo.domain.regions.ActiveRegions
 import com.manikant.valo.startup.StartupTask
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,7 +25,10 @@ class KoinGraphTest {
     @Test
     fun everyDefinitionCanBeResolved() {
         assertTrue("debug builds add the developer screens", DeveloperScreens.modules.isNotEmpty())
-        module { includes(valoModules) }.verify(extraTypes = MAY_HAVE_NO_BINDINGS + PROVIDED_BY_START_KOIN)
+        module { includes(valoModules) }.verify(
+            extraTypes =
+            MAY_HAVE_NO_BINDINGS + PROVIDED_BY_START_KOIN + CONSTANT_ARGUMENTS,
+        )
     }
 
     /**
@@ -34,7 +38,10 @@ class KoinGraphTest {
     @Test
     fun theReleaseGraphStandsWithoutTheDeveloperScreens() {
         val release = valoModules - DeveloperScreens.modules.toSet()
-        module { includes(release) }.verify(extraTypes = MAY_HAVE_NO_BINDINGS + PROVIDED_BY_START_KOIN)
+        module { includes(release) }.verify(
+            extraTypes =
+            MAY_HAVE_NO_BINDINGS + PROVIDED_BY_START_KOIN + CONSTANT_ARGUMENTS,
+        )
     }
 
     private companion object {
@@ -46,5 +53,11 @@ class KoinGraphTest {
          * `getAll()`, which may legitimately return none.
          */
         val MAY_HAVE_NO_BINDINGS = listOf(StartupTask::class)
+
+        /**
+         * Built from the bundled packs ([BUNDLED_PACKS]) in [regionsModule], not taken from the graph:
+         * the registry's pack list, the personas' `ActiveRegions` and the app allow-list's package set.
+         */
+        val CONSTANT_ARGUMENTS = listOf(Collection::class, ActiveRegions::class, Set::class)
     }
 }

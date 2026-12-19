@@ -3,6 +3,7 @@ package com.manikant.valo.domain.ingest.templates
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.ParsedBy
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.ingest.INDIA
 import com.manikant.valo.domain.ingest.MessageNotice
 import com.manikant.valo.domain.ingest.TestMessages.DAY
 import com.manikant.valo.domain.ingest.TestMessages.inr
@@ -16,7 +17,7 @@ import org.junit.Test
 
 class TemplateParserTest {
 
-    private val parser = TemplateParser()
+    private val parser = TemplateParser(INDIA)
 
     @Test
     fun `reads every field of a UPI debit alert`() {

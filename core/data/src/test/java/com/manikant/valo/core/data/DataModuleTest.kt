@@ -3,8 +3,10 @@ package com.manikant.valo.core.data
 import com.manikant.valo.capture.statements.PdfStatementImporter
 import com.manikant.valo.capture.statements.StatementImporter
 import com.manikant.valo.core.data.llm.ExtractionModel
+import com.manikant.valo.core.data.regions.FixtureRegions
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.model.TransactionSource
+import com.manikant.valo.domain.regions.RegionPackRegistry
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import org.junit.Test
@@ -15,8 +17,8 @@ import org.koin.test.verify.verify
 class DataModuleTest {
 
     /**
-     * The importers, the capture sources, the model's runtime and the preferences come from the
-     * modules `:app` adds next to this one;
+     * The importers, the capture sources, the model's runtime, the preferences and the region packs come
+     * from the modules `:app` adds next to this one;
      * the repository's scope and dispatcher are built in its definition.
      */
     @Test
@@ -28,6 +30,8 @@ class DataModuleTest {
                 TransactionSource::class,
                 ExtractionModel::class,
                 AppPreferencesRepository::class,
+                RegionPackRegistry::class,
+                FixtureRegions::class,
                 CoroutineScope::class,
                 CoroutineDispatcher::class,
             ),

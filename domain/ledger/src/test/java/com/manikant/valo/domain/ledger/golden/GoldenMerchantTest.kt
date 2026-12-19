@@ -3,6 +3,7 @@ package com.manikant.valo.domain.ledger.golden
 import com.manikant.valo.core.model.Rule
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.domain.ledger.merchant.Categories
+import com.manikant.valo.domain.ledger.merchant.MerchantDictionary
 import com.manikant.valo.domain.ledger.merchant.MerchantResolution
 import com.manikant.valo.domain.ledger.merchant.MerchantResolver
 import org.junit.Assert.assertEquals
@@ -41,12 +42,15 @@ class GoldenMerchantTest(private val persona: String) {
 
     @Test
     fun `with one correction per merchant, every category and merchant is right`() {
-        val resolutions = MerchantResolver(rules = rules).resolveAll(reconciled.ledger)
+        val resolutions = MerchantResolver(
+            dictionary = MerchantDictionary.of(INDIA),
+            rules = rules,
+        ).resolveAll(reconciled.ledger)
         val categories = categoryCheck(resolutions)
         val merchants = pairs.filter { (_, t) -> t.merchantKey != null && t.kind in MERCHANT_KINDS }
         val wrongMerchants = merchants.filter { (id, t) -> resolutions.getValue(id).ruleId != t.merchantKey }
             .map { (id, t) -> "${t.id} ${t.merchantKey}: ${reconciled.ledger.printedCounterparties[id]}" }
-        val seedOnly = categoryCheck(MerchantResolver().resolveAll(reconciled.ledger))
+        val seedOnly = categoryCheck(MerchantResolver(MerchantDictionary.of(INDIA)).resolveAll(reconciled.ledger))
         println(
             "Merchants v1/$persona: categories with rules ${categories.rate}, seed dictionary only " +
                 "${seedOnly.rate} (fictional merchants: only kind-fixed categories), merchants with rules " +
@@ -58,7 +62,7 @@ class GoldenMerchantTest(private val persona: String) {
 
     @Test
     fun `without rules, every printing of a merchant gets the same id`() {
-        val resolutions = MerchantResolver().resolveAll(reconciled.ledger)
+        val resolutions = MerchantResolver(MerchantDictionary.of(INDIA)).resolveAll(reconciled.ledger)
         val idsByMerchant = pairs.filter { (_, t) -> t.merchantKey != null && t.kind in MERCHANT_KINDS }
             .groupBy({ it.second.merchantKey!! }, { resolutions.getValue(it.first).merchantId })
             .mapValues { it.value.toSet() }
@@ -71,7 +75,7 @@ class GoldenMerchantTest(private val persona: String) {
 
     @Test
     fun `people are told apart from businesses for P2P labels`() {
-        val resolutions = MerchantResolver().resolveAll(reconciled.ledger)
+        val resolutions = MerchantResolver(MerchantDictionary.of(INDIA)).resolveAll(reconciled.ledger)
         val spends = pairs.filter { (_, t) -> t.merchantKey != null && t.kind == TxnKind.PURCHASE }
         val people = spends.filter { (_, t) -> t.category in PERSON_CATEGORIES }
         val flagged = spends.filter { (id, _) -> resolutions.getValue(id).isPerson }

@@ -2,6 +2,7 @@ package com.manikant.valo.domain.ledger
 
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.regions.ActiveRegions
 
 /**
  * Words in merchant or payee text that give a debit's kind away when the parser only said
@@ -9,8 +10,8 @@ import com.manikant.valo.core.model.TxnKind
  */
 internal object KindCues {
 
-    /** A load of UPI Lite or a wallet, and which one. */
-    data class Topup(val type: InstrumentType, val provider: String?)
+    /** A load of a rail's stored-value balance (UPI Lite) or a wallet, and which one. */
+    data class Topup(val type: InstrumentType, val provider: String)
 
     private val ATM = word("""atm|cash\s*wdl|cash\s*withdrawal""")
     private val INTEREST = word("""interest|int\.?\s*pd|finance\s+charges?""")
@@ -18,30 +19,35 @@ internal object KindCues {
     private val EMI = word("""emi|loan""")
     private val INCOME = word("""salary|sal\s+cr|payroll|stipend|pension|dividend|wages""")
     private val CARD_BILL = word("""credit\s*card|card\s*bill|cc\s*bill|cc\s*payment|card\s*payment""")
-    private val BILL_PAY_APP = word("""cred(?:\s*club)?""")
     private val CASHBACK = word("""cash\s*back""")
-    private val UPI_LITE_NAME = word("""upi\s*lite""")
     private val WALLET_NAME = Regex("""^(.+?)\s+wallet$""", RegexOption.IGNORE_CASE)
 
-    private val LITE_VPA_PREFIXES = listOf("upilite")
     private val WALLET_VPA_PREFIXES = listOf("addmoney", "loadmoney")
 
     private fun word(pattern: String) = Regex("""(?<![a-z0-9])(?:$pattern)(?![a-z0-9])""", RegexOption.IGNORE_CASE)
 
-    /** A load of UPI Lite or a wallet: `upilite@paykite`, `addmoney@pocketly`, "UPI Lite", "Pocketly Wallet". */
-    fun topup(payee: String): Topup? {
+    /**
+     * A load of a stored-value balance or a wallet: a pack's balance by handle or name
+     * (`upilite@paykite`, "UPI Lite"), `addmoney@pocketly`, "Pocketly Wallet". A balance named
+     * without its app gets the rail's [com.manikant.valo.domain.regions.StoredValueRail.unnamedProvider].
+     */
+    fun topup(payee: String, regions: ActiveRegions): Topup? {
         val vpa = Counterparty.vpaParts(payee)
         val name = payee.trim()
+        val named = regions.storedValues.firstOrNull { it.payeeName.matches(name) }
         return when {
-            vpa != null -> topupVpa(vpa.first, vpa.second)
-            UPI_LITE_NAME.matches(name) -> Topup(InstrumentType.UPI_LITE, null)
+            vpa != null -> topupVpa(vpa.first, vpa.second, regions)
+            named != null -> Topup(InstrumentType.UPI_LITE, named.unnamedProvider)
             else -> WALLET_NAME.matchEntire(name)?.let { Topup(InstrumentType.WALLET, it.groupValues[1]) }
         }
     }
 
-    private fun topupVpa(local: String, handle: String): Topup? = when {
-        LITE_VPA_PREFIXES.any(local::startsWith) -> Topup(InstrumentType.UPI_LITE, handle)
+    private fun topupVpa(local: String, handle: String, regions: ActiveRegions): Topup? = when {
+        regions.storedValues.any { rail -> rail.handlePrefixes.any(local::startsWith) } ->
+            Topup(InstrumentType.UPI_LITE, handle)
+
         WALLET_VPA_PREFIXES.any(local::startsWith) -> Topup(InstrumentType.WALLET, handle)
+
         else -> null
     }
 
@@ -54,12 +60,21 @@ internal object KindCues {
     }
 
     /**
-     * An app people pay card bills through ("CRED Club", `cred.club@axisb`). Paying it is a bill
-     * payment only when a card credit of the same amount follows: the app takes other payments too.
+     * An app an active pack says people pay card bills through. Paying it is a bill payment only
+     * when a card credit of the same amount follows: the app takes other payments too.
      */
-    fun isBillPayApp(payee: String): Boolean {
-        val vpa = Counterparty.vpaParts(payee) ?: return BILL_PAY_APP.matches(payee.trim())
-        return vpa.first.split('.', '-', '_').firstOrNull() == "cred"
+    fun isBillPayApp(payee: String, regions: ActiveRegions): Boolean {
+        val vpa = Counterparty.vpaParts(payee)
+        return regions.billPayApps.any { apps ->
+            if (vpa ==
+                null
+            ) {
+                apps.payeeName.matches(payee.trim())
+            } else {
+                vpa.first.split('.', '-', '_').firstOrNull() in
+                    apps.handleTokens
+            }
+        }
     }
 
     /** A card credit the bank pays as a reward ("Cashback"): earned, neither a bill payment nor a refund. */

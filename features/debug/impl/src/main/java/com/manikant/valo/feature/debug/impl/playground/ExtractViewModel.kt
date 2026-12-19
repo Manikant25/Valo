@@ -111,7 +111,6 @@ internal class ExtractViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, local.value)
 
-    private val templates = TemplateParser()
     private val sessionLock = Mutex()
     private var parent: LlmSession? = null
     private var parentEngine: LlmEngine? = null
@@ -181,7 +180,8 @@ internal class ExtractViewModel(
                 raw = local.value.raw,
                 message = message,
                 receivedOn = receivedOn,
-                template = templates.parse(message, receivedOn),
+                // The packs the session read its messages with.
+                template = TemplateParser(repository.state.value.regions).parse(message, receivedOn),
                 truth = truthFor(message),
             )
             val timing = ExtractTiming(

@@ -53,12 +53,16 @@ data class MerchantResolution(
  * merchant nobody knows still gets one id across all its printings.
  */
 class MerchantResolver(
-    private val dictionary: MerchantDictionary = MerchantDictionary.SEED,
+    /** The active region packs' seeds ([MerchantDictionary.of]); its aliases clean every printing. */
+    private val dictionary: MerchantDictionary = MerchantDictionary.EMPTY,
     rules: List<Rule> = emptyList(),
     private val zone: TimeZone = TimeZone.of("Asia/Kolkata"),
 ) {
+    private val aliases = dictionary.aliases
+    private val regionWords = dictionary.aliases.businessWords
+
     private val rules: List<CompiledRule> = rules.reversed().mapNotNull { rule ->
-        MerchantAliases.clean(rule.matcher)?.let { CompiledRule(rule, it.key) }
+        aliases.clean(rule.matcher)?.let { CompiledRule(rule, it.key) }
     }
 
     /** A resolver that also knows [rule], which wins over every older one. */
@@ -67,7 +71,7 @@ class MerchantResolver(
 
     /** The merchant and category of a transaction of [kind] whose sources printed [printed]. */
     fun resolve(printed: List<String>, kind: TxnKind, direction: Direction): MerchantResolution =
-        resolveNames(printed.mapNotNull(MerchantAliases::clean), kind, direction, clusterOf = null)
+        resolveNames(printed.mapNotNull(aliases::clean), kind, direction, clusterOf = null)
 
     /** [ledger] with every transaction's merchant and category filled in. */
     fun categorize(ledger: ReconciledLedger): ReconciledLedger {
@@ -133,7 +137,7 @@ class MerchantResolver(
             source = source,
             ruleId = rule?.rule?.id,
             ruleKind = rule?.rule?.kind,
-            isPerson = source == ResolutionSource.UNKNOWN && PersonNames.looksLikePerson(names),
+            isPerson = source == ResolutionSource.UNKNOWN && PersonNames.looksLikePerson(names, regionWords),
         )
     }
 
@@ -153,7 +157,7 @@ class MerchantResolver(
         shownName(names)?.key?.let { key -> "k-" + (clusterOf?.invoke(key) ?: key) }
 
     private fun printedNames(ledger: ReconciledLedger, txn: Transaction): List<PrintedName> =
-        (ledger.printedCounterparties[txn.id] ?: listOfNotNull(txn.counterparty)).mapNotNull(MerchantAliases::clean)
+        (ledger.printedCounterparties[txn.id] ?: listOfNotNull(txn.counterparty)).mapNotNull(aliases::clean)
 
     private class CompiledRule(val rule: Rule, val key: String) {
         /**
@@ -230,9 +234,15 @@ class MerchantResolver(
          * The rule a user's correction creates: transactions printed like [printed] get
          * [categoryId] (and [kind], when they corrected that too).
          */
-        fun ruleFromCorrection(id: String, printed: String, categoryId: String?, kind: TxnKind? = null): Rule {
+        fun ruleFromCorrection(
+            id: String,
+            printed: String,
+            categoryId: String?,
+            kind: TxnKind? = null,
+            aliases: MerchantAliases = MerchantAliases(),
+        ): Rule {
             require(categoryId == null || categoryId in Categories.ALL) { "unknown category $categoryId" }
-            val name = requireNotNull(MerchantAliases.clean(printed)) { "nothing to match in \"$printed\"" }
+            val name = requireNotNull(aliases.clean(printed)) { "nothing to match in \"$printed\"" }
             return Rule(id = id, matcher = name.display, categoryId = categoryId, kind = kind)
         }
     }

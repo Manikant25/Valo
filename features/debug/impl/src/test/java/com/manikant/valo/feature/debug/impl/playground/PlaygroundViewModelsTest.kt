@@ -10,9 +10,11 @@ import com.manikant.valo.core.data.pipeline.MessageTrace
 import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
+import com.manikant.valo.domain.regions.ActiveRegions
 import com.manikant.valo.feature.debug.impl.FakePipelineRepository
 import com.manikant.valo.feature.debug.impl.MainDispatcherRule
 import com.manikant.valo.feature.debug.impl.TestLedger
+import com.manikant.valo.packs.india.IndiaPack
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -410,7 +412,11 @@ class PlaygroundViewModelsTest {
             Instant.parse("2026-01-02T04:34:46Z"),
         )
         val trace = MessageTrace(message, MessageOutcome.ACCEPTED, null, null, origin = MessageOrigin.FIXTURE)
-        return PipelineState(messages = listOf(trace), fixture = TestLedger.truth)
+        return PipelineState(
+            messages = listOf(trace),
+            fixture = TestLedger.truth,
+            regions = ActiveRegions(listOf(IndiaPack)),
+        )
     }
 
     private class FakeFixtures : FixtureFiles {

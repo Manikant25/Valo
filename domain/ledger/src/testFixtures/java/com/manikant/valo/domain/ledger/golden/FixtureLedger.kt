@@ -7,7 +7,6 @@ import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.domain.ledger.InstrumentRegistry
-import com.manikant.valo.domain.ledger.MessageHints
 import com.manikant.valo.domain.ledger.ReconciledLedger
 import com.manikant.valo.domain.ledger.Reconciler
 import com.manikant.valo.domain.ledger.key
@@ -50,12 +49,12 @@ class FixtureLedger private constructor(
             statements: List<FixtureStatement> = emptyList(),
             kindOf: (TxnKind, Direction) -> TxnKind = { kind, _ -> kind },
         ): FixtureLedger {
-            val registry = InstrumentRegistry()
+            val registry = InstrumentRegistry(regions = INDIA)
             val cycleIds = mutableMapOf<String, String>()
             val cycles = fixture.messages.filter { it.messageClass == "statement" }.map { message ->
                 val truth = fixture.cycles.first { it.id == message.relatedIds.single() }
                 val last4 = fixture.instruments.first { it.id == truth.instrumentId }.last4!!
-                val card = registry.numbered(last4, InstrumentType.CREDIT_CARD, MessageHints.issuerCode(message.sender))
+                val card = registry.numbered(last4, InstrumentType.CREDIT_CARD, INDIA.senderCode(message.sender))
                 CardCycle(
                     instrumentId = card.id,
                     statementDate = truth.statementDate,

@@ -4,6 +4,7 @@ import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
+import com.manikant.valo.domain.regions.ActiveRegions
 
 /**
  * What a message says about the instrument it describes, beyond the extracted fields: which
@@ -11,11 +12,8 @@ import com.manikant.valo.core.model.SourceType
  */
 internal object MessageHints {
 
-    /** Indian commercial SMS headers: a two-letter operator/circle prefix, the sender code, an optional type suffix. */
-    private val SMS_HEADER = Regex("^[A-Z]{2}-([A-Z0-9]{3,9})(?:-[A-Z])?$")
-
-    /** Segments of an Android package name that never name the app. */
-    private val PACKAGE_NOISE = setOf("com", "in", "co", "net", "org", "app", "android", "mobile", "upi")
+    /** Segments of an Android package name that never name the app (the packs add their rails' names). */
+    private val PACKAGE_NOISE = setOf("com", "in", "co", "net", "org", "app", "android", "mobile")
 
     private val WORD = Regex("""[A-Za-z]{3,}""")
 
@@ -28,7 +26,6 @@ internal object MessageHints {
         cue("""debit\s*card""") to InstrumentType.DEBIT_CARD,
         // HDFC prints its credit cards as "HDFC Bank Card x1049" and writes to its "Cardmember".
         cue("""bank\s+card|card\s*member|card\s+ending""") to InstrumentType.CREDIT_CARD,
-        cue("""upi\s+lite""") to InstrumentType.UPI_LITE,
         cue("""wallet""") to InstrumentType.WALLET,
         cue("""pay\s*later|postpaid|your\s+(?:[a-z]+\s+)?bill""") to InstrumentType.BNPL,
         cue("""a/c|acct|account""") to InstrumentType.BANK_ACCOUNT,
@@ -36,19 +33,18 @@ internal object MessageHints {
 
     private fun cue(pattern: String) = Regex("""(?<![a-z])(?:$pattern)(?![a-z])""", RegexOption.IGNORE_CASE)
 
-    /** `"CP-ZENBNK-T"` → `"ZENBNK"`; `null` for phone numbers and app senders. */
-    fun issuerCode(sender: String): String? = SMS_HEADER.matchEntire(sender.trim())?.groupValues?.get(1)
-
     /**
-     * A stable key for the app or issuer behind a message: the SMS sender code, or the app name
-     * (`"PayKite"`, `"com.paykite.app"` → `"paykite"`) for notifications.
+     * A stable key for the app or issuer behind a message: the SMS sender code an active pack
+     * reads, or the app name (`"PayKite"`, `"com.paykite.app"` → `"paykite"`) for notifications.
      */
-    fun providerKey(message: RawMessage): String =
-        issuerCode(message.sender)?.lowercase() ?: appKey(message.sender.trim(), message.sourceType)
+    fun providerKey(message: RawMessage, regions: ActiveRegions): String =
+        regions.senderCode(message.sender)?.lowercase() ?: appKey(message.sender.trim(), message.sourceType, regions)
 
-    private fun appKey(sender: String, sourceType: SourceType): String {
+    private fun appKey(sender: String, sourceType: SourceType, regions: ActiveRegions): String {
         val packageSegment = if (sourceType == SourceType.NOTIFICATION && '.' in sender) {
-            sender.split('.').map(Counterparty::compact).filter { it !in PACKAGE_NOISE }.maxByOrNull { it.length }
+            sender.split('.').map(Counterparty::compact)
+                .filter { it !in PACKAGE_NOISE && it !in regions.handleNoise }
+                .maxByOrNull { it.length }
         } else {
             null
         }
@@ -59,9 +55,17 @@ internal object MessageHints {
      * The instrument type the message text names, ignoring the merchant text: "paid to Kestrel
      * Bank Credit Card from Zenora Bank A/c" is an account debit, not a card one.
      */
-    fun instrumentType(body: String, merchant: String?): InstrumentType? {
+    fun instrumentType(body: String, merchant: String?, regions: ActiveRegions): InstrumentType? {
         val text = withoutPayee(body, merchant)
-        return TYPE_CUES.firstOrNull { (regex, _) -> regex.containsMatchIn(text) }?.second
+        return cues(regions).firstOrNull { (regex, _) -> regex.containsMatchIn(text) }?.second
+    }
+
+    /** [TYPE_CUES] with the packs' stored-value names ("UPI Lite") before the wallet cue: specific phrases first. */
+    private fun cues(regions: ActiveRegions): List<Pair<Regex, InstrumentType>> {
+        if (regions.storedValues.isEmpty()) return TYPE_CUES
+        val at = TYPE_CUES.indexOfFirst { it.second == InstrumentType.WALLET }
+        val stored = regions.storedValues.map { it.textCue to InstrumentType.UPI_LITE }
+        return TYPE_CUES.take(at) + stored + TYPE_CUES.drop(at)
     }
 
     /**

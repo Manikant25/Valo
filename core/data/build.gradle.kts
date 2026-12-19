@@ -15,7 +15,7 @@ dependencies {
     // The on-device model through :ai:llm's interfaces; :app binds the runtime (ExtractionModel).
     api(projects.ai.llm)
     implementation(projects.core.database)
-    // The home currency setting.
+    // The home currency and region-pack settings.
     implementation(projects.core.datastore)
     implementation(projects.capture.statements)
     implementation(libs.kotlinx.serialization.json)
@@ -25,6 +25,8 @@ dependencies {
     implementation(libs.androidx.work.runtime)
 
     testImplementation(libs.kotlinx.coroutines.test)
+    // The generator personas are Indian: the tests read them with the India pack, as :app does.
+    testImplementation(projects.packs.india)
     testImplementation(platform(libs.koin.bom))
     testImplementation(libs.koin.test)
 }

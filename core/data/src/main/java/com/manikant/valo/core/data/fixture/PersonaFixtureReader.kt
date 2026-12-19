@@ -13,7 +13,9 @@ import com.manikant.valo.core.model.Rule
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.Statement
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.ledger.merchant.MerchantAliases
 import com.manikant.valo.domain.ledger.merchant.MerchantResolver
+import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.datetime.YearMonth
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -39,7 +41,10 @@ internal class FixtureStatement(val name: String, val statement: Statement, val 
  * its CSVs, `totals.json`). The statements go through the real CSV importer, as if the user had
  * picked each file; only the instrument choice comes from the index, as the user would make it.
  */
-internal class PersonaFixtureReader(private val files: FixtureFiles) {
+internal class PersonaFixtureReader(private val files: FixtureFiles, regions: ActiveRegions) {
+
+    /** The personas' region packs clean the merchant names their corrections name. */
+    private val aliases = MerchantAliases(regions)
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -134,7 +139,12 @@ internal class PersonaFixtureReader(private val files: FixtureFiles) {
         .mapNotNull { (key, rows) ->
             val typical = rows.firstOrNull { it.string("kind") == TxnKind.PURCHASE.name } ?: rows.first()
             try {
-                MerchantResolver.ruleFromCorrection(key, typical.string("merchant")!!, typical.string("category"))
+                MerchantResolver.ruleFromCorrection(
+                    key,
+                    typical.string("merchant")!!,
+                    typical.string("category"),
+                    aliases = aliases,
+                )
             } catch (_: IllegalArgumentException) {
                 null
             }

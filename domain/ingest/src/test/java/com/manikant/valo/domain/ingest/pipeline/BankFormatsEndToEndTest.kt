@@ -4,6 +4,8 @@ import com.manikant.valo.core.model.LinkType
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.core.model.rawMessage
+import com.manikant.valo.domain.ingest.INDIA
+import com.manikant.valo.domain.ingest.INDIA_CONFIG
 import com.manikant.valo.domain.ingest.IngestPipeline
 import com.manikant.valo.domain.ingest.IngestResult
 import com.manikant.valo.domain.ingest.TestMessages.inr
@@ -91,10 +93,10 @@ class BankFormatsEndToEndTest {
     )
 
     private fun run(): Inbox = runBlocking {
-        val pipeline = IngestPipeline()
+        val pipeline = IngestPipeline(INDIA_CONFIG)
         val results = inbox.map { pipeline.process(it) }
         val captured = results.filterIsInstance<IngestResult.Accepted>().map { it.captured }
-        Inbox(results, Reconciler(InstrumentRegistry()).reconcile(captured))
+        Inbox(results, Reconciler(InstrumentRegistry(regions = INDIA)).reconcile(captured))
     }
 
     @Test

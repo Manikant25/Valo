@@ -82,14 +82,14 @@ class KindClassifier(private val registry: InstrumentRegistry, private val confi
     private fun ownMoveOut(debit: TxnCandidate): TxnKind? =
         debit.counterparties.sortedByDescending(Counterparty::isVpa).firstNotNullOfOrNull { payee ->
             val own = registry.ownParties
-            val topup = KindCues.topup(payee)
+            val topup = KindCues.topup(payee, registry.regions)
             when {
                 own.instrumentFor(payee) != null -> TransferMatcher.kindInto(own.instrumentFor(payee)?.let(::typeOf))
 
                 own.isOwner(payee) -> TxnKind.INTERNAL_TRANSFER
 
                 topup != null -> {
-                    val wallet = registry.provided(topup.type, topup.provider ?: UNNAMED_PROVIDER)
+                    val wallet = registry.provided(topup.type, topup.provider)
                     registry.inferFundedBy(wallet.id, debit.instrumentId)
                     TxnKind.TOPUP
                 }
@@ -144,8 +144,6 @@ class KindClassifier(private val registry: InstrumentRegistry, private val confi
     private fun typeOf(instrumentId: String): InstrumentType? = registry.instrument(instrumentId)?.type
 
     private companion object {
-        const val UNNAMED_PROVIDER = "upi"
-
         val PAYABLE_PROVIDERS = setOf(InstrumentType.BNPL, InstrumentType.WALLET, InstrumentType.UPI_LITE)
     }
 }

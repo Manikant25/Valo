@@ -15,7 +15,11 @@ internal data class Slot(val field: String, val group: String, val regex: String
  * value takes the first free place it fits, except the balance, which takes the last (alerts
  * print the amount before the balance).
  */
-internal class SlotFinder(private val text: String, private val receivedOn: LocalDate) {
+internal class SlotFinder(
+    private val text: String,
+    private val receivedOn: LocalDate,
+    private val gluedMarkers: List<Regex>,
+) {
 
     private val taken = mutableListOf<IntRange>()
 
@@ -28,10 +32,10 @@ internal class SlotFinder(private val text: String, private val receivedOn: Loca
                 DateText.spans(text, receivedOn).filter { it.date == date }.map { it.range }
             },
             Want(Field.AMOUNT, "amount", AMOUNT, verified.amount) { amount ->
-                AmountText.tokens(text, amount.currency).filter { it.money == amount }.map { it.range }
+                AmountText.tokens(text, amount.currency, gluedMarkers).filter { it.money == amount }.map { it.range }
             },
             Want(Field.BALANCE, "balance", AMOUNT, verified.balance, last = true) { balance ->
-                AmountText.tokens(text, balance.currency).filter { it.money == balance }.map { it.range }
+                AmountText.tokens(text, balance.currency, gluedMarkers).filter { it.money == balance }.map { it.range }
             },
             Want(Field.ACCOUNT, "account", ACCOUNT, verified.accountLast4) { literalRanges(it, boundedBy = DIGIT) },
         )

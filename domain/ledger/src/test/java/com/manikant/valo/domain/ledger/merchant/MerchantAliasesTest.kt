@@ -1,5 +1,6 @@
 package com.manikant.valo.domain.ledger.merchant
 
+import com.manikant.valo.domain.ledger.golden.INDIA_ALIASES
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -8,13 +9,13 @@ import org.junit.Test
 
 class MerchantAliasesTest {
 
-    private fun key(printed: String) = MerchantAliases.clean(printed)?.key
+    private fun key(printed: String) = INDIA_ALIASES.clean(printed)?.key
 
     @Test
     fun `casing, spacing and punctuation never matter`() {
         assertEquals("udupitiffinhouse", key("Udupi Tiffin House"))
         assertEquals("udupitiffinhouse", key("UDUPI  TIFFIN-HOUSE"))
-        assertEquals("Udupi Tiffin House", MerchantAliases.clean("UDUPI TIFFIN HOUSE")?.display)
+        assertEquals("Udupi Tiffin House", INDIA_ALIASES.clean("UDUPI TIFFIN HOUSE")?.display)
     }
 
     @Test
@@ -28,13 +29,13 @@ class MerchantAliasesTest {
 
     @Test
     fun `UPI IDs keep the local part without handle, app noise and trailing digits`() {
-        val vpa = MerchantAliases.clean("nehaverma02@paykite")!!
+        val vpa = INDIA_ALIASES.clean("nehaverma02@paykite")!!
         assertEquals("nehaverma", vpa.key)
         assertTrue(vpa.isVpa)
         assertEquals("tiffintrail", key("tiffintrail.pay@zenora"))
         assertEquals("swiggy", key("rzp.swiggy@okaxis"))
         assertEquals("anilsharma", key("anil.sharma61@tapsy"))
-        assertEquals("Anil Sharma", MerchantAliases.clean("anil.sharma61@tapsy")?.display)
+        assertEquals("Anil Sharma", INDIA_ALIASES.clean("anil.sharma61@tapsy")?.display)
     }
 
     @Test
@@ -56,8 +57,8 @@ class MerchantAliasesTest {
 
     @Test
     fun `nothing to name gives nothing`() {
-        assertNull(MerchantAliases.clean("   "))
-        assertNull(MerchantAliases.clean("12345678@ybl"))
-        assertFalse(MerchantAliases.clean("QuickBasket")!!.isVpa)
+        assertNull(INDIA_ALIASES.clean("   "))
+        assertNull(INDIA_ALIASES.clean("12345678@ybl"))
+        assertFalse(INDIA_ALIASES.clean("QuickBasket")!!.isVpa)
     }
 }

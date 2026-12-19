@@ -33,6 +33,8 @@ class InstrumentChoicesRepositoryTest {
         statementReader = FakeStatementReader(),
         scope = backgroundScope,
         workDispatcher = StandardTestDispatcher(testScheduler),
+        regions = INDIA_PACKS,
+        fixtureRegions = INDIA,
     )
 
     @Test

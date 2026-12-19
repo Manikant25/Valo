@@ -6,6 +6,7 @@ import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.domain.ingest.text.Senders
+import com.manikant.valo.domain.regions.ActiveRegions
 import kotlin.time.Instant
 
 /** How a reading's running balance fits the accepted messages around it for the same account. */
@@ -30,7 +31,7 @@ enum class BalanceCheck {
  * moves the same way. Neighbours are found by arrival time, so readings can be added in any order
  * (a backfill reads newest first).
  */
-class BalanceChains {
+class BalanceChains(private val regions: ActiveRegions = ActiveRegions.NONE) {
 
     private data class Entry(
         val at: Instant,
@@ -77,5 +78,5 @@ class BalanceChains {
             ?.let { Entry(message.receivedAt, message.id, extraction.amount, extraction.direction, it) }
 
     private fun key(message: RawMessage, extraction: ExtractedTransaction): String =
-        Senders.key(message.sender) + "|" + (extraction.accountLast4 ?: "-")
+        Senders.key(message.sender, regions) + "|" + (extraction.accountLast4 ?: "-")
 }

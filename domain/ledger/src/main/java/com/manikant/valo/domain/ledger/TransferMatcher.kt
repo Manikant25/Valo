@@ -62,7 +62,8 @@ internal class TransferMatcher(private val registry: InstrumentRegistry, private
         val card = registry.instrument(payableId)?.type in LIABILITIES
         return debit.kindHint in OWN_MOVE_HINTS ||
             debit.counterparties.any {
-                KindCues.isCardBill(it) || (card && KindCues.isBillPayApp(it)) || KindCues.topup(it) != null ||
+                KindCues.isCardBill(it) || (card && KindCues.isBillPayApp(it, registry.regions)) ||
+                    KindCues.topup(it, registry.regions) != null ||
                     registry.ownParties.instrumentFor(it) == payableId
             }
     }
