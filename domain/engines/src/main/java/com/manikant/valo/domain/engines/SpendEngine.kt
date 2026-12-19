@@ -16,6 +16,19 @@ enum class SpendChannel {
     DEBIT_CARD,
     UPI_LITE_WALLET,
     CASH,
+    ;
+
+    companion object {
+        /** The channel of a payment from an instrument of [type]; an unknown instrument is an account. */
+        fun of(type: InstrumentType?): SpendChannel = when (type) {
+            InstrumentType.CREDIT_CARD -> CREDIT_CARD
+            InstrumentType.BNPL -> BNPL
+            InstrumentType.DEBIT_CARD -> DEBIT_CARD
+            InstrumentType.UPI_LITE, InstrumentType.WALLET -> UPI_LITE_WALLET
+            InstrumentType.CASH -> CASH
+            InstrumentType.BANK_ACCOUNT, InstrumentType.UPI_HANDLE, null -> ACCOUNT
+        }
+    }
 }
 
 /** The *Spent* view of a range: money that left the money map, on the day it was spent. */
@@ -106,19 +119,12 @@ class SpendEngine(private val snapshot: LedgerSnapshot) {
     }
 
     /** A refund counts against the refunded purchase's category; anything uncategorised is "other". */
-    private fun categoryOf(txn: Transaction): String {
+    fun categoryOf(txn: Transaction): String {
         val source = if (txn.kind == TxnKind.REFUND) snapshot.purchaseRefundedBy(txn) ?: txn else txn
         return source.categoryId ?: txn.categoryId ?: UNCATEGORIZED
     }
 
-    private fun channelOf(txn: Transaction): SpendChannel = when (snapshot.typeOf(txn)) {
-        InstrumentType.CREDIT_CARD -> SpendChannel.CREDIT_CARD
-        InstrumentType.BNPL -> SpendChannel.BNPL
-        InstrumentType.DEBIT_CARD -> SpendChannel.DEBIT_CARD
-        InstrumentType.UPI_LITE, InstrumentType.WALLET -> SpendChannel.UPI_LITE_WALLET
-        InstrumentType.CASH -> SpendChannel.CASH
-        InstrumentType.BANK_ACCOUNT, InstrumentType.UPI_HANDLE, null -> SpendChannel.ACCOUNT
-    }
+    private fun channelOf(txn: Transaction): SpendChannel = SpendChannel.of(snapshot.typeOf(txn))
 
     private fun <K> sumBy(
         counted: List<Pair<Transaction, Money>>,

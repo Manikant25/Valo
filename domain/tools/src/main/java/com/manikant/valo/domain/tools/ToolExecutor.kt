@@ -1,0 +1,93 @@
+package com.manikant.valo.domain.tools
+
+import com.manikant.valo.domain.engines.NamedRange
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/** What running a call gave: a result for the model, or the arguments' problems for its one retry. */
+sealed interface ToolOutcome {
+    val call: ToolCall
+
+    /** The JSON the model reads next (and the grounding checker matches the answer against). */
+    val json: JsonObject
+
+    /** The tool ran. A result with an `unavailable` key says why it has no numbers (no payday yet, …). */
+    data class Done(override val call: ToolCall, override val json: JsonObject) : ToolOutcome
+
+    /** The arguments were invalid; nothing ran. */
+    data class Rejected(override val call: ToolCall, val error: InvalidCall) : ToolOutcome {
+        override val json: JsonObject get() = error.toJson()
+    }
+}
+
+/**
+ * Runs the assistant's tool calls on the S3 engines (PROJECT §7, `ToolExecutor`): validates the
+ * arguments ([ToolArgsValidator]), resolves ranges and filters ([ToolScope]), and returns each
+ * result as JSON with display strings in the user's style. Kotlin does all the arithmetic; the
+ * model only copies the strings.
+ *
+ * Every total is in the ledger's home currency (`currency` in each result); amounts with no known
+ * exchange rate are left out by the engines and counted in `not_converted`.
+ *
+ * Pure and synchronous: one executor per question, over that question's [ToolLedger].
+ */
+class ToolExecutor(private val ledger: ToolLedger) {
+
+    private val validator = ToolArgsValidator(
+        instruments = ledger.snapshot.instruments.map { it.id }.toSet(),
+        goals = ledger.goals.map { it.id }.toSet(),
+    )
+    private val scope = ToolScope(ledger)
+    private val text = ResultText(ledger)
+    private val spend = SpendTools(ledger, scope, text)
+    private val money = MoneyTools(ledger, scope, text)
+    private val findings = FindingTools(ledger, scope, text)
+    private val list = ListTool(ledger, scope, text)
+    private val balanceChange = BalanceChangeTool(ledger, scope, text)
+
+    fun execute(call: ToolCall): ToolOutcome = when (val validation = validator.validate(call)) {
+        is Validation.Invalid -> ToolOutcome.Rejected(call, validation.error)
+        is Validation.Valid -> ToolOutcome.Done(call, withCurrency(run(validation.call)))
+    }
+
+    @Suppress("CyclomaticComplexMethod") // One branch per tool.
+    private fun run(call: ValidCall): JsonObject = when (call.name) {
+        ToolSchemas.GET_TOTAL_SPEND -> spend.totalSpend(call)
+        ToolSchemas.COMPARE_PERIODS -> spend.comparePeriods(call)
+        ToolSchemas.SIMULATE_CUT -> spend.simulateCut(call)
+        ToolSchemas.LIST_TRANSACTIONS -> list.listTransactions(call)
+        ToolSchemas.GET_OWED -> money.owed()
+        ToolSchemas.GET_UPCOMING_DUES -> money.upcomingDues(call)
+        ToolSchemas.GET_SAFE_TO_SPEND -> money.safeToSpend()
+        ToolSchemas.CHECK_AFFORDABILITY -> money.checkAffordability(call)
+        ToolSchemas.EXPLAIN_BALANCE_CHANGE -> balanceChange.explainBalanceChange(call)
+        ToolSchemas.GET_GOAL_STATUS -> findings.goalStatus(call)
+        ToolSchemas.GET_RECURRING -> findings.recurring()
+        ToolSchemas.GET_PENDING_REFUNDS -> findings.pendingRefunds()
+        ToolSchemas.GET_AVOIDABLE_COSTS -> findings.avoidableCosts(call)
+        ToolSchemas.GET_UNEXPLAINED_OUTFLOWS -> findings.unexplainedOutflows(call)
+        else -> error("${call.name} is in ToolSchemas but has no runner")
+    }
+
+    private fun withCurrency(result: JsonObject): JsonObject = buildJsonObject {
+        put("currency", ledger.snapshot.homeCurrency.code)
+        result.forEach { (key, value) -> put(key, value) }
+    }
+}
+
+/** A result with no numbers, and why: the model tells the user [message] instead of guessing. */
+internal fun unavailable(reason: String, message: String): JsonObject = buildJsonObject {
+    put("unavailable", reason)
+    put("message", message)
+}
+
+/** Why a named range has no dates yet. */
+internal fun rangeUnavailable(range: NamedRange): JsonObject = when (range) {
+    NamedRange.SINCE_PAYDAY -> unavailable("no_payday", "No regular payday has been found yet.")
+    NamedRange.THIS_CARD_CYCLE -> unavailable("no_card_cycle", "No card has a known statement date yet.")
+    else -> error("$range always resolves")
+}
+
+/** Lists in results stop at this many items, so a result stays short in the prompt. */
+internal const val MAX_ITEMS = 8
