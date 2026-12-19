@@ -133,6 +133,8 @@ def _arg_schema(a: dict, schema: dict, persona: Persona) -> dict:
         return {"type": "string", "enum": sorted(persona.instruments), "description": "instrument id"}
     if t == "goal":
         return {"type": "string", "enum": sorted(persona.goals), "description": "goal id"}
+    if t == "currency":
+        return {"type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217 code"}
     if t == "filter":
         keys = schema["types"]["filter"]["keys"]
         props = {}

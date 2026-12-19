@@ -71,6 +71,9 @@ def validate_call(schema: dict, tool: str, args: dict, *, instruments: set[str] 
                 errors.append(f"{tool}.{name}: must be a goal id")
             elif goals is not None and v not in goals:
                 errors.append(f"{tool}.{name}: unknown goal {v!r}")
+        elif t == "currency":
+            if not (isinstance(v, str) and len(v) == 3 and v.isascii() and v.isalpha() and v.isupper()):
+                errors.append(f"{tool}.{name}: must be an ISO 4217 code")
         elif t == "filter":
             errors += _validate_filter(schema, f"{tool}.{name}", v, instruments, merchants)
         else:
