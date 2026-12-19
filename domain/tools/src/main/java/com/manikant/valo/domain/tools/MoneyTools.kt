@@ -42,7 +42,14 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
 
     private fun JsonObjectBuilder.owedLine(line: OwedLine) {
         put("name", text.instrument(line.instrumentId))
-        put("owed", text.money(line.outstanding))
+        // A negative balance is money the card owes the user. Small models drop a minus sign, so it
+        // is said in words (seen on the Fold4: a credit balance was read as a debt).
+        if (line.outstanding.isNegative) {
+            put("owed", text.money(Money.zero(line.outstanding.currency)))
+            put("credit_balance", text.money(-line.outstanding))
+        } else {
+            put("owed", text.money(line.outstanding))
+        }
         line.billedUnpaid?.let { put("bill_unpaid", text.money(it)) }
         line.latestCycle?.let { cycle ->
             put("bill_due_date", text.date(cycle.dueDate))
