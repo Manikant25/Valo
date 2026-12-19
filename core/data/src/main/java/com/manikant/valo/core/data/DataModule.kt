@@ -11,6 +11,7 @@ import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.ExtractionPromptSource
 import com.manikant.valo.core.data.llm.ModelWorkScheduler
 import com.manikant.valo.core.data.llm.WorkManagerModelWorkScheduler
+import com.manikant.valo.core.data.money.DeviceCountries
 import com.manikant.valo.core.data.money.HomeCurrencySource
 import com.manikant.valo.core.data.money.PreferencesHomeCurrency
 import com.manikant.valo.core.data.pipeline.DefaultPipelineRepository
@@ -56,7 +57,13 @@ val dataModule = module {
     single<ExtractionPromptSource> { AssetExtractionPrompts(androidContext().assets) }
     single { ExtractionModelHost(model = get(), prompts = get(), ioDispatcher = Dispatchers.IO) }
     single<ModelWorkScheduler> { WorkManagerModelWorkScheduler(androidContext()) }
-    single<HomeCurrencySource> { PreferencesHomeCurrency(get()) }
+    single<HomeCurrencySource> {
+        val signals = DeviceRegionSignals(androidContext())
+        PreferencesHomeCurrency(
+            preferences = get(),
+            countries = DeviceCountries { signals().let { it.simCountries + listOfNotNull(it.networkCountry) } },
+        )
+    }
     single<RegionPackSource> {
         PreferencesRegionPacks(preferences = get(), registry = get(), signals = DeviceRegionSignals(androidContext()))
     }

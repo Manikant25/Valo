@@ -22,6 +22,14 @@ object HomeCurrencies {
      */
     val FALLBACK: Currency = Currency.USD
 
+    /** The currency of an ISO 3166 country code ("in" → INR, "GB" → GBP), or null when unknown. */
+    fun forCountry(country: String): Currency? {
+        if (country.length != 2) return null
+        val locale = Locale.Builder().setRegion(country.uppercase(Locale.ROOT)).build()
+        val code = runCatching { java.util.Currency.getInstance(locale)?.currencyCode }.getOrNull()
+        return code?.let(Currency::forCode)
+    }
+
     /** The currency of [locale]'s region (en-IN → INR, de-DE → EUR, ja-JP → JPY), else [FALLBACK]. */
     fun forLocale(locale: Locale): Currency {
         val code = runCatching { java.util.Currency.getInstance(locale)?.currencyCode }.getOrNull()
@@ -29,13 +37,28 @@ object HomeCurrencies {
     }
 }
 
-/** The user's chosen home currency, else the device region's. */
+/**
+ * The countries the phone is in, most trusted first: the SIM's, then the mobile network's. Each is an
+ * ISO 3166 code; blank or missing ones are left out. The display language says less: an Indian
+ * user with an en-GB phone still banks in rupees.
+ */
+fun interface DeviceCountries {
+    fun countries(): List<String>
+
+    companion object {
+        val NONE = DeviceCountries { emptyList() }
+    }
+}
+
+/** The user's chosen home currency, else the SIM or network country's, else the display region's. */
 internal class PreferencesHomeCurrency(
     private val preferences: AppPreferencesRepository,
+    private val countries: DeviceCountries = DeviceCountries.NONE,
     private val locale: () -> Locale = Locale::getDefault,
 ) : HomeCurrencySource {
-    override suspend fun homeCurrency(): Currency =
-        preferences.preferences.first().homeCurrency ?: HomeCurrencies.forLocale(locale())
+    override suspend fun homeCurrency(): Currency = preferences.preferences.first().homeCurrency
+        ?: countries.countries().firstNotNullOfOrNull(HomeCurrencies::forCountry)
+        ?: HomeCurrencies.forLocale(locale())
 }
 
 /** The device region's currency, read each time it is asked for. */
