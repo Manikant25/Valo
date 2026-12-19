@@ -30,6 +30,12 @@ enum class FailureReason {
 
     /** The model replied with nothing. */
     EMPTY_ANSWER,
+
+    /** There is no model to ask: lite mode (not downloaded, no runtime, or it failed to load). */
+    MODEL_UNAVAILABLE,
+
+    /** The runtime failed while answering. */
+    MODEL_ERROR,
 }
 
 /** What happens while a question is answered, in order; the chat screen draws its states from these. */
