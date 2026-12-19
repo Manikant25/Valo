@@ -1,0 +1,166 @@
+package com.manikant.valo.core.designsystem.character
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
+import com.manikant.valo.core.designsystem.preview.ValoPreviews
+import com.manikant.valo.core.designsystem.theme.ValoColors
+import com.manikant.valo.core.designsystem.theme.ValoTheme
+import kotlinx.coroutines.delay
+import kotlin.math.PI
+import kotlin.math.max
+import kotlin.math.sin
+import kotlin.random.Random
+
+/**
+ * Valo the pangolin (APP_SPEC §1), drawn with `Canvas` and `Path` so it stays crisp at any size and
+ * switches colours with the theme. The [mood] sets the pose and its animation; with system
+ * animations off (`ValoTheme.motion.reduceMotion`) each mood shows a still pose.
+ *
+ * The body's scale rows are the payment channels: [channelShares] gives each row the share of this
+ * cycle's spending (0..1) in the order card, instant transfer, debit, wallet, BNPL, cash, and that
+ * much of the row takes the channel's colour. Empty draws plain bronze rows.
+ *
+ * Decorative unless [contentDescription] is given.
+ */
+@Composable
+fun ValoCharacter(
+    mood: ValoMood,
+    modifier: Modifier = Modifier,
+    size: Dp = ValoCharacterSize.Companion,
+    channelShares: List<Float> = emptyList(),
+    contentDescription: String? = null,
+) {
+    val motion = ValoTheme.motion
+    val reduceMotion = motion.reduceMotion
+    val colors = ValoTheme.colors
+    val clock = rememberValoClock(mood, reduceMotion)
+    val rowColors = channelColors(colors.channel)
+    val described = if (contentDescription == null) {
+        modifier
+    } else {
+        modifier.semantics {
+            this.contentDescription = contentDescription
+            role = Role.Image
+        }
+    }
+    Canvas(described.size(size)) {
+        val pose = ValoPose.of(mood, clock(), reduceMotion)
+        scale(this.size.minDimension / GRID, pivot = Offset.Zero) {
+            drawValo(pose, colors.character, rowColors, channelShares)
+        }
+    }
+}
+
+/** The clock for [mood]: loops and blinks while animations are on, the still clock otherwise. */
+@Composable
+private fun rememberValoClock(mood: ValoMood, reduceMotion: Boolean): () -> ValoClock {
+    if (reduceMotion) return { ValoClock.STILL }
+    val motion = ValoTheme.motion
+    val transition = rememberInfiniteTransition(label = "valo")
+    val breath = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(motion.characterBreathMillis), RepeatMode.Reverse),
+        label = "breath",
+    )
+    val cycle = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(cycleMillis(mood), easing = LinearEasing)),
+        label = "cycle",
+    )
+    val speech = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(SPEECH_MILLIS, easing = LinearEasing)),
+        label = "speech",
+    )
+    val blink = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(Random.nextLong(motion.characterBlinkMinMillis.toLong(), motion.characterBlinkMaxMillis.toLong()))
+            blink.animateTo(1f, tween(BLINK_MILLIS))
+            blink.animateTo(0f, tween(BLINK_MILLIS))
+        }
+    }
+    // Read the animated values at draw time, so the loops redraw the canvas without recomposing.
+    return { ValoClock(breath.value, blink.value, cycle.value, speech.value) }
+}
+
+private fun cycleMillis(mood: ValoMood): Int = when (mood) {
+    ValoMood.Guarding -> GUARD_CYCLE_MILLIS
+    ValoMood.Resting -> REST_CYCLE_MILLIS
+    else -> CYCLE_MILLIS
+}
+
+private fun channelColors(channel: ValoColors.Channels): List<Color> =
+    listOf(channel.card, channel.upi, channel.debit, channel.wallet, channel.bnpl, channel.cash)
+
+@Suppress("MagicNumber") // Sample sizes and channel shares for the preview.
+@ValoPreviews
+@Composable
+private fun ValoCharacterMoodsPreview() {
+    ValoPreviewTheme {
+        Column(
+            Modifier.padding(ValoTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
+        ) {
+            ValoMood.entries.chunked(3).forEach { moods ->
+                Row(horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
+                    moods.forEach { ValoCharacter(it, size = ValoCharacterSize.Companion * 1.4f) }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
+                ValoCharacter(ValoMood.Idle, size = ValoCharacterSize.Avatar)
+                ValoCharacter(
+                    ValoMood.Idle,
+                    size = ValoCharacterSize.Hero,
+                    channelShares = listOf(0.4f, 0.8f, 0.1f, 0.3f, 0f, 0.2f),
+                )
+            }
+        }
+    }
+}
+
+private const val GRID = 100f
+private const val BLINK_MILLIS = 80
+private const val SPEECH_MILLIS = 280
+private const val CYCLE_MILLIS = 1_600
+private const val GUARD_CYCLE_MILLIS = 2_400
+private const val REST_CYCLE_MILLIS = 3_000
