@@ -239,8 +239,10 @@ class ToolExecutorTest {
             ),
             links = emptyList(),
         )
-        val owed = ToolExecutor(ToolLedger(overpaid, today, NumberingStyle.Indian))
-            .execute(ToolCall("get_owed")).json.list("accounts").single()
+        val result = ToolExecutor(ToolLedger(overpaid, today, NumberingStyle.Indian)).execute(ToolCall("get_owed")).json
+        assertEquals("₹0", result.text("total_owed"))
+        assertEquals("₹1,000", result.text("total_credit_balance"))
+        val owed = result.list("accounts").single()
         assertEquals("₹0", owed.text("owed"))
         assertEquals("₹1,000", owed.text("credit_balance"))
     }

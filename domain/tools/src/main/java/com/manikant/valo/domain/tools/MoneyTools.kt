@@ -34,8 +34,13 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
         val view = OwedEngine(
             snapshot,
         ).owed(DateRange(LocalDate(today.year, today.month, 1), today), ledger.owedAnchors)
+        val home = snapshot.homeCurrency
+        // Owed and credit apart, both positive: a net total with a minus sign gets misread.
+        val owed = view.lines.map { it.outstanding }.filter { !it.isNegative }.sum(home)
+        val credit = view.lines.map { it.outstanding }.filter { it.isNegative }.sum(home)
         return buildJsonObject {
-            put("total_owed", text.money(view.total))
+            put("total_owed", text.money(owed))
+            if (credit.isNegative) put("total_credit_balance", text.money(-credit))
             putJsonArray("accounts") { view.lines.forEach { addJsonObject { owedLine(it) } } }
         }
     }
