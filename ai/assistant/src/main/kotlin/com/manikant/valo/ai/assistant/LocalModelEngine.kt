@@ -32,7 +32,7 @@ import kotlinx.coroutines.withContext
  *   be a tool call any more.
  *
  * Cancelling a question cancels its fork only (`LlmSession`'s cancel rules); the parent and the
- * loaded model stay. [release] closes everything and unloads the model.
+ * loaded model stay. [release] closes everything and unloads the model (see [unloadOnRelease]).
  */
 class LocalModelEngine(
     private val llm: LlmEngine,
@@ -41,6 +41,12 @@ class LocalModelEngine(
     private val prompts: PromptBuilder = PromptBuilder(),
     private val maxToolCalls: Int = MAX_TOOL_CALLS,
     private val toolDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    /**
+     * Whether [release] unloads [llm]. False when something else owns the model and shares it
+     * (the app's model host, which extraction uses too): then [release] only stops the question
+     * and closes this engine's sessions, and the owner decides when to unload.
+     */
+    private val unloadOnRelease: Boolean = true,
 ) : AssistantEngine {
 
     init {
@@ -69,7 +75,7 @@ class LocalModelEngine(
         lock.withLock {
             parent?.close()
             parent = null
-            if (llm.isLoaded) llm.unload()
+            if (unloadOnRelease && llm.isLoaded) llm.unload()
         }
     }
 

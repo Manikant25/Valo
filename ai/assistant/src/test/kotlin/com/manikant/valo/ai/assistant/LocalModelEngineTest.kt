@@ -200,6 +200,21 @@ class LocalModelEngineTest {
         assertEquals(2, llm.parents.size)
     }
 
+    @Test
+    fun `a shared model stays loaded on release, and the next question opens a new parent`() = runTest {
+        val llm = ScriptedLlm("One.", "Two.")
+        val engine =
+            LocalModelEngine(llm, { ledger }, toolDispatcher = UnconfinedTestDispatcher(), unloadOnRelease = false)
+        engine.events("One?")
+        engine.release()
+
+        assertTrue(llm.isLoaded)
+        assertEquals(SessionState.Closed, llm.parents.single().state)
+        assertTrue(engine.events("Two?").last() is AssistantEvent.Answered)
+        assertEquals(2, llm.parents.size)
+        assertEquals(1, llm.loads)
+    }
+
     /**
      * An [LlmEngine] that replies with [replies] in order, a few characters per token, whichever
      * session asks. [HANG] emits a token and then waits until cancelled, like a long generation.
