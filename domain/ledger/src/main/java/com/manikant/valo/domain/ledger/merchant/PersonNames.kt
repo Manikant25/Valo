@@ -15,29 +15,31 @@ internal object PersonNames {
         "studio", "studios", "labs", "lab", "media", "services", "service", "foods", "food", "fuels", "fuel", "petro",
         "petroleum", "petrol", "canteen", "mess", "books", "bookstore", "recharge", "rail", "metro", "vegetables",
         "fruits", "textiles", "infotech", "finance", "bank", "card", "hospital", "clinic", "cafe", "restaurant",
-        "hotel", "dhaba", "bakery", "sweets", "traders", "trading", "enterprises", "enterprise", "electricals",
-        "electronics", "motors", "garage", "salon", "kirana", "general", "tea", "chai", "tapri", "dairy", "milk",
+        "hotel", "bakery", "sweets", "traders", "trading", "enterprises", "enterprise", "electricals",
+        "electronics", "motors", "garage", "salon", "general", "tea", "dairy", "milk",
         "centre", "center", "gym", "fitness", "tutorials", "solutions", "technologies", "tech", "systems",
-        "industries", "company", "corp", "llp", "pvt", "ltd", "limited", "online", "shop", "bazaar", "bazar",
-        "market", "supermarket", "fresh", "travels", "tours", "cabs", "taxi", "parking", "toll", "fastag", "gas",
+        "industries", "company", "corp", "llp", "pvt", "ltd", "limited", "online", "shop",
+        "market", "supermarket", "fresh", "travels", "tours", "cabs", "taxi", "parking", "toll", "gas",
         "power", "water", "electricity", "telecom", "mobile", "digital", "cloud", "pro", "premium", "club", "bar",
-        "kitchen", "biryani", "pizza", "burger", "juice", "tiffin", "wines", "pump", "diagnostics", "insurance",
-        "ventures", "global", "international", "group", "associates", "consultancy", "mandi", "provisions",
+        "kitchen", "biryani", "pizza", "burger", "juice", "wines", "pump", "diagnostics", "insurance",
+        "ventures", "global", "international", "group", "associates", "consultancy", "provisions",
         "stationery", "hardware", "jewellers", "furniture", "home", "loans", "loan", "society",
     )
 
     private val NAME_WORD = Regex("""^\p{L}{2,}$""")
     private const val MAX_NAME_WORDS = 3
 
-    fun looksLikePerson(names: List<PrintedName>): Boolean {
+    /** [regionWords]: the active packs' own business words ("kirana", "dhaba"). */
+    fun looksLikePerson(names: List<PrintedName>, regionWords: Set<String>): Boolean {
+        val person = { name: PrintedName -> personName(name, regionWords) }
         val written = names.filter { !it.isVpa }
-        return if (written.isNotEmpty()) written.any(::personName) else names.any(::personName)
+        return if (written.isNotEmpty()) written.any(person) else names.any(person)
     }
 
     /** A cleaned UPI ID shows its local part's dotted tokens as words: `anil.sharma61` → "Anil Sharma". */
-    private fun personName(name: PrintedName): Boolean {
+    private fun personName(name: PrintedName, regionWords: Set<String>): Boolean {
         val words = name.display.lowercase().split(' ').filter { it.isNotEmpty() }
         return words.size in 2..MAX_NAME_WORDS && words.all { NAME_WORD.matches(it) } &&
-            words.none { it in BUSINESS_WORDS }
+            words.none { it in BUSINESS_WORDS || it in regionWords }
     }
 }

@@ -57,12 +57,14 @@ class IngestPipeline(
     processedIds: Collection<String> = emptyList(),
     private val deferModel: Boolean = false,
 ) {
-    private val classifier = MessageClassifier()
-    private val templates = TemplateParser(IngestConfig.fraction(config.templateConfidencePercent), config.currency)
+    private val classifier = MessageClassifier(config.regions)
+    private val templates =
+        TemplateParser(config.regions, IngestConfig.fraction(config.templateConfidencePercent), config.currency)
     private val learned = LearnedTemplates(
         learnedTemplates,
         IngestConfig.fraction(config.learnedConfidencePercent),
         config.currency,
+        config.regions,
     )
     private val validator = ExtractionValidator(config)
     private val seen = processedIds.toHashSet()
@@ -263,12 +265,15 @@ class IngestPipeline(
 internal class ExampleStore(private val config: IngestConfig) {
     private val bySender = mutableMapOf<String, ArrayDeque<ExtractionExample>>()
 
-    fun forSender(sender: String): List<ExtractionExample> = bySender[Senders.key(sender)]?.toList().orEmpty()
+    fun forSender(sender: String): List<ExtractionExample> =
+        bySender[Senders.key(sender, config.regions)]?.toList().orEmpty()
 
     fun remember(message: RawMessage, extraction: ExtractedTransaction) {
         val receivedOn = message.receivedAt.toLocalDateTime(config.zone).date
-        val answer = LlmExtractionReader.printed(message.body, extraction, receivedOn) ?: return
-        val list = bySender.getOrPut(Senders.key(message.sender)) { ArrayDeque() }
+        val answer =
+            LlmExtractionReader.printed(message.body, extraction, receivedOn, config.regions.gluedAmountMarkers)
+                ?: return
+        val list = bySender.getOrPut(Senders.key(message.sender, config.regions)) { ArrayDeque() }
         list.addFirst(ExtractionExample(message.body, answer))
         while (list.size > config.examplesPerSender) list.removeLast()
     }

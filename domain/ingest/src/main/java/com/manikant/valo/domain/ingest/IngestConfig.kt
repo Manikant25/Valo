@@ -1,6 +1,7 @@
 package com.manikant.valo.domain.ingest
 
 import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.datetime.TimeZone
 
 /**
@@ -9,6 +10,11 @@ import kotlinx.datetime.TimeZone
  * carries it as 0..1.
  */
 data class IngestConfig(
+    /**
+     * The region packs the user has on: their formats, sender scheme and classifier rules. With
+     * none, only the generic rules run and the rest goes to the model or to review.
+     */
+    val regions: ActiveRegions = ActiveRegions.NONE,
     /** The user's time zone: a message's arrival day supplies years that dates don't print. */
     val zone: TimeZone = TimeZone.of("Asia/Kolkata"),
     val currency: Currency = Currency.INR,

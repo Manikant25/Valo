@@ -42,18 +42,23 @@ class IngestPipelineTest {
 
     @Test
     fun `a template reading goes to the ledger, and the same message twice is a duplicate`() = runBlocking {
-        val pipeline = IngestPipeline()
+        val pipeline = IngestPipeline(INDIA_CONFIG)
         val message = sms(upiDebit("292.00", "46536.97"))
         val accepted = pipeline.process(message) as IngestResult.Accepted
         assertEquals(ParsedBy.TEMPLATE, accepted.captured.extraction.parsedBy)
         assertEquals(0.95f, accepted.captured.extraction.confidence)
         assertTrue(pipeline.process(message) is IngestResult.Duplicate)
-        assertTrue(IngestPipeline(processedIds = listOf(message.id)).process(message) is IngestResult.Duplicate)
+        assertTrue(
+            IngestPipeline(
+                config = INDIA_CONFIG,
+                processedIds = listOf(message.id),
+            ).process(message) is IngestResult.Duplicate,
+        )
     }
 
     @Test
     fun `noise is dropped and scams flagged`() = runBlocking {
-        val pipeline = IngestPipeline()
+        val pipeline = IngestPipeline(INDIA_CONFIG)
         val otp = pipeline.process(sms("482913 is your OTP to log in to Zenora Bank NetBanking. Do not share it."))
         assertEquals(MessageClass.OTP, (otp as IngestResult.Dropped).classification.messageClass)
         val scamText = "Rs.4,999 credited to your account by mistake. Return it to +91 5569267112 now."
@@ -63,7 +68,7 @@ class IngestPipelineTest {
 
     @Test
     fun `without a model, an unknown format waits for review, and confirming it teaches a template`() = runBlocking {
-        val pipeline = IngestPipeline()
+        val pipeline = IngestPipeline(INDIA_CONFIG)
         val first = netbanking("35000.00", "600210721189", "61500.00")
         val review = pipeline.process(first) as IngestResult.NeedsReview
         assertEquals(setOf(ReviewReason.NO_PARSER), review.item.reasons)
@@ -95,7 +100,7 @@ class IngestPipelineTest {
             val ref = Regex("""Ref (\d+)""").find(request.message.body)!!.groupValues[1]
             answer(amount = "35000.00", balance = "61500.00", ref = ref)
         }
-        val pipeline = IngestPipeline(llmExtractor = llm)
+        val pipeline = IngestPipeline(config = INDIA_CONFIG, llmExtractor = llm)
         val first = pipeline.process(netbanking("35000.00", "600210721189", "61500.00")) as IngestResult.Accepted
         assertEquals(ParsedBy.LLM to 0.8f, first.captured.extraction.let { it.parsedBy to it.confidence })
         assertEquals(TxnKind.INTERNAL_TRANSFER, first.captured.extraction.kind)
@@ -104,16 +109,29 @@ class IngestPipelineTest {
 
     @Test
     fun `a model's invented or misread values go to review with the reasons`() = runBlocking {
-        val invented = IngestPipeline(llmExtractor = FakeLlmExtractor { answer("36000.00", "61500.00") })
+        val invented =
+            IngestPipeline(config = INDIA_CONFIG, llmExtractor = FakeLlmExtractor { answer("36000.00", "61500.00") })
         val review = invented.process(netbanking("35000.00", "600210721189", "61500.00")) as IngestResult.NeedsReview
         assertEquals(setOf(ReviewReason.AMOUNT_NOT_IN_TEXT), review.item.reasons)
         assertEquals(inr(36000), review.item.proposal!!.amount)
 
-        val unreadable = IngestPipeline(llmExtractor = FakeLlmExtractor { answer(amount = "35,0000", balance = null) })
+        val unreadable =
+            IngestPipeline(
+                config = INDIA_CONFIG,
+                llmExtractor = FakeLlmExtractor {
+                    answer(amount = "35,0000", balance = null)
+                },
+            )
         val second = unreadable.process(netbanking("35000.00", "600210721189", "61500.00")) as IngestResult.NeedsReview
         assertEquals(setOf(ReviewReason.UNREADABLE_EXTRACTION), second.item.reasons)
 
-        val notTxn = IngestPipeline(llmExtractor = FakeLlmExtractor { answer(null, null).copy(isTxn = false) })
+        val notTxn =
+            IngestPipeline(
+                config = INDIA_CONFIG,
+                llmExtractor = FakeLlmExtractor {
+                    answer(null, null).copy(isTxn = false)
+                },
+            )
         val third = notTxn.process(netbanking("35000.00", "600210721189", "61500.00")) as IngestResult.NeedsReview
         assertEquals(setOf(ReviewReason.EXTRACTOR_SAYS_NOT_TRANSACTION), third.item.reasons)
     }
@@ -121,7 +139,7 @@ class IngestPipelineTest {
     @Test
     fun `confirmed examples are handed to the model for the same sender`() = runBlocking {
         val llm = FakeLlmExtractor { null }
-        val pipeline = IngestPipeline(llmExtractor = llm)
+        val pipeline = IngestPipeline(config = INDIA_CONFIG, llmExtractor = llm)
         val first = netbanking("35000.00", "600210721189", "61500.00")
         val item = (pipeline.process(first) as IngestResult.NeedsReview).item
         pipeline.confirm(
@@ -146,15 +164,15 @@ class IngestPipelineTest {
     @Test
     fun `a model classifies what no rule knows, and a flagged unknown goes to review without one`() = runBlocking {
         val body = "A/C X1561 debited by 332.0 on date 20Jan26 trf to BHOOKH EXPRESS Refno 602020876726"
-        val noModel = IngestPipeline().process(sms(body)) as IngestResult.NeedsReview
+        val noModel = IngestPipeline(INDIA_CONFIG).process(sms(body)) as IngestResult.NeedsReview
         assertEquals(setOf(ReviewReason.UNCLASSIFIED), noModel.item.reasons)
-        val withModel = IngestPipeline(llmClassifier = { MessageClass.PROMO }).process(sms(body))
+        val withModel = IngestPipeline(config = INDIA_CONFIG, llmClassifier = { MessageClass.PROMO }).process(sms(body))
         assertEquals("llm", (withModel as IngestResult.Dropped).classification.rule)
     }
 
     @Test
     fun `statement and AutoPay messages become notices`() = runBlocking {
-        val notice = IngestPipeline().process(
+        val notice = IngestPipeline(INDIA_CONFIG).process(
             sms(
                 "Reminder: Rs.199.00 will be debited from your Zenora Bank A/c XX8744 on 21/03/26 " +
                     "towards STREAMLY under " +
@@ -169,10 +187,15 @@ class IngestPipelineTest {
     @Test
     fun `a failure the text states wins over the reading, and a conflicting direction needs the user`() = runBlocking {
         val body = "Txn of Rs.35000.00 to ARJUN MEHTA from A/c XX9363 failed on 20-03-26. Ref 600210721189."
-        val failed = IngestPipeline(llmExtractor = FakeLlmExtractor { answer("35000.00", null) }).process(sms(body))
+        val failed = IngestPipeline(
+            config = INDIA_CONFIG,
+            llmExtractor = FakeLlmExtractor {
+                answer("35000.00", null)
+            },
+        ).process(sms(body))
         assertEquals(TxnKind.FAILED, (failed as IngestResult.Accepted).captured.extraction.kind)
         val credit = answer("35000.00", null).copy(direction = Direction.CREDIT)
-        val conflict = IngestPipeline(llmExtractor = FakeLlmExtractor { credit })
+        val conflict = IngestPipeline(config = INDIA_CONFIG, llmExtractor = FakeLlmExtractor { credit })
         val review = conflict.process(sms(body)) as IngestResult.NeedsReview
         assertEquals(setOf(ReviewReason.OUTCOME_CONFLICT), review.item.reasons)
     }

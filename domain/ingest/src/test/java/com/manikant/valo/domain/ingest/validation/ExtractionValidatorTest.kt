@@ -4,6 +4,8 @@ import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.ParsedBy
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.ingest.INDIA
+import com.manikant.valo.domain.ingest.INDIA_CONFIG
 import com.manikant.valo.domain.ingest.TestMessages.DAY
 import com.manikant.valo.domain.ingest.TestMessages.extraction
 import com.manikant.valo.domain.ingest.TestMessages.inr
@@ -40,7 +42,7 @@ class ExtractionValidatorTest {
 
     @Test
     fun `a reading whose values are all printed passes`() {
-        val validation = ExtractionValidator().validate(
+        val validation = ExtractionValidator(INDIA_CONFIG).validate(
             first,
             reading(first, 292, 0, 0, "607913128383").copy(balance = inr(46536, 97)),
         )
@@ -55,7 +57,7 @@ class ExtractionValidatorTest {
             accountLast4 = "1234",
             merchant = "QUICKMART",
         )
-        val reasons = ExtractionValidator().validate(first, invented).reasons
+        val reasons = ExtractionValidator(INDIA_CONFIG).validate(first, invented).reasons
         assertEquals(
             setOf(
                 ReviewReason.AMOUNT_NOT_IN_TEXT,
@@ -71,7 +73,7 @@ class ExtractionValidatorTest {
 
     @Test
     fun `running balances must add up across messages for the account`() {
-        val validator = ExtractionValidator()
+        val validator = ExtractionValidator(INDIA_CONFIG)
         validator.record(first, reading(first, 292, 0, 0, "607913128383").copy(balance = inr(46536, 97)))
         val credit = sms(
             "ZENORA: A/c XX8744 credited with INR 1,000.00 on 20-Mar-26 by UPI from RAVI KUMAR. Ref 607913128386. " +
@@ -98,7 +100,7 @@ class ExtractionValidatorTest {
 
     @Test
     fun `a break alone doesn't reject a template's reading`() {
-        val validator = ExtractionValidator()
+        val validator = ExtractionValidator(INDIA_CONFIG)
         validator.record(first, reading(first, 292, 0, 0, "607913128383").copy(balance = inr(46536, 97)))
         // A message in between never arrived: 46,536.97 − 100 ≠ 46,000.
         val afterGap = sms(upiDebit("100.00", "46,000.00", ref = "607913128385"), time = "12:00:00")
@@ -118,7 +120,7 @@ class ExtractionValidatorTest {
 
     @Test
     fun `neighbours are found by arrival time, so a backfill can go newest first`() {
-        val validator = ExtractionValidator()
+        val validator = ExtractionValidator(INDIA_CONFIG)
         validator.record(second, reading(second, 536, 97, 46000, "607913128384"))
         val earlier = reading(first, 292, 0, 0, "607913128383").copy(balance = inr(46536, 97))
         assertEquals(BalanceCheck.BALANCE_ONLY, validator.validate(first, earlier).balance)
@@ -129,7 +131,7 @@ class BalanceChainsTest {
 
     @Test
     fun `accounts are kept apart by sender and digits`() {
-        val chains = BalanceChains()
+        val chains = BalanceChains(INDIA)
         val a = sms(upiDebit("292.00", "46,536.97"), time = "10:00:00")
         chains.record(a, extraction(a, amount = inr(292), accountLast4 = "8744", balance = inr(46536, 97)))
         val b = sms(upiDebit("100.00", "46,436.97"), sender = "VM-TIDEBK-T", time = "11:00:00")

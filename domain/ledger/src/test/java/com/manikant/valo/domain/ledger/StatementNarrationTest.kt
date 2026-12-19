@@ -2,14 +2,17 @@ package com.manikant.valo.domain.ledger
 
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.ledger.golden.INDIA
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class StatementNarrationTest {
 
-    private fun debit(text: String) = StatementNarration.read(text, Direction.DEBIT)
+    private fun narration(text: String, direction: Direction) = StatementNarration.read(text, direction, INDIA)
 
-    private fun credit(text: String) = StatementNarration.read(text, Direction.CREDIT)
+    private fun debit(text: String) = narration(text, Direction.DEBIT)
+
+    private fun credit(text: String) = narration(text, Direction.CREDIT)
 
     @Test
     fun `rails and references are stripped, the UPI ID comes first`() {

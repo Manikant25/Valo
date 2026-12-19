@@ -1,6 +1,7 @@
 package com.manikant.valo.domain.ingest.templates
 
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.ingest.INDIA
 import com.manikant.valo.domain.ingest.MessageNotice
 import com.manikant.valo.domain.ingest.fixtures.FieldCheck
 import com.manikant.valo.domain.ingest.fixtures.FixtureMessage
@@ -18,7 +19,7 @@ import org.junit.Test
  */
 class TemplateFixtureTest {
 
-    private val parser = TemplateParser()
+    private val parser = TemplateParser(INDIA)
     private val zone = TimeZone.of("Asia/Kolkata")
 
     private val messages: List<FixtureMessage> by lazy {

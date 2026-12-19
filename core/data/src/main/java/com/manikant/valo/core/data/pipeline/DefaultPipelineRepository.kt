@@ -12,6 +12,7 @@ import com.manikant.valo.core.data.llm.NoExtractionModel
 import com.manikant.valo.core.data.llm.NoModelWorkScheduler
 import com.manikant.valo.core.data.money.HomeCurrencySource
 import com.manikant.valo.core.data.money.LocaleHomeCurrency
+import com.manikant.valo.core.data.regions.RegionPackSource
 import com.manikant.valo.core.data.statement.StatementRead
 import com.manikant.valo.core.data.statement.StatementReader
 import com.manikant.valo.core.database.InMemoryModelAnswerStore
@@ -22,6 +23,7 @@ import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TransactionSource
+import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -67,12 +69,16 @@ internal class DefaultPipelineRepository(
     private val modelWorkScheduler: ModelWorkScheduler = NoModelWorkScheduler,
     private val nanoTime: () -> Long = System::nanoTime,
     private val homeCurrency: HomeCurrencySource = LocaleHomeCurrency(),
+    /** The packs real messages are read with: the user's choice, else the phone's region. */
+    private val regions: RegionPackSource = RegionPackSource.NONE,
+    /** The packs the generator's personas were written for: personas are read with these, whatever is active. */
+    private val fixtureRegions: ActiveRegions = ActiveRegions.NONE,
 ) : PipelineRepository {
 
-    private val fixtures = PersonaFixtureReader(fixtureFiles)
+    private val fixtures = PersonaFixtureReader(fixtureFiles, fixtureRegions)
     private val lock = Mutex()
     private val ready = CompletableDeferred<Unit>()
-    private var session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList())
+    private var session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), ActiveRegions.NONE)
     private val holder = PipelineStateHolder(store, homeCurrency)
 
     private val modelRunner =
@@ -119,7 +125,13 @@ internal class DefaultPipelineRepository(
                     val stored = store.loadLedger()
                     val kind = if (stored.transactions.isEmpty()) SessionKind.EMPTY else SessionKind.RESTORED
                     val choices = store.instrumentChoices()
-                    session = PipelineSession(kind, store.learnedTemplates(), store.rules(), choices = choices)
+                    session = PipelineSession(
+                        kind,
+                        store.learnedTemplates(),
+                        store.rules(),
+                        regions.activeRegions(),
+                        choices = choices,
+                    )
                     val home = homeCurrency.homeCurrency()
                     val ledger = with(stored) {
                         LedgerView(instruments, transactions, sources, links, cycles, homeCurrency = home)
@@ -157,7 +169,7 @@ internal class DefaultPipelineRepository(
             store.clearAll()
             val rules = if (withMerchantCorrections) fixture.merchantRules else emptyList()
             store.replaceRules(rules)
-            session = PipelineSession(SessionKind.FIXTURE, emptyList(), rules, fixture.truth)
+            session = PipelineSession(SessionKind.FIXTURE, emptyList(), rules, fixtureRegions, fixture.truth)
             fixture.messages.sortedBy { it.receivedAt }.forEachIndexed { index, message ->
                 session.process(message, MessageOrigin.FIXTURE)
                 if (index % PROGRESS_STEP == 0) holder.progress(ActivityKind.LOADING_PERSONA, index)
@@ -281,7 +293,7 @@ internal class DefaultPipelineRepository(
     override suspend fun clearAll() = change(ActivityKind.CLEARING) {
         modelWorkScheduler.cancel()
         store.clearAll()
-        session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList())
+        session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), regions.activeRegions())
         holder.reset(PipelineState(ledger = LedgerView.empty(homeCurrency.homeCurrency())))
     }
 
@@ -346,6 +358,7 @@ internal class DefaultPipelineRepository(
             SessionKind.REAL,
             store.learnedTemplates(),
             store.rules(),
+            regions.activeRegions(),
             choices = store.instrumentChoices(),
         )
     }

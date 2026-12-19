@@ -10,7 +10,7 @@ import org.junit.Test
 
 class MessageClassifierTest {
 
-    private val classifier = MessageClassifier()
+    private val classifier = MessageClassifier(INDIA)
 
     private fun classOf(body: String, sender: String = TestMessages.BANK) =
         classifier.classify(sms(body, sender)).messageClass

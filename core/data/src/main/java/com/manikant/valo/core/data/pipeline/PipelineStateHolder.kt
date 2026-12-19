@@ -68,6 +68,7 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
             statements = built?.statements ?: current.statements,
             owedAnchors = built?.owedAnchors ?: current.owedAnchors,
             fixture = session.fixture,
+            regions = session.regions,
             restored = session.kind == SessionKind.RESTORED,
             liveSkipped = if (session.kind == SessionKind.FIXTURE) current.liveSkipped else 0,
             instrumentChoices = session.choices,

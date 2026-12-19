@@ -1,0 +1,141 @@
+package com.manikant.valo.packs.india
+
+import com.manikant.valo.core.model.Merchant
+import com.manikant.valo.domain.regions.BillPayApps
+import com.manikant.valo.domain.regions.ClassifierRule
+import com.manikant.valo.domain.regions.ClassifierRules
+import com.manikant.valo.domain.regions.DateOrder
+import com.manikant.valo.domain.regions.MerchantRules
+import com.manikant.valo.domain.regions.RailRules
+import com.manikant.valo.domain.regions.RegionDefaults
+import com.manikant.valo.domain.regions.RegionPack
+import com.manikant.valo.domain.regions.RuleStage
+import com.manikant.valo.domain.regions.ScamHelp
+import com.manikant.valo.domain.regions.SenderScheme
+import com.manikant.valo.domain.regions.StatementRules
+import com.manikant.valo.domain.regions.StoredValueRail
+import com.manikant.valo.domain.regions.formats.MessageFormat
+
+/**
+ * India (PLAN SG3): DLT sender headers, the UPI / UPI Lite / IMPS / NEFT / RTGS / NACH rails, the
+ * HDFC and Axis formats seen on a real phone and the synthetic catalogue formats, bank names,
+ * the merchant and biller seeds, statement narrations, the 1930 / cybercrime.gov.in scam help,
+ * the bank and UPI app allow-list, INR and day-first dates.
+ */
+object IndiaPack : RegionPack {
+
+    override val id = "in"
+
+    override val countries = setOf("IN")
+
+    override val defaults = RegionDefaults(
+        currencyCode = "INR",
+        dateOrder = DateOrder.DAY_MONTH_YEAR,
+        languages = listOf("en-IN", "hi-IN"),
+    )
+
+    override val senders = DltSenders
+
+    override val formats: List<MessageFormat> get() = IndiaFormats.ALL
+
+    override val classifier = ClassifierRules(
+        amount = Regex("""(?:rs\.?|inr|₹|रु\.?)\s?\d|\d\s?(?:rs|inr)(?![a-z])""", RegexOption.IGNORE_CASE),
+        gluedAmountMarker = Regex("""(?:rs|inr|rs\.)$""", RegexOption.IGNORE_CASE),
+        moneyVerbs = words("""भेजे|भेजा|डेबिट|क्रेडिट|जमा|प्राप्त"""),
+        reversalWords = words("""upi-rev"""),
+        rules = listOf(
+            ClassifierRule(
+                "scam-kyc",
+                RuleStage.SCAM,
+                allOf(words("""pan\s+card|aadhaa?r"""), words("""block\w*|suspend\w*|deactivat\w*|update|expire\w*""")),
+            ),
+            ClassifierRule(
+                "COLLECT",
+                RuleStage.COLLECT,
+                Regex("""requested\s+(?:rs|inr|₹)""", RegexOption.IGNORE_CASE),
+            ),
+            // A bank's "alerts sent in error, please disregard": the money never moved.
+            ClassifierRule(
+                "BANK_CORRECTION",
+                RuleStage.NOTICE,
+                words("""(?:re-?sent|sent|triggered)\s+in\s+error|(?:please|kindly|pls)\s+disregard"""),
+            ),
+            // A mutual fund's SIP receipt: the bank's debit is the transaction.
+            ClassifierRule(
+                "INVESTMENT_NOTICE",
+                RuleStage.NOTICE,
+                words(
+                    """folio|dear\s+investor|units?\s+(?:allot+ed|allocated)|allot+ed\s+[\d.,]+\s+units|""" +
+                        """nav\s+(?:of\s+)?(?:rs\.?\s?|inr\s?|₹\s?)?\d[\d.,]*""",
+                ),
+            ),
+            // A pollution-under-control certificate notice names a fee it didn't charge.
+            ClassifierRule(
+                "GOVERNMENT_NOTICE",
+                RuleStage.NOTICE,
+                words("""pollution\s+under\s+control|puc\s+(?:certificate|cert\.?)"""),
+            ),
+        ),
+    )
+
+    override val rails = RailRules(
+        names = listOf("UPI", "UPI Lite", "IMPS", "NEFT", "RTGS", "NACH"),
+        modeKinds = IndiaFormats.MODE_KINDS,
+        handleNoise = setOf("upi"),
+        referenceWords = Regex("""rrn|utr""", RegexOption.IGNORE_CASE),
+        storedValue = StoredValueRail(
+            label = "UPI Lite",
+            unnamedProvider = "upi",
+            payeeName = cue("""upi\s*lite"""),
+            // Letters only around it: "UPI Lite2" still names the balance in an alert's text.
+            textCue = Regex("""(?<![a-z])(?:upi\s+lite)(?![a-z])""", RegexOption.IGNORE_CASE),
+            handlePrefixes = listOf("upilite"),
+        ),
+        billPayApps = BillPayApps(payeeName = cue("""cred(?:\s*club)?"""), handleTokens = setOf("cred")),
+    )
+
+    override val banks: Map<String, String> = IndiaBanks.BY_SENDER
+
+    override val merchants: MerchantRules by lazy {
+        MerchantRules(
+            seeds = IndiaMerchants.entries.map { Merchant(it.id, it.displayName, it.aliases, it.categoryId) },
+            businessWords = setOf("kirana", "dhaba", "tapri", "chai", "mandi", "tiffin", "fastag", "bazaar", "bazar"),
+            gateways = setOf(
+                "razorpay", "rzp", "ccavenue", "billdesk", "cashfree", "bharatpe", "mswipe", "pinelabs", "ezetap",
+                "juspay", "instamojo",
+            ),
+            channelPrefixes = setOf("cca", "bd", "cf", "paytm", "paytmqr", "phonepe"),
+        )
+    }
+
+    override val statements = StatementRules(
+        // `UPI/<ref>/<name>/<upi id or FAILED>`, `UPI-AUTOPAY/…`, `IMPS/<ref>/<name>`, `REV-UPI/<ref>/<name>`.
+        railNarrations = listOf(
+            Regex("""^(REV-)?(?:UPI-AUTOPAY|UPI|IMPS|NETBANKING|NEFT|RTGS)/[^/]*/([^/]+)(?:/([^/]+))?$"""),
+        ),
+        namedNarrations = listOf(
+            Regex("""^(?:NEFT|RTGS)\s+(?:CR|DR)-[A-Z0-9]+-(.+)$"""),
+            Regex("""^(?:NACH\s+(?:DR|CR)|UPI)\s+(.+)$"""),
+        ),
+    )
+
+    override val safety = ScamHelp(textKey = "scam_help_in", helpline = "1930", reportSite = "cybercrime.gov.in")
+
+    override val notificationApps: Set<String> = IndiaApps.PACKAGES
+
+    private fun words(pattern: String) = Regex("""(?<![\p{L}\d])(?:$pattern)(?![\p{L}\d])""", RegexOption.IGNORE_CASE)
+
+    private fun cue(pattern: String) = Regex("""(?<![a-z0-9])(?:$pattern)(?![a-z0-9])""", RegexOption.IGNORE_CASE)
+
+    /** Both patterns, anywhere in the text. */
+    private fun allOf(first: Regex, second: Regex) =
+        Regex("""(?=[\s\S]*(?:${first.pattern}))(?=[\s\S]*(?:${second.pattern}))""", RegexOption.IGNORE_CASE)
+}
+
+/** India's DLT sender headers: `VM-HDFCBK-S` is operator and circle, the entity's code, a message-type suffix. */
+object DltSenders : SenderScheme {
+
+    private val HEADER = Regex("""^[A-Z]{2}-([A-Z0-9]{3,9})(?:-[A-Z])?$""")
+
+    override fun code(sender: String): String? = HEADER.matchEntire(sender.trim())?.groupValues?.get(1)
+}

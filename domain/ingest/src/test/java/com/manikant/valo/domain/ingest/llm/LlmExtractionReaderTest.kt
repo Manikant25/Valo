@@ -3,6 +3,7 @@ package com.manikant.valo.domain.ingest.llm
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.ParsedBy
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.ingest.INDIA
 import com.manikant.valo.domain.ingest.TestMessages.DAY
 import com.manikant.valo.domain.ingest.TestMessages.inr
 import com.manikant.valo.domain.ingest.TestMessages.sms
@@ -49,7 +50,7 @@ class LlmExtractionReaderTest {
     @Test
     fun `a confirmed reading prints back as a few-shot answer`() {
         val read = (read(answer) as LlmExtractionReader.Result.Read).extraction
-        val printed = LlmExtractionReader.printed(message.body, read, DAY)!!
+        val printed = LlmExtractionReader.printed(message.body, read, DAY, INDIA.gluedAmountMarkers)!!
         assertEquals(listOf("1,292.50", "46,536.97", "20-03-26"), listOf(printed.amount, printed.balance, printed.date))
     }
 }

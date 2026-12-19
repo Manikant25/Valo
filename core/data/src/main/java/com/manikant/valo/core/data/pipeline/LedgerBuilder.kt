@@ -13,12 +13,13 @@ import com.manikant.valo.core.model.Statement
 import com.manikant.valo.domain.engines.BalanceAnchor
 import com.manikant.valo.domain.engines.LedgerSnapshot
 import com.manikant.valo.domain.ingest.MessageNotice
-import com.manikant.valo.domain.ingest.text.Senders
 import com.manikant.valo.domain.ledger.CapturedTransaction
 import com.manikant.valo.domain.ledger.InstrumentChoices
 import com.manikant.valo.domain.ledger.InstrumentRegistry
 import com.manikant.valo.domain.ledger.Reconciler
+import com.manikant.valo.domain.ledger.merchant.MerchantDictionary
 import com.manikant.valo.domain.ledger.merchant.MerchantResolver
+import com.manikant.valo.domain.regions.ActiveRegions
 
 /** A statement waiting in the ledger's inputs, with the instrument the user chose for it. */
 internal class PendingStatement(val name: String, val statement: Statement, val target: StatementTarget)
@@ -30,6 +31,8 @@ internal class LedgerInputs(
     val cardStatements: List<Pair<RawMessage, MessageNotice.CardStatement>>,
     val statements: List<PendingStatement>,
     val rules: List<Rule>,
+    /** The region packs the messages were read with: sender scheme, bank names, rails, merchant seeds. */
+    val regions: ActiveRegions,
     /** What the user decided about instruments: applied on every rebuild. */
     val choices: List<InstrumentChoice> = emptyList(),
 )
@@ -52,19 +55,19 @@ internal object LedgerBuilder {
 
     /** Builds the ledger with its totals in [homeCurrency], applying the user's instrument choices. */
     fun build(inputs: LedgerInputs, homeCurrency: Currency): BuiltLedger {
-        val registry = InstrumentRegistry(choices = InstrumentChoices(inputs.choices))
+        val registry = InstrumentRegistry(regions = inputs.regions, choices = InstrumentChoices(inputs.choices))
         val cycles = inputs.cardStatements.map { (message, notice) ->
             val card = registry.numbered(
                 notice.cardLast4,
                 InstrumentType.CREDIT_CARD,
-                Senders.headerCode(message.sender),
+                inputs.regions.senderCode(message.sender),
             )
             val unpaid = Money.zero(notice.totalDue.currency)
             CardCycle(card.id, notice.statementDate, notice.dueDate, notice.totalDue, notice.minDue, unpaid)
         }
         val statements = inputs.statements.map { it to it.resolve(registry) }
         val reconciled = Reconciler(registry).reconcile(inputs.captured, statements.map { it.second }, cycles)
-        val resolutions = MerchantResolver(rules = inputs.rules).resolveAll(reconciled)
+        val resolutions = MerchantResolver(MerchantDictionary.of(inputs.regions), inputs.rules).resolveAll(reconciled)
         val view = LedgerView(
             instruments = reconciled.instruments,
             transactions = reconciled.transactions.map { txn ->

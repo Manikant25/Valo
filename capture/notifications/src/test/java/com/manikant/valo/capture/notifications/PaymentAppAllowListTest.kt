@@ -38,14 +38,4 @@ class PaymentAppAllowListTest {
         assertFalse(list.isAllowed("com.example.smsplus", defaultSmsPackage = "com.example.smsplus"))
         assertTrue(list.isAllowed(kestrelBank, defaultSmsPackage = "com.example.smsplus"))
     }
-
-    @Test
-    fun `the shipped list has well-formed package ids and no SMS apps`() {
-        val packageId = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")
-        val defaults = PaymentAppAllowList.DEFAULT_PACKAGES
-        assertTrue(defaults.isNotEmpty())
-        defaults.forEach { assertTrue(it, packageId.matches(it)) }
-        assertTrue(defaults.intersect(PaymentAppAllowList.KNOWN_SMS_APPS).isEmpty())
-        assertTrue(PaymentAppAllowList().packages == defaults)
-    }
 }

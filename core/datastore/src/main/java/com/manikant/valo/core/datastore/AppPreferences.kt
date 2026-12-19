@@ -18,6 +18,12 @@ data class AppPreferences(
      */
     val numberingStyle: NumberingStyle? = null,
     /**
+     * Ids of the region packs the user turned on (Settings → Regions and currency; several at
+     * once, or none). `null` until they choose: the app then suggests packs from the SIM, network
+     * and locale country.
+     */
+    val regionPacks: Set<String>? = null,
+    /**
      * The ledger's home currency: every total is shown in it, and amounts in other currencies are
      * converted into it. `null` until the user picks one: the app then follows the device region.
      */

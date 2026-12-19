@@ -7,8 +7,8 @@ package com.manikant.valo.domain.ledger
  */
 internal object Counterparty {
 
-    /** Tokens that payment apps add to a UPI ID's local part without naming the payee. */
-    private val VPA_NOISE = setOf("pay", "upi", "payment", "payments", "ok", "rzp", "merchant")
+    /** Tokens that payment apps add to a handle's local part without naming the payee (the packs add their rails'). */
+    private val VPA_NOISE = setOf("pay", "payment", "payments", "ok", "rzp", "merchant")
 
     /** Shorter keys match too much: a refund from "ABC" must not attach to a purchase at "ABCD MART". */
     private const val MIN_PREFIX = 5
@@ -29,21 +29,21 @@ internal object Counterparty {
      * A key that the different printings of one merchant share: the UPI ID's local part without
      * app noise and trailing digits, or the name before a descriptor's `*CITY`, compacted.
      */
-    fun key(text: String): String {
+    fun key(text: String, handleNoise: Set<String>): String {
         val vpa = vpaParts(text)
         if (vpa != null) {
             return vpa.first.split('.', '-', '_')
                 .map { token -> token.trimEnd { it.isDigit() } }
-                .filter { it.isNotEmpty() && it !in VPA_NOISE }
+                .filter { it.isNotEmpty() && it !in VPA_NOISE && it !in handleNoise }
                 .joinToString("")
         }
         return compact(text.substringBefore('*'))
     }
 
     /** Whether two printings plausibly name the same party; descriptors are often truncated. */
-    fun sameParty(a: String, b: String): Boolean {
-        val x = key(a)
-        val y = key(b)
+    fun sameParty(a: String, b: String, handleNoise: Set<String>): Boolean {
+        val x = key(a, handleNoise)
+        val y = key(b, handleNoise)
         val (short, long) = if (x.length <= y.length) x to y else y to x
         return short.isNotEmpty() && (short == long || (short.length >= MIN_PREFIX && long.startsWith(short)))
     }

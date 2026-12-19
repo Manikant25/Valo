@@ -9,7 +9,12 @@ import com.manikant.valo.domain.ingest.MessageNotice
 import com.manikant.valo.domain.ingest.text.AmountText
 import com.manikant.valo.domain.ingest.text.DateText
 import com.manikant.valo.domain.ingest.text.Optional
-import com.manikant.valo.domain.ingest.text.Senders
+import com.manikant.valo.domain.regions.ActiveRegions
+import com.manikant.valo.domain.regions.RegionPack
+import com.manikant.valo.domain.regions.formats.Channel
+import com.manikant.valo.domain.regions.formats.Groups
+import com.manikant.valo.domain.regions.formats.MessageFormat
+import com.manikant.valo.domain.regions.formats.Shape
 import kotlinx.datetime.LocalDate
 
 /** What a built-in template read from a message. */
@@ -23,46 +28,53 @@ sealed interface TemplateMatch {
 }
 
 /**
- * Deterministic parsing of the known formats ([BuiltInTemplates]), keyed by channel and format.
+ * Deterministic parsing of the active region packs' formats, keyed by pack, channel and format.
  * A template only matches the whole message, and every field it captures must read cleanly: an
  * amount through [AmountText] (integer [com.manikant.valo.core.common.money.Money], never a
  * float), a date through [DateText]. Anything that doesn't read is no match rather than a guess.
  *
- * SMS formats match only messages from a registered sender header (or text the user shared):
- * a perfectly formatted "bank" SMS from a phone number is not trusted. A real bank's format
- * matches only that bank's header, whatever operator prefix or type suffix it carries.
+ * SMS formats match only messages from a sender the format's own pack recognises (or text the
+ * user shared): a perfectly formatted "bank" SMS from a phone number is not trusted. A real
+ * bank's format matches only that bank's sender code, whatever prefix or suffix the scheme adds.
+ * When formats of two packs read one message, that's a tie: no template reads it, and the model
+ * or the user decides. With no pack active, nothing matches.
  */
 class TemplateParser(
+    private val regions: ActiveRegions,
     private val confidence: Float = DEFAULT_CONFIDENCE,
     private val currency: Currency = Currency.INR,
 ) {
     /** The catalogue format ids this parser knows. */
-    val formatIds: List<String> get() = BuiltInTemplates.ALL.map { it.formatId }
+    val formatIds: List<String> get() = regions.packs.flatMap { pack -> pack.formats.map { it.formatId } }
 
     /** [receivedOn] is the local date the message arrived, for dates printed without a year. */
     fun parse(message: RawMessage, receivedOn: LocalDate): TemplateMatch? {
         val text = message.body.trim()
-        return BuiltInTemplates.ALL.asSequence()
-            .filter { accepts(it, message) }
-            .mapNotNull { template -> template.match(text)?.let { read(template, it, message, receivedOn) } }
-            .firstOrNull()
+        val byPack = regions.packs.mapNotNull { pack ->
+            pack.formats.asSequence()
+                .filter { accepts(pack, it, message) }
+                .mapNotNull { format -> format.match(text)?.let { read(format, it, message, receivedOn) } }
+                .firstOrNull()
+        }
+        return byPack.singleOrNull()
     }
 
-    private fun accepts(template: BuiltInTemplate, message: RawMessage): Boolean = when (message.sourceType) {
-        SourceType.SHARE -> true
-        SourceType.SMS -> template.channel == Channel.SMS && fromBank(template, message.sender)
-        SourceType.NOTIFICATION -> template.channel == Channel.APP
-        SourceType.STATEMENT, SourceType.QUICK_ADD -> false
-    }
+    private fun accepts(pack: RegionPack, format: MessageFormat, message: RawMessage): Boolean =
+        when (message.sourceType) {
+            SourceType.SHARE -> true
+            SourceType.SMS -> format.channel == Channel.SMS && fromBank(pack, format, message.sender)
+            SourceType.NOTIFICATION -> format.channel == Channel.APP
+            SourceType.STATEMENT, SourceType.QUICK_ADD -> false
+        }
 
-    /** A registered header, and the format's own bank when the format belongs to one. */
-    private fun fromBank(template: BuiltInTemplate, sender: String): Boolean {
-        val code = Senders.headerCode(sender) ?: return false
-        return template.senders.isEmpty() || code in template.senders
+    /** A sender the pack recognises, and the format's own bank when the format belongs to one. */
+    private fun fromBank(pack: RegionPack, format: MessageFormat, sender: String): Boolean {
+        val code = pack.senders.code(sender) ?: return false
+        return format.senders.isEmpty() || code in format.senders
     }
 
     private fun read(
-        template: BuiltInTemplate,
+        template: MessageFormat,
         groups: Groups,
         message: RawMessage,
         receivedOn: LocalDate,

@@ -12,6 +12,7 @@ import com.manikant.valo.domain.ingest.Classification
 import com.manikant.valo.domain.ingest.MessageNotice
 import com.manikant.valo.domain.ingest.review.ReviewItem
 import com.manikant.valo.domain.ingest.review.ReviewReason
+import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.datetime.LocalDate
 
 /** Everything the pipeline knows right now: the messages it saw, the ledger they built, what waits for the user. */
@@ -38,6 +39,8 @@ data class PipelineState(
     val instrumentChoices: List<InstrumentChoice> = emptyList(),
     /** Messages no template read and the on-device model's progress on them. */
     val modelQueue: ModelQueue = ModelQueue(),
+    /** The region packs the current messages were read with. */
+    val regions: ActiveRegions = ActiveRegions.NONE,
 ) {
     /** The first trace of message [id]. */
     fun message(id: String): MessageTrace? = messages.lastOrNull { it.message.id == id }

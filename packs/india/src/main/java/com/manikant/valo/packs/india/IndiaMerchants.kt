@@ -1,13 +1,13 @@
-package com.manikant.valo.domain.ledger.merchant
+package com.manikant.valo.packs.india
 
 /**
  * The seed dictionary: common Indian merchants and billers with their category, so most spends
  * are named and categorised before the user corrects anything. Names only: no logos or other
  * marks. One line per merchant: `id|display name|category|aliases`, aliases separated by `;` and
  * written as banks print them (legal names, descriptors, UPI ID local parts). Every name and
- * alias goes through [MerchantAliases] before matching, so casing and punctuation don't matter.
+ * alias is cleaned by the core's merchant aliases before matching, so casing and punctuation don't matter.
  */
-internal object SeedMerchants {
+internal object IndiaMerchants {
 
     val entries: List<SeedMerchant> by lazy {
         DATA.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { line ->

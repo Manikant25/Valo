@@ -105,6 +105,7 @@ class HomeCurrencyTest {
         override suspend fun setLockTimeout(timeout: LockTimeout) = Unit
         override suspend fun setPrivacyMode(enabled: Boolean) = Unit
         override suspend fun setNumberingStyle(style: NumberingStyle?) = Unit
+        override suspend fun setRegionPacks(ids: Set<String>?) = Unit
         override suspend fun setHomeCurrency(currency: Currency?) = stored.update { it.copy(homeCurrency = currency) }
         override suspend fun setOnboardingStep(step: OnboardingStep) = Unit
         override suspend fun completeOnboarding() = Unit

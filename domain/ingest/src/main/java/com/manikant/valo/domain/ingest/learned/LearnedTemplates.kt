@@ -12,6 +12,7 @@ import com.manikant.valo.domain.ingest.text.AmountText
 import com.manikant.valo.domain.ingest.text.DateText
 import com.manikant.valo.domain.ingest.text.Optional
 import com.manikant.valo.domain.ingest.text.Senders
+import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.datetime.LocalDate
 
 /** A learned template's reading of a message. */
@@ -40,6 +41,8 @@ class LearnedTemplates(
     initial: Collection<LearnedTemplate> = emptyList(),
     private val confidence: Float = DEFAULT_CONFIDENCE,
     private val currency: Currency = Currency.INR,
+    /** The active region packs: their sender scheme keys the templates, their markers find amounts. */
+    private val regions: ActiveRegions = ActiveRegions.NONE,
 ) {
     /** A stored template, ready to match: its regex, and the direction and kind it always reads. */
     private class Compiled(val template: LearnedTemplate, val regex: Regex, val direction: Direction, val kind: TxnKind)
@@ -55,7 +58,7 @@ class LearnedTemplates(
 
     /** The template [verified] teaches for [message]'s sender: a new one, or an existing one verified once more. */
     fun learn(message: RawMessage, verified: ExtractedTransaction, receivedOn: LocalDate): LearnedTemplate? {
-        val derived = derive(message, verified, receivedOn) ?: return null
+        val derived = derive(message, verified, receivedOn, regions) ?: return null
         val existing = bySender[derived.senderHeader]?.firstOrNull { it.template.id == derived.id }?.template
         val template = existing?.let { it.copy(verifiedCount = it.verifiedCount + 1) } ?: derived
         put(template)
@@ -65,7 +68,7 @@ class LearnedTemplates(
     /** The first of the sender's templates (most verified first) that reads the whole message. */
     fun parse(message: RawMessage, receivedOn: LocalDate): LearnedMatch? {
         val text = message.body.trim()
-        return bySender[Senders.key(message.sender)].orEmpty().firstNotNullOfOrNull { compiled ->
+        return bySender[Senders.key(message.sender, regions)].orEmpty().firstNotNullOfOrNull { compiled ->
             compiled.regex.matchEntire(text)?.let { read(compiled, it, message, receivedOn) }
                 ?.let { LearnedMatch(compiled.template, it) }
         }
@@ -141,9 +144,14 @@ class LearnedTemplates(
         private const val ID_HEX_LENGTH = 24
 
         /** The template one verified extraction of [message] teaches, or `null` if a value isn't in the text. */
-        fun derive(message: RawMessage, verified: ExtractedTransaction, receivedOn: LocalDate): LearnedTemplate? {
+        fun derive(
+            message: RawMessage,
+            verified: ExtractedTransaction,
+            receivedOn: LocalDate,
+            regions: ActiveRegions,
+        ): LearnedTemplate? {
             val text = message.body.trim()
-            val slots = SlotFinder(text, receivedOn).find(verified) ?: return null
+            val slots = SlotFinder(text, receivedOn, regions.gluedAmountMarkers).find(verified) ?: return null
             val pattern = StringBuilder()
             var position = 0
             slots.forEach { slot ->
@@ -153,7 +161,7 @@ class LearnedTemplates(
             }
             pattern.append(literal(text.substring(position)))
             val fixedWords = slots.foldRight(text) { slot, rest -> rest.removeRange(slot.range) }
-            val sender = Senders.key(message.sender)
+            val sender = Senders.key(message.sender, regions)
             val source = pattern.toString()
             return LearnedTemplate(
                 id = ID_PREFIX + Sha256.hex("$sender\u0000$source").take(ID_HEX_LENGTH),

@@ -26,6 +26,9 @@ interface AppPreferencesRepository {
     /** `null` clears the choice, so the app follows the device region again. */
     suspend fun setNumberingStyle(style: NumberingStyle?)
 
+    /** `null` clears the choice, so the packs follow the SIM, network and locale country again. */
+    suspend fun setRegionPacks(ids: Set<String>?)
+
     /** `null` clears the choice, so the home currency follows the device region again. */
     suspend fun setHomeCurrency(currency: Currency?)
 

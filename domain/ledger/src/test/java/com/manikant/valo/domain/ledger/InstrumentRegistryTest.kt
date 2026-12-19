@@ -5,6 +5,7 @@ import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.SourceType
+import com.manikant.valo.domain.ledger.golden.INDIA
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,7 +22,7 @@ class InstrumentRegistryTest {
 
     @Test
     fun `an account is discovered from its last four digits and its sender, unconfirmed`() {
-        val registry = InstrumentRegistry()
+        val registry = InstrumentRegistry(regions = INDIA)
         val first = resolve(registry, Msg("m1", "2026-01-02 10:00:00", 100_00))
         val again = resolve(registry, Msg("m2", "2026-01-09 18:30:00", 250_00, sender = "JD-ZENBNK"))
 
@@ -39,7 +40,7 @@ class InstrumentRegistryTest {
 
     @Test
     fun `the words in the message say whether a number is a card`() {
-        val registry = InstrumentRegistry()
+        val registry = InstrumentRegistry(regions = INDIA)
         val card = resolve(registry, cardSms("m1", "2026-01-02 10:00:00", 500_00, "HIGHWAYFUELS*BLR"))
         assertEquals(InstrumentType.CREDIT_CARD, card.type)
         assertEquals("i-8148", card.instrumentId)
@@ -47,7 +48,7 @@ class InstrumentRegistryTest {
 
     @Test
     fun `a card named as the payee does not make an account debit a card debit`() {
-        val registry = InstrumentRegistry()
+        val registry = InstrumentRegistry(regions = INDIA)
         val match = resolve(
             registry,
             notification("m1", "2026-01-22 19:01:29", 6210_00, "Zenora Bank A/c", "Amberline Bank Credit Card"),
@@ -58,7 +59,7 @@ class InstrumentRegistryTest {
 
     @Test
     fun `UPI Lite and BNPL accounts are discovered from app notifications`() {
-        val registry = InstrumentRegistry()
+        val registry = InstrumentRegistry(regions = INDIA)
         val lite = resolve(registry, notification("m1", "2026-01-01 10:21:24", 70_00, "UPI Lite", "Udupi Tiffin House"))
         val bnpl = resolve(
             registry,
@@ -80,7 +81,7 @@ class InstrumentRegistryTest {
 
     @Test
     fun `an app named by its package resolves to the same provider as its name`() {
-        val registry = InstrumentRegistry()
+        val registry = InstrumentRegistry(regions = INDIA)
         val byName = resolve(registry, notification("m1", "2026-01-01 10:00:00", 70_00, "UPI Lite", "Cafe"))
         val byPackage = resolve(
             registry,
@@ -91,7 +92,7 @@ class InstrumentRegistryTest {
 
     @Test
     fun `a debit card is funded by its issuer's only account`() {
-        val registry = InstrumentRegistry()
+        val registry = InstrumentRegistry(regions = INDIA)
         resolve(registry, Msg("m1", "2026-01-02 10:00:00", 100_00))
         resolve(
             registry,
@@ -103,7 +104,7 @@ class InstrumentRegistryTest {
 
     @Test
     fun `a debit card stays unfunded when its issuer holds two of the user's accounts`() {
-        val registry = InstrumentRegistry()
+        val registry = InstrumentRegistry(regions = INDIA)
         resolve(registry, Msg("m1", "2026-01-02 10:00:00", 100_00))
         resolve(registry, Msg("m2", "2026-01-02 11:00:00", 100_00, last4 = "1111"))
         resolve(registry, Msg("m3", "2026-01-03 10:00:00", 100_00, last4 = "8440", body = "Zenora Debit Card XX8440"))
@@ -113,7 +114,7 @@ class InstrumentRegistryTest {
 
     @Test
     fun `a notification that prints no number resolves to the account of the bank it names`() {
-        val registry = InstrumentRegistry()
+        val registry = InstrumentRegistry(regions = INDIA)
         registry.numbered("8535", InstrumentType.BANK_ACCOUNT, "KSTRBK")
         registry.numbered("2158", InstrumentType.BANK_ACCOUNT, "TIDEBK")
         val match =
@@ -123,7 +124,7 @@ class InstrumentRegistryTest {
 
     @Test
     fun `an app's name and its SMS sender code are one provider`() {
-        val registry = InstrumentRegistry()
+        val registry = InstrumentRegistry(regions = INDIA)
         val app = resolve(
             registry,
             Msg(
@@ -155,7 +156,7 @@ class InstrumentRegistryTest {
 
     @Test
     fun `a known bank's instruments get its name and the label people use`() {
-        val registry = InstrumentRegistry()
+        val registry = InstrumentRegistry(regions = INDIA)
         val messages = listOf(
             hdfc("m1", 5521, "Sent Rs.139.00\nFrom HDFC Bank A/C *5521\nTo TIFFIN TRAIL"),
             hdfc("m2", 4417, "Spent Rs.2477 On HDFC Bank Card 4417 At QUICKBASKET On 2026-03-10:10:00:00.Not You?"),
@@ -188,9 +189,12 @@ class InstrumentRegistryTest {
 
     @Test
     fun `HDFC's card wording names a card even without the words credit card`() {
-        assertEquals(InstrumentType.CREDIT_CARD, resolve(InstrumentRegistry(), hdfc("m1", 4417, PAYMENT_CREDITED)).type)
+        assertEquals(
+            InstrumentType.CREDIT_CARD,
+            resolve(InstrumentRegistry(regions = INDIA), hdfc("m1", 4417, PAYMENT_CREDITED)).type,
+        )
         val spent = hdfc("m2", 6120, "Rs.99 spent on HDFC Bank Card x6120 at STREAMLY on 2026-03-11:10:00:00.Not U?")
-        assertEquals(InstrumentType.CREDIT_CARD, resolve(InstrumentRegistry(), spent).type)
+        assertEquals(InstrumentType.CREDIT_CARD, resolve(InstrumentRegistry(regions = INDIA), spent).type)
     }
 
     private fun hdfc(id: String, last4: Int, body: String) =
@@ -198,7 +202,7 @@ class InstrumentRegistryTest {
 
     @Test
     fun `confirming labels the instrument and takes it off the confirm list`() {
-        val registry = InstrumentRegistry()
+        val registry = InstrumentRegistry(regions = INDIA)
         val id = resolve(registry, Msg("m1", "2026-01-02 10:00:00", 100_00)).instrumentId!!
         assertEquals(listOf(id), registry.awaitingConfirmation().map { it.instrument.id })
 
@@ -214,7 +218,7 @@ class InstrumentRegistryTest {
             id = "lite", type = InstrumentType.UPI_LITE, issuer = "PayKite", last4 = null, label = "My Lite",
             fundedBy = null, statementDay = null, dueDay = null, confirmedByUser = true,
         )
-        val registry = InstrumentRegistry(known = listOf(lite))
+        val registry = InstrumentRegistry(known = listOf(lite), regions = INDIA)
         resolve(registry, Msg("m1", "2026-01-02 10:00:00", 100_00))
         registry.inferFundedBy("lite", "i-8744")
         assertNull(registry.instrument("lite")!!.fundedBy)
@@ -227,7 +231,7 @@ class InstrumentRegistryTest {
 
     @Test
     fun `a card's statement and due days come from its latest cycle`() {
-        val registry = InstrumentRegistry()
+        val registry = InstrumentRegistry(regions = INDIA)
         val card = registry.numbered("8148", InstrumentType.CREDIT_CARD, "KSTRBK")
         val cycle = { statement: LocalDate, due: LocalDate ->
             CardCycle(card.id, statement, due, totalDue = null, minDue = null, paid = inr(0))

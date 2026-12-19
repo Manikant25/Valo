@@ -1,5 +1,7 @@
 package com.manikant.valo.domain.ledger.merchant
 
+import com.manikant.valo.domain.regions.ActiveRegions
+
 /**
  * One printing of a merchant or payee after clean-up: [key] is what printings of the same party
  * share, [display] a readable name for people.
@@ -21,49 +23,33 @@ data class PrintedName(
  * - **Payment gateways and aggregators** in front of the name (`RAZORPAY*`, `PAYU*`, `rzp.`,
  *   `paytmqr`) are dropped; for card descriptors the part that names the merchant is kept and city
  *   or country codes after `*` (`*BLR`, `*IN`) are dropped.
- * - **UPI IDs** keep the local part, without the handle, app noise (`pay`, `upi`, `ok`) and
- *   trailing digits (`nehaverma02` → `nehaverma`).
+ * - **Payment handles** (UPI IDs) keep the local part, without the handle, app noise (`pay`, `ok`,
+ *   and the active packs' rail names) and trailing digits (`nehaverma02` → `nehaverma`).
  * - **References** (`Ref 1234`, `#1234`, `ORDER 1234`, long digit runs), instalment prefixes
  *   (`EMI 6/12`) and **legal suffixes** (`PVT LTD`, `LLP`, `INDIA`) are dropped.
  * - **Casing** never matters for the key.
+ *
+ * The active region packs add their rails' handle noise and reference words.
  */
-object MerchantAliases {
+class MerchantAliases(regions: ActiveRegions = ActiveRegions.NONE) {
 
-    /** Payment gateways: never the merchant, wherever they are printed. */
-    private val GATEWAYS = setOf(
-        "razorpay", "rzp", "payu", "ccavenue", "billdesk", "cashfree", "paypal", "bharatpe", "mswipe", "pinelabs",
-        "ezetap", "juspay", "instamojo",
-    )
+    /** The active packs' words for a business rather than a person ([PersonNames]). */
+    val businessWords: Set<String> = regions.businessWords
 
-    /**
-     * Short gateway codes and app or platform names that only mark a payment channel when they
-     * come before `*` in a card descriptor or lead a UPI ID (`GOOGLE *YouTube`, `paytmqr.x@paytm`).
-     * As a plain name ("Google Play", "Paytm") they are the merchant.
-     */
-    private val CHANNEL_PREFIXES = GATEWAYS + setOf(
-        "pyu", "cca", "bd", "cf", "pp", "sq", "paytm", "paytmqr", "phonepe", "gpay", "googlepay", "amznpay",
-        "amazonpay", "google", "apple", "applecom",
-    )
-
-    /** Tokens payment apps add to a UPI ID's local part without naming the payee. */
-    private val VPA_NOISE = setOf("pay", "upi", "payment", "payments", "ok", "merchant", "mer", "qr", "pos", "ind")
-
-    private val LEGAL_SUFFIXES = setOf("pvt", "private", "ltd", "limited", "llp", "inc", "india", "co", "corp", "the")
+    private val vpaNoise: Set<String> = VPA_NOISE + regions.handleNoise
+    private val gateways: Set<String> = GATEWAYS + regions.gateways
+    private val channelPrefixes: Set<String> = gateways + CHANNEL_PREFIXES + regions.channelPrefixes
 
     /** `Ref 1234`, `ORDER NO: AB12`, `#98431`, or a bare run of five or more digits. */
-    private val REFERENCE = Regex(
-        """(?i)\s*(?:""" +
-            """\b(?:ref(?:erence)?|rrn|txn|order|ord|inv|invoice|utr)\b\.?""" +
-            """\s*(?:no\.?|id|#)?\s*:?\s*[a-z0-9-]*\d[a-z0-9-]*""" +
-            """|#\s*[a-z0-9-]+|\b\d{5,}\b)""",
-    )
-    private val NON_WORD = Regex("""[^\p{L}\p{N}&]+""")
-
-    /** A card statement's instalment prefix: `EMI 6/12 TRENDORA` is Trendora. */
-    private val INSTALMENT = Regex("""^(?i)emi\s+\d+\s*/\s*\d+\s+""")
-
-    /** Up to three letters after `*` is a city or country code (`*BLR`, `*IN`), not the merchant. */
-    private const val CITY_CODE_LENGTH = 3
+    private val reference: Regex = run {
+        val words = (listOf(REFERENCE_WORDS) + regions.referenceWords.map { it.pattern }).joinToString("|")
+        Regex(
+            """(?i)\s*(?:""" +
+                """\b(?:$words)\b\.?""" +
+                """\s*(?:no\.?|id|#)?\s*:?\s*[a-z0-9-]*\d[a-z0-9-]*""" +
+                """|#\s*[a-z0-9-]+|\b\d{5,}\b)""",
+        )
+    }
 
     fun clean(printed: String): PrintedName? {
         val text = printed.trim()
@@ -72,9 +58,6 @@ object MerchantAliases {
         return if (vpa != null) fromVpa(vpa) else fromName(text)
     }
 
-    /** Lower-case letters and digits only. */
-    fun compact(text: String): String = text.lowercase().filter { it.isLetterOrDigit() }
-
     private fun vpaLocalPart(text: String): String? {
         if ('@' !in text || text.any { it.isWhitespace() }) return null
         return text.substringBeforeLast('@').lowercase()
@@ -82,16 +65,16 @@ object MerchantAliases {
 
     private fun fromVpa(local: String): PrintedName? {
         val tokens = local.split('.', '-', '_').map { token -> token.trimEnd { it.isDigit() } }
-            .filter { it.isNotEmpty() && it !in VPA_NOISE }
-            .dropWhileNotAll { it in CHANNEL_PREFIXES }
+            .filter { it.isNotEmpty() && it !in vpaNoise }
+            .dropWhileNotAll { it in channelPrefixes }
         val key = tokens.joinToString("").takeIf { it.isNotEmpty() } ?: return null
         return PrintedName(key = key, display = tokens.joinToString(" ") { it.titleCase() }, isVpa = true)
     }
 
     private fun fromName(text: String): PrintedName? {
-        val named = descriptorName(text).replace(INSTALMENT, "")
-        val words = REFERENCE.replace(named, " ").split(NON_WORD).filter { it.isNotEmpty() }
-            .dropWhileNotAll { compact(it) in GATEWAYS }
+        val named = descriptorName(text, channelPrefixes).replace(INSTALMENT, "")
+        val words = reference.replace(named, " ").split(NON_WORD).filter { it.isNotEmpty() }
+            .dropWhileNotAll { compact(it) in gateways }
             .toMutableList()
         while (words.size > 1 && compact(words.last()) in LEGAL_SUFFIXES) words.removeAt(words.lastIndex)
         val key = compact(words.joinToString(""))
@@ -99,22 +82,57 @@ object MerchantAliases {
         return PrintedName(key = key, display = words.joinToString(" ") { it.titleCase() }, isVpa = false)
     }
 
-    /**
-     * A card descriptor's merchant part: `PAYU*SWIGGY` → `SWIGGY`, `UDUPITIFFINHOU*JPR` →
-     * `UDUPITIFFINHOU`, `AMZN PAY*IN` → `AMZN PAY`.
-     */
-    private fun descriptorName(text: String): String {
-        if ('*' !in text) return text
-        val parts = text.split('*').map { it.trim() }.filter { it.isNotEmpty() }
-        val named = parts.filterNot { part ->
-            compact(part) in CHANNEL_PREFIXES || (part.length <= CITY_CODE_LENGTH && part.all { it.isLetter() })
+    companion object {
+
+        /** Payment gateways: never the merchant, wherever they are printed (the packs add their region's). */
+        private val GATEWAYS = setOf("payu", "paypal")
+
+        /**
+         * Short gateway codes and app or platform names that only mark a payment channel when they
+         * come before `*` in a card descriptor or lead a payment handle (`GOOGLE *YouTube`). As a
+         * plain name ("Google Play") they are the merchant. Gateways are channel prefixes too.
+         */
+        private val CHANNEL_PREFIXES = setOf(
+            "pyu", "pp", "sq", "gpay", "googlepay", "amznpay", "amazonpay", "google", "apple", "applecom",
+        )
+
+        /** Tokens payment apps add to a handle's local part without naming the payee. */
+        private val VPA_NOISE = setOf("pay", "payment", "payments", "ok", "merchant", "mer", "qr", "pos", "ind")
+
+        /** Words printed before a reference number; packs add their own. */
+        private const val REFERENCE_WORDS = "ref(?:erence)?|txn|order|ord|inv|invoice"
+
+        private val LEGAL_SUFFIXES =
+            setOf("pvt", "private", "ltd", "limited", "llp", "inc", "india", "co", "corp", "the")
+
+        private val NON_WORD = Regex("""[^\p{L}\p{N}&]+""")
+
+        /** A card statement's instalment prefix: `EMI 6/12 TRENDORA` is Trendora. */
+        private val INSTALMENT = Regex("""^(?i)emi\s+\d+\s*/\s*\d+\s+""")
+
+        /** Up to three letters after `*` is a city or country code (`*BLR`, `*IN`), not the merchant. */
+        private const val CITY_CODE_LENGTH = 3
+
+        /** Lower-case letters and digits only. */
+        fun compact(text: String): String = text.lowercase().filter { it.isLetterOrDigit() }
+
+        /**
+         * A card descriptor's merchant part: `PAYU*SWIGGY` → `SWIGGY`, `UDUPITIFFINHOU*JPR` →
+         * `UDUPITIFFINHOU`, `AMZN PAY*IN` → `AMZN PAY`.
+         */
+        private fun descriptorName(text: String, channelPrefixes: Set<String>): String {
+            if ('*' !in text) return text
+            val parts = text.split('*').map { it.trim() }.filter { it.isNotEmpty() }
+            val named = parts.filterNot { part ->
+                compact(part) in channelPrefixes || (part.length <= CITY_CODE_LENGTH && part.all { it.isLetter() })
+            }
+            return named.firstOrNull() ?: parts.firstOrNull().orEmpty()
         }
-        return named.firstOrNull() ?: parts.firstOrNull().orEmpty()
+
+        /** Drops leading items that match, unless every item does: then the text is all there is. */
+        private fun List<String>.dropWhileNotAll(predicate: (String) -> Boolean): List<String> =
+            dropWhile(predicate).ifEmpty { this }
+
+        private fun String.titleCase(): String = lowercase().replaceFirstChar { it.titlecase() }
     }
-
-    /** Drops leading items that match, unless every item does: then the text is all there is. */
-    private fun List<String>.dropWhileNotAll(predicate: (String) -> Boolean): List<String> =
-        dropWhile(predicate).ifEmpty { this }
-
-    private fun String.titleCase(): String = lowercase().replaceFirstChar { it.titlecase() }
 }

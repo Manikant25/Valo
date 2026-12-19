@@ -4,6 +4,7 @@ import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.ParsedBy
+import com.manikant.valo.domain.ingest.INDIA_CONFIG
 import com.manikant.valo.domain.ingest.IngestConfig
 import com.manikant.valo.domain.ingest.fixtures.FixtureMessage
 import com.manikant.valo.domain.ingest.fixtures.Fixtures
@@ -52,7 +53,7 @@ class ValidatorFixtureTest {
         val chainChecks = mutableMapOf<BalanceCheck, Int>()
         val tallies = corruptions.keys.associateWith { Tally() }
         Fixtures.PERSONAS.forEach { name ->
-            val validator = ExtractionValidator()
+            val validator = ExtractionValidator(INDIA_CONFIG)
             transactionMessages(name).forEach { message ->
                 val truth = message.truthExtraction().asLlm()
                 corruptions.forEach { (label, corrupt) ->

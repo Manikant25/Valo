@@ -42,12 +42,14 @@ class PipelineRepositoryTest {
 
     private val store = FakeLedgerStore()
     private val reader = FakeStatementReader()
-    private val salaried by lazy { PersonaFixtureReader(TestFixtures.files).read("salaried") }
+    private val salaried by lazy { PersonaFixtureReader(TestFixtures.files, INDIA).read("salaried") }
 
     /** The salaried inbox's first messages, as an SMS inbox would hand them over. */
     private val inbox by lazy { salaried.messages.sortedBy { it.receivedAt }.take(INBOX_SIZE) }
 
     private fun TestScope.repository(vararg sources: FakeSource) = DefaultPipelineRepository(
+        regions = INDIA_PACKS,
+        fixtureRegions = INDIA,
         homeCurrency = { Currency.INR },
         store = store,
         sources = sources.toList(),

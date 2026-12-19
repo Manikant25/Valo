@@ -2,6 +2,7 @@ package com.manikant.valo.domain.ledger
 
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.RawMessage
+import com.manikant.valo.domain.regions.ActiveRegions
 import kotlin.time.Instant
 
 /**
@@ -17,7 +18,7 @@ data class InstrumentEvidence(
     val senders: List<String>,
 )
 
-internal class EvidenceLog {
+internal class EvidenceLog(private val regions: ActiveRegions) {
 
     private class Entry(var count: Int, var first: Instant, var last: Instant, val senders: MutableSet<String>)
 
@@ -26,7 +27,7 @@ internal class EvidenceLog {
 
     fun record(instrumentId: String, message: RawMessage) {
         if (!seenMessages.add(instrumentId to message.id)) return
-        val sender = MessageHints.issuerCode(message.sender) ?: message.sender
+        val sender = regions.senderCode(message.sender) ?: message.sender
         val entry = entries.getOrPut(instrumentId) { Entry(0, message.receivedAt, message.receivedAt, sortedSetOf()) }
         entry.count += 1
         entry.first = minOf(entry.first, message.receivedAt)

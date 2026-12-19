@@ -79,8 +79,13 @@ object LlmExtractionReader {
      * [extraction] of [text] as the model would print it, for a few-shot example; `null` when the
      * amount, balance or date can't be found printed in the text.
      */
-    fun printed(text: String, extraction: ExtractedTransaction, receivedOn: LocalDate): LlmExtraction? {
-        val tokens = AmountText.tokens(text, extraction.amount.currency)
+    fun printed(
+        text: String,
+        extraction: ExtractedTransaction,
+        receivedOn: LocalDate,
+        gluedMarkers: List<Regex>,
+    ): LlmExtraction? {
+        val tokens = AmountText.tokens(text, extraction.amount.currency, gluedMarkers)
         val amount = tokens.firstOrNull { it.money == extraction.amount }?.printed
         val balance = extraction.balance?.let { b -> tokens.lastOrNull { it.money == b }?.printed }
         val date = extraction.date?.let { d -> DateText.spans(text, receivedOn).firstOrNull { it.date == d }?.printed }

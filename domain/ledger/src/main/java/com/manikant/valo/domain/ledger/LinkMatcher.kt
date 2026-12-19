@@ -51,7 +51,7 @@ internal class LinkMatcher(private val registry: InstrumentRegistry, private val
     fun refunds(ordered: List<TxnCandidate>, kinds: MutableMap<String, TxnKind>): List<TxnLink> {
         val purchases = ordered.filter { it.direction == Direction.DEBIT && kinds[it.id] == TxnKind.PURCHASE }
         val refunds = ordered.filter { it.direction == Direction.CREDIT && kinds[it.id] == TxnKind.REFUND }
-        val evidence = RefundEvidence(ordered, kinds)
+        val evidence = RefundEvidence(ordered, kinds, registry.regions)
         val likely = ordered.filter(evidence::couldBeRefund)
         val refunded = mutableMapOf<String, Money>()
         val links = mutableMapOf<String, TxnLink>()
@@ -104,8 +104,9 @@ internal class LinkMatcher(private val registry: InstrumentRegistry, private val
     private fun precedes(earlier: TxnCandidate, later: TxnCandidate, window: Duration): Boolean =
         earlier.occurredAt <= later.occurredAt && later.occurredAt - earlier.occurredAt <= window
 
-    private fun sameParty(a: TxnCandidate, b: TxnCandidate): Boolean =
-        a.counterparties.any { x -> b.counterparties.any { y -> Counterparty.sameParty(x, y) } }
+    private fun sameParty(a: TxnCandidate, b: TxnCandidate): Boolean = a.counterparties.any { x ->
+        b.counterparties.any { y -> Counterparty.sameParty(x, y, registry.regions.handleNoise) }
+    }
 
     /** The same instrument, or two linked by funding: a UPI Lite purchase is refunded to its account. */
     private fun sameFamily(a: TxnCandidate, b: TxnCandidate): Boolean = root(a.instrumentId) == root(b.instrumentId)

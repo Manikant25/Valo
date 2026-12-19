@@ -75,7 +75,7 @@ internal class StatementMatcher(private val registry: InstrumentRegistry, privat
         abs(draft.occurredAt.toLocalDateTime(config.zone).date.daysUntil(date))
 
     private fun observe(line: StatementLine, instrument: InstrumentMatch): Observation {
-        val narration = StatementNarration.read(line.description, line.direction)
+        val narration = StatementNarration.read(line.description, line.direction, registry.regions)
         return Observation(
             sourceType = SourceType.STATEMENT,
             rawRef = line.id,

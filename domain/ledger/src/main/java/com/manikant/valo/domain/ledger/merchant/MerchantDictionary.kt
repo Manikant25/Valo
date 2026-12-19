@@ -1,6 +1,7 @@
 package com.manikant.valo.domain.ledger.merchant
 
 import com.manikant.valo.core.model.Merchant
+import com.manikant.valo.domain.regions.ActiveRegions
 
 /**
  * Known merchants by every key their names and aliases clean up to ([MerchantAliases]).
@@ -12,11 +13,11 @@ import com.manikant.valo.core.model.Merchant
  * characters that starts the printing. Shorter keys (`ola`, `jio`) only match exactly, so they
  * never swallow other names.
  */
-class MerchantDictionary(val merchants: List<Merchant>) {
+class MerchantDictionary(val merchants: List<Merchant>, val aliases: MerchantAliases = MerchantAliases()) {
 
     private val byKey: Map<String, Merchant> = buildMap {
         merchants.forEach { merchant ->
-            (listOf(merchant.displayName, merchant.id) + merchant.aliases).mapNotNull(MerchantAliases::clean)
+            (listOf(merchant.displayName, merchant.id) + merchant.aliases).mapNotNull(aliases::clean)
                 .forEach { putIfAbsent(it.key, merchant) }
         }
     }
@@ -38,12 +39,9 @@ class MerchantDictionary(val merchants: List<Merchant>) {
         /** A printing at least this long may match the one known key it starts (a truncated descriptor). */
         const val MIN_PRINTED_PREFIX = 6
 
-        /** About 300 common Indian merchants and billers ([SeedMerchants]). */
-        val SEED: MerchantDictionary by lazy {
-            MerchantDictionary(
-                SeedMerchants.entries.map { Merchant(it.id, it.displayName, it.aliases, it.categoryId) },
-            )
-        }
+        /** The active region packs' seed merchants, cleaned with their aliases rules. */
+        fun of(regions: ActiveRegions): MerchantDictionary =
+            MerchantDictionary(regions.merchantSeeds, MerchantAliases(regions))
 
         val EMPTY = MerchantDictionary(emptyList())
     }

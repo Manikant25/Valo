@@ -39,7 +39,7 @@ class DeferredModelReadsTest {
 
     @Test
     fun `templates read at once, and what they can't read waits for the model, newest first`() = runBlocking {
-        val pipeline = IngestPipeline(deferModel = true)
+        val pipeline = IngestPipeline(config = INDIA_CONFIG, deferModel = true)
         val template = pipeline.process(sms(upiDebit("292.00", "46536.97"))) as IngestResult.Accepted
         assertEquals(ParsedBy.TEMPLATE, template.captured.extraction.parsedBy)
 
@@ -54,7 +54,7 @@ class DeferredModelReadsTest {
 
     @Test
     fun `a valid answer reaches the ledger, and a balance that follows raises its confidence`() = runBlocking {
-        val pipeline = IngestPipeline(deferModel = true)
+        val pipeline = IngestPipeline(config = INDIA_CONFIG, deferModel = true)
         val first = netbanking("35000.00", "61500.00", "09:00:00")
         val second = netbanking("1000.00", "60500.00", "10:00:00")
         pipeline.process(first)
@@ -73,7 +73,7 @@ class DeferredModelReadsTest {
 
     @Test
     fun `a hallucinated amount is rejected by the validator`() = runBlocking {
-        val pipeline = IngestPipeline(deferModel = true)
+        val pipeline = IngestPipeline(config = INDIA_CONFIG, deferModel = true)
         val message = netbanking("35000.00", "61500.00", "09:00:00")
         pipeline.process(message)
         val review = pipeline.applyModelAnswer(message.id, answer("53000.00", "61500.00")) as IngestResult.NeedsReview
@@ -85,7 +85,7 @@ class DeferredModelReadsTest {
 
     @Test
     fun `no answer leaves the message in review, and it isn't asked again`() = runBlocking {
-        val pipeline = IngestPipeline(deferModel = true)
+        val pipeline = IngestPipeline(config = INDIA_CONFIG, deferModel = true)
         val message = netbanking("35000.00", "61500.00", "09:00:00")
         pipeline.process(message)
         val review = pipeline.applyModelAnswer(message.id, null) as IngestResult.NeedsReview
@@ -96,7 +96,7 @@ class DeferredModelReadsTest {
     @Test
     fun `an unclassified message the model calls noise is dropped, and one it reads is accepted`() = runBlocking {
         val body = "A/C X1561 debited by 332.0 on date 20Jan26 trf to BHOOKH EXPRESS Refno 602020876726"
-        val pipeline = IngestPipeline(deferModel = true)
+        val pipeline = IngestPipeline(config = INDIA_CONFIG, deferModel = true)
         val noise = sms(body, time = "09:00:00")
         val read = sms(body.replace("602020876726", "602020876727"), time = "10:00:00")
         pipeline.process(noise)
@@ -125,7 +125,7 @@ class DeferredModelReadsTest {
 
     @Test
     fun `a message the user settles meanwhile is no longer read by the model`() = runBlocking {
-        val pipeline = IngestPipeline(deferModel = true)
+        val pipeline = IngestPipeline(config = INDIA_CONFIG, deferModel = true)
         val message = netbanking("35000.00", "61500.00", "09:00:00")
         pipeline.process(message)
         pipeline.dismiss(message.id)
@@ -136,7 +136,7 @@ class DeferredModelReadsTest {
 
     @Test
     fun `without deferModel nothing waits, the message is the user's`() = runBlocking {
-        val pipeline = IngestPipeline()
+        val pipeline = IngestPipeline(INDIA_CONFIG)
         pipeline.process(netbanking("35000.00", "61500.00", "09:00:00"))
         assertTrue(pipeline.awaitingModel().isEmpty())
     }
