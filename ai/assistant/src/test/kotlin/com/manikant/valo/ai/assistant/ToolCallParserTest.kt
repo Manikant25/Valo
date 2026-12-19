@@ -63,6 +63,39 @@ class ToolCallParserTest {
     }
 
     @Test
+    fun `Gemma's own tool-call syntax is read, with None dropped`() {
+        // Seen on the Fold4.
+        val reply = "<|tool_call>call:get_total_spend(range='this_month', view='cash_flow', " +
+            "group_by=None, filter={'categories': ['emi_loans']})<tool_call|>"
+        val call = (ToolCallParser.parse(reply) as ParsedReply.Call).call
+        assertEquals("get_total_spend", call.name)
+        assertEquals(
+            kotlinx.serialization.json.Json.parseToJsonElement(
+                """{"range": "this_month", "view": "cash_flow", "filter": {"categories": ["emi_loans"]}}""",
+            ),
+            call.args,
+        )
+        assertEquals(owed, ToolCallParser.parse("<|tool_call>call:get_owed()<tool_call|>"))
+        val quoted = ToolCallParser.parse(
+            """call:list_transactions(range='today', filter={'merchants': ['Joe\'s "Cafe"']})""",
+        )
+        assertEquals(
+            kotlinx.serialization.json.Json.parseToJsonElement(
+                """{"range": "today", "filter": {"merchants": ["Joe's \"Cafe\""]}}""",
+            ),
+            (quoted as ParsedReply.Call).call.args,
+        )
+    }
+
+    @Test
+    fun `the constrained reply's direct answer is an answer`() {
+        assertEquals(
+            ParsedReply.Answer("Hi! Ask me about your money."),
+            ToolCallParser.parse("""{"answer": "Hi! Ask me about your money."}"""),
+        )
+    }
+
+    @Test
     fun `the native function-call shape is read too`() {
         assertEquals(owed, ToolCallParser.parse("""{"name": "get_owed", "arguments": {}}"""))
     }

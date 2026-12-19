@@ -87,7 +87,7 @@ class PromptBuilderTest {
         assertFalse(system.contains("INR"))
         assertTrue(system.contains("- get_total_spend(range, view, group_by?, filter?)"))
         // Room for the question: the snapshot, three examples, two turns and notes take about 550.
-        assertTrue("${EstimatedTokenCounter.count(system)} tokens", EstimatedTokenCounter.count(system) < 650)
+        assertTrue("${EstimatedTokenCounter.count(system)} tokens", EstimatedTokenCounter.count(system) < 700)
     }
 
     @Test

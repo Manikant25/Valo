@@ -102,6 +102,26 @@ class LocalModelEngineTest {
     }
 
     @Test
+    fun `with a grammar the tool pick is constrained, and the answer after a result is free text`() = runTest {
+        val llm = ScriptedLlm(spendCall, "You've spent ₹2,500.", constrained = true)
+        val events = engine(llm).events("Spent?")
+
+        assertTrue(llm.parents.single().options.constrainedOutput)
+        assertEquals(listOf(true, false), llm.schemas.map { it != null })
+        assertTrue(llm.schemas.first()!!.contains("\"answer\""))
+        assertTrue(events.filterIsInstance<AssistantEvent.AnswerDelta>().size > 1)
+    }
+
+    @Test
+    fun `a constrained direct answer needs no tool`() = runTest {
+        val events = engine(
+            ScriptedLlm("""{"answer": "Hi! Ask me about your money."}""", constrained = true),
+        ).events("Hi")
+        assertEquals("Hi! Ask me about your money.", (events.last() as AssistantEvent.Answered).answer.text)
+        assertTrue(events.none { it is AssistantEvent.CheckingData })
+    }
+
+    @Test
     fun `the model loads once and every question forks the same prefilled parent`() = runTest {
         val llm = ScriptedLlm("First answer.", "Second answer.")
         val engine = engine(llm)
@@ -231,15 +251,16 @@ class LocalModelEngineTest {
      * An [LlmEngine] that replies with [replies] in order, a few characters per token, whichever
      * session asks. [HANG] emits a token and then waits until cancelled, like a long generation.
      */
-    private class ScriptedLlm(vararg replies: String) : LlmEngine {
+    private class ScriptedLlm(vararg replies: String, constrained: Boolean = false) : LlmEngine {
         private val queue = ArrayDeque(replies.toList())
         val prompts = mutableListOf<String>()
+        val schemas = mutableListOf<String?>()
         val parents = mutableListOf<ScriptedSession>()
         val forks = mutableListOf<ScriptedSession>()
         var loads = 0
 
         override val capabilities =
-            LlmCapabilities(constrainedJson = false, forkReusesCache = true, reportsStats = false)
+            LlmCapabilities(constrainedJson = constrained, forkReusesCache = true, reportsStats = false)
         override var isLoaded = false
 
         override suspend fun load() {
@@ -265,6 +286,7 @@ class LocalModelEngineTest {
             override fun generate(prompt: String, options: GenerationOptions): Flow<Token> = flow {
                 check(state == SessionState.Ready) { "session is $state" }
                 prompts += prompt
+                schemas += options.jsonSchema
                 val reply = queue.removeFirst()
                 try {
                     if (reply == HANG) {

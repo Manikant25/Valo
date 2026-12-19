@@ -24,8 +24,9 @@ sealed interface ParsedReply {
  * text"). Tolerates what small models wrap around a call: a code fence, a `Call:` or `Reply:`
  * prefix as in the prompt's examples, text after the object, the `{"name", "arguments"}` shape of
  * native function calling, and the duplicated `{"` the LiteRT-LM `-gpu` build emits
- * (MODEL-EXPERIMENTS.md), and words before the call. A reply with no call in it is an answer,
- * without the prefix.
+ * (MODEL-EXPERIMENTS.md), words before the call, and Gemma's own tool-call syntax
+ * ([NativeToolCall]). `{"answer": …}` (the constrained reply's direct answer) and a reply with no
+ * call in it are answers, without the prefix.
  */
 object ToolCallParser {
 
@@ -39,7 +40,7 @@ object ToolCallParser {
         return when {
             text.startsWith("{") -> callAt(text) ?: ParsedReply.Malformed("not a JSON object")
 
-            else -> embeddedCall(text) ?: if (CALL_START.containsMatchIn(text)) {
+            else -> embeddedCall(text) ?: NativeToolCall.parse(reply) ?: if (CALL_START.containsMatchIn(text)) {
                 ParsedReply.Malformed("a tool call in the text that isn't valid JSON")
             } else {
                 ParsedReply.Answer(text)
@@ -69,7 +70,7 @@ object ToolCallParser {
     fun mayBeCall(prefix: String): Boolean {
         val text = prefix.trimStart()
         if (text.isEmpty()) return true
-        val candidates = listOf("{", "```", "call:", "reply:", "tool call:", "tool:")
+        val candidates = listOf("{", "```", "<|tool_call>", "call:", "reply:", "tool call:", "tool:")
         return candidates.any { candidate ->
             text.startsWith(candidate, ignoreCase = true) || candidate.startsWith(text.lowercase())
         }
@@ -84,13 +85,14 @@ object ToolCallParser {
     }
 
     private fun toCall(obj: JsonObject): ParsedReply {
+        val answer = obj[ReplySchema.ANSWER].stringOrNull()?.takeIf { "tool" !in obj }
         val name = (obj["tool"] ?: obj["name"]).stringOrNull()
-            ?: return ParsedReply.Malformed("no \"tool\" name")
         val args = obj["args"] ?: obj["arguments"] ?: JsonObject(emptyMap())
-        return if (args is JsonObject) {
-            ParsedReply.Call(ToolCall(name, args))
-        } else {
-            ParsedReply.Malformed("\"args\" is not an object")
+        return when {
+            answer != null -> ParsedReply.Answer(answer.trim())
+            name == null -> ParsedReply.Malformed("no \"tool\" name")
+            args !is JsonObject -> ParsedReply.Malformed("\"args\" is not an object")
+            else -> ParsedReply.Call(ToolCall(name, args))
         }
     }
 
@@ -117,5 +119,5 @@ object ToolCallParser {
     private const val DUPLICATED_OPENING = "{\""
 
     /** Where a tool call starts in a reply, to tell a broken call from an answer. */
-    private val CALL_START = Regex("""\{\s*"tool"\s*:""")
+    private val CALL_START = Regex("""\{\s*"tool"\s*:|<\|tool_call>""")
 }
