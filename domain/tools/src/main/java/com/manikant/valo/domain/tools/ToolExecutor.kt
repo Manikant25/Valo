@@ -46,9 +46,15 @@ class ToolExecutor(private val ledger: ToolLedger) {
     private val list = ListTool(ledger, scope, text)
     private val balanceChange = BalanceChangeTool(ledger, scope, text)
 
-    fun execute(call: ToolCall): ToolOutcome = when (val validation = validator.validate(call)) {
-        is Validation.Invalid -> ToolOutcome.Rejected(call, validation.error)
-        is Validation.Valid -> ToolOutcome.Done(call, withCurrency(run(validation.call)))
+    private val normalizer = ToolCallNormalizer(ledger.snapshot.instruments.map { it.id }.toSet())
+
+    /** Runs [call] after fixing the model's small slips ([ToolCallNormalizer]); the outcome holds the call as run. */
+    fun execute(call: ToolCall): ToolOutcome {
+        val fixed = normalizer.normalize(call)
+        return when (val validation = validator.validate(fixed)) {
+            is Validation.Invalid -> ToolOutcome.Rejected(fixed, validation.error)
+            is Validation.Valid -> ToolOutcome.Done(fixed, withCurrency(run(validation.call)))
+        }
     }
 
     @Suppress("CyclomaticComplexMethod") // One branch per tool.
