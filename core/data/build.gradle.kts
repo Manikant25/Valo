@@ -14,6 +14,8 @@ dependencies {
     api(projects.domain.engines)
     // The on-device model through :ai:llm's interfaces; :app binds the runtime (ExtractionModel).
     api(projects.ai.llm)
+    // The assistant's tool loop, over the same model and the pipeline's ledger.
+    api(projects.ai.assistant)
     implementation(projects.core.database)
     // The home currency and region-pack settings.
     implementation(projects.core.datastore)

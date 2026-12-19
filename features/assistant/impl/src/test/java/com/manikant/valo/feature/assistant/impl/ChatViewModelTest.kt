@@ -1,0 +1,187 @@
+package com.manikant.valo.feature.assistant.impl
+
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import com.manikant.valo.ai.assistant.AssistantAnswer
+import com.manikant.valo.ai.assistant.AssistantEvent
+import com.manikant.valo.ai.assistant.AssistantRequest
+import com.manikant.valo.ai.assistant.FailureReason
+import com.manikant.valo.ai.assistant.TurnContext
+import com.manikant.valo.core.common.money.NumberingStyle
+import com.manikant.valo.core.data.assistant.AssistantRuntime
+import com.manikant.valo.core.data.assistant.AssistantStatus
+import com.manikant.valo.core.data.assistant.RestReason
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ChatViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+    private val runtime = FakeRuntime()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private val app = object : LifecycleOwner {
+        val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
+        override val lifecycle: Lifecycle get() = registry
+    }
+
+    private fun TestScope.viewModel(): ChatViewModel =
+        ChatViewModel(runtime, app.lifecycle).also { testScheduler.advanceUntilIdle() }
+
+    @Test
+    fun `a question streams into Valo's bubble and ends with its tool runs`() = runTest(dispatcher) {
+        val run = AssistantPreviewData.spendRun
+        runtime.script = {
+            flow {
+                emit(AssistantEvent.CheckingData(run.call))
+                emit(AssistantEvent.ToolFinished(run))
+                emit(AssistantEvent.AnswerDelta("You've spent "))
+                emit(AssistantEvent.AnswerDelta("₹21,300."))
+                emit(AssistantEvent.Answered(AssistantAnswer("You've spent ₹21,300.", listOf(run), TurnContext(TODAY))))
+            }
+        }
+        val vm = viewModel()
+        vm.onInputChange("How much did I spend?")
+        vm.send(NumberingStyle.Indian)
+        assertEquals(ChatPhase.Preparing, vm.state.value.phase)
+        assertEquals("", vm.state.value.input)
+        testScheduler.advanceUntilIdle()
+
+        val state = vm.state.value
+        assertEquals(ChatPhase.Idle, state.phase)
+        val answer = state.messages.last() as ChatMessage.FromValo
+        assertEquals("You've spent ₹21,300.", answer.text)
+        assertEquals(false, answer.streaming)
+        assertEquals(listOf(run), answer.toolRuns)
+        assertEquals(42, answer.basis.transactions)
+        assertEquals(NumberingStyle.Indian, runtime.numbering)
+    }
+
+    @Test
+    fun `finished exchanges go back as history, failed ones don't`() = runTest(dispatcher) {
+        var answers = 0
+        runtime.script = {
+            flow {
+                answers++
+                if (answers == 2) {
+                    emit(AssistantEvent.Failed(FailureReason.MALFORMED_REPLY, emptyList()))
+                } else {
+                    emit(AssistantEvent.Answered(AssistantAnswer("Answer $answers.", emptyList(), TurnContext(TODAY))))
+                }
+            }
+        }
+        val vm = viewModel()
+        listOf("First?", "Second?", "Third?").forEach {
+            vm.ask(it, NumberingStyle.Indian)
+            testScheduler.advanceUntilIdle()
+        }
+        assertEquals(listOf("First?"), runtime.requests.last().history.map { it.question })
+        assertEquals(FailureReason.MALFORMED_REPLY, (vm.state.value.messages[3] as ChatMessage.FromValo).failure)
+    }
+
+    @Test
+    fun `stop keeps the text so far and frees the chat`() = runTest(dispatcher) {
+        runtime.script = {
+            flow {
+                emit(AssistantEvent.AnswerDelta("Most of it went on "))
+                awaitCancellation()
+            }
+        }
+        val vm = viewModel()
+        vm.ask("Why is my balance low?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        assertEquals(ChatPhase.Answering, vm.state.value.phase)
+
+        vm.stop()
+        testScheduler.advanceUntilIdle()
+        val answer = vm.state.value.messages.last() as ChatMessage.FromValo
+        assertEquals("Most of it went on ", answer.text)
+        assertTrue(answer.stopped)
+        assertEquals(ChatPhase.Idle, vm.state.value.phase)
+    }
+
+    @Test
+    fun `while resting nothing is asked`() = runTest(dispatcher) {
+        runtime.status.value = AssistantStatus.Resting(RestReason.NO_MODEL)
+        val vm = viewModel()
+        vm.ask("Hi?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        assertTrue(vm.state.value.messages.isEmpty())
+        assertTrue(runtime.requests.isEmpty())
+    }
+
+    @Test
+    fun `clear empties the chat`() = runTest(dispatcher) {
+        runtime.script =
+            { flow { emit(AssistantEvent.Answered(AssistantAnswer("Hi.", emptyList(), TurnContext(TODAY)))) } }
+        val vm = viewModel()
+        vm.ask("Hi?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        vm.clear()
+        assertTrue(vm.state.value.messages.isEmpty())
+    }
+
+    @Test
+    fun `the app going to the background stops the answer and frees the model`() = runTest(dispatcher) {
+        runtime.script = {
+            flow {
+                emit(AssistantEvent.AnswerDelta("Most of it"))
+                awaitCancellation()
+            }
+        }
+        val vm = viewModel()
+        vm.ask("Why?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+
+        app.registry.currentState = Lifecycle.State.CREATED
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, runtime.backgrounded)
+        assertTrue((vm.state.value.messages.last() as ChatMessage.FromValo).stopped)
+    }
+
+    private class FakeRuntime : AssistantRuntime {
+        override val status = MutableStateFlow<AssistantStatus>(AssistantStatus.Ready)
+        override val currentStatus: AssistantStatus get() = status.value
+        var script: () -> Flow<AssistantEvent> = { flow {} }
+        val requests = mutableListOf<AssistantRequest>()
+        var numbering: NumberingStyle? = null
+
+        override fun ask(request: AssistantRequest, numbering: NumberingStyle): Flow<AssistantEvent> {
+            requests += request
+            this.numbering = numbering
+            return script()
+        }
+
+        var backgrounded = 0
+
+        override suspend fun onBackground() {
+            backgrounded++
+        }
+    }
+
+    private companion object {
+        val TODAY = LocalDate(2026, 12, 19)
+    }
+}

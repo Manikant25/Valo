@@ -1,5 +1,7 @@
 package com.manikant.valo.core.data
 
+import com.manikant.valo.core.data.assistant.AssistantRuntime
+import com.manikant.valo.core.data.assistant.OnDeviceAssistantRuntime
 import com.manikant.valo.core.data.fixture.AssetFixtureFiles
 import com.manikant.valo.core.data.fixture.FixtureFiles
 import com.manikant.valo.core.data.home.DefaultHomeRepository
@@ -42,6 +44,7 @@ import kotlin.time.Clock
  * `NoExtractionModel` in builds without one (templates only). Nothing is created until a screen
  * asks for the repository; creating it reads the stored ledger and starts live capture. Home's
  * snapshot is worked out from the repository's ledger and cached for every screen that shows it.
+ * The assistant shares the extraction model through `ExtractionModelHost`.
  */
 val dataModule = module {
     single<LedgerStore> {
@@ -93,5 +96,13 @@ val dataModule = module {
     }
     single<SafeToSpendSource> {
         EngineSafeToSpendSource(pipeline = get(), clock = Clock.System, workDispatcher = Dispatchers.Default)
+    }
+    single<AssistantRuntime> {
+        OnDeviceAssistantRuntime(
+            host = get(),
+            pipeline = get<PipelineRepository>().state,
+            clock = Clock.System,
+            toolDispatcher = Dispatchers.Default,
+        )
     }
 }

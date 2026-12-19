@@ -22,7 +22,10 @@ import kotlinx.coroutines.withContext
  * The assistant on the local model (PROJECT §8 job 2): its own tool loop over [LlmEngine].
  *
  * For each question: fork the long-lived parent session (which holds the fixed system prompt, read
- * once), send the question's message, and read the reply with [ToolCallParser].
+ * once), send the question's message, and read the reply with [ToolCallParser]. Where the
+ * runtime supports it, a reply that picks a tool is grammar-constrained to [ReplySchema] (a tool
+ * call, or `{"answer": …}` when no data is needed), as Gate G1 measured tool calling; the answer
+ * after a tool result is free text, streamed.
  * - A **tool call** runs on the [ToolExecutor] and its result goes back to the model. At most
  *   [maxToolCalls] per question; the last result tells the model to answer, and another call
  *   after it fails the question.
@@ -32,20 +35,29 @@ import kotlinx.coroutines.withContext
  *   be a tool call any more.
  *
  * Cancelling a question cancels its fork only (`LlmSession`'s cancel rules); the parent and the
- * loaded model stay. [release] closes everything and unloads the model.
+ * loaded model stay. [release] closes everything and unloads the model (see [unloadOnRelease]).
  */
 class LocalModelEngine(
     private val llm: LlmEngine,
     private val ledgers: ToolLedgerSource,
-    private val contexts: TurnContextSource = TurnContextSource.NO_CONTEXT,
+    private val contexts: TurnContextSource = TurnContextSource.BASIC,
     private val prompts: PromptBuilder = PromptBuilder(),
     private val maxToolCalls: Int = MAX_TOOL_CALLS,
     private val toolDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    /**
+     * Whether [release] unloads [llm]. False when something else owns the model and shares it
+     * (the app's model host, which extraction uses too): then [release] only stops the question
+     * and closes this engine's sessions, and the owner decides when to unload.
+     */
+    private val unloadOnRelease: Boolean = true,
 ) : AssistantEngine {
 
     init {
         require(maxToolCalls >= 1) { "maxToolCalls must be at least 1" }
     }
+
+    /** Pick tools with grammar-constrained decoding where the runtime can (as G1 measured it). */
+    private val constrained = llm.capabilities.constrainedJson
 
     private val lock = Mutex()
     private var parent: LlmSession? = null
@@ -69,7 +81,7 @@ class LocalModelEngine(
         lock.withLock {
             parent?.close()
             parent = null
-            if (llm.isLoaded) llm.unload()
+            if (unloadOnRelease && llm.isLoaded) llm.unload()
         }
     }
 
@@ -86,7 +98,11 @@ class LocalModelEngine(
             llm.load()
         }
         val current = parent?.takeIf { it.isUsable } ?: llm.openSession(
-            SessionOptions(systemPrompt = prompts.systemPrompt(), prefillSystemPrompt = true),
+            SessionOptions(
+                systemPrompt = prompts.systemPrompt(),
+                prefillSystemPrompt = true,
+                constrainedOutput = constrained,
+            ),
         ).also {
             parent?.close()
             parent = it
@@ -107,6 +123,9 @@ class LocalModelEngine(
         private var retriedInvalid = false
         private var retriedMalformed = false
 
+        /** Whether the next reply picks a tool (constrained to [ReplySchema]) rather than answers from a result. */
+        private var choosing = true
+
         suspend fun run(question: String) {
             var message: String? = prompts.question(question, context)
             while (message != null) message = turn(message)
@@ -114,12 +133,15 @@ class LocalModelEngine(
 
         /** Sends [message]; returns the next message for the model, or null when the question is over. */
         private suspend fun turn(message: String): String? {
-            val reply = reply(message)
-            return when (val parsed = ToolCallParser.parse(reply.text)) {
+            val reply = reply(message, constrain = constrained && choosing)
+            val parsed = ToolCallParser.parse(reply.text)
+            if (reply.streamed && parsed !is ParsedReply.Answer) events.emit(AssistantEvent.AnswerRetracted)
+            return when (parsed) {
                 is ParsedReply.Answer -> finish(parsed.text, reply.streamed)
 
                 is ParsedReply.Malformed -> retryOrFail(!retriedMalformed, FailureReason.MALFORMED_REPLY) {
                     retriedMalformed = true
+                    choosing = true
                     prompts.malformedReply()
                 }
 
@@ -135,6 +157,8 @@ class LocalModelEngine(
             runs += outcome
             events.emit(AssistantEvent.ToolFinished(outcome))
             val next = prompts.toolResult(outcome, callsLeft = maxToolCalls - calls)
+            // After a result the model answers in free text (streamed); after an error it picks again.
+            choosing = outcome is ToolOutcome.Rejected
             return if (outcome is ToolOutcome.Rejected) {
                 retryOrFail(!retriedInvalid, FailureReason.INVALID_ARGUMENTS) {
                     retriedInvalid = true
@@ -161,15 +185,22 @@ class LocalModelEngine(
         }
 
         /**
-         * The model's whole reply to [message]. Text that can no longer be a tool call is streamed
-         * as it comes; until then the reply is held back.
+         * The model's whole reply to [message]. A [constrain]ed reply matches [ReplySchema] and is
+         * read whole. Otherwise text that can no longer be a tool call is streamed as it comes;
+         * until then the reply is held back.
          */
-        private suspend fun reply(message: String): Reply {
+        private suspend fun reply(message: String, constrain: Boolean): Reply {
             val text = StringBuilder()
             var streamed = false
-            session.generate(message, GenerationOptions(maxOutputTokens = MAX_OUTPUT_TOKENS)).collect { token ->
+            val options = GenerationOptions(
+                maxOutputTokens = MAX_OUTPUT_TOKENS,
+                jsonSchema = if (constrain) ReplySchema.json else null,
+            )
+            session.generate(message, options).collect { token ->
                 text.append(token.text)
                 when {
+                    constrain -> Unit
+
                     streamed -> events.emit(AssistantEvent.AnswerDelta(token.text))
 
                     !ToolCallParser.mayBeCall(text.toString()) -> {

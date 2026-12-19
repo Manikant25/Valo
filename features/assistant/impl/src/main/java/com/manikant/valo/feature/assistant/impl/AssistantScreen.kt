@@ -1,37 +1,202 @@
 package com.manikant.valo.feature.assistant.impl
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
-import com.manikant.valo.core.designsystem.component.EmptyState
-import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
-import com.manikant.valo.core.designsystem.preview.ValoPreviews
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import com.manikant.valo.core.data.assistant.AssistantStatus
+import com.manikant.valo.core.data.assistant.RestReason
+import com.manikant.valo.core.designsystem.character.ValoCharacter
+import com.manikant.valo.core.designsystem.character.ValoCharacterSize
+import com.manikant.valo.core.designsystem.component.Banner
+import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.theme.ValoTheme
 
 /**
- * K-01 Chat (APP_SPEC §8.3), as a shell: what will be here, and no made-up data. The app shell
- * supplies the title and the navigation around it.
+ * K-01 Chat (APP_SPEC §8.3): Valo at the top showing what it is doing, the conversation, suggested
+ * questions while the chat is empty, and the input with a stop button while an answer runs. In
+ * lite mode Valo rests and a banner says why. The app shell supplies the title and navigation.
  */
 @Composable
-internal fun AssistantScreen(modifier: Modifier = Modifier) {
-    EmptyState(
-        title = stringResource(R.string.assistant_empty_title),
-        body = stringResource(R.string.assistant_empty_body),
-        modifier = modifier
-            .testTag(ASSISTANT_TEST_TAG)
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+internal fun AssistantScreen(
+    state: ChatUiState,
+    onInputChange: (String) -> Unit,
+    onSend: () -> Unit,
+    onSuggestion: (String) -> Unit,
+    onStop: () -> Unit,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var explained by remember { mutableStateOf<ChatMessage.FromValo?>(null) }
+    Column(modifier.testTag(ASSISTANT_TEST_TAG).fillMaxSize().imePadding()) {
+        ChatHeader(state, onClear)
+        if (state.resting) RestingBanner(state.status)
+        Conversation(
+            state = state,
+            onHowValoGotThis = { explained = it },
+            modifier = Modifier.weight(1f),
+        )
+        if (state.messages.isEmpty() && !state.resting) Suggestions(onSuggestion)
+        ChatInput(state, onInputChange, onSend, onStop)
+    }
+    explained?.let { message -> HowValoGotThisSheet(message, onDismiss = { explained = null }) }
+}
+
+@Composable
+private fun ChatHeader(state: ChatUiState, onClear: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
+    ) {
+        ValoCharacter(
+            state.mood,
+            size = ValoCharacterSize.Companion,
+            contentDescription = stringResource(R.string.assistant_valo_label),
+        )
+        Text(
+            statusText(state),
+            modifier = Modifier
+                .weight(1f)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            style = ValoTheme.typography.titleSm,
+            color = ValoTheme.colors.content.secondary,
+        )
+        if (state.messages.isNotEmpty()) {
+            TextButton(onClick = onClear) { Text(stringResource(R.string.assistant_clear)) }
+        }
+    }
+}
+
+@Composable
+private fun statusText(state: ChatUiState): String = when {
+    state.resting -> stringResource(R.string.assistant_status_resting)
+    state.phase is ChatPhase.Preparing -> stringResource(R.string.assistant_status_preparing)
+    state.phase is ChatPhase.Checking -> stringResource(R.string.assistant_status_checking)
+    state.phase is ChatPhase.Answering -> stringResource(R.string.assistant_status_answering)
+    else -> stringResource(R.string.assistant_status_idle)
+}
+
+@Composable
+private fun RestingBanner(status: AssistantStatus) {
+    val reason = (status as? AssistantStatus.Resting)?.reason
+    Banner(
+        message = stringResource(
+            if (reason == RestReason.FAILED) R.string.assistant_resting_failed else R.string.assistant_resting_no_model,
+        ),
+        tone = StatusTone.Info,
+        modifier = Modifier.padding(horizontal = ValoTheme.spacing.gutter),
     )
+}
+
+@Composable
+private fun Conversation(
+    state: ChatUiState,
+    onHowValoGotThis: (ChatMessage.FromValo) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val list = rememberLazyListState()
+    val last = state.messages.lastOrNull()
+    // Follow the newest bubble as it arrives and as the answer grows.
+    LaunchedEffect(state.messages.size, (last as? ChatMessage.FromValo)?.text?.length) {
+        if (state.messages.isNotEmpty()) list.animateScrollToItem(state.messages.size)
+    }
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        state = list,
+        contentPadding = PaddingValues(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.md),
+        verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
+    ) {
+        item(key = "intro") { ValoLine(stringResource(R.string.assistant_intro)) }
+        items(state.messages, key = { it.id }) { message ->
+            when (message) {
+                is ChatMessage.FromUser -> UserBubble(message)
+                is ChatMessage.FromValo -> ValoBubble(message, onHowValoGotThis = { onHowValoGotThis(message) })
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Suggestions(onSuggestion: (String) -> Unit) {
+    FlowRow(
+        Modifier.padding(horizontal = ValoTheme.spacing.gutter),
+        horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
+    ) {
+        stringArrayResource(R.array.assistant_suggestions).forEach { question ->
+            SuggestionChip(onClick = { onSuggestion(question) }, label = { Text(question) })
+        }
+    }
+}
+
+@Composable
+private fun ChatInput(state: ChatUiState, onInputChange: (String) -> Unit, onSend: () -> Unit, onStop: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
+    ) {
+        OutlinedTextField(
+            value = state.input,
+            onValueChange = onInputChange,
+            modifier = Modifier.weight(1f),
+            enabled = !state.resting,
+            placeholder = { Text(stringResource(R.string.assistant_input_hint)) },
+            maxLines = INPUT_MAX_LINES,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+            keyboardActions = KeyboardActions(onSend = { onSend() }),
+        )
+        if (state.phase.busy) {
+            FilledIconButton(onClick = onStop) {
+                Icon(painterResource(R.drawable.ic_valo_stop), stringResource(R.string.assistant_stop))
+            }
+        } else {
+            FilledIconButton(onClick = onSend, enabled = state.canSend) {
+                Icon(painterResource(R.drawable.ic_valo_send), stringResource(R.string.assistant_send))
+            }
+        }
+    }
 }
 
 /** Lets UI tests find the screen. */
 const val ASSISTANT_TEST_TAG = "assistant"
 
-@ValoPreviews
-@Composable
-private fun AssistantScreenPreview() {
-    ValoPreviewTheme { AssistantScreen() }
-}
+private const val INPUT_MAX_LINES = 4

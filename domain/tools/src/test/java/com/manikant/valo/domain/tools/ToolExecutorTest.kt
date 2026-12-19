@@ -231,6 +231,23 @@ class ToolExecutorTest {
     }
 
     @Test
+    fun `a card in credit says so in words, not with a minus sign`() {
+        // An overpaid bill: ₹16,000 paid against the ₹15,000 bill and nothing charged since leaves ₹1,000 in credit.
+        val overpaid = snapshot.copy(
+            transactions = transactions.filter { it.instrumentId != "card" } + listOf(
+                txn("over", "2026-12-08", card, TxnKind.CARD_BILL_PAYMENT, rupees(1_000), direction = Direction.CREDIT),
+            ),
+            links = emptyList(),
+        )
+        val result = ToolExecutor(ToolLedger(overpaid, today, NumberingStyle.Indian)).execute(ToolCall("get_owed")).json
+        assertEquals("₹0", result.text("total_owed"))
+        assertEquals("₹1,000", result.text("total_credit_balance"))
+        val owed = result.list("accounts").single()
+        assertEquals("₹0", owed.text("owed"))
+        assertEquals("₹1,000", owed.text("credit_balance"))
+    }
+
+    @Test
     fun `dues for this month run to the end of the month`() {
         assertEquals(
             "1 Dec – 31 Dec",

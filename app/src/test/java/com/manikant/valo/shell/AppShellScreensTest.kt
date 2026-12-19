@@ -9,6 +9,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.manikant.valo.ai.assistant.AssistantEvent
+import com.manikant.valo.ai.assistant.AssistantRequest
+import com.manikant.valo.ai.assistant.FailureReason
+import com.manikant.valo.core.common.money.NumberingStyle
+import com.manikant.valo.core.data.assistant.AssistantRuntime
+import com.manikant.valo.core.data.assistant.AssistantStatus
+import com.manikant.valo.core.data.assistant.RestReason
 import com.manikant.valo.core.data.home.HomeRepository
 import com.manikant.valo.core.data.home.HomeState
 import com.manikant.valo.core.data.home.SafeToSpend
@@ -22,6 +29,7 @@ import com.manikant.valo.feature.activity.impl.ACTIVITY_TEST_TAG
 import com.manikant.valo.feature.alerts.impl.ALERTS_TEST_TAG
 import com.manikant.valo.feature.alerts.impl.alertsModule
 import com.manikant.valo.feature.assistant.impl.ASSISTANT_TEST_TAG
+import com.manikant.valo.feature.assistant.impl.assistantModule
 import com.manikant.valo.feature.home.impl.homeModule
 import com.manikant.valo.feature.plan.impl.PLAN_TEST_TAG
 import com.manikant.valo.feature.settings.impl.SETTINGS_TEST_TAG
@@ -41,8 +49,8 @@ import org.robolectric.annotation.Config
 
 /**
  * The real NavHost inside the shell: every tab and every top-bar action opens its feature's
- * screen. Koin gets the modules of the features with ViewModels (Home, Alerts, Accounts),
- * in-memory preferences, an empty money map and an empty pipeline.
+ * screen. Koin gets the modules of the features with ViewModels (Home, Assistant, Alerts,
+ * Accounts), in-memory preferences, an empty money map, an empty pipeline and a resting assistant.
  *
  * Runs on a plain Application: `ValoApplication` would start the app's own Koin graph.
  */
@@ -71,7 +79,24 @@ class AppShellScreensTest {
                     }
                 },
                 module { single<PipelineRepository> { EmptyPipelineRepository() } },
+                module {
+                    single<AssistantRuntime> {
+                        object : AssistantRuntime {
+                            private val resting = AssistantStatus.Resting(RestReason.NO_MODEL)
+                            override val status = flowOf<AssistantStatus>(resting)
+                            override val currentStatus: AssistantStatus = resting
+
+                            override fun ask(request: AssistantRequest, numbering: NumberingStyle) =
+                                flowOf<AssistantEvent>(
+                                    AssistantEvent.Failed(FailureReason.MODEL_UNAVAILABLE, emptyList()),
+                                )
+
+                            override suspend fun onBackground() = Unit
+                        }
+                    }
+                },
                 homeModule,
+                assistantModule,
                 alertsModule,
                 accountsModule,
             )

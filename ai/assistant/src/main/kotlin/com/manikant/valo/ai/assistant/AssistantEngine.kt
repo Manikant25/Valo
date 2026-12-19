@@ -30,6 +30,12 @@ enum class FailureReason {
 
     /** The model replied with nothing. */
     EMPTY_ANSWER,
+
+    /** There is no model to ask: lite mode (not downloaded, no runtime, or it failed to load). */
+    MODEL_UNAVAILABLE,
+
+    /** The runtime failed while answering. */
+    MODEL_ERROR,
 }
 
 /** What happens while a question is answered, in order; the chat screen draws its states from these. */
@@ -44,6 +50,12 @@ sealed interface AssistantEvent {
 
     /** More of the answer's text, as it is generated. */
     data class AnswerDelta(val text: String) : AssistantEvent
+
+    /**
+     * The text streamed since the last tool step wasn't the answer: the model was explaining
+     * before a tool call ("Let me check… {"tool": …}"). Drop it; the answer comes later.
+     */
+    data object AnswerRetracted : AssistantEvent
 
     /** The complete answer. The last event of a successful question. */
     data class Answered(val answer: AssistantAnswer) : AssistantEvent
@@ -78,12 +90,31 @@ fun interface ToolLedgerSource {
 
 /**
  * The prompt's context for a question: snapshot, resolved terms, examples and notes. The retriever
- * (S4 #36) provides it; [NO_CONTEXT] carries only today's date.
+ * (S4 #36) will provide it; until then [BASIC] carries today's date and [BASIC_EXAMPLES].
  */
 fun interface TurnContextSource {
     suspend fun contextFor(question: String, ledger: ToolLedger): TurnContext
 
     companion object {
-        val NO_CONTEXT = TurnContextSource { _, ledger -> TurnContext(today = ledger.today) }
+        /**
+         * Three fixed examples in place of the retrieved ones, covering what small models got wrong
+         * on the Fold4: a period ("this month", not today), the `spent` view and plural filter lists.
+         */
+        val BASIC_EXAMPLES: List<FewShotExample> = listOf(
+            // get_total_spend, not get_recurring: a recurring series needs months of history.
+            FewShotExample(
+                "How much EMI am I paying?",
+                """{"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", """ +
+                    """"filter": {"categories": ["emi_loans"]}}}""",
+            ),
+            FewShotExample(
+                "How much did I spend on food?",
+                """{"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", """ +
+                    """"filter": {"categories": ["food_delivery", "dining_out"]}}}""",
+            ),
+            FewShotExample("What do I owe on my cards?", """{"tool": "get_owed", "args": {}}"""),
+        )
+
+        val BASIC = TurnContextSource { _, ledger -> TurnContext(today = ledger.today, examples = BASIC_EXAMPLES) }
     }
 }

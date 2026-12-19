@@ -1,0 +1,117 @@
+package com.manikant.valo.core.data.assistant
+
+import com.manikant.valo.ai.assistant.AssistantEvent
+import com.manikant.valo.ai.assistant.AssistantRequest
+import com.manikant.valo.ai.assistant.FailureReason
+import com.manikant.valo.core.common.money.NumberingStyle
+import com.manikant.valo.core.data.llm.ExtractionModelHost
+import com.manikant.valo.core.data.llm.FakeExtractionModel
+import com.manikant.valo.core.data.llm.FakeLlmEngine
+import com.manikant.valo.core.data.llm.ModelAvailability
+import com.manikant.valo.core.data.llm.TestPrompts
+import com.manikant.valo.core.data.pipeline.ModelQueue
+import com.manikant.valo.core.data.pipeline.PipelineState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+class OnDeviceAssistantRuntimeTest {
+
+    private val pipeline = MutableStateFlow(PipelineState())
+    private val clock = object : Clock {
+        override fun now(): Instant = Instant.parse("2026-12-19T06:30:00Z")
+    }
+
+    private fun TestScope.runtime(model: FakeExtractionModel): Pair<OnDeviceAssistantRuntime, ExtractionModelHost> {
+        val host = ExtractionModelHost(model, { TestPrompts.s1 }, StandardTestDispatcher(testScheduler))
+        val runtime = OnDeviceAssistantRuntime(
+            host = host,
+            pipeline = pipeline,
+            clock = clock,
+            toolDispatcher = UnconfinedTestDispatcher(testScheduler),
+        )
+        return runtime to host
+    }
+
+    private suspend fun OnDeviceAssistantRuntime.events(question: String): List<AssistantEvent> =
+        ask(AssistantRequest(question), NumberingStyle.Indian).toList()
+
+    @Test
+    fun `without a model the question fails as unavailable and Valo rests`() = runTest {
+        val (runtime, host) = runtime(FakeExtractionModel(availability = ModelAvailability.Missing("/models/x")))
+        host.refresh()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(AssistantStatus.Resting(RestReason.NO_MODEL), runtime.currentStatus)
+        val events = runtime.events("How much did I spend?")
+        assertEquals(listOf(AssistantEvent.Failed(FailureReason.MODEL_UNAVAILABLE, emptyList())), events)
+    }
+
+    @Test
+    fun `the chat loads the shared model once and answers from a tool`() = runTest {
+        val model = FakeExtractionModel()
+        model.engine.reply = { prompt ->
+            if (prompt.contains(
+                    "Result of get_owed",
+                )
+            ) {
+                listOf("You owe nothing.")
+            } else {
+                listOf("""{"tool": "get_owed"}""")
+            }
+        }
+        val (runtime, host) = runtime(model)
+
+        val first = runtime.events("What do I owe?")
+        assertEquals(AssistantEvent.PreparingModel, first.first())
+        val answer = (first.last() as AssistantEvent.Answered).answer
+        assertEquals("You owe nothing.", answer.text)
+        assertEquals("get_owed", answer.toolRuns.single().call.name)
+
+        val second = runtime.events("And now?")
+        assertTrue(AssistantEvent.PreparingModel !in second)
+        assertEquals(1, model.loads)
+        assertTrue("the host and the chat share one engine", host.loadedEngine === model.engine)
+    }
+
+    @Test
+    fun `going to the background frees the model, unless extraction is using it`() = runTest {
+        val model = FakeExtractionModel()
+        model.engine.reply = { listOf("Hello.") }
+        val (runtime, host) = runtime(model)
+
+        runtime.events("Hi?")
+        pipeline.value = PipelineState(modelQueue = ModelQueue(running = true))
+        runtime.onBackground()
+        assertTrue("extraction keeps its model", host.loadedEngine != null)
+        assertTrue("the chat's sessions are closed", model.engine.opened.all { !it.isUsable })
+
+        pipeline.value = PipelineState()
+        runtime.onBackground()
+        assertEquals(null, host.loadedEngine)
+        assertEquals(1, model.engine.unloads)
+
+        assertTrue(runtime.events("Back?").last() is AssistantEvent.Answered)
+        assertEquals(2, model.loads)
+    }
+
+    @Test
+    fun `a runtime failure ends the question and puts the model in lite mode`() = runTest {
+        val model = FakeExtractionModel()
+        model.engine.failure = IllegalStateException("GPU lost")
+        val (runtime, _) = runtime(model)
+
+        val failed = runtime.events("Hi?").last() as AssistantEvent.Failed
+        assertEquals(FailureReason.MODEL_ERROR, failed.reason)
+        testScheduler.advanceUntilIdle()
+        assertEquals(AssistantStatus.Resting(RestReason.FAILED), runtime.currentStatus)
+    }
+}
