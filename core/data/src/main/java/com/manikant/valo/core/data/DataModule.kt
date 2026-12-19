@@ -13,6 +13,7 @@ import com.manikant.valo.core.data.llm.ModelWorkScheduler
 import com.manikant.valo.core.data.llm.WorkManagerModelWorkScheduler
 import com.manikant.valo.core.data.money.HomeCurrencySource
 import com.manikant.valo.core.data.money.PreferencesHomeCurrency
+import com.manikant.valo.core.data.money.TelephonyCountries
 import com.manikant.valo.core.data.pipeline.DefaultPipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.statement.ImporterStatementReader
@@ -50,7 +51,9 @@ val dataModule = module {
     single<ExtractionPromptSource> { AssetExtractionPrompts(androidContext().assets) }
     single { ExtractionModelHost(model = get(), prompts = get(), ioDispatcher = Dispatchers.IO) }
     single<ModelWorkScheduler> { WorkManagerModelWorkScheduler(androidContext()) }
-    single<HomeCurrencySource> { PreferencesHomeCurrency(get()) }
+    single<HomeCurrencySource> {
+        PreferencesHomeCurrency(preferences = get(), countries = TelephonyCountries(androidContext()))
+    }
     single<PipelineRepository> {
         DefaultPipelineRepository(
             store = get(),

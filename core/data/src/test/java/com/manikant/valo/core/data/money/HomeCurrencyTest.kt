@@ -52,10 +52,49 @@ class HomeCurrencyTest {
     @Test
     fun theUsersChoiceWinsOverTheRegion() = runTest {
         val preferences = FakePreferences()
-        val source = PreferencesHomeCurrency(preferences) { Locale.forLanguageTag("en-IN") }
+        val source = PreferencesHomeCurrency(preferences, DeviceCountries { listOf("gb") }) {
+            Locale.forLanguageTag("en-IN")
+        }
+        assertEquals(Currency.GBP, source.homeCurrency())
+        preferences.setHomeCurrency(Currency.INR)
         assertEquals(Currency.INR, source.homeCurrency())
         preferences.setHomeCurrency(Currency.JPY)
         assertEquals(Currency.JPY, source.homeCurrency())
+    }
+
+    @Test
+    fun theSimCountryWinsOverTheDisplayLanguage() = runTest {
+        // An Indian SIM in a phone set to British English: the money is in rupees.
+        val source = PreferencesHomeCurrency(FakePreferences(), DeviceCountries { listOf("in", "in") }) {
+            Locale.forLanguageTag("en-GB")
+        }
+        assertEquals(Currency.INR, source.homeCurrency())
+    }
+
+    @Test
+    fun theNetworkCountryIsUsedWhenTheSimNamesNone() = runTest {
+        val source = PreferencesHomeCurrency(FakePreferences(), DeviceCountries { listOf("zz", "ke") }) {
+            Locale.forLanguageTag("en-US")
+        }
+        assertEquals(Currency.of("KES"), source.homeCurrency())
+    }
+
+    @Test
+    fun withoutASimOrNetworkTheDisplayRegionDecides() = runTest {
+        val source = PreferencesHomeCurrency(FakePreferences(), DeviceCountries.NONE) {
+            Locale.forLanguageTag("de-DE")
+        }
+        assertEquals(Currency.EUR, source.homeCurrency())
+    }
+
+    @Test
+    fun countryCodesMapToTheirCurrency() {
+        assertEquals(Currency.INR, HomeCurrencies.forCountry("in"))
+        assertEquals(Currency.GBP, HomeCurrencies.forCountry("GB"))
+        assertEquals(Currency.JPY, HomeCurrencies.forCountry("jp"))
+        assertEquals(null, HomeCurrencies.forCountry(""))
+        assertEquals(null, HomeCurrencies.forCountry("zz"))
+        assertEquals(null, HomeCurrencies.forCountry("india"))
     }
 
     private class FakePreferences : AppPreferencesRepository {
