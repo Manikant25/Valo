@@ -121,7 +121,9 @@ class LocalModelEngine(
         /** Sends [message]; returns the next message for the model, or null when the question is over. */
         private suspend fun turn(message: String): String? {
             val reply = reply(message)
-            return when (val parsed = ToolCallParser.parse(reply.text)) {
+            val parsed = ToolCallParser.parse(reply.text)
+            if (reply.streamed && parsed !is ParsedReply.Answer) events.emit(AssistantEvent.AnswerRetracted)
+            return when (parsed) {
                 is ParsedReply.Answer -> finish(parsed.text, reply.streamed)
 
                 is ParsedReply.Malformed -> retryOrFail(!retriedMalformed, FailureReason.MALFORMED_REPLY) {

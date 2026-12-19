@@ -51,6 +51,12 @@ sealed interface AssistantEvent {
     /** More of the answer's text, as it is generated. */
     data class AnswerDelta(val text: String) : AssistantEvent
 
+    /**
+     * The text streamed since the last tool step wasn't the answer: the model was explaining
+     * before a tool call ("Let me check… {"tool": …}"). Drop it; the answer comes later.
+     */
+    data object AnswerRetracted : AssistantEvent
+
     /** The complete answer. The last event of a successful question. */
     data class Answered(val answer: AssistantAnswer) : AssistantEvent
 

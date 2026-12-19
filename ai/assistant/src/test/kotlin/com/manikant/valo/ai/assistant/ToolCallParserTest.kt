@@ -41,6 +41,28 @@ class ToolCallParserTest {
     }
 
     @Test
+    fun `words before a call don't hide it`() {
+        val reply = """I apologize for the error. I will try to find your EMI payments.
+
+{"tool": "get_total_spend", "args": {"range": "this_month"}}"""
+        assertEquals(thisMonth, ToolCallParser.parse(reply))
+        val fenced = """Let me check.
+```json
+{"tool": "get_owed", "args": {}}
+```"""
+        assertEquals(owed, ToolCallParser.parse(fenced))
+    }
+
+    @Test
+    fun `a broken call after words is malformed, and braces in an answer are just text`() {
+        assertTrue(ToolCallParser.parse("""Sure. {"tool": "get_owed", "args": {""") is ParsedReply.Malformed)
+        assertEquals(
+            ParsedReply.Answer("Your {groceries} budget is fine."),
+            ToolCallParser.parse("Your {groceries} budget is fine."),
+        )
+    }
+
+    @Test
     fun `the native function-call shape is read too`() {
         assertEquals(owed, ToolCallParser.parse("""{"name": "get_owed", "arguments": {}}"""))
     }

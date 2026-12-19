@@ -159,6 +159,18 @@ class LocalModelEngineTest {
     }
 
     @Test
+    fun `words streamed before a call are retracted, and the call runs`() = runTest {
+        val llm = ScriptedLlm("Sorry, let me check that again. $spendCall", "You've spent ₹2,500.")
+        val events = engine(llm).events("Spent?")
+
+        val retracted = events.indexOf(AssistantEvent.AnswerRetracted)
+        assertTrue("retracted", retracted > 0)
+        assertTrue(events.subList(0, retracted).any { it is AssistantEvent.AnswerDelta })
+        assertTrue(events.subList(retracted, events.size).any { it is AssistantEvent.CheckingData })
+        assertEquals("You've spent ₹2,500.", (events.last() as AssistantEvent.Answered).answer.text)
+    }
+
+    @Test
     fun `a reply that may be a call is held back, then shown whole`() = runTest {
         val events = engine(ScriptedLlm("Reply: Aapne ₹2,500 kharch kiye.")).events("Kitna kharcha?")
         val deltas = events.filterIsInstance<AssistantEvent.AnswerDelta>()

@@ -112,6 +112,8 @@ internal class ChatViewModel(
                 updateAnswer(id) { it.copy(text = it.text + event.text) }
             }
 
+            AssistantEvent.AnswerRetracted -> updateAnswer(id) { it.copy(text = "") }
+
             is AssistantEvent.Answered -> {
                 updateAnswer(id) {
                     it.copy(text = event.answer.text, toolRuns = event.answer.toolRuns, streaming = false)

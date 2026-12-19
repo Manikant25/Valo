@@ -24,7 +24,8 @@ sealed interface ParsedReply {
  * text"). Tolerates what small models wrap around a call: a code fence, a `Call:` or `Reply:`
  * prefix as in the prompt's examples, text after the object, the `{"name", "arguments"}` shape of
  * native function calling, and the duplicated `{"` the LiteRT-LM `-gpu` build emits
- * (MODEL-EXPERIMENTS.md). Anything that doesn't open with `{` is an answer, without the prefix.
+ * (MODEL-EXPERIMENTS.md), and words before the call. A reply with no call in it is an answer,
+ * without the prefix.
  */
 object ToolCallParser {
 
@@ -35,11 +36,31 @@ object ToolCallParser {
 
     fun parse(reply: String): ParsedReply {
         val text = unwrap(reply)
-        if (!text.startsWith("{")) return ParsedReply.Answer(text)
-        val element = firstObject(text)?.let(::decode)
-            ?: firstObject(text.removePrefix(DUPLICATED_OPENING))?.let(::decode)
-        return element?.let(::toCall) ?: ParsedReply.Malformed("not a JSON object")
+        return when {
+            text.startsWith("{") -> callAt(text) ?: ParsedReply.Malformed("not a JSON object")
+
+            else -> embeddedCall(text) ?: if (CALL_START.containsMatchIn(text)) {
+                ParsedReply.Malformed("a tool call in the text that isn't valid JSON")
+            } else {
+                ParsedReply.Answer(text)
+            }
+        }
     }
+
+    /** The call [text] opens with, also when the runtime doubled its opening. */
+    private fun callAt(text: String): ParsedReply? =
+        (firstObject(text)?.let(::decode) ?: firstObject(text.removePrefix(DUPLICATED_OPENING))?.let(::decode))
+            ?.let(::toCall)
+
+    /**
+     * A call after some words ("Sorry, let me check. {"tool": …}"): small models often explain
+     * before calling. The first object with a tool name counts; the words are dropped.
+     */
+    private fun embeddedCall(text: String): ParsedReply.Call? = text.indices.asSequence()
+        .filter { text[it] == '{' }
+        .mapNotNull { start -> firstObject(text.substring(start))?.let(::decode) }
+        .filter { it.containsKey("tool") || (it.containsKey("name") && it.containsKey("arguments")) }
+        .firstNotNullOfOrNull { toCall(it) as? ParsedReply.Call }
 
     /**
      * Whether a reply that starts with [prefix] may turn out to be a tool call, so a caller
@@ -94,4 +115,7 @@ object ToolCallParser {
     }
 
     private const val DUPLICATED_OPENING = "{\""
+
+    /** Where a tool call starts in a reply, to tell a broken call from an answer. */
+    private val CALL_START = Regex("""\{\s*"tool"\s*:""")
 }
