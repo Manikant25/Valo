@@ -42,6 +42,10 @@ tasks.withType<Test>().configureEach {
     val prompts = rootProject.layout.projectDirectory.dir("evals/spikes/prompts")
     inputs.dir(prompts).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("prompts")
     systemProperty("valo.prompts", prompts.asFile.absolutePath)
+    // The few-shot bank is checked against the eval questions, so retrieval can't leak them.
+    val evalQuestions = rootProject.layout.projectDirectory.file("evals/seeds/questions.jsonl")
+    inputs.file(evalQuestions).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("evalQuestions")
+    systemProperty("valo.evalQuestions", evalQuestions.asFile.absolutePath)
 }
 
 /**
