@@ -89,8 +89,9 @@ fun interface ToolLedgerSource {
 }
 
 /**
- * The prompt's context for a question: snapshot, resolved terms, examples and notes. The retriever
- * (S4 #36) will provide it; until then [BASIC] carries today's date and [BASIC_EXAMPLES].
+ * The prompt's context for a question: snapshot, resolved terms, examples and notes.
+ * [SnapshotContextSource] adds the money snapshot; the retriever (S4 #36) will add the rest. Until
+ * then the examples are [BASIC_EXAMPLES], and [BASIC] carries only today's date and them.
  */
 fun interface TurnContextSource {
     suspend fun contextFor(question: String, ledger: ToolLedger): TurnContext
