@@ -29,6 +29,16 @@ internal object IndiaChatExamples {
             HINGLISH,
         ),
         ChatExample(
+            "Pichle hafte ka kharcha kitna tha?",
+            """{"tool": "get_total_spend", "args": {"range": "last_week", "view": "spent"}}""",
+            HINGLISH,
+        ),
+        ChatExample(
+            "Pichle mahine kitna kharch hua?",
+            """{"tool": "get_total_spend", "args": {"range": "last_month", "view": "spent"}}""",
+            HINGLISH,
+        ),
+        ChatExample(
             "Salary aane ke baad se kitna kharch ho gaya?",
             """{"tool": "get_total_spend", "args": {"range": "since_payday", "view": "spent"}}""",
             HINGLISH,
