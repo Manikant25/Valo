@@ -4,6 +4,7 @@ import com.manikant.valo.ai.assistant.AssistantEvent
 import com.manikant.valo.ai.assistant.AssistantRequest
 import com.manikant.valo.ai.assistant.FailureReason
 import com.manikant.valo.ai.assistant.LocalModelEngine
+import com.manikant.valo.ai.assistant.SnapshotContextSource
 import com.manikant.valo.ai.assistant.ToolLedgerSource
 import com.manikant.valo.ai.llm.LlmEngine
 import com.manikant.valo.core.common.money.NumberingStyle
@@ -98,6 +99,9 @@ internal class OnDeviceAssistantRuntime(
 
     private val ledgers = ToolLedgerSource { pipelineLedger() }
 
+    /** Kept across engines, so a reloaded model reuses the snapshot until the ledger changes. */
+    private val contexts = SnapshotContextSource()
+
     /** A runtime failure ends the question (and puts the host in lite mode), never the app. */
     override fun ask(request: AssistantRequest, numbering: NumberingStyle): Flow<AssistantEvent> = flow {
         this@OnDeviceAssistantRuntime.numbering = numbering
@@ -131,8 +135,13 @@ internal class OnDeviceAssistantRuntime(
         val llm = host.engine() ?: return null
         return lock.withLock {
             current?.takeIf { it.first === llm }?.second
-                ?: LocalModelEngine(llm, ledgers, toolDispatcher = toolDispatcher, unloadOnRelease = false)
-                    .also { current = llm to it }
+                ?: LocalModelEngine(
+                    llm,
+                    ledgers,
+                    contexts = contexts,
+                    toolDispatcher = toolDispatcher,
+                    unloadOnRelease = false,
+                ).also { current = llm to it }
         }
     }
 
