@@ -41,6 +41,61 @@ class ToolCallParserTest {
     }
 
     @Test
+    fun `words before a call don't hide it`() {
+        val reply = """I apologize for the error. I will try to find your EMI payments.
+
+{"tool": "get_total_spend", "args": {"range": "this_month"}}"""
+        assertEquals(thisMonth, ToolCallParser.parse(reply))
+        val fenced = """Let me check.
+```json
+{"tool": "get_owed", "args": {}}
+```"""
+        assertEquals(owed, ToolCallParser.parse(fenced))
+    }
+
+    @Test
+    fun `a broken call after words is malformed, and braces in an answer are just text`() {
+        assertTrue(ToolCallParser.parse("""Sure. {"tool": "get_owed", "args": {""") is ParsedReply.Malformed)
+        assertEquals(
+            ParsedReply.Answer("Your {groceries} budget is fine."),
+            ToolCallParser.parse("Your {groceries} budget is fine."),
+        )
+    }
+
+    @Test
+    fun `Gemma's own tool-call syntax is read, with None dropped`() {
+        // Seen on the Fold4.
+        val reply = "<|tool_call>call:get_total_spend(range='this_month', view='cash_flow', " +
+            "group_by=None, filter={'categories': ['emi_loans']})<tool_call|>"
+        val call = (ToolCallParser.parse(reply) as ParsedReply.Call).call
+        assertEquals("get_total_spend", call.name)
+        assertEquals(
+            kotlinx.serialization.json.Json.parseToJsonElement(
+                """{"range": "this_month", "view": "cash_flow", "filter": {"categories": ["emi_loans"]}}""",
+            ),
+            call.args,
+        )
+        assertEquals(owed, ToolCallParser.parse("<|tool_call>call:get_owed()<tool_call|>"))
+        val quoted = ToolCallParser.parse(
+            """call:list_transactions(range='today', filter={'merchants': ['Joe\'s "Cafe"']})""",
+        )
+        assertEquals(
+            kotlinx.serialization.json.Json.parseToJsonElement(
+                """{"range": "today", "filter": {"merchants": ["Joe's \"Cafe\""]}}""",
+            ),
+            (quoted as ParsedReply.Call).call.args,
+        )
+    }
+
+    @Test
+    fun `the constrained reply's direct answer is an answer`() {
+        assertEquals(
+            ParsedReply.Answer("Hi! Ask me about your money."),
+            ToolCallParser.parse("""{"answer": "Hi! Ask me about your money."}"""),
+        )
+    }
+
+    @Test
     fun `the native function-call shape is read too`() {
         assertEquals(owed, ToolCallParser.parse("""{"name": "get_owed", "arguments": {}}"""))
     }

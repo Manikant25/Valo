@@ -1,5 +1,6 @@
 package com.manikant.valo.core.data.llm
 
+import com.manikant.valo.ai.llm.LlmEngine
 import com.manikant.valo.domain.ingest.llm.LlmExtractor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -12,9 +13,9 @@ import kotlinx.coroutines.withContext
 import kotlin.time.Duration
 
 /**
- * Owns the on-device model for the pipeline: loads it when there is work, says whether the
- * pipeline is in lite mode ([status]) and why, and frees it when the work is done. Nothing here
- * throws to the caller: a model that can't be used means templates only.
+ * Owns the on-device model for the pipeline and the assistant: loads it when there is work, says
+ * whether the app is in lite mode ([status]) and why, and frees it when the work is done. Nothing
+ * here throws to the caller: a model that can't be used means templates only.
  *
  * A load that failed isn't tried again in this process until [retry] (a GPU init that crashed or
  * a file that doesn't verify won't fix itself); a missing file is looked for again on every
@@ -52,31 +53,51 @@ class ExtractionModelHost(
     fun loadedExtractor(): LlmExtractor? = extractor
 
     /** The extractor, loading the model first if needed; `null` in lite mode. */
-    @Suppress("TooGenericExceptionCaught") // Any load error means lite mode, never a crash.
     suspend fun extractor(): LlmExtractor? = lock.withLock {
-        extractor?.let { return@withLock it }
-        val reason = failed ?: withContext(ioDispatcher) { liteReason() }
-        if (reason != null) {
-            mutableStatus.value = ModelStatus.Lite(reason)
-            return@withLock null
+        extractor ?: loadLocked()?.let { model ->
+            OnDeviceLlmExtractor(model.engine, checkNotNull(texts), ioDispatcher, timeout).also { extractor = it }
         }
-        val prompts = checkNotNull(texts)
-        mutableStatus.value = ModelStatus.Loading
-        try {
-            val model = withContext(ioDispatcher) { model.load() }
-            loaded = model
-            mutableStatus.value = ModelStatus.Ready(model.backend)
-            OnDeviceLlmExtractor(model.engine, prompts, ioDispatcher, timeout).also { extractor = it }
-        } catch (e: CancellationException) {
-            mutableStatus.value = ModelStatus.Unloaded
-            throw e
-        } catch (e: ModelUnavailableException) {
-            fail(e.reason)
-        } catch (e: Exception) {
-            fail(LiteReason.LoadFailed(describe(e)))
-        } catch (e: LinkageError) {
-            // The runtime's native library didn't load on this device.
-            fail(LiteReason.LoadFailed(describe(e)))
+    }
+
+    /**
+     * The loaded model itself, loading it first if needed; `null` in lite mode. The assistant
+     * shares it with extraction, so only one copy is ever in memory; [unload] frees it for both.
+     */
+    suspend fun engine(): LlmEngine? = lock.withLock { loadLocked()?.engine }
+
+    /** The model if it is loaded now; never loads it. */
+    val loadedEngine: LlmEngine? get() = loaded?.engine
+
+    /** The loaded model, loading it if it isn't; `null` in lite mode. Call under [lock]. */
+    @Suppress("TooGenericExceptionCaught") // Any load error means lite mode, never a crash.
+    private suspend fun loadLocked(): LoadedExtractionModel? {
+        val current = loaded
+        val reason = if (current != null) null else failed ?: withContext(ioDispatcher) { liteReason() }
+        return when {
+            current != null -> current
+
+            reason != null -> {
+                mutableStatus.value = ModelStatus.Lite(reason)
+                null
+            }
+
+            else -> try {
+                mutableStatus.value = ModelStatus.Loading
+                withContext(ioDispatcher) { model.load() }.also {
+                    loaded = it
+                    mutableStatus.value = ModelStatus.Ready(it.backend)
+                }
+            } catch (e: CancellationException) {
+                mutableStatus.value = ModelStatus.Unloaded
+                throw e
+            } catch (e: ModelUnavailableException) {
+                fail(e.reason)
+            } catch (e: Exception) {
+                fail(LiteReason.LoadFailed(describe(e)))
+            } catch (e: LinkageError) {
+                // The runtime's native library didn't load on this device.
+                fail(LiteReason.LoadFailed(describe(e)))
+            }
         }
     }
 
@@ -109,7 +130,7 @@ class ExtractionModelHost(
         if (loaded == null) mutableStatus.value = withContext(ioDispatcher) { initialStatus() }
     }
 
-    private fun fail(reason: LiteReason): LlmExtractor? {
+    private fun fail(reason: LiteReason): LoadedExtractionModel? {
         failed = reason
         mutableStatus.value = ModelStatus.Lite(reason)
         return null

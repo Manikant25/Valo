@@ -34,15 +34,27 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
         val view = OwedEngine(
             snapshot,
         ).owed(DateRange(LocalDate(today.year, today.month, 1), today), ledger.owedAnchors)
+        val home = snapshot.homeCurrency
+        // Owed and credit apart, both positive: a net total with a minus sign gets misread.
+        val owed = view.lines.map { it.outstanding }.filter { !it.isNegative }.sum(home)
+        val credit = view.lines.map { it.outstanding }.filter { it.isNegative }.sum(home)
         return buildJsonObject {
-            put("total_owed", text.money(view.total))
+            put("total_owed", text.money(owed))
+            if (credit.isNegative) put("total_credit_balance", text.money(-credit))
             putJsonArray("accounts") { view.lines.forEach { addJsonObject { owedLine(it) } } }
         }
     }
 
     private fun JsonObjectBuilder.owedLine(line: OwedLine) {
         put("name", text.instrument(line.instrumentId))
-        put("owed", text.money(line.outstanding))
+        // A negative balance is money the card owes the user. Small models drop a minus sign, so it
+        // is said in words (seen on the Fold4: a credit balance was read as a debt).
+        if (line.outstanding.isNegative) {
+            put("owed", text.money(Money.zero(line.outstanding.currency)))
+            put("credit_balance", text.money(-line.outstanding))
+        } else {
+            put("owed", text.money(line.outstanding))
+        }
         line.billedUnpaid?.let { put("bill_unpaid", text.money(it)) }
         line.latestCycle?.let { cycle ->
             put("bill_due_date", text.date(cycle.dueDate))

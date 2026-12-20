@@ -102,6 +102,26 @@ class LocalModelEngineTest {
     }
 
     @Test
+    fun `with a grammar the tool pick is constrained, and the answer after a result is free text`() = runTest {
+        val llm = ScriptedLlm(spendCall, "You've spent ₹2,500.", constrained = true)
+        val events = engine(llm).events("Spent?")
+
+        assertTrue(llm.parents.single().options.constrainedOutput)
+        assertEquals(listOf(true, false), llm.schemas.map { it != null })
+        assertTrue(llm.schemas.first()!!.contains("\"answer\""))
+        assertTrue(events.filterIsInstance<AssistantEvent.AnswerDelta>().size > 1)
+    }
+
+    @Test
+    fun `a constrained direct answer needs no tool`() = runTest {
+        val events = engine(
+            ScriptedLlm("""{"answer": "Hi! Ask me about your money."}""", constrained = true),
+        ).events("Hi")
+        assertEquals("Hi! Ask me about your money.", (events.last() as AssistantEvent.Answered).answer.text)
+        assertTrue(events.none { it is AssistantEvent.CheckingData })
+    }
+
+    @Test
     fun `the model loads once and every question forks the same prefilled parent`() = runTest {
         val llm = ScriptedLlm("First answer.", "Second answer.")
         val engine = engine(llm)
@@ -159,6 +179,18 @@ class LocalModelEngineTest {
     }
 
     @Test
+    fun `words streamed before a call are retracted, and the call runs`() = runTest {
+        val llm = ScriptedLlm("Sorry, let me check that again. $spendCall", "You've spent ₹2,500.")
+        val events = engine(llm).events("Spent?")
+
+        val retracted = events.indexOf(AssistantEvent.AnswerRetracted)
+        assertTrue("retracted", retracted > 0)
+        assertTrue(events.subList(0, retracted).any { it is AssistantEvent.AnswerDelta })
+        assertTrue(events.subList(retracted, events.size).any { it is AssistantEvent.CheckingData })
+        assertEquals("You've spent ₹2,500.", (events.last() as AssistantEvent.Answered).answer.text)
+    }
+
+    @Test
     fun `a reply that may be a call is held back, then shown whole`() = runTest {
         val events = engine(ScriptedLlm("Reply: Aapne ₹2,500 kharch kiye.")).events("Kitna kharcha?")
         val deltas = events.filterIsInstance<AssistantEvent.AnswerDelta>()
@@ -200,19 +232,35 @@ class LocalModelEngineTest {
         assertEquals(2, llm.parents.size)
     }
 
+    @Test
+    fun `a shared model stays loaded on release, and the next question opens a new parent`() = runTest {
+        val llm = ScriptedLlm("One.", "Two.")
+        val engine =
+            LocalModelEngine(llm, { ledger }, toolDispatcher = UnconfinedTestDispatcher(), unloadOnRelease = false)
+        engine.events("One?")
+        engine.release()
+
+        assertTrue(llm.isLoaded)
+        assertEquals(SessionState.Closed, llm.parents.single().state)
+        assertTrue(engine.events("Two?").last() is AssistantEvent.Answered)
+        assertEquals(2, llm.parents.size)
+        assertEquals(1, llm.loads)
+    }
+
     /**
      * An [LlmEngine] that replies with [replies] in order, a few characters per token, whichever
      * session asks. [HANG] emits a token and then waits until cancelled, like a long generation.
      */
-    private class ScriptedLlm(vararg replies: String) : LlmEngine {
+    private class ScriptedLlm(vararg replies: String, constrained: Boolean = false) : LlmEngine {
         private val queue = ArrayDeque(replies.toList())
         val prompts = mutableListOf<String>()
+        val schemas = mutableListOf<String?>()
         val parents = mutableListOf<ScriptedSession>()
         val forks = mutableListOf<ScriptedSession>()
         var loads = 0
 
         override val capabilities =
-            LlmCapabilities(constrainedJson = false, forkReusesCache = true, reportsStats = false)
+            LlmCapabilities(constrainedJson = constrained, forkReusesCache = true, reportsStats = false)
         override var isLoaded = false
 
         override suspend fun load() {
@@ -238,6 +286,7 @@ class LocalModelEngineTest {
             override fun generate(prompt: String, options: GenerationOptions): Flow<Token> = flow {
                 check(state == SessionState.Ready) { "session is $state" }
                 prompts += prompt
+                schemas += options.jsonSchema
                 val reply = queue.removeFirst()
                 try {
                     if (reply == HANG) {

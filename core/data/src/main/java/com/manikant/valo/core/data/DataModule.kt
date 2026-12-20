@@ -1,5 +1,9 @@
 package com.manikant.valo.core.data
 
+import com.manikant.valo.ai.assistant.FileExampleVectorStore
+import com.manikant.valo.core.data.assistant.AssistantRuntime
+import com.manikant.valo.core.data.assistant.OnDeviceAssistantRuntime
+import com.manikant.valo.core.data.assistant.PackExampleSelector
 import com.manikant.valo.core.data.fixture.AssetFixtureFiles
 import com.manikant.valo.core.data.fixture.FixtureFiles
 import com.manikant.valo.core.data.home.DefaultHomeRepository
@@ -32,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
+import java.io.File
 import kotlin.time.Clock
 
 /**
@@ -42,6 +47,8 @@ import kotlin.time.Clock
  * `NoExtractionModel` in builds without one (templates only). Nothing is created until a screen
  * asks for the repository; creating it reads the stored ledger and starts live capture. Home's
  * snapshot is worked out from the repository's ledger and cached for every screen that shows it.
+ * The assistant shares the extraction model through `ExtractionModelHost`, and picks its examples
+ * with the `ExampleEmbedderSource` `:app` binds (`ExampleEmbedderSource.NONE` for word overlap).
  */
 val dataModule = module {
     single<LedgerStore> {
@@ -93,5 +100,22 @@ val dataModule = module {
     }
     single<SafeToSpendSource> {
         EngineSafeToSpendSource(pipeline = get(), clock = Clock.System, workDispatcher = Dispatchers.Default)
+    }
+    single<AssistantRuntime> {
+        OnDeviceAssistantRuntime(
+            host = get(),
+            pipeline = get<PipelineRepository>().state,
+            clock = Clock.System,
+            toolDispatcher = Dispatchers.Default,
+            examples = PackExampleSelector(
+                regions = get(),
+                embedders = get(),
+                // Derived from the bank and the model, so it stays out of backups.
+                vectors = FileExampleVectorStore(
+                    File(androidContext().noBackupFilesDir, "assistant/example_vectors.bin"),
+                ),
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            ),
+        )
     }
 }

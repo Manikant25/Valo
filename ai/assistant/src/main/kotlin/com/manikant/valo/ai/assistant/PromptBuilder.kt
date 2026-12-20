@@ -156,15 +156,16 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
 
         private val RULES = listOf(
             """For a money question, reply with only one tool call: {"tool": name, "args": {...}}. Then answer """ +
-                "from its result in plain text, or call one more tool. If the snapshot already answers, just answer.",
+                "from its result in plain text, or call one more tool. " +
+                """If no data is needed, or the snapshot already answers, reply {"answer": "..."}.""",
             "Copy amounts, dates and percentages exactly from results or the snapshot. Never add up, convert or " +
                 "invent numbers.",
-            "Ranges are names from the list, never dates. view cash_flow is money leaving the accounts, card bills " +
-                "included; otherwise spent.",
+            "Ranges are names from the list, never dates; with no period in the question, use this_month. " +
+                "view is spent, unless the question is about money leaving the accounts (cash_flow).",
             "Amounts in arguments are whole numbers as said (8,000 is 8000). Use ids from the snapshot and " +
                 """"Resolved terms" filters exactly.""",
             """If a result is "unavailable", give its message. "not_converted" means some amounts have no """ +
-                "exchange rate yet.",
+                """exchange rate yet. "credit_balance" is money a card owes the user, not a debt.""",
             "No investment, tax, insurance or loan advice, and no product picks.",
             "Answer in at most 100 words, in the user's language. Be factual and kind, never shaming.",
         )
