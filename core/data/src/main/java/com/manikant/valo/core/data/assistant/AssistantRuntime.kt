@@ -4,6 +4,7 @@ import com.manikant.valo.ai.assistant.AssistantEvent
 import com.manikant.valo.ai.assistant.AssistantRequest
 import com.manikant.valo.ai.assistant.FailureReason
 import com.manikant.valo.ai.assistant.LocalModelEngine
+import com.manikant.valo.ai.assistant.SnapshotContextSource
 import com.manikant.valo.ai.assistant.ToolLedgerSource
 import com.manikant.valo.ai.llm.LlmEngine
 import com.manikant.valo.core.common.money.NumberingStyle
@@ -67,8 +68,8 @@ interface AssistantRuntime {
     fun ask(request: AssistantRequest, numbering: NumberingStyle): Flow<AssistantEvent>
 
     /**
-     * The app went to the background: stop a running question and close the chat's sessions, and
-     * free the model unless extraction is using it right now.
+     * The app went to the background: stop a running question and close the chat's sessions, free
+     * the embedding model, and free the model unless extraction is using it right now.
      */
     suspend fun onBackground()
 }
@@ -84,6 +85,8 @@ internal class OnDeviceAssistantRuntime(
     private val pipeline: StateFlow<PipelineState>,
     private val clock: Clock,
     private val toolDispatcher: CoroutineDispatcher,
+    /** The few-shot examples; null keeps the three fixed ones. */
+    private val examples: PackExampleSelector? = null,
 ) : AssistantRuntime {
 
     override val status: Flow<AssistantStatus> = host.status.map { it.toAssistantStatus() }.distinctUntilChanged()
@@ -97,6 +100,10 @@ internal class OnDeviceAssistantRuntime(
     private var numbering: NumberingStyle = NumberingStyle.International
 
     private val ledgers = ToolLedgerSource { pipelineLedger() }
+
+    /** Kept across engines, so a reloaded model reuses the snapshot until the ledger changes. */
+    private val contexts =
+        examples?.let(::SnapshotContextSource) ?: SnapshotContextSource()
 
     /** A runtime failure ends the question (and puts the host in lite mode), never the app. */
     override fun ask(request: AssistantRequest, numbering: NumberingStyle): Flow<AssistantEvent> = flow {
@@ -123,6 +130,7 @@ internal class OnDeviceAssistantRuntime(
             current?.second?.release()
             current = null
         }
+        examples?.release()
         if (!pipeline.value.modelQueue.running) host.unload()
     }
 
@@ -131,8 +139,13 @@ internal class OnDeviceAssistantRuntime(
         val llm = host.engine() ?: return null
         return lock.withLock {
             current?.takeIf { it.first === llm }?.second
-                ?: LocalModelEngine(llm, ledgers, toolDispatcher = toolDispatcher, unloadOnRelease = false)
-                    .also { current = llm to it }
+                ?: LocalModelEngine(
+                    llm,
+                    ledgers,
+                    contexts = contexts,
+                    toolDispatcher = toolDispatcher,
+                    unloadOnRelease = false,
+                ).also { current = llm to it }
         }
     }
 

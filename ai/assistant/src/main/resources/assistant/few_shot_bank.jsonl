@@ -1,0 +1,132 @@
+{"id": "en-total-1", "language": "en", "question": "How much have I spent so far this month?", "reply": {"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent"}}}
+{"id": "en-total-2", "language": "en", "question": "What did I spend yesterday?", "reply": {"tool": "get_total_spend", "args": {"range": "yesterday", "view": "spent"}}}
+{"id": "en-total-3", "language": "en", "question": "How much did I spend today?", "reply": {"tool": "get_total_spend", "args": {"range": "today", "view": "spent"}}}
+{"id": "en-total-4", "language": "en", "question": "What was my total spending last week?", "reply": {"tool": "get_total_spend", "args": {"range": "last_week", "view": "spent"}}}
+{"id": "en-total-5", "language": "en", "question": "What did I spend in the last 30 days?", "reply": {"tool": "get_total_spend", "args": {"range": "last_30_days", "view": "spent"}}}
+{"id": "en-total-6", "language": "en", "question": "How much have I spent this year?", "reply": {"tool": "get_total_spend", "args": {"range": "this_year", "view": "spent"}}}
+{"id": "en-total-7", "language": "en", "question": "How much have I spent since my salary came in?", "reply": {"tool": "get_total_spend", "args": {"range": "since_payday", "view": "spent"}}}
+{"id": "en-total-8", "language": "en", "question": "How much have I put on my credit card this billing cycle?", "reply": {"tool": "get_total_spend", "args": {"range": "this_card_cycle", "view": "spent", "filter": {"channels": ["credit_card"]}}}}
+{"id": "en-total-9", "language": "en", "question": "Break down this month's spending by category.", "reply": {"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", "group_by": "category"}}}
+{"id": "en-total-10", "language": "en", "question": "Where did I spend the most this month, by merchant?", "reply": {"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", "group_by": "merchant"}}}
+{"id": "en-total-11", "language": "en", "question": "Show last month's spending for each card and account.", "reply": {"tool": "get_total_spend", "args": {"range": "last_month", "view": "spent", "group_by": "instrument"}}}
+{"id": "en-total-12", "language": "en", "question": "How much did I spend in each currency this month?", "reply": {"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", "group_by": "currency"}}}
+{"id": "en-total-13", "language": "en", "question": "How did I pay for things this month: cards, account or cash?", "reply": {"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", "group_by": "channel"}}}
+{"id": "en-category-14", "language": "en", "question": "How much did I spend on groceries this month?", "reply": {"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", "filter": {"categories": ["groceries"]}}}}
+{"id": "en-category-15", "language": "en", "question": "What did restaurants cost me last month?", "reply": {"tool": "get_total_spend", "args": {"range": "last_month", "view": "spent", "filter": {"categories": ["dining_out"]}}}}
+{"id": "en-category-16", "language": "en", "question": "How much went on fuel in the last 90 days?", "reply": {"tool": "get_total_spend", "args": {"range": "last_90_days", "view": "spent", "filter": {"categories": ["fuel"]}}}}
+{"id": "en-category-17", "language": "en", "question": "What did I spend on taxis and transport this week?", "reply": {"tool": "get_total_spend", "args": {"range": "this_week", "view": "spent", "filter": {"categories": ["transport"]}}}}
+{"id": "en-category-18", "language": "en", "question": "How much rent have I paid this year?", "reply": {"tool": "get_total_spend", "args": {"range": "this_year", "view": "spent", "filter": {"categories": ["rent"]}}}}
+{"id": "en-category-19", "language": "en", "question": "How much do my subscriptions cost this month?", "reply": {"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", "filter": {"categories": ["subscriptions"]}}}}
+{"id": "en-category-20", "language": "en", "question": "What have doctors and medicines cost me this year?", "reply": {"tool": "get_total_spend", "args": {"range": "this_year", "view": "spent", "filter": {"categories": ["health"]}}}}
+{"id": "en-category-21", "language": "en", "question": "How much did I spend shopping last week?", "reply": {"tool": "get_total_spend", "args": {"range": "last_week", "view": "spent", "filter": {"categories": ["shopping"]}}}}
+{"id": "en-category-22", "language": "en", "question": "What has travel cost me this year?", "reply": {"tool": "get_total_spend", "args": {"range": "this_year", "view": "spent", "filter": {"categories": ["travel"]}}}}
+{"id": "en-category-23", "language": "en", "question": "How much went on movies and entertainment last month?", "reply": {"tool": "get_total_spend", "args": {"range": "last_month", "view": "spent", "filter": {"categories": ["entertainment"]}}}}
+{"id": "en-category-24", "language": "en", "question": "How much money did I send to family this month?", "reply": {"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", "filter": {"categories": ["family_p2p"]}}}}
+{"id": "en-category-25", "language": "en", "question": "How much cash have I taken out this month?", "reply": {"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", "filter": {"categories": ["cash"]}}}}
+{"id": "en-category-26", "language": "en", "question": "What did electricity, water and phone bills cost last month?", "reply": {"tool": "get_total_spend", "args": {"range": "last_month", "view": "spent", "filter": {"categories": ["bills_utilities"]}}}}
+{"id": "en-category-27", "language": "en", "question": "How much am I paying towards loans this month?", "reply": {"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", "filter": {"categories": ["emi_loans"]}}}}
+{"id": "en-category-28", "language": "en", "question": "How much did courses and books cost in the last 90 days?", "reply": {"tool": "get_total_spend", "args": {"range": "last_90_days", "view": "spent", "filter": {"categories": ["education"]}}}}
+{"id": "en-category-29", "language": "en", "question": "How much did I spend on food this week?", "reply": {"tool": "get_total_spend", "args": {"range": "this_week", "view": "spent", "filter": {"categories": ["food_delivery", "dining_out"]}}}}
+{"id": "en-category-30", "language": "en", "question": "How much did food delivery apps take from me in the last 30 days?", "reply": {"tool": "get_total_spend", "args": {"range": "last_30_days", "view": "spent", "filter": {"categories": ["food_delivery"]}}}}
+{"id": "en-merchant-31", "language": "en", "question": "How much did I spend at Brewhaus this month?", "reply": {"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", "filter": {"merchants": ["Brewhaus"]}}}}
+{"id": "en-merchant-32", "language": "en", "question": "How much have I paid CityCab in the last 30 days?", "reply": {"tool": "get_total_spend", "args": {"range": "last_30_days", "view": "spent", "filter": {"merchants": ["CityCab"]}}}}
+{"id": "en-merchant-33", "language": "en", "question": "Total spent at Greenleaf Market this year?", "reply": {"tool": "get_total_spend", "args": {"range": "this_year", "view": "spent", "filter": {"merchants": ["Greenleaf Market"]}}}}
+{"id": "en-channel-34", "language": "en", "question": "How much did I spend on my credit cards this month?", "reply": {"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", "filter": {"channels": ["credit_card"]}}}}
+{"id": "en-channel-35", "language": "en", "question": "How much did I spend with my debit card last month?", "reply": {"tool": "get_total_spend", "args": {"range": "last_month", "view": "spent", "filter": {"channels": ["debit_card"]}}}}
+{"id": "en-channel-36", "language": "en", "question": "How much have I bought on pay-later this month?", "reply": {"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", "filter": {"channels": ["bnpl"]}}}}
+{"id": "en-currency-37", "language": "en", "question": "How much did I spend in euros this month?", "reply": {"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", "filter": {"currencies": ["EUR"]}}}}
+{"id": "en-currency-38", "language": "en", "question": "What did my dollar purchases come to this year?", "reply": {"tool": "get_total_spend", "args": {"range": "this_year", "view": "spent", "filter": {"currencies": ["USD"]}}}}
+{"id": "en-cash_flow-39", "language": "en", "question": "How much came in and how much went out this month?", "reply": {"tool": "get_total_spend", "args": {"range": "this_month", "view": "cash_flow"}}}
+{"id": "en-cash_flow-40", "language": "en", "question": "What was my net cash flow last month?", "reply": {"tool": "get_total_spend", "args": {"range": "last_month", "view": "cash_flow"}}}
+{"id": "en-cash_flow-41", "language": "en", "question": "Did more money leave my accounts than came in since payday?", "reply": {"tool": "get_total_spend", "args": {"range": "since_payday", "view": "cash_flow"}}}
+{"id": "en-compare-42", "language": "en", "question": "Am I spending more this month than last month?", "reply": {"tool": "compare_periods", "args": {"range_a": "this_month", "range_b": "last_month", "view": "spent"}}}
+{"id": "en-compare-43", "language": "en", "question": "How does this week's dining out compare with last week?", "reply": {"tool": "compare_periods", "args": {"range_a": "this_week", "range_b": "last_week", "view": "spent", "filter": {"categories": ["dining_out"]}}}}
+{"id": "en-compare-44", "language": "en", "question": "Did fuel cost more this month than last?", "reply": {"tool": "compare_periods", "args": {"range_a": "this_month", "range_b": "last_month", "view": "spent", "filter": {"categories": ["fuel"]}}}}
+{"id": "en-compare-45", "language": "en", "question": "Has my shopping gone up since last month?", "reply": {"tool": "compare_periods", "args": {"range_a": "this_month", "range_b": "last_month", "view": "spent", "filter": {"categories": ["shopping"]}}}}
+{"id": "en-compare-46", "language": "en", "question": "Compare money in and out this month with last month.", "reply": {"tool": "compare_periods", "args": {"range_a": "this_month", "range_b": "last_month", "view": "cash_flow"}}}
+{"id": "en-compare-47", "language": "en", "question": "Did I spend more on transport this month or last month?", "reply": {"tool": "compare_periods", "args": {"range_a": "this_month", "range_b": "last_month", "view": "spent", "filter": {"categories": ["transport"]}}}}
+{"id": "en-compare-48", "language": "en", "question": "Is this week costing me more than last week?", "reply": {"tool": "compare_periods", "args": {"range_a": "this_week", "range_b": "last_week", "view": "spent"}}}
+{"id": "en-compare-49", "language": "en", "question": "Are my subscriptions costing more than last month?", "reply": {"tool": "compare_periods", "args": {"range_a": "this_month", "range_b": "last_month", "view": "spent", "filter": {"categories": ["subscriptions"]}}}}
+{"id": "en-compare-50", "language": "en", "question": "Have I been to Brewhaus more than last month? How much more did it cost?", "reply": {"tool": "compare_periods", "args": {"range_a": "this_month", "range_b": "last_month", "view": "spent", "filter": {"merchants": ["Brewhaus"]}}}}
+{"id": "en-compare-51", "language": "en", "question": "Compare my card spending this month with last month.", "reply": {"tool": "compare_periods", "args": {"range_a": "this_month", "range_b": "last_month", "view": "spent", "filter": {"channels": ["credit_card"]}}}}
+{"id": "en-compare-52", "language": "en", "question": "Was yesterday more expensive than today?", "reply": {"tool": "compare_periods", "args": {"range_a": "today", "range_b": "yesterday", "view": "spent"}}}
+{"id": "en-owed-53", "language": "en", "question": "What's my credit card balance?", "reply": {"tool": "get_owed", "args": {}}}
+{"id": "en-owed-54", "language": "en", "question": "How much is left to pay on my cards?", "reply": {"tool": "get_owed", "args": {}}}
+{"id": "en-owed-55", "language": "en", "question": "Do I owe anything on my pay-later account?", "reply": {"tool": "get_owed", "args": {}}}
+{"id": "en-owed-56", "language": "en", "question": "What's my total card debt right now?", "reply": {"tool": "get_owed", "args": {}}}
+{"id": "en-owed-57", "language": "en", "question": "Is any of my cards in credit?", "reply": {"tool": "get_owed", "args": {}}}
+{"id": "en-owed-58", "language": "en", "question": "Is my last card bill paid?", "reply": {"tool": "get_owed", "args": {}}}
+{"id": "en-dues-59", "language": "en", "question": "What bills are due this week?", "reply": {"tool": "get_upcoming_dues", "args": {"range": "this_week"}}}
+{"id": "en-dues-60", "language": "en", "question": "Is any payment due today?", "reply": {"tool": "get_upcoming_dues", "args": {"range": "today"}}}
+{"id": "en-dues-61", "language": "en", "question": "What do I still have to pay before the month ends?", "reply": {"tool": "get_upcoming_dues", "args": {"range": "this_month"}}}
+{"id": "en-dues-62", "language": "en", "question": "When is my next card bill due?", "reply": {"tool": "get_upcoming_dues", "args": {"range": "this_month"}}}
+{"id": "en-dues-63", "language": "en", "question": "Which loan instalments are due this month?", "reply": {"tool": "get_upcoming_dues", "args": {"range": "this_month"}}}
+{"id": "en-dues-64", "language": "en", "question": "What payments are left for the rest of the year?", "reply": {"tool": "get_upcoming_dues", "args": {"range": "this_year"}}}
+{"id": "en-safe-65", "language": "en", "question": "How much can I spend today?", "reply": {"tool": "get_safe_to_spend", "args": {}}}
+{"id": "en-safe-66", "language": "en", "question": "What's safe to spend until payday?", "reply": {"tool": "get_safe_to_spend", "args": {}}}
+{"id": "en-safe-67", "language": "en", "question": "How much do I have left to spend per day?", "reply": {"tool": "get_safe_to_spend", "args": {}}}
+{"id": "en-safe-68", "language": "en", "question": "Am I on track until my next salary?", "reply": {"tool": "get_safe_to_spend", "args": {}}}
+{"id": "en-safe-69", "language": "en", "question": "What's my daily budget right now?", "reply": {"tool": "get_safe_to_spend", "args": {}}}
+{"id": "en-afford-70", "language": "en", "question": "Can I afford a 3,000 jacket?", "reply": {"tool": "check_affordability", "args": {"amount": 3000}}}
+{"id": "en-afford-71", "language": "en", "question": "Is a 45,000 laptop OK right now?", "reply": {"tool": "check_affordability", "args": {"amount": 45000}}}
+{"id": "en-afford-72", "language": "en", "question": "Can I buy a 1,200 concert ticket this week?", "reply": {"tool": "check_affordability", "args": {"amount": 1200}}}
+{"id": "en-afford-73", "language": "en", "question": "Do I have room for a 15,000 weekend away?", "reply": {"tool": "check_affordability", "args": {"amount": 15000}}}
+{"id": "en-afford-74", "language": "en", "question": "Can I spend 200 dollars on a gift?", "reply": {"tool": "check_affordability", "args": {"amount": 200, "currency": "USD"}}}
+{"id": "en-afford-75", "language": "en", "question": "Would 500 euros on flights be fine?", "reply": {"tool": "check_affordability", "args": {"amount": 500, "currency": "EUR"}}}
+{"id": "en-afford-76", "language": "en", "question": "If I spend 7,000 on a dinner party, what's left for the month?", "reply": {"tool": "check_affordability", "args": {"amount": 7000}}}
+{"id": "en-afford-77", "language": "en", "question": "Should I buy the 18,500 phone or wait?", "reply": {"tool": "check_affordability", "args": {"amount": 18500}}}
+{"id": "en-goal-78", "language": "en", "question": "How are my savings goals going?", "reply": {"tool": "get_goal_status", "args": {}}}
+{"id": "en-goal-79", "language": "en", "question": "Am I on track for my goals?", "reply": {"tool": "get_goal_status", "args": {}}}
+{"id": "en-goal-80", "language": "en", "question": "How close am I to my savings target?", "reply": {"tool": "get_goal_status", "args": {}}}
+{"id": "en-goal-81", "language": "en", "question": "When will I reach my goal?", "reply": {"tool": "get_goal_status", "args": {}}}
+{"id": "en-cut-82", "language": "en", "question": "If I cut food delivery by 20%, how much would I save?", "reply": {"tool": "simulate_cut", "args": {"filter": {"categories": ["food_delivery"]}, "percent": 20}}}
+{"id": "en-cut-83", "language": "en", "question": "What if I spent half as much on shopping?", "reply": {"tool": "simulate_cut", "args": {"filter": {"categories": ["shopping"]}, "percent": 50}}}
+{"id": "en-cut-84", "language": "en", "question": "How much would cutting subscriptions by a quarter save?", "reply": {"tool": "simulate_cut", "args": {"filter": {"categories": ["subscriptions"]}, "percent": 25}}}
+{"id": "en-cut-85", "language": "en", "question": "What if I took 10% fewer taxis?", "reply": {"tool": "simulate_cut", "args": {"filter": {"categories": ["transport"]}, "percent": 10}}}
+{"id": "en-cut-86", "language": "en", "question": "What would I save if I stopped eating out completely?", "reply": {"tool": "simulate_cut", "args": {"filter": {"categories": ["dining_out"]}, "percent": 100}}}
+{"id": "en-cut-87", "language": "en", "question": "How much do I save a month if I go to Brewhaus 30% less?", "reply": {"tool": "simulate_cut", "args": {"filter": {"merchants": ["Brewhaus"]}, "percent": 30}}}
+{"id": "en-cut-88", "language": "en", "question": "Cut entertainment by 40%: what does that give me?", "reply": {"tool": "simulate_cut", "args": {"filter": {"categories": ["entertainment"]}, "percent": 40}}}
+{"id": "en-recurring-89", "language": "en", "question": "What gets charged automatically every month?", "reply": {"tool": "get_recurring", "args": {}}}
+{"id": "en-recurring-90", "language": "en", "question": "Show my recurring payments.", "reply": {"tool": "get_recurring", "args": {}}}
+{"id": "en-recurring-91", "language": "en", "question": "Which standing instructions and mandates do I have?", "reply": {"tool": "get_recurring", "args": {}}}
+{"id": "en-recurring-92", "language": "en", "question": "Did any regular payment change its amount recently?", "reply": {"tool": "get_recurring", "args": {}}}
+{"id": "en-recurring-93", "language": "en", "question": "When does my streaming subscription renew?", "reply": {"tool": "get_recurring", "args": {}}}
+{"id": "en-recurring-94", "language": "en", "question": "List my fixed monthly payments.", "reply": {"tool": "get_recurring", "args": {}}}
+{"id": "en-refund-95", "language": "en", "question": "Am I waiting on any refunds?", "reply": {"tool": "get_pending_refunds", "args": {}}}
+{"id": "en-refund-96", "language": "en", "question": "My order was cancelled. Did the money come back?", "reply": {"tool": "get_pending_refunds", "args": {}}}
+{"id": "en-refund-97", "language": "en", "question": "Which failed payments haven't been returned yet?", "reply": {"tool": "get_pending_refunds", "args": {}}}
+{"id": "en-refund-98", "language": "en", "question": "Is any money stuck in a failed transaction?", "reply": {"tool": "get_pending_refunds", "args": {}}}
+{"id": "en-refund-99", "language": "en", "question": "I returned a pair of shoes. Was I refunded?", "reply": {"tool": "get_pending_refunds", "args": {}}}
+{"id": "en-avoidable-100", "language": "en", "question": "Did I pay any late fees this year?", "reply": {"tool": "get_avoidable_costs", "args": {"range": "this_year"}}}
+{"id": "en-avoidable-101", "language": "en", "question": "How much interest did I pay last month?", "reply": {"tool": "get_avoidable_costs", "args": {"range": "last_month"}}}
+{"id": "en-avoidable-102", "language": "en", "question": "What fees could I have avoided this month?", "reply": {"tool": "get_avoidable_costs", "args": {"range": "this_month"}}}
+{"id": "en-avoidable-103", "language": "en", "question": "Any foreign currency markup in the last 90 days?", "reply": {"tool": "get_avoidable_costs", "args": {"range": "last_90_days"}}}
+{"id": "en-avoidable-104", "language": "en", "question": "Have bank charges eaten my money lately?", "reply": {"tool": "get_avoidable_costs", "args": {"range": "last_30_days"}}}
+{"id": "en-unexplained-105", "language": "en", "question": "Where did my cash go this month?", "reply": {"tool": "get_unexplained_outflows", "args": {"range": "this_month"}}}
+{"id": "en-unexplained-106", "language": "en", "question": "Which ATM withdrawals haven't been accounted for in the last 30 days?", "reply": {"tool": "get_unexplained_outflows", "args": {"range": "last_30_days"}}}
+{"id": "en-unexplained-107", "language": "en", "question": "What wallet top-ups did I not track last month?", "reply": {"tool": "get_unexplained_outflows", "args": {"range": "last_month"}}}
+{"id": "en-unexplained-108", "language": "en", "question": "How much cash is unaccounted for this year?", "reply": {"tool": "get_unexplained_outflows", "args": {"range": "this_year"}}}
+{"id": "en-unexplained-109", "language": "en", "question": "What money left without a clear reason this week?", "reply": {"tool": "get_unexplained_outflows", "args": {"range": "this_week"}}}
+{"id": "en-balance-110", "language": "en", "question": "Why did my account balance drop this week?", "reply": {"tool": "explain_balance_change", "args": {"range": "this_week"}}}
+{"id": "en-balance-111", "language": "en", "question": "What took the biggest chunk out of my account last month?", "reply": {"tool": "explain_balance_change", "args": {"range": "last_month"}}}
+{"id": "en-balance-112", "language": "en", "question": "Why do I have less money than I expected?", "reply": {"tool": "explain_balance_change", "args": {"range": "this_month"}}}
+{"id": "en-balance-113", "language": "en", "question": "Where did my salary go?", "reply": {"tool": "explain_balance_change", "args": {"range": "since_payday"}}}
+{"id": "en-balance-114", "language": "en", "question": "What were the big outflows in the last 30 days?", "reply": {"tool": "explain_balance_change", "args": {"range": "last_30_days"}}}
+{"id": "en-list-115", "language": "en", "question": "Show my last 5 transactions.", "reply": {"tool": "list_transactions", "args": {"range": "last_30_days", "limit": 5}}}
+{"id": "en-list-116", "language": "en", "question": "Show today's transactions.", "reply": {"tool": "list_transactions", "args": {"range": "today"}}}
+{"id": "en-list-117", "language": "en", "question": "List my food delivery orders this week.", "reply": {"tool": "list_transactions", "args": {"range": "this_week", "filter": {"categories": ["food_delivery"]}}}}
+{"id": "en-list-118", "language": "en", "question": "Show yesterday's card transactions.", "reply": {"tool": "list_transactions", "args": {"range": "yesterday", "filter": {"channels": ["credit_card"]}}}}
+{"id": "en-list-119", "language": "en", "question": "Show my payments to CityCab last month.", "reply": {"tool": "list_transactions", "args": {"range": "last_month", "filter": {"merchants": ["CityCab"]}}}}
+{"id": "en-list-120", "language": "en", "question": "Did I pay my internet bill this month?", "reply": {"tool": "list_transactions", "args": {"range": "this_month", "filter": {"categories": ["bills_utilities"]}, "limit": 5}}}
+{"id": "en-list-121", "language": "en", "question": "Show my euro transactions this month.", "reply": {"tool": "list_transactions", "args": {"range": "this_month", "filter": {"currencies": ["EUR"]}}}}
+{"id": "en-list-122", "language": "en", "question": "Did I pay rent this month?", "reply": {"tool": "list_transactions", "args": {"range": "this_month", "filter": {"categories": ["rent"]}, "limit": 3}}}
+{"id": "en-list-123", "language": "en", "question": "Show my last 3 transfers to family.", "reply": {"tool": "list_transactions", "args": {"range": "last_90_days", "filter": {"categories": ["family_p2p"]}, "limit": 3}}}
+{"id": "en-list-124", "language": "en", "question": "When did I last buy groceries?", "reply": {"tool": "list_transactions", "args": {"range": "last_30_days", "filter": {"categories": ["groceries"]}, "limit": 1}}}
+{"id": "en-chat-125", "language": "en", "question": "Hi", "reply": {"answer": "Hi! Ask me about your spending, bills, cards or savings."}}
+{"id": "en-chat-126", "language": "en", "question": "Thanks!", "reply": {"answer": "You're welcome!"}}
+{"id": "en-chat-127", "language": "en", "question": "What can you do?", "reply": {"answer": "I read your money data on this phone: spending, cards, bills, refunds and goals. Ask me a question about any of them."}}
+{"id": "en-chat-128", "language": "en", "question": "Can you send money to my friend?", "reply": {"answer": "I can't move money. I can only read your data and answer questions about it."}}
+{"id": "en-chat-129", "language": "en", "question": "Who can see my data?", "reply": {"answer": "Only you. Your data and the model stay on this phone."}}
+{"id": "en-recurring-130", "language": "en", "question": "Which subscriptions do I have right now?", "reply": {"tool": "get_recurring", "args": {}}}
+{"id": "en-refund-131", "language": "en", "question": "Has the refund for my cancelled order arrived?", "reply": {"tool": "get_pending_refunds", "args": {}}}
+{"id": "en-goal-132", "language": "en", "question": "How much longer until my savings goal is done?", "reply": {"tool": "get_goal_status", "args": {}}}
