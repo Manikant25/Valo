@@ -40,6 +40,9 @@ interface RegionPack {
 
     /** Package names of the region's bank and payment apps whose notifications may be read. */
     val notificationApps: Set<String>
+
+    /** Chat examples in the region's languages, added to the assistant's few-shot bank while the pack is on. */
+    val chatExamples: List<ChatExample> get() = emptyList()
 }
 
 /** A pack's defaults: the core never assumes any of these. */
@@ -151,3 +154,15 @@ data class ScamHelp(val textKey: String, val helpline: String?, val reportSite: 
         val GENERIC = ScamHelp(textKey = "scam_help_generic", helpline = null, reportSite = null)
     }
 }
+
+/**
+ * A verified example for the assistant's few-shot bank in the region's languages: a question and
+ * the reply it should get, a tool call as JSON (`{"tool": …, "args": {…}}`) or `{"answer": "…"}`.
+ * The assistant picks the closest few for each question (PROJECT §8 job 2).
+ */
+data class ChatExample(
+    val question: String,
+    val reply: String,
+    /** BCP 47 tag, or a pack's own label for a mixed language (`"hi-Latn"` for Hinglish). */
+    val language: String,
+)
