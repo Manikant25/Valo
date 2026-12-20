@@ -1,0 +1,134 @@
+package com.manikant.valo.ai.assistant
+
+import com.manikant.valo.domain.tools.InvalidCall
+import com.manikant.valo.domain.tools.ToolCall
+import com.manikant.valo.domain.tools.ToolOutcome
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PromptBuilderTest {
+
+    private val builder = PromptBuilder()
+    private val today = LocalDate(2026, 12, 19)
+
+    /** About 150 tokens: the PROJECT §8 money snapshot, as display strings. */
+    private val snapshot = listOf(
+        "- Spent this month so far: ₹71,374 (92% of spending accounted for)",
+        "- Balances: Zenora Salary ••8744 [sal-zen-sav] ₹1,57,983; Kestrel Savings ••8367 [sal-kst-sav] ₹2,38,984",
+        "- Owed: Kestrel Credit Card ••8148 [sal-kst-cc] ₹17,559 due 7 Jan; Amberline Card ••9664 [sal-amb-cc] none",
+        "- Next due: phone EMI ₹8,500 on 10 Jan. Safe to spend: ₹2,140 a day until payday on 1 Jan",
+        "- Goals: Goa trip [goa_trip] ₹60,000 by 30 Jun; Emergency fund [emergency_fund] ₹3,00,000 by 31 Dec",
+    ).joinToString("\n")
+
+    private val examples = listOf(
+        FewShotExample(
+            "How much did I spend on groceries last week?",
+            """{"tool": "get_total_spend", "args": {"range": "last_week", "view": "spent", """ +
+                """"filter": {"categories": ["groceries"]}}}""",
+        ),
+        FewShotExample("Failed payment ka paisa wapas aaya kya?", """{"tool": "get_pending_refunds", "args": {}}"""),
+        FewShotExample(
+            "Is this month worse than last month?",
+            """{"tool": "compare_periods", "args": {"range_a": "this_month", "range_b": "last_month", """ +
+                """"view": "spent"}}""",
+        ),
+    )
+
+    private val history = listOf(
+        ChatTurn(
+            "How much did I spend this month?",
+            "You've spent ₹71,374 this month so far: ₹48,210 from your accounts and ₹23,164 on cards. " +
+                "That's 92% of your spending accounted for; some cash isn't logged yet.",
+        ),
+        ChatTurn(
+            "And on food?",
+            "Food delivery came to ₹6,420 and dining out to ₹3,180 this month, ₹9,600 together on 31 orders.",
+        ),
+    )
+
+    private val full = TurnContext(
+        today = today,
+        snapshot = snapshot,
+        resolvedTerms = """"eating out" → {"categories": ["food_delivery", "dining_out"]}""",
+        examples = examples,
+        notes = listOf("₹8,000 to Ramesh every month is rent", "The Amberline card is my wife's"),
+        history = history,
+    )
+
+    @Test
+    fun `the estimate counts at least what Gemma counted for the S1 tools prompt`() {
+        val s1 = checkNotNull(javaClass.getResource("/s1-tools-prompt.txt")).readText()
+        // Gemma 4 E2B on the Fold4: 1,247 tokens for this system prompt and question, chat template included.
+        assertTrue(EstimatedTokenCounter.count(s1) >= 1_247)
+    }
+
+    @Test
+    fun `a full question fits the 1,200-token budget without dropping anything`() {
+        val question = "Pichle mahine ke comparison mein is mahine eating out pe kitna zyada kharcha hua, aur kyun?"
+        val message = builder.question(question, full)
+        val tokens = builder.tokens(question, full)
+        assertTrue("$tokens tokens", tokens < PromptBuilder.DEFAULT_BUDGET)
+        examples.forEach { assertTrue(message.contains(it.question)) }
+        history.forEach { assertTrue(message.contains(it.question)) }
+        assertTrue(message.contains("Ramesh"))
+        assertTrue(message.endsWith("Question: $question"))
+    }
+
+    @Test
+    fun `the system prompt is fixed, so the runtime can reuse it for every question`() {
+        val system = builder.systemPrompt()
+        assertEquals(system, builder.systemPrompt())
+        assertFalse(system.contains("2026"))
+        assertFalse(system.contains("INR"))
+        assertTrue(system.contains("- get_total_spend(range, view, group_by?, filter?)"))
+        // Room for the question: the snapshot, three examples, two turns and notes take about 550.
+        assertTrue("${EstimatedTokenCounter.count(system)} tokens", EstimatedTokenCounter.count(system) < 700)
+    }
+
+    @Test
+    fun `today, the snapshot and the question are in the question's message`() {
+        val message = builder.question("Kitna bacha hai?", TurnContext(today, snapshot = "- Spent: ₹1,000"))
+        val expected = listOf(
+            "Today is Saturday 19 Dec 2026.",
+            "Money snapshot:",
+            "- Spent: ₹1,000",
+            "Question: Kitna bacha hai?",
+        ).joinToString("\n")
+        assertEquals(expected, message)
+    }
+
+    @Test
+    fun `over budget, history goes first, then examples, then notes, never the snapshot`() {
+        val tight = PromptBuilder(budget = EstimatedTokenCounter.count(builder.systemPrompt()) + 250)
+        val message = tight.question("What about rent?", full)
+        assertFalse(message.contains("Earlier in this chat"))
+        assertTrue(message.contains("Money snapshot"))
+        assertTrue(message.endsWith("Question: What about rent?"))
+        val tokens = tight.tokens("What about rent?", full)
+        assertTrue("$tokens tokens", tokens <= tight.budget)
+    }
+
+    @Test
+    fun `only the last two turns are kept`() {
+        val older = ChatTurn("First question?", "First answer.")
+        val message = builder.question("Next?", TurnContext(today, history = listOf(older) + history))
+        assertFalse(message.contains("First question?"))
+        assertTrue(message.contains(history.last().question))
+    }
+
+    @Test
+    fun `a result tells the model to answer, and the last one forbids another call`() {
+        val done = ToolOutcome.Done(ToolCall("get_owed"), buildJsonObject { put("total_owed", "₹17,559") })
+        val next = builder.toolResult(done, callsLeft = 2)
+        assertTrue(next.startsWith("Result of get_owed:\n" + """{"total_owed":"₹17,559"}""" + "\n"))
+        assertTrue(next.contains("or call one more tool"))
+        assertTrue(builder.toolResult(done, callsLeft = 0).contains("Don't call another tool."))
+        val rejected = ToolOutcome.Rejected(ToolCall("get_owed"), InvalidCall("get_owed", emptyList()))
+        assertTrue(builder.toolResult(rejected, callsLeft = 2).contains("arguments fixed"))
+    }
+}

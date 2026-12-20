@@ -1,0 +1,319 @@
+package com.manikant.valo.ai.assistant
+
+import com.manikant.valo.ai.llm.GenerationOptions
+import com.manikant.valo.ai.llm.GenerationStats
+import com.manikant.valo.ai.llm.LlmCapabilities
+import com.manikant.valo.ai.llm.LlmEngine
+import com.manikant.valo.ai.llm.LlmSession
+import com.manikant.valo.ai.llm.SessionOptions
+import com.manikant.valo.ai.llm.SessionState
+import com.manikant.valo.ai.llm.Token
+import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.common.money.NumberingStyle
+import com.manikant.valo.core.model.Direction
+import com.manikant.valo.core.model.Instrument
+import com.manikant.valo.core.model.InstrumentType
+import com.manikant.valo.core.model.Transaction
+import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.engines.LedgerSnapshot
+import com.manikant.valo.domain.tools.ToolLedger
+import com.manikant.valo.domain.tools.ToolOutcome
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LocalModelEngineTest {
+
+    private val today = LocalDate(2026, 12, 19)
+    private val zone = TimeZone.of("Asia/Kolkata")
+    private val account = Instrument("acct", InstrumentType.BANK_ACCOUNT, null, null, "Savings", null, null, null, true)
+    private val ledger = ToolLedger(
+        snapshot = LedgerSnapshot(
+            instruments = listOf(account),
+            transactions = listOf(
+                Transaction(
+                    id = "groceries",
+                    instrumentId = "acct",
+                    kind = TxnKind.PURCHASE,
+                    amount = Money.ofMajor(2_500, Currency.INR),
+                    direction = Direction.DEBIT,
+                    occurredAt = LocalDate(2026, 12, 5).atStartOfDayIn(zone),
+                    merchantId = "freshmart",
+                    counterparty = null,
+                    categoryId = "groceries",
+                    refNo = null,
+                    balanceAfter = null,
+                    confidence = 1f,
+                    note = null,
+                ),
+            ),
+            links = emptyList(),
+            homeCurrency = Currency.INR,
+            zone = zone,
+        ),
+        today = today,
+        style = NumberingStyle.Indian,
+    )
+
+    private val spendCall = """{"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent"}}"""
+    private val badCall = """{"tool": "get_total_spend", "args": {"range": "december", "view": "spent"}}"""
+
+    private fun engine(llm: ScriptedLlm, maxToolCalls: Int = LocalModelEngine.MAX_TOOL_CALLS): LocalModelEngine =
+        LocalModelEngine(llm, { ledger }, maxToolCalls = maxToolCalls, toolDispatcher = UnconfinedTestDispatcher())
+
+    private suspend fun LocalModelEngine.events(question: String): List<AssistantEvent> =
+        ask(AssistantRequest(question)).toList()
+
+    @Test
+    fun `a tool call, its result, then a streamed answer`() = runTest {
+        val llm = ScriptedLlm(spendCall, "You've spent ₹2,500 this month, all on groceries.")
+        val events = engine(llm).events("How much did I spend this month?")
+
+        assertEquals(AssistantEvent.PreparingModel, events.first())
+        val checking = events.filterIsInstance<AssistantEvent.CheckingData>().single()
+        assertEquals("get_total_spend", checking.call.name)
+        val result = events.filterIsInstance<AssistantEvent.ToolFinished>().single().outcome
+        assertTrue(result is ToolOutcome.Done)
+        assertTrue(result.json.toString().contains("₹2,500"))
+
+        val deltas = events.filterIsInstance<AssistantEvent.AnswerDelta>()
+        assertTrue("streams in pieces", deltas.size > 1)
+        assertEquals("You've spent ₹2,500 this month, all on groceries.", deltas.joinToString("") { it.text })
+        val answer = (events.last() as AssistantEvent.Answered).answer
+        assertEquals("You've spent ₹2,500 this month, all on groceries.", answer.text)
+        assertEquals(listOf(result), answer.toolRuns)
+
+        assertTrue(llm.prompts[0].endsWith("Question: How much did I spend this month?"))
+        assertTrue(llm.prompts[1].startsWith("Result of get_total_spend:"))
+    }
+
+    @Test
+    fun `with a grammar the tool pick is constrained, and the answer after a result is free text`() = runTest {
+        val llm = ScriptedLlm(spendCall, "You've spent ₹2,500.", constrained = true)
+        val events = engine(llm).events("Spent?")
+
+        assertTrue(llm.parents.single().options.constrainedOutput)
+        assertEquals(listOf(true, false), llm.schemas.map { it != null })
+        assertTrue(llm.schemas.first()!!.contains("\"answer\""))
+        assertTrue(events.filterIsInstance<AssistantEvent.AnswerDelta>().size > 1)
+    }
+
+    @Test
+    fun `a constrained direct answer needs no tool`() = runTest {
+        val events = engine(
+            ScriptedLlm("""{"answer": "Hi! Ask me about your money."}""", constrained = true),
+        ).events("Hi")
+        assertEquals("Hi! Ask me about your money.", (events.last() as AssistantEvent.Answered).answer.text)
+        assertTrue(events.none { it is AssistantEvent.CheckingData })
+    }
+
+    @Test
+    fun `the model loads once and every question forks the same prefilled parent`() = runTest {
+        val llm = ScriptedLlm("First answer.", "Second answer.")
+        val engine = engine(llm)
+        engine.events("One?")
+        val second = engine.events("Two?")
+
+        assertFalse(second.contains(AssistantEvent.PreparingModel))
+        assertEquals(1, llm.loads)
+        assertEquals(1, llm.parents.size)
+        val options = llm.parents.single().options
+        assertTrue(options.prefillSystemPrompt)
+        assertEquals(PromptBuilder().systemPrompt(), options.systemPrompt)
+        assertEquals(2, llm.forks.size)
+        assertTrue("each question's fork is closed", llm.forks.all { it.state == SessionState.Closed })
+        assertEquals(SessionState.Ready, llm.parents.single().state)
+    }
+
+    @Test
+    fun `invalid arguments go back to the model once`() = runTest {
+        val llm = ScriptedLlm(badCall, spendCall, "₹2,500.")
+        val events = engine(llm).events("Spent in December?")
+
+        val outcomes = events.filterIsInstance<AssistantEvent.ToolFinished>().map { it.outcome }
+        assertTrue(outcomes[0] is ToolOutcome.Rejected)
+        assertTrue(outcomes[1] is ToolOutcome.Done)
+        assertTrue(llm.prompts[1].contains("invalid_arguments"))
+        assertTrue(events.last() is AssistantEvent.Answered)
+    }
+
+    @Test
+    fun `invalid arguments twice fail the question`() = runTest {
+        val events = engine(ScriptedLlm(badCall, badCall)).events("Spent in December?")
+        val failed = events.last() as AssistantEvent.Failed
+        assertEquals(FailureReason.INVALID_ARGUMENTS, failed.reason)
+        assertEquals(2, failed.toolRuns.size)
+    }
+
+    @Test
+    fun `a malformed call gets one retry`() = runTest {
+        val retried = engine(ScriptedLlm("""{"tool": "get_owed", "args": {""", "Nothing is owed.")).events("Owed?")
+        assertTrue(retried.last() is AssistantEvent.Answered)
+
+        val twice = engine(ScriptedLlm("{oops", "{oops again")).events("Owed?")
+        assertEquals(FailureReason.MALFORMED_REPLY, (twice.last() as AssistantEvent.Failed).reason)
+    }
+
+    @Test
+    fun `after the last allowed call the model must answer`() = runTest {
+        val llm = ScriptedLlm(spendCall, spendCall, spendCall)
+        val events = engine(llm, maxToolCalls = 2).events("Spent?")
+
+        assertTrue(llm.prompts[2].contains("Don't call another tool."))
+        assertEquals(2, events.filterIsInstance<AssistantEvent.CheckingData>().size)
+        assertEquals(FailureReason.TOO_MANY_TOOL_CALLS, (events.last() as AssistantEvent.Failed).reason)
+    }
+
+    @Test
+    fun `words streamed before a call are retracted, and the call runs`() = runTest {
+        val llm = ScriptedLlm("Sorry, let me check that again. $spendCall", "You've spent ₹2,500.")
+        val events = engine(llm).events("Spent?")
+
+        val retracted = events.indexOf(AssistantEvent.AnswerRetracted)
+        assertTrue("retracted", retracted > 0)
+        assertTrue(events.subList(0, retracted).any { it is AssistantEvent.AnswerDelta })
+        assertTrue(events.subList(retracted, events.size).any { it is AssistantEvent.CheckingData })
+        assertEquals("You've spent ₹2,500.", (events.last() as AssistantEvent.Answered).answer.text)
+    }
+
+    @Test
+    fun `a reply that may be a call is held back, then shown whole`() = runTest {
+        val events = engine(ScriptedLlm("Reply: Aapne ₹2,500 kharch kiye.")).events("Kitna kharcha?")
+        val deltas = events.filterIsInstance<AssistantEvent.AnswerDelta>()
+        assertEquals(listOf("Aapne ₹2,500 kharch kiye."), deltas.map { it.text })
+    }
+
+    @Test
+    fun `stopping a question closes its fork only, and the next question works`() = runTest {
+        val llm = ScriptedLlm(ScriptedLlm.HANG, "Second answer.")
+        val engine = engine(llm)
+        val started = CompletableDeferred<Unit>()
+        val job = launch(StandardTestDispatcher(testScheduler)) {
+            engine.ask(AssistantRequest("Long one?")).collect { started.complete(Unit) }
+        }
+        testScheduler.advanceUntilIdle()
+        started.await()
+        job.cancel()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(SessionState.Closed, llm.forks.single().state)
+        assertEquals(SessionState.Ready, llm.parents.single().state)
+        val next = engine.events("Next?")
+        assertTrue(next.last() is AssistantEvent.Answered)
+        assertEquals(1, llm.loads)
+    }
+
+    @Test
+    fun `release unloads the model, and the next question loads it again`() = runTest {
+        val llm = ScriptedLlm("One.", "Two.")
+        val engine = engine(llm)
+        engine.events("One?")
+        engine.release()
+
+        assertFalse(llm.isLoaded)
+        assertEquals(SessionState.Closed, llm.parents.single().state)
+        val again = engine.events("Two?")
+        assertEquals(AssistantEvent.PreparingModel, again.first())
+        assertEquals(2, llm.loads)
+        assertEquals(2, llm.parents.size)
+    }
+
+    @Test
+    fun `a shared model stays loaded on release, and the next question opens a new parent`() = runTest {
+        val llm = ScriptedLlm("One.", "Two.")
+        val engine =
+            LocalModelEngine(llm, { ledger }, toolDispatcher = UnconfinedTestDispatcher(), unloadOnRelease = false)
+        engine.events("One?")
+        engine.release()
+
+        assertTrue(llm.isLoaded)
+        assertEquals(SessionState.Closed, llm.parents.single().state)
+        assertTrue(engine.events("Two?").last() is AssistantEvent.Answered)
+        assertEquals(2, llm.parents.size)
+        assertEquals(1, llm.loads)
+    }
+
+    /**
+     * An [LlmEngine] that replies with [replies] in order, a few characters per token, whichever
+     * session asks. [HANG] emits a token and then waits until cancelled, like a long generation.
+     */
+    private class ScriptedLlm(vararg replies: String, constrained: Boolean = false) : LlmEngine {
+        private val queue = ArrayDeque(replies.toList())
+        val prompts = mutableListOf<String>()
+        val schemas = mutableListOf<String?>()
+        val parents = mutableListOf<ScriptedSession>()
+        val forks = mutableListOf<ScriptedSession>()
+        var loads = 0
+
+        override val capabilities =
+            LlmCapabilities(constrainedJson = constrained, forkReusesCache = true, reportsStats = false)
+        override var isLoaded = false
+
+        override suspend fun load() {
+            if (!isLoaded) loads++
+            isLoaded = true
+        }
+
+        override suspend fun unload() {
+            isLoaded = false
+            (parents + forks).forEach { it.close() }
+        }
+
+        override fun close() = Unit
+
+        override suspend fun openSession(options: SessionOptions): LlmSession {
+            check(isLoaded)
+            return ScriptedSession(options).also { parents += it }
+        }
+
+        inner class ScriptedSession(val options: SessionOptions) : LlmSession {
+            override var state: SessionState = SessionState.Ready
+
+            override fun generate(prompt: String, options: GenerationOptions): Flow<Token> = flow {
+                check(state == SessionState.Ready) { "session is $state" }
+                prompts += prompt
+                schemas += options.jsonSchema
+                val reply = queue.removeFirst()
+                try {
+                    if (reply == HANG) {
+                        emit(Token("Let me "))
+                        awaitCancellation()
+                    }
+                    reply.chunked(CHUNK).forEach { emit(Token(it)) }
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    state = SessionState.Cancelled
+                    throw cancelled
+                }
+            }
+
+            override suspend fun fork(): LlmSession = ScriptedSession(options).also { forks += it }
+
+            override suspend fun tokenCount(): Int = 0
+
+            override fun lastStats(): GenerationStats? = null
+
+            override fun close() {
+                state = SessionState.Closed
+            }
+        }
+
+        companion object {
+            const val HANG = "<hang>"
+            const val CHUNK = 6
+        }
+    }
+}

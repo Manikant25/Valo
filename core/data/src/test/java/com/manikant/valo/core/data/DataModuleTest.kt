@@ -2,6 +2,7 @@ package com.manikant.valo.core.data
 
 import com.manikant.valo.capture.statements.PdfStatementImporter
 import com.manikant.valo.capture.statements.StatementImporter
+import com.manikant.valo.core.data.assistant.ExampleEmbedderSource
 import com.manikant.valo.core.data.llm.ExtractionModel
 import com.manikant.valo.core.data.regions.FixtureRegions
 import com.manikant.valo.core.datastore.AppPreferencesRepository
@@ -29,6 +30,7 @@ class DataModuleTest {
                 PdfStatementImporter::class,
                 TransactionSource::class,
                 ExtractionModel::class,
+                ExampleEmbedderSource::class,
                 AppPreferencesRepository::class,
                 RegionPackRegistry::class,
                 FixtureRegions::class,

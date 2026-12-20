@@ -1,0 +1,121 @@
+package com.manikant.valo.ai.assistant
+
+import com.manikant.valo.domain.tools.ToolCall
+import com.manikant.valo.domain.tools.ToolLedger
+import com.manikant.valo.domain.tools.ToolOutcome
+import kotlinx.coroutines.flow.Flow
+
+/** A question for the assistant, with the chat so far (oldest first). */
+data class AssistantRequest(val question: String, val history: List<ChatTurn> = emptyList())
+
+/** A finished answer and what it was built from, for the "How Valo got this" sheet and the grounding check. */
+data class AssistantAnswer(
+    val text: String,
+    /** Every tool call this question ran, in order, with what it returned. */
+    val toolRuns: List<ToolOutcome>,
+    /** The snapshot, examples and notes the prompt carried. */
+    val context: TurnContext,
+)
+
+/** Why a question got no answer from the model. The chat then shows a template answer or asks again. */
+enum class FailureReason {
+    /** The model's reply looked like a tool call but wasn't one, twice. */
+    MALFORMED_REPLY,
+
+    /** The model's tool arguments were invalid, and invalid again after the error was fed back. */
+    INVALID_ARGUMENTS,
+
+    /** The model kept calling tools after its last allowed call. */
+    TOO_MANY_TOOL_CALLS,
+
+    /** The model replied with nothing. */
+    EMPTY_ANSWER,
+
+    /** There is no model to ask: lite mode (not downloaded, no runtime, or it failed to load). */
+    MODEL_UNAVAILABLE,
+
+    /** The runtime failed while answering. */
+    MODEL_ERROR,
+}
+
+/** What happens while a question is answered, in order; the chat screen draws its states from these. */
+sealed interface AssistantEvent {
+    /** The model is being loaded into memory (seconds, first question after launch or backgrounding). */
+    data object PreparingModel : AssistantEvent
+
+    /** A tool is about to run: "checking your data". */
+    data class CheckingData(val call: ToolCall) : AssistantEvent
+
+    data class ToolFinished(val outcome: ToolOutcome) : AssistantEvent
+
+    /** More of the answer's text, as it is generated. */
+    data class AnswerDelta(val text: String) : AssistantEvent
+
+    /**
+     * The text streamed since the last tool step wasn't the answer: the model was explaining
+     * before a tool call ("Let me check… {"tool": …}"). Drop it; the answer comes later.
+     */
+    data object AnswerRetracted : AssistantEvent
+
+    /** The complete answer. The last event of a successful question. */
+    data class Answered(val answer: AssistantAnswer) : AssistantEvent
+
+    /** No answer. The last event of a failed question; [toolRuns] still say what ran. */
+    data class Failed(val reason: FailureReason, val toolRuns: List<ToolOutcome>) : AssistantEvent
+}
+
+/**
+ * Question in, answer out (PROJECT §4 `AssistantEngine`). [LocalModelEngine] runs the on-device
+ * model; system-model backends may come later behind the same interface.
+ */
+interface AssistantEngine {
+
+    /**
+     * Answers [request]. Collecting starts the question; cancelling the collector stops it (the
+     * stop button) and costs only that question. One question runs at a time: a second waits.
+     */
+    fun ask(request: AssistantRequest): Flow<AssistantEvent>
+
+    /**
+     * Frees the model's memory, e.g. when the app goes to the background. Stops a question that is
+     * running (its collector is cancelled). The next question loads the model again.
+     */
+    suspend fun release()
+}
+
+/** The ledger the tools read, as of now. Read once per question. */
+fun interface ToolLedgerSource {
+    suspend fun current(): ToolLedger
+}
+
+/**
+ * The prompt's context for a question: snapshot, resolved terms, examples and notes.
+ * [SnapshotContextSource] adds the money snapshot; the retriever (S4 #36) will add the rest. Until
+ * then the examples are [BASIC_EXAMPLES], and [BASIC] carries only today's date and them.
+ */
+fun interface TurnContextSource {
+    suspend fun contextFor(question: String, ledger: ToolLedger): TurnContext
+
+    companion object {
+        /**
+         * Three fixed examples in place of the retrieved ones, covering what small models got wrong
+         * on the Fold4: a period ("this month", not today), the `spent` view and plural filter lists.
+         */
+        val BASIC_EXAMPLES: List<FewShotExample> = listOf(
+            // get_total_spend, not get_recurring: a recurring series needs months of history.
+            FewShotExample(
+                "How much EMI am I paying?",
+                """{"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", """ +
+                    """"filter": {"categories": ["emi_loans"]}}}""",
+            ),
+            FewShotExample(
+                "How much did I spend on food?",
+                """{"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", """ +
+                    """"filter": {"categories": ["food_delivery", "dining_out"]}}}""",
+            ),
+            FewShotExample("What do I owe on my cards?", """{"tool": "get_owed", "args": {}}"""),
+        )
+
+        val BASIC = TurnContextSource { _, ledger -> TurnContext(today = ledger.today, examples = BASIC_EXAMPLES) }
+    }
+}

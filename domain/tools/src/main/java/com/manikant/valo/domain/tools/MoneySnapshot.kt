@@ -1,0 +1,139 @@
+package com.manikant.valo.domain.tools
+
+import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.common.money.sum
+import com.manikant.valo.domain.engines.CoverageEngine
+import com.manikant.valo.domain.engines.DateRange
+import com.manikant.valo.domain.engines.Due
+import com.manikant.valo.domain.engines.DuesEngine
+import com.manikant.valo.domain.engines.NamedRange
+import com.manikant.valo.domain.engines.OwedEngine
+import com.manikant.valo.domain.engines.SafeToSpend
+import com.manikant.valo.domain.engines.SafeToSpendEngine
+import com.manikant.valo.domain.engines.SpendEngine
+
+/**
+ * The money snapshot in the assistant's prompt (PROJECT §8 job 2): about 150 tokens of facts the
+ * common questions need (spent this month and last, owed on cards, dues still to come,
+ * safe-to-spend, coverage), so the model can answer them without a tool call.
+ *
+ * It comes from the same engines and display strings as the tools, so an amount the model copies
+ * from it reads exactly like the tool would say it, and the grounding checker (S4 #37) can match
+ * it. Lines name ranges by their tool names (`this_month`), so a follow-up tool call lines up.
+ * Lists are capped, so the snapshot stays short however big the ledger is.
+ */
+class MoneySnapshot(private val ledger: ToolLedger) {
+
+    private val snapshot = ledger.snapshot
+    private val today = ledger.today
+    private val scope = ToolScope(ledger)
+    private val text = ResultText(ledger)
+
+    /** The snapshot as prompt lines; empty lines are left out. */
+    fun text(): String = listOfNotNull(
+        spentLine(NamedRange.THIS_MONTH),
+        topCategoriesLine(),
+        spentLine(NamedRange.LAST_MONTH),
+        owedLine(),
+        duesLine(),
+        safeLine(),
+        coverageLine(),
+        accountsLine(),
+        goalsLine(),
+    ).joinToString("\n")
+
+    private val thisMonth: DateRange by lazy { checkNotNull(scope.resolve(NamedRange.THIS_MONTH)) }
+
+    private fun spentLine(range: NamedRange): String {
+        val resolved = checkNotNull(scope.resolve(range))
+        val view = SpendEngine(snapshot).spent(resolved)
+        val unconverted = if (view.unconverted.isEmpty()) "" else "; ${view.unconverted.size} not_converted"
+        val count = view.transactionCount
+        return "Spent ${range.wire} (${text.period(resolved)}): ${text.money(view.total)} in " +
+            "$count transaction${if (count == 1) "" else "s"}$unconverted"
+    }
+
+    private fun topCategoriesLine(): String? {
+        val top = SpendEngine(snapshot).spent(thisMonth).byCategory
+            .filterValues { !it.isZero && !it.isNegative }
+            .toList()
+            .sortedWith(compareByDescending<Pair<String, Money>> { it.second }.thenBy { it.first })
+            .take(MAX_CATEGORIES)
+        if (top.isEmpty()) return null
+        return "Top categories this_month: " + top.joinToString(", ") { (id, amount) -> "$id ${text.money(amount)}" }
+    }
+
+    /** Owed and credit apart, both positive, as `get_owed` says them. */
+    private fun owedLine(): String? {
+        val lines = OwedEngine(snapshot).owed(thisMonth, ledger.owedAnchors).lines
+        if (lines.isEmpty()) return null
+        val home = snapshot.homeCurrency
+        val owed = lines.map { it.outstanding }.filter { !it.isNegative }.sum(home)
+        val credit = lines.map { it.outstanding }.filter { it.isNegative }.sum(home)
+        val creditText = if (credit.isNegative) ", credit_balance ${text.money(-credit)}" else ""
+        // As in get_owed: a card with no statement balance yet started from zero.
+        val estimated = if (lines.any { !it.anchored }) " (estimated)" else ""
+        return "Owed on cards: ${text.money(owed)}$creditText$estimated"
+    }
+
+    /** Open dues to the end of this month, as `get_upcoming_dues` for `this_month` lists them. */
+    private fun duesLine(): String {
+        val range = checkNotNull(scope.resolveAhead(NamedRange.THIS_MONTH))
+        val view = DuesEngine(snapshot).upcoming(range, asOf = today)
+        val open = view.open
+        if (open.isEmpty()) return "Dues still open this_month: none"
+        val first = open.take(MAX_DUES).joinToString("; ") { due(it) }
+        val more = if (open.size > MAX_DUES) "; ${open.size - MAX_DUES} more" else ""
+        return "Dues still open this_month: ${open.size}, ${text.money(view.total)} in all: $first$more"
+    }
+
+    private fun due(due: Due): String {
+        val overdue = if (due.overdue) " overdue" else ""
+        return "${due.label.take(MAX_NAME)} ${text.money(due.amount)} on ${text.date(due.date)}$overdue"
+    }
+
+    private fun safeLine(): String =
+        when (val safe = SafeToSpendEngine(snapshot).today(today, ledger.payday, ledger.balanceAnchors)) {
+            is SafeToSpend.Unavailable -> when (safe.reason) {
+                SafeToSpend.Reason.NO_PAYDAY -> "Safe to spend: unknown, no regular payday found yet"
+                SafeToSpend.Reason.NO_BALANCE -> "Safe to spend: unknown, no bank balance seen yet"
+            }
+
+            is SafeToSpend.Available -> "Safe to spend: ${text.money(safe.perDay)} a day, " +
+                "${text.money(safe.available)} until payday ${text.date(safe.payday)} (${safe.daysLeft} days)" +
+                if (safe.complete) "" else ", some balances unknown"
+        }
+
+    private fun coverageLine(): String {
+        val coverage = CoverageEngine(snapshot).coverage(thisMonth, ledger.balanceAnchors)
+        return "Coverage this_month: ${coverage.percent}% of spending accounted for"
+    }
+
+    /** Instrument ids for filters, with the names the user knows them by. */
+    private fun accountsLine(): String? {
+        val instruments = snapshot.instruments.take(MAX_ACCOUNTS)
+        if (instruments.isEmpty()) return null
+        val more = snapshot.instruments.size - instruments.size
+        return "Account ids: " +
+            instruments.joinToString(", ") { "${it.id} = ${text.instrument(it.id).take(MAX_NAME)}" } +
+            if (more > 0) ", $more more" else ""
+    }
+
+    private fun goalsLine(): String? {
+        val goals = ledger.goals.take(MAX_GOALS)
+        if (goals.isEmpty()) return null
+        return "Goal ids: " + goals.joinToString(", ") {
+            "${it.id} = ${it.name.take(MAX_NAME)} (${text.money(it.target)} by ${text.date(it.targetDate)})"
+        }
+    }
+
+    private companion object {
+        const val MAX_CATEGORIES = 3
+        const val MAX_DUES = 2
+        const val MAX_ACCOUNTS = 6
+        const val MAX_GOALS = 3
+
+        /** Names are cut to this length; a long merchant or account label would eat the budget. */
+        const val MAX_NAME = 20
+    }
+}

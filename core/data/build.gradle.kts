@@ -14,6 +14,8 @@ dependencies {
     api(projects.domain.engines)
     // The on-device model through :ai:llm's interfaces; :app binds the runtime (ExtractionModel).
     api(projects.ai.llm)
+    // The assistant's tool loop, over the same model and the pipeline's ledger.
+    api(projects.ai.assistant)
     implementation(projects.core.database)
     // The home currency and region-pack settings.
     implementation(projects.core.datastore)
@@ -40,6 +42,10 @@ tasks.withType<Test>().configureEach {
     val prompts = rootProject.layout.projectDirectory.dir("evals/spikes/prompts")
     inputs.dir(prompts).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("prompts")
     systemProperty("valo.prompts", prompts.asFile.absolutePath)
+    // The few-shot bank is checked against the eval questions, so retrieval can't leak them.
+    val evalQuestions = rootProject.layout.projectDirectory.file("evals/seeds/questions.jsonl")
+    inputs.file(evalQuestions).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("evalQuestions")
+    systemProperty("valo.evalQuestions", evalQuestions.asFile.absolutePath)
 }
 
 /**

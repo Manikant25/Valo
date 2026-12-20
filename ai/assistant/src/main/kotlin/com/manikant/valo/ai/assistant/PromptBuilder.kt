@@ -1,0 +1,173 @@
+package com.manikant.valo.ai.assistant
+
+import com.manikant.valo.domain.tools.ToolOutcome
+import com.manikant.valo.domain.tools.ToolSchemas
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
+
+/** One earlier exchange in the chat: the question and the answer Valo gave. */
+data class ChatTurn(val question: String, val answer: String)
+
+/** A verified example for the prompt: a question and the reply it should get (a tool call as JSON, or text). */
+data class FewShotExample(val question: String, val reply: String)
+
+/**
+ * What goes into one question's prompt besides the question (PROJECT §8 job 2). The retriever
+ * (S4 #36) fills the snapshot, resolved terms, examples and notes; until then they are empty.
+ */
+data class TurnContext(
+    /** Today in the user's time zone. */
+    val today: LocalDate,
+    /** About 150 tokens of precomputed facts as display strings: spent, owed, next due, safe-to-spend. */
+    val snapshot: String? = null,
+    /** Fuzzy words already turned into exact filters ("car" → categories fuel, transport). */
+    val resolvedTerms: String? = null,
+    val examples: List<FewShotExample> = emptyList(),
+    /** The user's own notes ("8,000 to Ramesh is rent"). */
+    val notes: List<String> = emptyList(),
+    /** Earlier turns, oldest first; only the last [PromptBuilder.MAX_HISTORY] are used. */
+    val history: List<ChatTurn> = emptyList(),
+)
+
+/**
+ * Builds the assistant's prompts (PROJECT §8): a fixed system prompt, which the runtime reads once
+ * and reuses for every question (KV cache), and one message per question with what changes:
+ * today's date, the money snapshot, examples, notes, the last two turns and the question.
+ *
+ * The system prompt and a question's message stay under [budget] tokens together (target 1,200,
+ * so the first token comes fast). When they wouldn't, the oldest history goes first, then
+ * examples, then notes; the snapshot and the question always stay.
+ */
+class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, val budget: Int = DEFAULT_BUDGET) {
+
+    /**
+     * The fixed part: role, rules and the tool list. It names no date, currency or user data, so
+     * the runtime reads it once and reuses it for every question and every user.
+     */
+    fun systemPrompt(): String = buildString {
+        appendLine(
+            "You are Valo, a private money assistant. You read the user's money data through tools; " +
+                "you can't move money.",
+        )
+        appendLine()
+        appendLine("Rules:")
+        RULES.forEach { appendLine("- $it") }
+        appendLine()
+        append(ToolSchemas.promptList())
+    }
+
+    /** The message for one question, trimmed so that it and [systemPrompt] fit the [budget]. */
+    fun question(question: String, context: TurnContext): String {
+        val system = counter.count(systemPrompt())
+        var trimmed = context.copy(history = context.history.takeLast(MAX_HISTORY))
+        while (true) {
+            val message = render(question, trimmed)
+            if (system + counter.count(message) <= budget) return message
+            trimmed = shorter(trimmed) ?: return message
+        }
+    }
+
+    /** Tokens the system prompt and a question's message take together, after trimming. */
+    fun tokens(question: String, context: TurnContext): Int =
+        counter.count(systemPrompt()) + counter.count(question(question, context))
+
+    /** A tool's result (or its argument errors) for the model, and what to do next. */
+    fun toolResult(outcome: ToolOutcome, callsLeft: Int): String = buildString {
+        when (outcome) {
+            is ToolOutcome.Done -> {
+                appendLine("Result of ${outcome.call.name}:")
+                appendLine(outcome.json.toString())
+                append(
+                    if (callsLeft > 0) {
+                        "Answer the question from this result, or call one more tool if you need it."
+                    } else {
+                        "Answer the question now from the results you have. Don't call another tool."
+                    },
+                )
+            }
+
+            is ToolOutcome.Rejected -> {
+                appendLine("That call was invalid, so nothing ran:")
+                appendLine(outcome.json.toString())
+                append("Call the tool again with the arguments fixed, or answer without it.")
+            }
+        }
+    }
+
+    /** After a reply that looked like a tool call but wasn't valid JSON. */
+    fun malformedReply(): String =
+        """That wasn't a valid tool call. Reply with exactly one JSON object {"tool": name, "args": {...}}, """ +
+            "or answer in plain text."
+
+    private fun render(question: String, context: TurnContext): String = buildString {
+        appendLine("Today is ${dayText(context.today)}.")
+        context.snapshot?.let {
+            appendLine("Money snapshot:")
+            appendLine(it.trim())
+        }
+        context.resolvedTerms?.let { appendLine("Resolved terms: ${it.trim()}") }
+        if (context.notes.isNotEmpty()) {
+            appendLine("The user's notes:")
+            context.notes.forEach { appendLine("- ${it.trim()}") }
+        }
+        if (context.examples.isNotEmpty()) {
+            appendLine("Examples:")
+            context.examples.forEach {
+                appendLine("User: ${it.question.trim()}")
+                appendLine("Reply: ${it.reply.trim()}")
+            }
+        }
+        if (context.history.isNotEmpty()) {
+            appendLine("Earlier in this chat:")
+            context.history.forEach {
+                appendLine("User: ${it.question.trim()}")
+                appendLine("Valo: ${it.answer.trim().take(MAX_ANSWER_CHARS)}")
+            }
+        }
+        append("Question: ${question.trim()}")
+    }
+
+    /** [context] with one thing less, or null when nothing optional is left. */
+    private fun shorter(context: TurnContext): TurnContext? = when {
+        context.history.isNotEmpty() -> context.copy(history = context.history.drop(1))
+        context.examples.isNotEmpty() -> context.copy(examples = context.examples.dropLast(1))
+        context.notes.isNotEmpty() -> context.copy(notes = context.notes.dropLast(1))
+        else -> null
+    }
+
+    private fun dayText(date: LocalDate): String {
+        val weekday = date.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercaseChar() }
+        return "$weekday ${date.day} ${MONTHS[date.month.ordinal]} ${date.year}"
+    }
+
+    companion object {
+        /** PROJECT §8: the prompt for a question stays under this many tokens. */
+        const val DEFAULT_BUDGET = 1_200
+
+        /** "The last 2 turns" (PROJECT §8). */
+        const val MAX_HISTORY = 2
+
+        /** An earlier answer is cut to this length in the history; the numbers that matter are at the start. */
+        private const val MAX_ANSWER_CHARS = 300
+
+        private val MONTHS = Month.entries.map { month ->
+            month.name.take(3).lowercase().replaceFirstChar { it.uppercaseChar() }
+        }
+
+        private val RULES = listOf(
+            """For a money question, reply with only one tool call: {"tool": name, "args": {...}}. Then answer """ +
+                "from its result in plain text, or call one more tool. " +
+                """If no data is needed, or the snapshot already answers, reply {"answer": "..."}.""",
+            "Copy amounts, dates and percentages exactly from results or the snapshot. Never add up, convert or " +
+                "invent numbers.",
+            "Ranges are names from the list, never dates; with no period in the question, use this_month. " +
+                "view is spent, unless the question is about money leaving the accounts (cash_flow).",
+            "Amounts in arguments are whole numbers as said (8,000 is 8000). Use ids from the snapshot and " +
+                """"Resolved terms" filters exactly.""",
+            """If a result is "unavailable", give its message. "not_converted" means some amounts have no """ +
+                """exchange rate yet. "credit_balance" is money a card owes the user, not a debt.""",
+            "No investment, tax, insurance or loan advice, and no product picks.",
+            "Answer in at most 100 words, in the user's language. Be factual and kind, never shaming.",
+        )
+    }
+}

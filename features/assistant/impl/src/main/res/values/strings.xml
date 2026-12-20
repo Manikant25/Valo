@@ -1,5 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="assistant_empty_title">Ask me about your money</string>
-    <string name="assistant_empty_body">Soon you can ask me questions here. I\'ll work out every answer on this phone and show you how I got it.</string>
+    <!-- K-01 Chat -->
+    <string name="assistant_intro">I run on this phone, not in the cloud. Try me in airplane mode.</string>
+    <string name="assistant_status_idle">Ask me about your money</string>
+    <string name="assistant_status_preparing">Waking up…</string>
+    <string name="assistant_status_checking">Checking your data…</string>
+    <string name="assistant_status_answering">Answering…</string>
+    <string name="assistant_status_resting">Resting</string>
+    <string name="assistant_resting_no_model">Download Valo\'s brain for open questions.</string>
+    <string name="assistant_resting_failed">Valo\'s brain couldn\'t start on this phone, so open questions are paused.</string>
+    <string name="assistant_input_hint">Ask about your money</string>
+    <string name="assistant_send">Send</string>
+    <string name="assistant_stop">Stop</string>
+    <string name="assistant_clear">Clear chat</string>
+    <string name="assistant_valo_label">Valo</string>
+    <string name="assistant_you_label">You</string>
+    <string name="assistant_stopped">Stopped.</string>
+    <string name="assistant_how">How Valo got this</string>
+    <plurals name="assistant_based_on">
+        <item quantity="one">Based on %d transaction</item>
+        <item quantity="other">Based on %d transactions</item>
+    </plurals>
+    <string name="assistant_coverage">%d%% of spending accounted for</string>
+    <string-array name="assistant_suggestions">
+        <item>How much did I spend this month?</item>
+        <item>What do I owe on my cards?</item>
+        <item>What\'s due this month?</item>
+        <item>How much can I spend today?</item>
+    </string-array>
+
+    <!-- Why a question got no answer -->
+    <string name="assistant_failed_unavailable">I can\'t answer open questions until my brain is on this phone.</string>
+    <string name="assistant_failed_model">Something went wrong on my side. Please try again.</string>
+    <string name="assistant_failed_answer">I couldn\'t work that out. Try asking another way.</string>
+
+    <!-- K-02 How Valo got this -->
+    <string name="assistant_how_none">I answered from what I already knew, without looking anything up.</string>
+    <string name="assistant_how_period">For %s</string>
+    <string name="assistant_how_grouped">Grouped by %s</string>
+    <string name="assistant_how_filter">Only: %s</string>
+    <string name="assistant_how_rejected">The details didn\'t fit, so I asked again.</string>
+    <string name="assistant_how_raw">Raw call and result (debug builds only)</string>
+    <string name="assistant_how_tool_other">Looked up %s</string>
+    <string name="assistant_tool_get_total_spend">Looked up your spending</string>
+    <string name="assistant_tool_compare_periods">Compared two periods</string>
+    <string name="assistant_tool_get_owed">Looked up what your cards and BNPL accounts are owed</string>
+    <string name="assistant_tool_get_upcoming_dues">Listed your bills and dues</string>
+    <string name="assistant_tool_get_safe_to_spend">Worked out what\'s safe to spend</string>
+    <string name="assistant_tool_explain_balance_change">Looked at what moved your balance</string>
+    <string name="assistant_tool_check_affordability">Checked whether it fits what\'s safe to spend</string>
+    <string name="assistant_tool_get_goal_status">Looked up your goals</string>
+    <string name="assistant_tool_simulate_cut">Worked out what a cut would save</string>
+    <string name="assistant_tool_get_recurring">Listed your regular payments</string>
+    <string name="assistant_tool_get_pending_refunds">Looked for money still waiting to come back</string>
+    <string name="assistant_tool_get_avoidable_costs">Looked for fees and interest you could avoid</string>
+    <string name="assistant_tool_get_unexplained_outflows">Looked for cash and wallet money not yet accounted for</string>
+    <string name="assistant_tool_list_transactions">Listed your transactions</string>
 </resources>

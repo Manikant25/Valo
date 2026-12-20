@@ -43,6 +43,7 @@ include(":core:security")
 include(":core:designsystem")
 include(":core:ui")
 
+include(":ai:assistant")
 include(":ai:llm")
 include(":ai:llm-litertlm")
 
@@ -50,6 +51,7 @@ include(":domain:engines")
 include(":domain:ingest")
 include(":domain:ledger")
 include(":domain:regions")
+include(":domain:tools")
 
 include(":features:accounts:api")
 include(":features:accounts:impl")

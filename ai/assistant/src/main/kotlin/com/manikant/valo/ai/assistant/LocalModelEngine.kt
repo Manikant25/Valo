@@ -1,0 +1,225 @@
+package com.manikant.valo.ai.assistant
+
+import com.manikant.valo.ai.llm.GenerationOptions
+import com.manikant.valo.ai.llm.LlmEngine
+import com.manikant.valo.ai.llm.LlmSession
+import com.manikant.valo.ai.llm.SessionOptions
+import com.manikant.valo.domain.tools.ToolExecutor
+import com.manikant.valo.domain.tools.ToolLedger
+import com.manikant.valo.domain.tools.ToolOutcome
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/**
+ * The assistant on the local model (PROJECT §8 job 2): its own tool loop over [LlmEngine].
+ *
+ * For each question: fork the long-lived parent session (which holds the fixed system prompt, read
+ * once), send the question's message, and read the reply with [ToolCallParser]. Where the
+ * runtime supports it, a reply that picks a tool is grammar-constrained to [ReplySchema] (a tool
+ * call, or `{"answer": …}` when no data is needed), as Gate G1 measured tool calling; the answer
+ * after a tool result is free text, streamed.
+ * - A **tool call** runs on the [ToolExecutor] and its result goes back to the model. At most
+ *   [maxToolCalls] per question; the last result tells the model to answer, and another call
+ *   after it fails the question.
+ * - **Invalid arguments** go back to the model as a structured error, once. **A reply that looks
+ *   like a call but isn't** gets one retry too.
+ * - **Plain text** is the answer. It streams as [AssistantEvent.AnswerDelta] as soon as it can't
+ *   be a tool call any more.
+ *
+ * Cancelling a question cancels its fork only (`LlmSession`'s cancel rules); the parent and the
+ * loaded model stay. [release] closes everything and unloads the model (see [unloadOnRelease]).
+ */
+class LocalModelEngine(
+    private val llm: LlmEngine,
+    private val ledgers: ToolLedgerSource,
+    private val contexts: TurnContextSource = TurnContextSource.BASIC,
+    private val prompts: PromptBuilder = PromptBuilder(),
+    private val maxToolCalls: Int = MAX_TOOL_CALLS,
+    private val toolDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    /**
+     * Whether [release] unloads [llm]. False when something else owns the model and shares it
+     * (the app's model host, which extraction uses too): then [release] only stops the question
+     * and closes this engine's sessions, and the owner decides when to unload.
+     */
+    private val unloadOnRelease: Boolean = true,
+) : AssistantEngine {
+
+    init {
+        require(maxToolCalls >= 1) { "maxToolCalls must be at least 1" }
+    }
+
+    /** Pick tools with grammar-constrained decoding where the runtime can (as G1 measured it). */
+    private val constrained = llm.capabilities.constrainedJson
+
+    private val lock = Mutex()
+    private var parent: LlmSession? = null
+
+    @Volatile
+    private var running: Job? = null
+
+    override fun ask(request: AssistantRequest): Flow<AssistantEvent> = flow {
+        lock.withLock {
+            running = currentCoroutineContext()[Job]
+            try {
+                answer(request)
+            } finally {
+                running = null
+            }
+        }
+    }
+
+    override suspend fun release() {
+        running?.cancel()
+        lock.withLock {
+            parent?.close()
+            parent = null
+            if (unloadOnRelease && llm.isLoaded) llm.unload()
+        }
+    }
+
+    private suspend fun FlowCollector<AssistantEvent>.answer(request: AssistantRequest) {
+        val ledger = ledgers.current()
+        val context = contexts.contextFor(request.question, ledger).copy(history = request.history)
+        fork().use { session -> Loop(session, ledger, context, this).run(request.question) }
+    }
+
+    /** A fork of the parent session; loads the model and opens the parent first when needed. */
+    private suspend fun FlowCollector<AssistantEvent>.fork(): LlmSession {
+        if (!llm.isLoaded) {
+            emit(AssistantEvent.PreparingModel)
+            llm.load()
+        }
+        val current = parent?.takeIf { it.isUsable } ?: llm.openSession(
+            SessionOptions(
+                systemPrompt = prompts.systemPrompt(),
+                prefillSystemPrompt = true,
+                constrainedOutput = constrained,
+            ),
+        ).also {
+            parent?.close()
+            parent = it
+        }
+        return current.fork()
+    }
+
+    /** One question's turns on its own fork. */
+    private inner class Loop(
+        private val session: LlmSession,
+        private val ledger: ToolLedger,
+        private val context: TurnContext,
+        private val events: FlowCollector<AssistantEvent>,
+    ) {
+        private val runs = mutableListOf<ToolOutcome>()
+        private val executor by lazy { ToolExecutor(ledger) }
+        private var calls = 0
+        private var retriedInvalid = false
+        private var retriedMalformed = false
+
+        /** Whether the next reply picks a tool (constrained to [ReplySchema]) rather than answers from a result. */
+        private var choosing = true
+
+        suspend fun run(question: String) {
+            var message: String? = prompts.question(question, context)
+            while (message != null) message = turn(message)
+        }
+
+        /** Sends [message]; returns the next message for the model, or null when the question is over. */
+        private suspend fun turn(message: String): String? {
+            val reply = reply(message, constrain = constrained && choosing)
+            val parsed = ToolCallParser.parse(reply.text)
+            if (reply.streamed && parsed !is ParsedReply.Answer) events.emit(AssistantEvent.AnswerRetracted)
+            return when (parsed) {
+                is ParsedReply.Answer -> finish(parsed.text, reply.streamed)
+
+                is ParsedReply.Malformed -> retryOrFail(!retriedMalformed, FailureReason.MALFORMED_REPLY) {
+                    retriedMalformed = true
+                    choosing = true
+                    prompts.malformedReply()
+                }
+
+                is ParsedReply.Call -> call(parsed)
+            }
+        }
+
+        private suspend fun call(parsed: ParsedReply.Call): String? {
+            if (calls == maxToolCalls) return fail(FailureReason.TOO_MANY_TOOL_CALLS)
+            calls++
+            events.emit(AssistantEvent.CheckingData(parsed.call))
+            val outcome = withContext(toolDispatcher) { executor.execute(parsed.call) }
+            runs += outcome
+            events.emit(AssistantEvent.ToolFinished(outcome))
+            val next = prompts.toolResult(outcome, callsLeft = maxToolCalls - calls)
+            // After a result the model answers in free text (streamed); after an error it picks again.
+            choosing = outcome is ToolOutcome.Rejected
+            return if (outcome is ToolOutcome.Rejected) {
+                retryOrFail(!retriedInvalid, FailureReason.INVALID_ARGUMENTS) {
+                    retriedInvalid = true
+                    next
+                }
+            } else {
+                next
+            }
+        }
+
+        private suspend fun finish(text: String, streamed: Boolean): String? {
+            if (text.isBlank()) return fail(FailureReason.EMPTY_ANSWER)
+            if (!streamed) events.emit(AssistantEvent.AnswerDelta(text))
+            events.emit(AssistantEvent.Answered(AssistantAnswer(text, runs.toList(), context)))
+            return null
+        }
+
+        private suspend fun retryOrFail(canRetry: Boolean, reason: FailureReason, retry: () -> String): String? =
+            if (canRetry) retry() else fail(reason)
+
+        private suspend fun fail(reason: FailureReason): String? {
+            events.emit(AssistantEvent.Failed(reason, runs.toList()))
+            return null
+        }
+
+        /**
+         * The model's whole reply to [message]. A [constrain]ed reply matches [ReplySchema] and is
+         * read whole. Otherwise text that can no longer be a tool call is streamed as it comes;
+         * until then the reply is held back.
+         */
+        private suspend fun reply(message: String, constrain: Boolean): Reply {
+            val text = StringBuilder()
+            var streamed = false
+            val options = GenerationOptions(
+                maxOutputTokens = MAX_OUTPUT_TOKENS,
+                jsonSchema = if (constrain) ReplySchema.json else null,
+            )
+            session.generate(message, options).collect { token ->
+                text.append(token.text)
+                when {
+                    constrain -> Unit
+
+                    streamed -> events.emit(AssistantEvent.AnswerDelta(token.text))
+
+                    !ToolCallParser.mayBeCall(text.toString()) -> {
+                        streamed = true
+                        events.emit(AssistantEvent.AnswerDelta(text.toString().trimStart()))
+                    }
+                }
+            }
+            return Reply(text.toString(), streamed)
+        }
+    }
+
+    private class Reply(val text: String, val streamed: Boolean)
+
+    companion object {
+        /** PROJECT §8: at most 3 tool calls per question. */
+        const val MAX_TOOL_CALLS = 3
+
+        /** An answer is at most about 100 words; this leaves room for scripts that take more tokens per word. */
+        const val MAX_OUTPUT_TOKENS = 400
+    }
+}

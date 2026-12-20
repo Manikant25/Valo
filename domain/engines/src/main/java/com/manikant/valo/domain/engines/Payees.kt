@@ -7,7 +7,7 @@ import com.manikant.valo.core.model.Transaction
  * printed payee reduced to lowercase letters and digits ("STREAMLY*JPR" and "streamly" differ, so
  * the merchant id is preferred). `null` when neither is known.
  */
-internal object Payees {
+object Payees {
 
     fun key(txn: Transaction): String? = txn.merchantId
         ?: txn.counterparty?.lowercase()?.filter { it.isLetterOrDigit() }?.ifEmpty { null }

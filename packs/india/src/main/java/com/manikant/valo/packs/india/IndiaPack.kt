@@ -2,6 +2,7 @@ package com.manikant.valo.packs.india
 
 import com.manikant.valo.core.model.Merchant
 import com.manikant.valo.domain.regions.BillPayApps
+import com.manikant.valo.domain.regions.ChatExample
 import com.manikant.valo.domain.regions.ClassifierRule
 import com.manikant.valo.domain.regions.ClassifierRules
 import com.manikant.valo.domain.regions.DateOrder
@@ -122,6 +123,8 @@ object IndiaPack : RegionPack {
     override val safety = ScamHelp(textKey = "scam_help_in", helpline = "1930", reportSite = "cybercrime.gov.in")
 
     override val notificationApps: Set<String> = IndiaApps.PACKAGES
+
+    override val chatExamples: List<ChatExample> get() = IndiaChatExamples.ALL
 
     private fun words(pattern: String) = Regex("""(?<![\p{L}\d])(?:$pattern)(?![\p{L}\d])""", RegexOption.IGNORE_CASE)
 

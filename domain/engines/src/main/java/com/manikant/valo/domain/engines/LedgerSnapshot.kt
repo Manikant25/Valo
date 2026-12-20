@@ -58,6 +58,9 @@ data class LedgerSnapshot(
 
     fun instrument(id: String): Instrument? = instrumentsById[id]
 
+    /** The other leg of a transfer, bill payment or top-up, when the ledger captured and paired both. */
+    fun otherLegOf(transaction: Transaction): Transaction? = otherLeg[transaction.id]?.let(transactionsById::get)
+
     fun transaction(id: String): Transaction? = transactionsById[id]
 
     fun typeOf(transaction: Transaction): InstrumentType? = instrumentsById[transaction.instrumentId]?.type
