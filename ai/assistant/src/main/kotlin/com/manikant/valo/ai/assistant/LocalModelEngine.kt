@@ -32,7 +32,10 @@ import kotlinx.coroutines.withContext
  * - **Invalid arguments** go back to the model as a structured error, once. **A reply that looks
  *   like a call but isn't** gets one retry too.
  * - **Plain text** is the answer. It streams as [AssistantEvent.AnswerDelta] as soon as it can't
- *   be a tool call any more.
+ *   be a tool call any more. Before it counts, [GroundingChecker] checks its numbers against the
+ *   results, snapshot, notes and chat. A number from nowhere retracts the answer and asks once
+ *   more, with the numbers named; a second miss shows [TemplateAnswer] (the last result's
+ *   figures), or fails as [FailureReason.UNGROUNDED] when no result ran.
  *
  * Cancelling a question cancels its fork only (`LlmSession`'s cancel rules); the parent and the
  * loaded model stay. [release] closes everything and unloads the model (see [unloadOnRelease]).
@@ -123,11 +126,14 @@ class LocalModelEngine(
         private var calls = 0
         private var retriedInvalid = false
         private var retriedMalformed = false
+        private var retriedUngrounded = false
+        private lateinit var question: String
 
         /** Whether the next reply picks a tool (constrained to [ReplySchema]) rather than answers from a result. */
         private var choosing = true
 
         suspend fun run(question: String) {
+            this.question = question
             var message: String? = prompts.question(question, context)
             while (message != null) message = turn(message)
         }
@@ -172,8 +178,34 @@ class LocalModelEngine(
 
         private suspend fun finish(text: String, streamed: Boolean): String? {
             if (text.isBlank()) return fail(FailureReason.EMPTY_ANSWER)
-            if (!streamed) events.emit(AssistantEvent.AnswerDelta(text))
-            events.emit(AssistantEvent.Answered(AssistantAnswer(text, runs.toList(), context)))
+            val check = GroundingChecker.check(text, GroundingChecker.sources(question, context, runs))
+            return if (check.grounded) {
+                if (!streamed) events.emit(AssistantEvent.AnswerDelta(text))
+                answered(text, if (retriedUngrounded) Grounding.RETRIED else Grounding.FIRST_TRY)
+            } else {
+                if (streamed) events.emit(AssistantEvent.AnswerRetracted)
+                ungrounded(check)
+            }
+        }
+
+        /** Asks once more with the stray numbers named; after that, the template or a failure. */
+        private suspend fun ungrounded(check: GroundingResult): String? {
+            if (!retriedUngrounded) {
+                retriedUngrounded = true
+                choosing = false
+                return prompts.ungrounded(check.ungrounded)
+            }
+            val template = TemplateAnswer.of(runs)
+            return if (template == null) {
+                fail(FailureReason.UNGROUNDED)
+            } else {
+                events.emit(AssistantEvent.AnswerDelta(template))
+                answered(template, Grounding.TEMPLATE)
+            }
+        }
+
+        private suspend fun answered(text: String, grounding: Grounding): String? {
+            events.emit(AssistantEvent.Answered(AssistantAnswer(text, runs.toList(), context, grounding)))
             return null
         }
 

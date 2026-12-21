@@ -23,6 +23,8 @@ data class AssistantAnswer(
     val toolRuns: List<ToolOutcome>,
     /** The snapshot, examples and notes the prompt carried. */
     val context: TurnContext,
+    /** How it passed the grounding check: first time, after the retry, or as the template. */
+    val grounding: Grounding = Grounding.FIRST_TRY,
 )
 
 /** Why a question got no answer from the model. The chat then shows a template answer or asks again. */
@@ -38,6 +40,9 @@ enum class FailureReason {
 
     /** The model replied with nothing. */
     EMPTY_ANSWER,
+
+    /** Both answers had numbers no source gives, and no tool result could stand in for them. */
+    UNGROUNDED,
 
     /** There is no model to ask: lite mode (not downloaded, no runtime, or it failed to load). */
     MODEL_UNAVAILABLE,
