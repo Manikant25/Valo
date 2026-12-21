@@ -118,7 +118,7 @@ fun interface TurnContextSource {
             FewShotExample(
                 "How much did I spend on food?",
                 """{"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", """ +
-                    """"filter": {"categories": ["food_delivery", "dining_out"]}}}""",
+                    """"filter": {"categories": ["food_delivery", "dining_out", "groceries"]}}}""",
             ),
             FewShotExample("What do I owe on my cards?", """{"tool": "get_owed", "args": {}}"""),
         )
