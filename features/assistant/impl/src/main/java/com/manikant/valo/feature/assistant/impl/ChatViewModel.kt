@@ -148,6 +148,11 @@ internal class ChatViewModel(
                 setPhase(ChatPhase.Idle)
             }
 
+            is AssistantEvent.NoteSaved -> {
+                updateAnswer(id) { it.copy(savedNote = event.text, streaming = false) }
+                setPhase(ChatPhase.Idle)
+            }
+
             is AssistantEvent.Failed -> {
                 updateAnswer(id) { it.copy(failure = event.reason, toolRuns = event.toolRuns, streaming = false) }
                 setPhase(ChatPhase.Idle)

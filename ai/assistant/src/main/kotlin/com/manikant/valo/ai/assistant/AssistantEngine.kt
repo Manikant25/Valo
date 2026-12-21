@@ -68,6 +68,12 @@ sealed interface AssistantEvent {
     /** The complete answer. The last event of a successful question. */
     data class Answered(val answer: AssistantAnswer) : AssistantEvent
 
+    /**
+     * The message asked Valo to remember something ([NoteCommand]), and the note was saved: [text]
+     * is the note as kept, [id] its id for editing or deleting. The last event; no model ran.
+     */
+    data class NoteSaved(val id: String, val text: String) : AssistantEvent
+
     /** No answer. The last event of a failed question; [toolRuns] still say what ran. */
     data class Failed(val reason: FailureReason, val toolRuns: List<ToolOutcome>) : AssistantEvent
 }

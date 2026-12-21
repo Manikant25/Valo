@@ -20,7 +20,8 @@ internal sealed interface ChatMessage {
     /**
      * Valo's answer. [text] grows while [streaming]; [toolRuns] say how it was worked out and
      * [terms] which fuzzy words became filters. A [failure] or [stopped] answer keeps whatever
-     * text had arrived.
+     * text had arrived. [savedNote] is set when the message was a note to remember, not a
+     * question: the bubble confirms it instead of answering.
      */
     data class FromValo(
         override val id: Long,
@@ -30,6 +31,7 @@ internal sealed interface ChatMessage {
         val failure: FailureReason? = null,
         val stopped: Boolean = false,
         val terms: List<ResolvedTerm> = emptyList(),
+        val savedNote: String? = null,
     ) : ChatMessage {
         val basis: AnswerBasis get() = AnswerBasis.of(toolRuns)
 

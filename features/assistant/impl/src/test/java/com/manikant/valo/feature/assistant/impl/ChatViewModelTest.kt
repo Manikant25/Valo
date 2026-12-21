@@ -214,6 +214,25 @@ class ChatViewModelTest {
         assertEquals(3L, vm.state.value.editableAnswerId)
     }
 
+    @Test
+    fun `a note to remember is confirmed, and is not history for the next question`() = runTest(dispatcher) {
+        runtime.script = { flow { emit(AssistantEvent.NoteSaved("n1", "8,000 to Ramesh is rent")) } }
+        val vm = viewModel()
+        vm.ask("Remember that 8,000 to Ramesh is rent", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+
+        val saved = vm.state.value.messages.last() as ChatMessage.FromValo
+        assertEquals("8,000 to Ramesh is rent", saved.savedNote)
+        assertEquals(false, saved.streaming)
+        assertEquals(ChatPhase.Idle, vm.state.value.phase)
+        assertEquals(null, vm.state.value.editableAnswerId)
+
+        runtime.script = { flow {} }
+        vm.ask("How much rent did I pay?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptyList<Any>(), runtime.requests.last().history)
+    }
+
     private class FakeRuntime : AssistantRuntime {
         override val status = MutableStateFlow<AssistantStatus>(AssistantStatus.Ready)
         override val currentStatus: AssistantStatus get() = status.value
