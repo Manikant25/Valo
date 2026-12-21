@@ -129,6 +129,23 @@ object IndiaPack : RegionPack {
 
     override val chatTerms: List<ChatTerm> get() = IndiaChatTerms.ALL
 
+    // Hinglish and Hindi put the verb last: "Ramesh ko 8000 rent hai, yaad rakhna".
+    override val noteCues: List<String> = listOf(
+        "yaad rakhna ki",
+        "yaad rakho ki",
+        "yaad rakhna",
+        "yaad rakho",
+        "yaad rakh lo",
+        "yaad rakhiye",
+        "note kar lo",
+        "note karo",
+        "याद रखना कि",
+        "याद रखो कि",
+        "याद रखना",
+        "याद रखो",
+        "याद रखिए",
+    )
+
     private fun words(pattern: String) = Regex("""(?<![\p{L}\d])(?:$pattern)(?![\p{L}\d])""", RegexOption.IGNORE_CASE)
 
     private fun cue(pattern: String) = Regex("""(?<![a-z0-9])(?:$pattern)(?![a-z0-9])""", RegexOption.IGNORE_CASE)

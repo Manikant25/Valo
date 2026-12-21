@@ -46,6 +46,12 @@ interface RegionPack {
 
     /** The region's words for kinds of spending, and its merchants for them, added to the core's terms. */
     val chatTerms: List<ChatTerm> get() = emptyList()
+
+    /**
+     * Phrases in the region's languages that ask Valo to remember something, at the start or the
+     * end of a message ("yaad rakhna"), added to the core's English ones.
+     */
+    val noteCues: List<String> get() = emptyList()
 }
 
 /** A pack's defaults: the core never assumes any of these. */
