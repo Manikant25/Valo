@@ -4,6 +4,7 @@ import com.manikant.valo.ai.assistant.FileExampleVectorStore
 import com.manikant.valo.core.data.assistant.AssistantRuntime
 import com.manikant.valo.core.data.assistant.OnDeviceAssistantRuntime
 import com.manikant.valo.core.data.assistant.PackExampleSelector
+import com.manikant.valo.core.data.assistant.PackTermSource
 import com.manikant.valo.core.data.fixture.AssetFixtureFiles
 import com.manikant.valo.core.data.fixture.FixtureFiles
 import com.manikant.valo.core.data.home.DefaultHomeRepository
@@ -116,6 +117,7 @@ val dataModule = module {
                 ),
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
             ),
+            terms = PackTermSource(regions = get()),
         )
     }
 }
