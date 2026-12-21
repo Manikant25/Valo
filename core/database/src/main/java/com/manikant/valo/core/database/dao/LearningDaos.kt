@@ -69,10 +69,18 @@ interface UserNoteDao {
     @Upsert
     suspend fun upsert(note: UserNoteEntity)
 
-    /** Every note with its embedding, for brute-force similarity search. */
-    @Query("SELECT * FROM user_notes ORDER BY id")
+    /** Every note with its embedding, oldest first, for brute-force similarity search. */
+    @Query("SELECT * FROM user_notes ORDER BY created_at, id")
     suspend fun getAll(): List<UserNoteEntity>
+
+    /** Every note, oldest first, and again whenever one changes. */
+    @Query("SELECT * FROM user_notes ORDER BY created_at, id")
+    fun observeAll(): Flow<List<UserNoteEntity>>
 
     @Query("DELETE FROM user_notes WHERE id = :id")
     suspend fun delete(id: String)
+
+    /** "Forget everything about me" (K-04). */
+    @Query("DELETE FROM user_notes")
+    suspend fun deleteAll()
 }

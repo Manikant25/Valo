@@ -139,6 +139,7 @@ class SupportingDaosTest {
         val stored = db.userNoteDao().getAll().single()
         assertEquals("Rent is due on the 5th", stored.text)
         assertArrayEquals(vector, stored.embedding.toEmbedding(), 0f)
+        assertEquals(0L, stored.createdAt)
     }
 
     private fun cycle(statement: LocalDate, due: LocalDate) = CardCycle(

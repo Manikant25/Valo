@@ -75,7 +75,7 @@ abstract class ValoDatabase : RoomDatabase() {
     abstract fun modelAnswerDao(): ModelAnswerDao
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
         const val FILE_NAME = "valo.db"
     }
 }
