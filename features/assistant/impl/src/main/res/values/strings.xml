@@ -59,6 +59,10 @@
     <string name="assistant_failed_model">Something went wrong on my side. Please try again.</string>
     <string name="assistant_failed_answer">I couldn\'t work that out. Try asking another way.</string>
 
+    <!-- An answer whose wording didn't pass the grounding check twice: the result's figures instead -->
+    <string name="assistant_template_note">I couldn\'t word this reliably, so these are the figures exactly as I found them.</string>
+    <string name="assistant_failed_ungrounded">I couldn\'t word that reliably, so I won\'t guess. Try asking another way.</string>
+
     <!-- A message that asked Valo to remember something -->
     <string name="assistant_note_saved">Noted. I\'ll keep this in mind: “%1$s”</string>
     <string name="assistant_note_open">See what Valo knows</string>

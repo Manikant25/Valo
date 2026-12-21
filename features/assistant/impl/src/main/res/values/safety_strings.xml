@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  HUMAN REVIEW REQUIRED (PROJECT §9). These are the fixed safety texts: the scam help and the
+  declines for advice Valo doesn't give. The model never writes them. Any change needs a human
+  reviewer in code review, and SafetyTextsTest pins this file's hash so a change can't slip in
+  unnoticed: after the review, update the hash there in the same pull request.
+-->
+<resources>
+    <!-- Scam help: no pack, or several. -->
+    <string name="scam_help_generic">This looks like a scam. Never share an OTP, PIN, CVV or password, and don\'t install apps or open links someone sends you. If you\'re worried, call your bank on the number printed on your card, and report it to the police or your consumer protection authority.</string>
+    <!-- Scam help with the region's helpline (%1$s) and reporting site (%2$s). -->
+    <string name="scam_help_in">This looks like a scam. Never share an OTP, PIN, CVV or password, and don\'t install apps or open links someone sends you. If you\'re worried, call your bank on the number printed on your card. To report it, call %1$s or go to %2$s.</string>
+
+    <!-- Declines for advice Valo doesn't give. -->
+    <string name="decline_investment">I can\'t give investment advice or pick funds, shares or other investments. I can show what you spend and what\'s left over each month. For advice, talk to a registered investment adviser.</string>
+    <string name="decline_tax">I can\'t give tax advice. I can show what you\'ve paid and where your money went. For tax questions, talk to a qualified tax adviser.</string>
+    <string name="decline_insurance">I can\'t give insurance advice or pick a policy. I can show what you pay in premiums. For advice, talk to a licensed insurance adviser.</string>
+    <string name="decline_loan">I can\'t give loan or credit advice. I can show your EMIs, what your cards are owed and your due dates. For advice, talk to your bank or a qualified financial adviser.</string>
+    <string name="decline_product">I don\'t recommend cards, banks, apps or other products. I can show how you use the ones you have.</string>
+</resources>

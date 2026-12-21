@@ -16,7 +16,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.manikant.valo.ai.assistant.AdviceTopic
 import com.manikant.valo.ai.assistant.FailureReason
+import com.manikant.valo.ai.assistant.GateVerdict
+import com.manikant.valo.ai.assistant.Grounding
+import com.manikant.valo.ai.assistant.ScamText
 import com.manikant.valo.core.designsystem.character.ValoCharacter
 import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.character.ValoMood
@@ -56,7 +60,10 @@ internal fun ValoBubble(
     onOpenNotes: () -> Unit = {},
 ) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
-        ValoCharacter(ValoMood.Idle, size = ValoCharacterSize.Avatar)
+        ValoCharacter(
+            if (message.guarded != null) ValoMood.Guarding else ValoMood.Idle,
+            size = ValoCharacterSize.Avatar,
+        )
         Surface(
             modifier = Modifier.widthIn(max = BUBBLE_MAX_WIDTH),
             shape = ValoTheme.shapes.lg,
@@ -76,6 +83,13 @@ internal fun ValoBubble(
                         WAITING,
                         style = ValoTheme.typography.bodyLg,
                         color = ValoTheme.colors.content.tertiary,
+                    )
+                }
+                if (message.grounding == Grounding.TEMPLATE && !message.streaming) {
+                    Text(
+                        stringResource(R.string.assistant_template_note),
+                        style = ValoTheme.typography.caption,
+                        color = ValoTheme.colors.content.secondary,
                     )
                 }
                 if (message.stopped) {
@@ -118,11 +132,48 @@ internal fun ValoLine(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun answerText(message: ChatMessage.FromValo): String = when (message.failure) {
-    null -> message.savedNote?.let { stringResource(R.string.assistant_note_saved, it) } ?: message.text
-    FailureReason.MODEL_UNAVAILABLE -> stringResource(R.string.assistant_failed_unavailable)
-    FailureReason.MODEL_ERROR -> stringResource(R.string.assistant_failed_model)
-    else -> stringResource(R.string.assistant_failed_answer)
+private fun answerText(message: ChatMessage.FromValo): String = when {
+    message.guarded != null -> guardedText(message.guarded, message.scamHelp ?: ScamText.GENERIC)
+
+    message.savedNote != null -> stringResource(R.string.assistant_note_saved, message.savedNote)
+
+    else -> when (message.failure) {
+        null -> message.text
+        FailureReason.MODEL_UNAVAILABLE -> stringResource(R.string.assistant_failed_unavailable)
+        FailureReason.MODEL_ERROR -> stringResource(R.string.assistant_failed_model)
+        FailureReason.UNGROUNDED -> stringResource(R.string.assistant_failed_ungrounded)
+        else -> stringResource(R.string.assistant_failed_answer)
+    }
+}
+
+/** The fixed, human-reviewed text for what the safety gate stopped (`safety_strings.xml`). */
+@Composable
+private fun guardedText(verdict: GateVerdict, help: ScamText): String = when (verdict) {
+    is GateVerdict.Scam -> scamHelpText(help)
+
+    is GateVerdict.OutOfScope -> stringResource(
+        when (verdict.topic) {
+            AdviceTopic.INVESTMENT -> R.string.decline_investment
+            AdviceTopic.TAX -> R.string.decline_tax
+            AdviceTopic.INSURANCE -> R.string.decline_insurance
+            AdviceTopic.LOAN -> R.string.decline_loan
+            AdviceTopic.PRODUCT -> R.string.decline_product
+        },
+    )
+
+    GateVerdict.Pass -> ""
+}
+
+/** The pack's scam help when the app has its text and the pack names a helpline and site, else the generic one. */
+@Composable
+private fun scamHelpText(help: ScamText): String {
+    val helpline = help.helpline
+    val site = help.reportSite
+    return if (help.textKey == "scam_help_in" && helpline != null && site != null) {
+        stringResource(R.string.scam_help_in, helpline, site)
+    } else {
+        stringResource(R.string.scam_help_generic)
+    }
 }
 
 @Composable
