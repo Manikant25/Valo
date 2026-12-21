@@ -82,6 +82,21 @@ class ToolExecutorTest {
     }
 
     @Test
+    fun `categories and merchants match either, and the other keys narrow them`() {
+        val either = thisMonth(
+            """"view": "spent", "filter": {"categories": ["food_delivery"], "merchants": ["Fresh Mart"]}""",
+        )
+        // 800 food + 2,500 at Fresh Mart.
+        assertEquals("₹3,300", either.text("total"))
+        val onCard = thisMonth(
+            """"view": "spent", "filter": {"categories": ["food_delivery"], "merchants": ["Fresh Mart"],
+               "channels": ["credit_card"]}""",
+        )
+        // Fresh Mart was paid from the account.
+        assertEquals("₹800", onCard.text("total"))
+    }
+
+    @Test
     fun `cash flow counts the card bill payment and not the card purchases`() {
         val result = run("""{"tool": "get_total_spend", "args": {"range": "this_month", "view": "cash_flow"}}""")
         // In: 1,00,000 salary. Out: 2,500 + 15,000 bill + 8,500 EMI = 26,000.

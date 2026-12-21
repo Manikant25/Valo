@@ -67,12 +67,20 @@ internal class ToolScope(private val ledger: ToolLedger) {
         snapshot.copy(transactions = snapshot.transactions.filter { matches(it, filter) })
     }
 
-    fun matches(txn: Transaction, filter: ToolFilter): Boolean =
-        (filter.categories.isEmpty() || categoryOf(txn) in filter.categories) &&
-            (filter.merchants.isEmpty() || filter.merchants.any { merchantMatches(txn, it) }) &&
-            (filter.instruments.isEmpty() || txn.instrumentId in filter.instruments) &&
-            (filter.channels.isEmpty() || ToolChannel.of(channelOf(txn)) in filter.channels) &&
-            (filter.currencies.isEmpty() || txn.amount.currency.code in filter.currencies)
+    /**
+     * Whether [txn] passes [filter]. Categories and merchants both say *what* was bought, so a
+     * transaction in any listed category or at any listed merchant passes ("car" is fuel or
+     * FASTag); instruments, channels and currencies each narrow that further.
+     */
+    fun matches(txn: Transaction, filter: ToolFilter): Boolean = matchesWhat(txn, filter) &&
+        (filter.instruments.isEmpty() || txn.instrumentId in filter.instruments) &&
+        (filter.channels.isEmpty() || ToolChannel.of(channelOf(txn)) in filter.channels) &&
+        (filter.currencies.isEmpty() || txn.amount.currency.code in filter.currencies)
+
+    private fun matchesWhat(txn: Transaction, filter: ToolFilter): Boolean =
+        (filter.categories.isEmpty() && filter.merchants.isEmpty()) ||
+            categoryOf(txn) in filter.categories ||
+            filter.merchants.any { merchantMatches(txn, it) }
 
     fun categoryOf(txn: Transaction): String = SpendEngine(snapshot).categoryOf(txn)
 

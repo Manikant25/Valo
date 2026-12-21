@@ -44,7 +44,10 @@ data class InvalidCall(val tool: String, val problems: List<ArgProblem>) {
     }
 }
 
-/** The filter of a call, every value checked. Empty lists mean "no restriction on this key". */
+/**
+ * The filter of a call, every value checked. Empty lists mean "no restriction on this key". A
+ * transaction in any of [categories] or at any of [merchants] matches; the other keys narrow that.
+ */
 data class ToolFilter(
     val categories: List<String> = emptyList(),
     val merchants: List<String> = emptyList(),
