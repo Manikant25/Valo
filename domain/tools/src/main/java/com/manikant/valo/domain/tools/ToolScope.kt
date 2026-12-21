@@ -82,6 +82,9 @@ internal class ToolScope(private val ledger: ToolLedger) {
             categoryOf(txn) in filter.categories ||
             filter.merchants.any { merchantMatches(txn, it) }
 
+    /** Whether any transaction in the ledger is at [name], as a merchant filter would match it. */
+    fun anyAt(name: String): Boolean = snapshot.transactions.any { merchantMatches(it, name) }
+
     fun categoryOf(txn: Transaction): String = SpendEngine(snapshot).categoryOf(txn)
 
     fun channelOf(txn: Transaction): SpendChannel = SpendChannel.of(snapshot.typeOf(txn))

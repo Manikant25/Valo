@@ -32,7 +32,11 @@ sealed interface ToolOutcome {
  *
  * Pure and synchronous: one executor per question, over that question's [ToolLedger].
  */
-class ToolExecutor(private val ledger: ToolLedger) {
+class ToolExecutor(
+    private val ledger: ToolLedger,
+    /** The question's fuzzy terms, which set the filter of a call that takes one. */
+    private val terms: QuestionTerms = QuestionTerms.NONE,
+) {
 
     private val validator = ToolArgsValidator(
         instruments = ledger.snapshot.instruments.map { it.id }.toSet(),
@@ -48,9 +52,12 @@ class ToolExecutor(private val ledger: ToolLedger) {
 
     private val normalizer = ToolCallNormalizer(ledger.snapshot.instruments.map { it.id }.toSet())
 
-    /** Runs [call] after fixing the model's small slips ([ToolCallNormalizer]); the outcome holds the call as run. */
+    /**
+     * Runs [call] after fixing the model's small slips ([ToolCallNormalizer]) and setting its
+     * filter from the question's terms ([QuestionTerms.apply]); the outcome holds the call as run.
+     */
     fun execute(call: ToolCall): ToolOutcome {
-        val fixed = normalizer.normalize(call)
+        val fixed = terms.apply(normalizer.normalize(call))
         return when (val validation = validator.validate(fixed)) {
             is Validation.Invalid -> ToolOutcome.Rejected(fixed, validation.error)
             is Validation.Valid -> ToolOutcome.Done(fixed, withCurrency(run(validation.call)))
