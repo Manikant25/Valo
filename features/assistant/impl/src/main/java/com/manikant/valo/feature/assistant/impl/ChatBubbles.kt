@@ -44,7 +44,8 @@ internal fun UserBubble(message: ChatMessage.FromUser, modifier: Modifier = Modi
 /**
  * Valo's answer, on the left beside the avatar: the text (growing while it streams), a filter chip
  * for each fuzzy word it turned into a filter, then what it is based on and "How Valo got this"
- * when tools were used. [onEditFilter] is null when the answer can't be worked out again.
+ * when tools were used. [onEditFilter] is null when the answer can't be worked out again. A saved
+ * note is confirmed instead, with a way to "What Valo knows" ([onOpenNotes]).
  */
 @Composable
 internal fun ValoBubble(
@@ -52,6 +53,7 @@ internal fun ValoBubble(
     onHowValoGotThis: () -> Unit,
     modifier: Modifier = Modifier,
     onEditFilter: ((ResolvedTerm) -> Unit)? = null,
+    onOpenNotes: () -> Unit = {},
 ) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
         ValoCharacter(ValoMood.Idle, size = ValoCharacterSize.Avatar)
@@ -89,6 +91,11 @@ internal fun ValoBubble(
                     }
                 }
                 AnswerFooter(message, onHowValoGotThis)
+                if (message.savedNote != null) {
+                    TextButton(onClick = onOpenNotes) {
+                        Text(stringResource(R.string.assistant_note_open), style = ValoTheme.typography.labelLg)
+                    }
+                }
             }
         }
     }
@@ -112,7 +119,7 @@ internal fun ValoLine(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun answerText(message: ChatMessage.FromValo): String = when (message.failure) {
-    null -> message.text
+    null -> message.savedNote?.let { stringResource(R.string.assistant_note_saved, it) } ?: message.text
     FailureReason.MODEL_UNAVAILABLE -> stringResource(R.string.assistant_failed_unavailable)
     FailureReason.MODEL_ERROR -> stringResource(R.string.assistant_failed_model)
     else -> stringResource(R.string.assistant_failed_answer)

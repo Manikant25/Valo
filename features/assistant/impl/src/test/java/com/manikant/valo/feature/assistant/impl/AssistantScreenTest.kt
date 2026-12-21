@@ -21,6 +21,7 @@ class AssistantScreenTest {
     private var stopped = 0
     private var suggested: String? = null
     private var edited: Triple<Long, String, Set<String>>? = null
+    private var openedNotes = 0
 
     private fun show(state: ChatUiState) = rule.setContent {
         ValoTheme {
@@ -32,6 +33,7 @@ class AssistantScreenTest {
                 onStop = { stopped++ },
                 onClear = {},
                 onEditFilter = { id, concept, excluded -> edited = Triple(id, concept, excluded) },
+                onOpenWhatValoKnows = { openedNotes++ },
             )
         }
     }
@@ -44,6 +46,17 @@ class AssistantScreenTest {
         rule.onNodeWithText("Groceries").performClick()
         rule.onNodeWithText("Update answer").performClick()
         assertEquals(Triple(1L, "food", setOf("groceries")), edited)
+    }
+
+    @Test
+    fun `a saved note is confirmed and opens what Valo knows`() {
+        val saved = ChatMessage.FromValo(1, streaming = false, savedNote = "8,000 to Ramesh is rent")
+        show(ChatUiState(messages = listOf(ChatMessage.FromUser(0, "Remember that 8,000 to Ramesh is rent"), saved)))
+        rule.onNodeWithText("Noted. I'll keep this in mind: “8,000 to Ramesh is rent”").assertExists()
+        rule.onNodeWithText("How Valo got this").assertDoesNotExist()
+        rule.onNodeWithText("See what Valo knows").performClick()
+        rule.onNodeWithText("What Valo knows").performClick()
+        assertEquals(2, openedNotes)
     }
 
     @Test

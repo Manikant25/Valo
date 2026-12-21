@@ -59,6 +59,28 @@
     <string name="assistant_failed_model">Something went wrong on my side. Please try again.</string>
     <string name="assistant_failed_answer">I couldn\'t work that out. Try asking another way.</string>
 
+    <!-- A message that asked Valo to remember something -->
+    <string name="assistant_note_saved">Noted. I\'ll keep this in mind: “%1$s”</string>
+    <string name="assistant_note_open">See what Valo knows</string>
+
+    <!-- K-04 What Valo knows -->
+    <string name="assistant_what_valo_knows">What Valo knows</string>
+    <string name="notes_intro">Valo reads these notes when they fit your question. They stay on this phone, and only you can change them.</string>
+    <string name="notes_heading">Your notes</string>
+    <string name="notes_empty_title">No notes yet</string>
+    <string name="notes_empty_body">Tell me “Remember that…” in the chat, or add a note here.</string>
+    <string name="notes_add">Add a note</string>
+    <string name="notes_edit">Edit</string>
+    <string name="notes_edit_title">Edit note</string>
+    <string name="notes_delete">Delete</string>
+    <string name="notes_hint">Payments to Sam are my rent</string>
+    <string name="notes_save">Save</string>
+    <string name="notes_cancel">Cancel</string>
+    <string name="notes_forget">Forget everything about me</string>
+    <string name="notes_forget_title">Forget everything about you?</string>
+    <string name="notes_forget_body">This deletes every note. Your transactions stay.</string>
+    <string name="notes_forget_confirm">Forget</string>
+
     <!-- K-02 How Valo got this -->
     <string name="assistant_how_none">I answered from what I already knew, without looking anything up.</string>
     <string name="assistant_how_period">For %s</string>

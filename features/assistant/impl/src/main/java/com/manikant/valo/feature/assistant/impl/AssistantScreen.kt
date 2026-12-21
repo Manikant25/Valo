@@ -52,7 +52,8 @@ import com.manikant.valo.domain.tools.ResolvedTerm
  * lite mode Valo rests and a banner says why. The app shell supplies the title and navigation.
  *
  * [onEditFilter] works an answer out again with a fuzzy word's values left out: answer id,
- * the word's concept and the values left out.
+ * the word's concept and the values left out. [onOpenWhatValoKnows] opens K-04, from the header
+ * and from a saved note's bubble.
  */
 @Composable
 internal fun AssistantScreen(
@@ -64,16 +65,18 @@ internal fun AssistantScreen(
     onClear: () -> Unit,
     onEditFilter: (Long, String, Set<String>) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenWhatValoKnows: () -> Unit = {},
 ) {
     var explained by remember { mutableStateOf<ChatMessage.FromValo?>(null) }
     var editing by remember { mutableStateOf<Pair<Long, ResolvedTerm>?>(null) }
     Column(modifier.testTag(ASSISTANT_TEST_TAG).fillMaxSize().imePadding()) {
-        ChatHeader(state, onClear)
+        ChatHeader(state, onClear, onOpenWhatValoKnows)
         if (state.resting) RestingBanner(state.status)
         Conversation(
             state = state,
             onHowValoGotThis = { explained = it },
             onEditFilter = { id, term -> editing = id to term },
+            onOpenNotes = onOpenWhatValoKnows,
             modifier = Modifier.weight(1f),
         )
         if (state.messages.isEmpty() && !state.resting) Suggestions(onSuggestion)
@@ -93,7 +96,7 @@ internal fun AssistantScreen(
 }
 
 @Composable
-private fun ChatHeader(state: ChatUiState, onClear: () -> Unit) {
+private fun ChatHeader(state: ChatUiState, onClear: () -> Unit, onOpenWhatValoKnows: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -114,6 +117,7 @@ private fun ChatHeader(state: ChatUiState, onClear: () -> Unit) {
             style = ValoTheme.typography.titleSm,
             color = ValoTheme.colors.content.secondary,
         )
+        TextButton(onClick = onOpenWhatValoKnows) { Text(stringResource(R.string.assistant_what_valo_knows)) }
         if (state.messages.isNotEmpty()) {
             TextButton(onClick = onClear) { Text(stringResource(R.string.assistant_clear)) }
         }
@@ -146,6 +150,7 @@ private fun Conversation(
     state: ChatUiState,
     onHowValoGotThis: (ChatMessage.FromValo) -> Unit,
     onEditFilter: (Long, ResolvedTerm) -> Unit,
+    onOpenNotes: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val list = rememberLazyListState()
@@ -173,6 +178,7 @@ private fun Conversation(
                     } else {
                         null
                     },
+                    onOpenNotes = onOpenNotes,
                 )
             }
         }
