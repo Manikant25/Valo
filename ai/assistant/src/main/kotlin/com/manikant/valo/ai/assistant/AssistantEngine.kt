@@ -79,6 +79,12 @@ sealed interface AssistantEvent {
      */
     data class NoteSaved(val id: String, val text: String) : AssistantEvent
 
+    /**
+     * The [SafetyGate] stopped the message before the model: the chat shows the fixed scam help
+     * ([help]) or the fixed decline for the advice asked. The last event.
+     */
+    data class Guarded(val verdict: GateVerdict, val help: ScamText) : AssistantEvent
+
     /** No answer. The last event of a failed question; [toolRuns] still say what ran. */
     data class Failed(val reason: FailureReason, val toolRuns: List<ToolOutcome>) : AssistantEvent
 }
@@ -135,5 +141,16 @@ fun interface TurnContextSource {
         )
 
         val BASIC = TurnContextSource { _, ledger -> TurnContext(today = ledger.today, examples = BASIC_EXAMPLES) }
+    }
+}
+
+/**
+ * The fixed scam help for the active regions (PROJECT §9): the string the app shows ([textKey])
+ * and the helpline and reporting site it names, when the region has them.
+ */
+data class ScamText(val textKey: String, val helpline: String? = null, val reportSite: String? = null) {
+    companion object {
+        /** No pack, or several: never share an OTP, call the number on your card, report to the police. */
+        val GENERIC = ScamText("scam_help_generic")
     }
 }

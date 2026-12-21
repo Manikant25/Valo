@@ -142,9 +142,15 @@ internal class ChatViewModel(
                         text = event.answer.text,
                         toolRuns = event.answer.toolRuns,
                         terms = event.answer.context.terms.terms,
+                        grounding = event.answer.grounding,
                         streaming = false,
                     )
                 }
+                setPhase(ChatPhase.Idle)
+            }
+
+            is AssistantEvent.Guarded -> {
+                updateAnswer(id) { it.copy(guarded = event.verdict, scamHelp = event.help, streaming = false) }
                 setPhase(ChatPhase.Idle)
             }
 

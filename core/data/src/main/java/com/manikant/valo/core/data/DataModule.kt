@@ -7,6 +7,7 @@ import com.manikant.valo.core.data.assistant.NoteRepository
 import com.manikant.valo.core.data.assistant.OnDeviceAssistantRuntime
 import com.manikant.valo.core.data.assistant.PackExampleSelector
 import com.manikant.valo.core.data.assistant.PackNoteCommands
+import com.manikant.valo.core.data.assistant.PackSafety
 import com.manikant.valo.core.data.assistant.PackTermSource
 import com.manikant.valo.core.data.fixture.AssetFixtureFiles
 import com.manikant.valo.core.data.fixture.FixtureFiles
@@ -132,6 +133,7 @@ val dataModule = module {
             terms = PackTermSource(regions = get()),
             notes = get(),
             noteCommands = PackNoteCommands(regions = get()),
+            safety = PackSafety(regions = get()),
         )
     }
 }

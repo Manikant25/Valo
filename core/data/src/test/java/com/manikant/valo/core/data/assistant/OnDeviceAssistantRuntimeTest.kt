@@ -1,8 +1,11 @@
 package com.manikant.valo.core.data.assistant
 
+import com.manikant.valo.ai.assistant.AdviceTopic
 import com.manikant.valo.ai.assistant.AssistantEvent
 import com.manikant.valo.ai.assistant.AssistantRequest
 import com.manikant.valo.ai.assistant.FailureReason
+import com.manikant.valo.ai.assistant.GateVerdict
+import com.manikant.valo.ai.assistant.ScamText
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.FakeExtractionModel
@@ -145,5 +148,18 @@ class OnDeviceAssistantRuntimeTest {
         val prompt = model.engine.forks.flatMap { it.prompts }.first()
         assertTrue(prompt, prompt.contains("The user's notes:\n- 8,000 to Ramesh is rent"))
         assertTrue(prompt, !prompt.contains("Gym"))
+    }
+
+    @Test
+    fun `the safety gate stops scams and advice before notes and the model`() = runTest {
+        val model = FakeExtractionModel()
+        val (runtime, _) = runtime(model)
+
+        val scam = runtime.events("Should I share my OTP with the delivery person? Remember that").single()
+        assertEquals(AssistantEvent.Guarded(GateVerdict.Scam("share-secret-question"), ScamText.GENERIC), scam)
+        val advice = runtime.events("Should I invest in gold?").single()
+        assertEquals(AssistantEvent.Guarded(GateVerdict.OutOfScope(AdviceTopic.INVESTMENT), ScamText.GENERIC), advice)
+        assertEquals(emptyList<Any>(), notes.all())
+        assertEquals(0, model.loads)
     }
 }

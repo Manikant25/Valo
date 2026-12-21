@@ -3,10 +3,13 @@ package com.manikant.valo.feature.assistant.impl
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
+import com.manikant.valo.ai.assistant.AdviceTopic
 import com.manikant.valo.ai.assistant.AssistantAnswer
 import com.manikant.valo.ai.assistant.AssistantEvent
 import com.manikant.valo.ai.assistant.AssistantRequest
 import com.manikant.valo.ai.assistant.FailureReason
+import com.manikant.valo.ai.assistant.GateVerdict
+import com.manikant.valo.ai.assistant.ScamText
 import com.manikant.valo.ai.assistant.TurnContext
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.assistant.AssistantRuntime
@@ -229,6 +232,23 @@ class ChatViewModelTest {
 
         runtime.script = { flow {} }
         vm.ask("How much rent did I pay?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptyList<Any>(), runtime.requests.last().history)
+    }
+
+    @Test
+    fun `a message the gate stops ends with its verdict and is not history`() = runTest(dispatcher) {
+        val verdict = GateVerdict.OutOfScope(AdviceTopic.TAX)
+        runtime.script = { flow { emit(AssistantEvent.Guarded(verdict, ScamText.GENERIC)) } }
+        val vm = viewModel()
+        vm.ask("How can I save tax?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+
+        val stopped = vm.state.value.messages.last() as ChatMessage.FromValo
+        assertEquals(verdict, stopped.guarded)
+        assertEquals(ChatPhase.Idle, vm.state.value.phase)
+        runtime.script = { flow {} }
+        vm.ask("And food?", NumberingStyle.Indian)
         testScheduler.advanceUntilIdle()
         assertEquals(emptyList<Any>(), runtime.requests.last().history)
     }
