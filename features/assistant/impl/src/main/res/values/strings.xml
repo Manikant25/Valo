@@ -29,6 +29,31 @@
         <item>How much can I spend today?</item>
     </string-array>
 
+    <!-- The filter chip for fuzzy questions, and its editor -->
+    <string name="assistant_filter_included">Included: %1$s</string>
+    <string name="assistant_filter_included_edit">Included: %1$s · Edit</string>
+    <string name="assistant_filter_title">What counts as “%1$s”</string>
+    <string name="assistant_filter_hint">Untick anything that shouldn\'t count, and I\'ll work the answer out again.</string>
+    <string name="assistant_filter_apply">Update answer</string>
+    <string name="assistant_category_food_delivery">Food delivery</string>
+    <string name="assistant_category_groceries">Groceries</string>
+    <string name="assistant_category_dining_out">Dining out</string>
+    <string name="assistant_category_transport">Transport</string>
+    <string name="assistant_category_fuel">Fuel</string>
+    <string name="assistant_category_shopping">Shopping</string>
+    <string name="assistant_category_bills_utilities">Bills and utilities</string>
+    <string name="assistant_category_rent">Rent</string>
+    <string name="assistant_category_emi_loans">EMIs and loans</string>
+    <string name="assistant_category_subscriptions">Subscriptions</string>
+    <string name="assistant_category_health">Health</string>
+    <string name="assistant_category_education">Education</string>
+    <string name="assistant_category_travel">Travel</string>
+    <string name="assistant_category_entertainment">Entertainment</string>
+    <string name="assistant_category_family_p2p">Family and friends</string>
+    <string name="assistant_category_cash">Cash</string>
+    <string name="assistant_category_fees_interest">Fees and interest</string>
+    <string name="assistant_category_other">Other</string>
+
     <!-- Why a question got no answer -->
     <string name="assistant_failed_unavailable">I can\'t answer open questions until my brain is on this phone.</string>
     <string name="assistant_failed_model">Something went wrong on my side. Please try again.</string>

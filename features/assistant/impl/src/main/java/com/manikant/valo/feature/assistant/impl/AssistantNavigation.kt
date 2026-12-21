@@ -25,6 +25,7 @@ fun NavGraphBuilder.assistantSection() {
             onSuggestion = { viewModel.ask(it, numbering) },
             onStop = viewModel::stop,
             onClear = viewModel::clear,
+            onEditFilter = { id, concept, excluded -> viewModel.editFilter(id, concept, excluded, numbering) },
         )
     }
 }

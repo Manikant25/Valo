@@ -3,6 +3,8 @@ package com.manikant.valo.feature.assistant.impl
 import com.manikant.valo.ai.assistant.FailureReason
 import com.manikant.valo.core.data.assistant.AssistantStatus
 import com.manikant.valo.core.designsystem.character.ValoMood
+import com.manikant.valo.domain.tools.FilterKey
+import com.manikant.valo.domain.tools.ResolvedTerm
 import com.manikant.valo.domain.tools.ToolOutcome
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -16,8 +18,9 @@ internal sealed interface ChatMessage {
     data class FromUser(override val id: Long, val text: String) : ChatMessage
 
     /**
-     * Valo's answer. [text] grows while [streaming]; [toolRuns] say how it was worked out. A
-     * [failure] or [stopped] answer keeps whatever text had arrived.
+     * Valo's answer. [text] grows while [streaming]; [toolRuns] say how it was worked out and
+     * [terms] which fuzzy words became filters. A [failure] or [stopped] answer keeps whatever
+     * text had arrived.
      */
     data class FromValo(
         override val id: Long,
@@ -26,8 +29,19 @@ internal sealed interface ChatMessage {
         val toolRuns: List<ToolOutcome> = emptyList(),
         val failure: FailureReason? = null,
         val stopped: Boolean = false,
+        val terms: List<ResolvedTerm> = emptyList(),
     ) : ChatMessage {
         val basis: AnswerBasis get() = AnswerBasis.of(toolRuns)
+
+        /**
+         * The fuzzy terms to show as filter chips (K-01): those standing for more than one thing
+         * (or edited) whose values a tool actually ran with.
+         */
+        val filterTerms: List<ResolvedTerm>
+            get() {
+                val used = toolRuns.filterIsInstance<ToolOutcome.Done>().flatMap { it.filterValues() }.toSet()
+                return terms.filter { term -> term.fuzzy && term.values.any { it in used } }
+            }
 
         /** A complete answer, worth sending back as history. */
         val finished: Boolean get() = !streaming && failure == null && !stopped && text.isNotBlank()
@@ -70,6 +84,12 @@ internal data class ChatUiState(
         }
 
     val canSend: Boolean get() = !resting && !phase.busy && input.isNotBlank()
+
+    /** The answer whose filter can be edited and worked out again: the last one, once it's done. */
+    val editableAnswerId: Long?
+        get() = (messages.lastOrNull() as? ChatMessage.FromValo)
+            ?.takeIf { !resting && !phase.busy && it.finished }
+            ?.id
 }
 
 /**
@@ -122,6 +142,14 @@ internal data class ToolStep(
                 raw = run.call.toJson().toString() + "\n→ " + result.toString(),
             )
         }
+    }
+}
+
+/** The categories and merchants a call's filter held when it ran. */
+private fun ToolOutcome.filterValues(): List<String> {
+    val filter = call.args["filter"] as? JsonObject ?: return emptyList()
+    return listOf(FilterKey.CATEGORIES, FilterKey.MERCHANTS).flatMap { key ->
+        (filter[key.wire] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }
     }
 }
 

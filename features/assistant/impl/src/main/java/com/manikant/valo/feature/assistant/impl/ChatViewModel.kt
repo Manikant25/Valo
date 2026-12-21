@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
  * events into bubbles and Valo's state. The chat lives as long as the screen's ViewModel; storing
  * it on the phone comes with the chat history work.
  */
+@Suppress("TooManyFunctions") // One function per thing the chat screen does, plus the event bookkeeping.
 internal class ChatViewModel(
     private val runtime: AssistantRuntime,
     /** The whole app's lifecycle (`ProcessLifecycleOwner`): its stop is the app going to the background. */
@@ -79,9 +80,30 @@ internal class ChatViewModel(
             )
         }
         nextId += 2
+        run(answerId, AssistantRequest(text, history), numbering)
+    }
+
+    /**
+     * The filter chip's edit (K-01): works the last answer out again with [excluded] taken out of
+     * the term [concept], keeping the other terms' edits. The new answer replaces the old one.
+     */
+    fun editFilter(answerId: Long, concept: String, excluded: Set<String>, numbering: NumberingStyle) {
+        val current = state.value
+        if (current.editableAnswerId != answerId) return
+        val answer = current.messages.last() as ChatMessage.FromValo
+        val asked = current.messages.getOrNull(current.messages.lastIndex - 1) as? ChatMessage.FromUser ?: return
+        val edits = answer.terms.associate { it.concept to it.excluded } + (concept to excluded)
+        val history = turns(current.messages.dropLast(2))
+        mutableState.update {
+            it.copy(messages = it.messages.dropLast(1) + ChatMessage.FromValo(answerId), phase = ChatPhase.Preparing)
+        }
+        run(answerId, AssistantRequest(asked.text, history, termEdits = edits), numbering)
+    }
+
+    private fun run(answerId: Long, request: AssistantRequest, numbering: NumberingStyle) {
         question = viewModelScope.launch {
             try {
-                runtime.ask(AssistantRequest(text, history), numbering).collect { onEvent(answerId, it) }
+                runtime.ask(request, numbering).collect { onEvent(answerId, it) }
             } finally {
                 // Stopped (or the screen went away) before the end: keep what arrived.
                 finishIfOpen(answerId)
@@ -116,7 +138,12 @@ internal class ChatViewModel(
 
             is AssistantEvent.Answered -> {
                 updateAnswer(id) {
-                    it.copy(text = event.answer.text, toolRuns = event.answer.toolRuns, streaming = false)
+                    it.copy(
+                        text = event.answer.text,
+                        toolRuns = event.answer.toolRuns,
+                        terms = event.answer.context.terms.terms,
+                        streaming = false,
+                    )
                 }
                 setPhase(ChatPhase.Idle)
             }

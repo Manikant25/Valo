@@ -3,6 +3,7 @@ package com.manikant.valo.feature.assistant.impl
 import com.manikant.valo.ai.assistant.FailureReason
 import com.manikant.valo.core.data.assistant.AssistantStatus
 import com.manikant.valo.core.data.assistant.RestReason
+import com.manikant.valo.domain.tools.ResolvedTerm
 import com.manikant.valo.domain.tools.ToolCall
 import com.manikant.valo.domain.tools.ToolOutcome
 import kotlinx.serialization.json.Json
@@ -35,6 +36,42 @@ internal object AssistantPreviewData {
                     "and your phone EMI at ₹8,500.",
                 streaming = false,
                 toolRuns = listOf(spendRun),
+            ),
+        ),
+    )
+
+    val foodTerm = ResolvedTerm(
+        concept = "food",
+        phrase = "food",
+        categories = listOf("food_delivery", "dining_out", "groceries"),
+        merchants = emptyList(),
+    )
+
+    val foodRun = ToolOutcome.Done(
+        ToolCall(
+            "get_total_spend",
+            json(
+                """{"range": "this_month", "view": "spent",
+                   "filter": {"categories": ["food_delivery", "dining_out", "groceries"]}}""",
+            ),
+        ),
+        json(
+            """{"currency": "INR", "range": "this_month", "period": "1 Dec – 19 Dec", "view": "spent",
+               "total": "₹6,300", "transaction_count": 18}""",
+        ),
+    )
+
+    /** An answer to a fuzzy question, with its filter chip. */
+    val fuzzy = ChatUiState(
+        status = AssistantStatus.Ready,
+        messages = listOf(
+            ChatMessage.FromUser(0, "How much did I spend on food this month?"),
+            ChatMessage.FromValo(
+                id = 1,
+                text = "You've spent ₹6,300 on food this month, across 18 payments.",
+                streaming = false,
+                toolRuns = listOf(foodRun),
+                terms = listOf(foodTerm),
             ),
         ),
     )

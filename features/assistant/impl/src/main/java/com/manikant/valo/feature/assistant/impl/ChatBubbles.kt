@@ -21,6 +21,7 @@ import com.manikant.valo.core.designsystem.character.ValoCharacter
 import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.character.ValoMood
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.domain.tools.ResolvedTerm
 
 /** The user's question, on the right. */
 @Composable
@@ -41,11 +42,17 @@ internal fun UserBubble(message: ChatMessage.FromUser, modifier: Modifier = Modi
 }
 
 /**
- * Valo's answer, on the left beside the avatar: the text (growing while it streams), then what it
- * is based on and "How Valo got this" when tools were used.
+ * Valo's answer, on the left beside the avatar: the text (growing while it streams), a filter chip
+ * for each fuzzy word it turned into a filter, then what it is based on and "How Valo got this"
+ * when tools were used. [onEditFilter] is null when the answer can't be worked out again.
  */
 @Composable
-internal fun ValoBubble(message: ChatMessage.FromValo, onHowValoGotThis: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ValoBubble(
+    message: ChatMessage.FromValo,
+    onHowValoGotThis: () -> Unit,
+    modifier: Modifier = Modifier,
+    onEditFilter: ((ResolvedTerm) -> Unit)? = null,
+) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
         ValoCharacter(ValoMood.Idle, size = ValoCharacterSize.Avatar)
         Surface(
@@ -75,6 +82,11 @@ internal fun ValoBubble(message: ChatMessage.FromValo, onHowValoGotThis: () -> U
                         style = ValoTheme.typography.caption,
                         color = ValoTheme.colors.content.secondary,
                     )
+                }
+                if (!message.streaming) {
+                    message.filterTerms.forEach { term ->
+                        FilterChip(term, onEdit = onEditFilter?.let { edit -> { edit(term) } })
+                    }
                 }
                 AnswerFooter(message, onHowValoGotThis)
             }

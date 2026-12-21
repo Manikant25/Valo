@@ -20,6 +20,7 @@ class AssistantScreenTest {
 
     private var stopped = 0
     private var suggested: String? = null
+    private var edited: Triple<Long, String, Set<String>>? = null
 
     private fun show(state: ChatUiState) = rule.setContent {
         ValoTheme {
@@ -30,8 +31,25 @@ class AssistantScreenTest {
                 onSuggestion = { suggested = it },
                 onStop = { stopped++ },
                 onClear = {},
+                onEditFilter = { id, concept, excluded -> edited = Triple(id, concept, excluded) },
             )
         }
+    }
+
+    @Test
+    fun `a fuzzy answer shows its filter, and editing it works the answer out again`() {
+        show(AssistantPreviewData.fuzzy)
+        rule.onNodeWithText("Included: Food delivery, Dining out, Groceries · Edit").performClick()
+        rule.onNodeWithText("What counts as “food”").assertExists()
+        rule.onNodeWithText("Groceries").performClick()
+        rule.onNodeWithText("Update answer").performClick()
+        assertEquals(Triple(1L, "food", setOf("groceries")), edited)
+    }
+
+    @Test
+    fun `an answer without fuzzy words has no filter chip`() {
+        show(AssistantPreviewData.answered)
+        rule.onNodeWithText("Included:", substring = true).assertDoesNotExist()
     }
 
     @Test

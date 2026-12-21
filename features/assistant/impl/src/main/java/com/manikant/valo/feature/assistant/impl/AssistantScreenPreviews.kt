@@ -14,6 +14,12 @@ private fun AssistantAnsweredPreview() {
 
 @ValoPreviews
 @Composable
+private fun AssistantFilterChipPreview() {
+    ValoPreviewTheme { PreviewScreen(AssistantPreviewData.fuzzy) }
+}
+
+@ValoPreviews
+@Composable
 private fun AssistantCheckingPreview() {
     ValoPreviewTheme { PreviewScreen(AssistantPreviewData.checking) }
 }
@@ -32,5 +38,13 @@ private fun AssistantRestingPreview() {
 
 @Composable
 private fun PreviewScreen(state: ChatUiState) {
-    AssistantScreen(state, onInputChange = {}, onSend = {}, onSuggestion = {}, onStop = {}, onClear = {})
+    AssistantScreen(
+        state,
+        onInputChange = {},
+        onSend = {},
+        onSuggestion = {},
+        onStop = {},
+        onClear = {},
+        onEditFilter = { _, _, _ -> },
+    )
 }

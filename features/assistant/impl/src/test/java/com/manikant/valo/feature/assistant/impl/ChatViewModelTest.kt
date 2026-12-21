@@ -12,6 +12,7 @@ import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.assistant.AssistantRuntime
 import com.manikant.valo.core.data.assistant.AssistantStatus
 import com.manikant.valo.core.data.assistant.RestReason
+import com.manikant.valo.domain.tools.QuestionTerms
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -159,6 +160,58 @@ class ChatViewModelTest {
         testScheduler.advanceUntilIdle()
         assertEquals(1, runtime.backgrounded)
         assertTrue((vm.state.value.messages.last() as ChatMessage.FromValo).stopped)
+    }
+
+    @Test
+    fun `editing the filter asks again with the edit and replaces the answer`() = runTest(dispatcher) {
+        val run = AssistantPreviewData.foodRun
+        val term = AssistantPreviewData.foodTerm
+        val context = TurnContext(TODAY, terms = QuestionTerms("food?", listOf(term)))
+        runtime.script = {
+            flow { emit(AssistantEvent.Answered(AssistantAnswer("₹6,300 on food.", listOf(run), context))) }
+        }
+        val vm = viewModel()
+        vm.ask("How much on food?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        val first = vm.state.value.messages.last() as ChatMessage.FromValo
+        assertEquals(listOf(term), first.filterTerms)
+        assertEquals(first.id, vm.state.value.editableAnswerId)
+
+        val edited = term.copy(excluded = setOf("groceries"))
+        runtime.script = {
+            flow {
+                val terms = QuestionTerms("", listOf(edited))
+                val answer = AssistantAnswer("₹4,000 on food.", listOf(run), context.copy(terms = terms))
+                emit(AssistantEvent.Answered(answer))
+            }
+        }
+        vm.editFilter(first.id, "food", setOf("groceries"), NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+
+        val request = runtime.requests.last()
+        assertEquals("How much on food?", request.question)
+        assertEquals(mapOf("food" to setOf("groceries")), request.termEdits)
+        val messages = vm.state.value.messages
+        assertEquals(2, messages.size)
+        val answer = messages.last() as ChatMessage.FromValo
+        assertEquals("₹4,000 on food.", answer.text)
+        assertEquals(setOf("groceries"), answer.filterTerms.single().excluded)
+    }
+
+    @Test
+    fun `only the last finished answer can be edited`() = runTest(dispatcher) {
+        runtime.script = {
+            flow { emit(AssistantEvent.Answered(AssistantAnswer("Hi.", emptyList(), TurnContext(TODAY)))) }
+        }
+        val vm = viewModel()
+        vm.ask("One?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        vm.ask("Two?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        vm.editFilter(1, "food", setOf("groceries"), NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        assertEquals(2, runtime.requests.size)
+        assertEquals(3L, vm.state.value.editableAnswerId)
     }
 
     private class FakeRuntime : AssistantRuntime {

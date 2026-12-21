@@ -44,11 +44,15 @@ import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.domain.tools.ResolvedTerm
 
 /**
  * K-01 Chat (APP_SPEC §8.3): Valo at the top showing what it is doing, the conversation, suggested
  * questions while the chat is empty, and the input with a stop button while an answer runs. In
  * lite mode Valo rests and a banner says why. The app shell supplies the title and navigation.
+ *
+ * [onEditFilter] works an answer out again with a fuzzy word's values left out: answer id,
+ * the word's concept and the values left out.
  */
 @Composable
 internal fun AssistantScreen(
@@ -58,21 +62,34 @@ internal fun AssistantScreen(
     onSuggestion: (String) -> Unit,
     onStop: () -> Unit,
     onClear: () -> Unit,
+    onEditFilter: (Long, String, Set<String>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var explained by remember { mutableStateOf<ChatMessage.FromValo?>(null) }
+    var editing by remember { mutableStateOf<Pair<Long, ResolvedTerm>?>(null) }
     Column(modifier.testTag(ASSISTANT_TEST_TAG).fillMaxSize().imePadding()) {
         ChatHeader(state, onClear)
         if (state.resting) RestingBanner(state.status)
         Conversation(
             state = state,
             onHowValoGotThis = { explained = it },
+            onEditFilter = { id, term -> editing = id to term },
             modifier = Modifier.weight(1f),
         )
         if (state.messages.isEmpty() && !state.resting) Suggestions(onSuggestion)
         ChatInput(state, onInputChange, onSend, onStop)
     }
     explained?.let { message -> HowValoGotThisSheet(message, onDismiss = { explained = null }) }
+    editing?.let { (id, term) ->
+        FilterEditSheet(
+            term,
+            onApply = { excluded ->
+                editing = null
+                onEditFilter(id, term.concept, excluded)
+            },
+            onDismiss = { editing = null },
+        )
+    }
 }
 
 @Composable
@@ -128,6 +145,7 @@ private fun RestingBanner(status: AssistantStatus) {
 private fun Conversation(
     state: ChatUiState,
     onHowValoGotThis: (ChatMessage.FromValo) -> Unit,
+    onEditFilter: (Long, ResolvedTerm) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val list = rememberLazyListState()
@@ -146,7 +164,16 @@ private fun Conversation(
         items(state.messages, key = { it.id }) { message ->
             when (message) {
                 is ChatMessage.FromUser -> UserBubble(message)
-                is ChatMessage.FromValo -> ValoBubble(message, onHowValoGotThis = { onHowValoGotThis(message) })
+
+                is ChatMessage.FromValo -> ValoBubble(
+                    message,
+                    onHowValoGotThis = { onHowValoGotThis(message) },
+                    onEditFilter = if (message.id == state.editableAnswerId) {
+                        { term -> onEditFilter(message.id, term) }
+                    } else {
+                        null
+                    },
+                )
             }
         }
     }
