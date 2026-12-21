@@ -6,7 +6,15 @@ import com.manikant.valo.domain.tools.ToolOutcome
 import kotlinx.coroutines.flow.Flow
 
 /** A question for the assistant, with the chat so far (oldest first). */
-data class AssistantRequest(val question: String, val history: List<ChatTurn> = emptyList())
+data class AssistantRequest(
+    val question: String,
+    val history: List<ChatTurn> = emptyList(),
+    /**
+     * What the user took out of the question's fuzzy terms with the filter chip: concept →
+     * excluded categories and merchants ("food" → groceries).
+     */
+    val termEdits: Map<String, Set<String>> = emptyMap(),
+)
 
 /** A finished answer and what it was built from, for the "How Valo got this" sheet and the grounding check. */
 data class AssistantAnswer(
@@ -90,8 +98,7 @@ fun interface ToolLedgerSource {
 
 /**
  * The prompt's context for a question: snapshot, resolved terms, examples and notes.
- * [SnapshotContextSource] adds the money snapshot; the retriever (S4 #36) will add the rest. Until
- * then the examples are [BASIC_EXAMPLES], and [BASIC] carries only today's date and them.
+ * [SnapshotContextSource] builds them; [BASIC] carries only today's date and [BASIC_EXAMPLES].
  */
 fun interface TurnContextSource {
     suspend fun contextFor(question: String, ledger: ToolLedger): TurnContext

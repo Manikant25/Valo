@@ -102,6 +102,40 @@ class LocalModelEngineTest {
     }
 
     @Test
+    fun `a fuzzy word sets the filter the tool runs with, less what the user took out`() = runTest {
+        val narrowed = """{"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", """ +
+            """"filter": {"categories": ["food_delivery"]}}}"""
+        val llm = ScriptedLlm(narrowed, "₹2,500 on food.", narrowed, "Nothing.")
+        val engine = LocalModelEngine(
+            llm,
+            { ledger },
+            contexts = SnapshotContextSource(),
+            toolDispatcher = UnconfinedTestDispatcher(),
+        )
+
+        val food = engine.events("How much did I spend on food?")
+        val run = food.filterIsInstance<AssistantEvent.ToolFinished>().single().outcome
+        assertEquals(
+            """{"categories":["food_delivery","dining_out","groceries"]}""",
+            run.call.args.getValue("filter").toString(),
+        )
+        assertTrue(run.json.toString().contains("₹2,500"))
+        assertTrue(llm.prompts[0].contains("""- food = {"categories":["food_delivery","dining_out","groceries"]}"""))
+        val answer = (food.last() as AssistantEvent.Answered).answer
+        assertEquals("food", answer.context.terms.terms.single().concept)
+
+        val edited = engine.ask(
+            AssistantRequest("How much did I spend on food?", termEdits = mapOf("food" to setOf("groceries"))),
+        ).toList()
+        val rerun = edited.filterIsInstance<AssistantEvent.ToolFinished>().single().outcome
+        assertEquals(
+            """{"categories":["food_delivery","dining_out"]}""",
+            rerun.call.args.getValue("filter").toString(),
+        )
+        assertTrue(rerun.json.toString().contains("₹0"))
+    }
+
+    @Test
     fun `with a grammar the tool pick is constrained, and the answer after a result is free text`() = runTest {
         val llm = ScriptedLlm(spendCall, "You've spent ₹2,500.", constrained = true)
         val events = engine(llm).events("Spent?")

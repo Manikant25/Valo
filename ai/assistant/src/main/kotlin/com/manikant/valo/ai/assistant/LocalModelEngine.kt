@@ -87,7 +87,8 @@ class LocalModelEngine(
 
     private suspend fun FlowCollector<AssistantEvent>.answer(request: AssistantRequest) {
         val ledger = ledgers.current()
-        val context = contexts.contextFor(request.question, ledger).copy(history = request.history)
+        val found = contexts.contextFor(request.question, ledger)
+        val context = found.copy(history = request.history, terms = found.terms.edited(request.termEdits))
         fork().use { session -> Loop(session, ledger, context, this).run(request.question) }
     }
 
@@ -118,7 +119,7 @@ class LocalModelEngine(
         private val events: FlowCollector<AssistantEvent>,
     ) {
         private val runs = mutableListOf<ToolOutcome>()
-        private val executor by lazy { ToolExecutor(ledger) }
+        private val executor by lazy { ToolExecutor(ledger, context.terms) }
         private var calls = 0
         private var retriedInvalid = false
         private var retriedMalformed = false

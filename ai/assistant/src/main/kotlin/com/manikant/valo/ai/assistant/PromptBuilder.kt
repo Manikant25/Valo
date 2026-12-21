@@ -1,5 +1,6 @@
 package com.manikant.valo.ai.assistant
 
+import com.manikant.valo.domain.tools.QuestionTerms
 import com.manikant.valo.domain.tools.ToolOutcome
 import com.manikant.valo.domain.tools.ToolSchemas
 import kotlinx.datetime.LocalDate
@@ -12,16 +13,19 @@ data class ChatTurn(val question: String, val answer: String)
 data class FewShotExample(val question: String, val reply: String)
 
 /**
- * What goes into one question's prompt besides the question (PROJECT §8 job 2). The retriever
- * (S4 #36) fills the snapshot, resolved terms, examples and notes; until then they are empty.
+ * What goes into one question's prompt besides the question (PROJECT §8 job 2): the snapshot,
+ * the question's resolved terms, examples, notes and the last turns.
  */
 data class TurnContext(
     /** Today in the user's time zone. */
     val today: LocalDate,
     /** About 150 tokens of precomputed facts as display strings: spent, owed, next due, safe-to-spend. */
     val snapshot: String? = null,
-    /** Fuzzy words already turned into exact filters ("car" → categories fuel, transport). */
-    val resolvedTerms: String? = null,
+    /**
+     * Fuzzy words already turned into exact filters ("car" → fuel and FASTag), with the user's
+     * edits. The tools apply them too, so they hold whatever the model writes.
+     */
+    val terms: QuestionTerms = QuestionTerms.NONE,
     val examples: List<FewShotExample> = emptyList(),
     /** The user's own notes ("8,000 to Ramesh is rent"). */
     val notes: List<String> = emptyList(),
@@ -105,7 +109,10 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
             appendLine("Money snapshot:")
             appendLine(it.trim())
         }
-        context.resolvedTerms?.let { appendLine("Resolved terms: ${it.trim()}") }
+        if (context.terms.terms.isNotEmpty()) {
+            appendLine("Resolved terms:")
+            context.terms.terms.forEach { appendLine("- ${it.phrase.lowercase()} = ${it.filterJson()}") }
+        }
         if (context.notes.isNotEmpty()) {
             appendLine("The user's notes:")
             context.notes.forEach { appendLine("- ${it.trim()}") }
