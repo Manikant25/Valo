@@ -10,7 +10,8 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * A question's context (PROJECT §8 job 2): the money snapshot, the examples [examples] picks for
- * the question ([EXAMPLES_PER_QUESTION] of them) and its fuzzy terms resolved against [terms].
+ * the question ([EXAMPLES_PER_QUESTION] of them), its fuzzy terms resolved against [terms], and
+ * the user's [notes] that share a word with it ([NoteRetrieval]).
  *
  * The snapshot is built once per ledger and kept until the ledger changes: a new ledger snapshot
  * (the pipeline makes a new one on every change), a new day, or new anchors, goals, names or
@@ -19,6 +20,7 @@ import kotlinx.coroutines.sync.withLock
 class SnapshotContextSource(
     private val examples: ExampleSelector = ExampleSelector.fixed(TurnContextSource.BASIC_EXAMPLES),
     private val terms: TermSource = TermSource.CORE,
+    private val notes: NoteSource = NoteSource.NONE,
 ) : TurnContextSource {
 
     private val lock = Mutex()
@@ -30,6 +32,7 @@ class SnapshotContextSource(
         snapshot = snapshotFor(ledger),
         terms = resolver().resolve(question, ledger),
         examples = examples.select(question, EXAMPLES_PER_QUESTION),
+        notes = NoteRetrieval.relevant(question, notes.notes()),
     )
 
     /** The resolver over the current terms, made again when they change (packs switched). */
