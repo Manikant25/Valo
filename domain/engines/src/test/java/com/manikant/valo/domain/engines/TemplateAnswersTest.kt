@@ -4,6 +4,7 @@ import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.common.money.MoneyFormat
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.model.CardCycle
+import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.TxnKind
 import kotlinx.datetime.LocalDate
@@ -211,6 +212,13 @@ class TemplateAnswersTest {
         assertEquals(
             "You owe ₹5,000 on your cards and pay-later accounts. The next bill is card: ₹5,000 due on 7 Feb.",
             indian.owed(OwedEngine(snapshot).owed(JANUARY)),
+        )
+        val paidEarlier = snapshot(
+            txns + txn("paid", "2026-01-20", CARD, TxnKind.CARD_BILL_PAYMENT, 9_000_00, direction = Direction.CREDIT),
+        )
+        assertEquals(
+            "You owe ₹0 on your cards and pay-later accounts. What card owes isn't known yet: import a statement.",
+            indian.owed(OwedEngine(paidEarlier).owed(JANUARY)),
         )
         assertEquals(
             "All of your spending from 1 Jan to 31 Jan is accounted for.",

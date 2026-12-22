@@ -5,6 +5,7 @@ import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.TxnKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -64,5 +65,42 @@ class OwedEngineTest {
         val view = engine.owed(JANUARY, anchors)
         assertEquals(listOf("card", "bnpl"), view.lines.map { it.instrumentId })
         assertEquals(inr(7_750_00 - 562_00), view.total)
+    }
+
+    @Test
+    fun `an anchored credit balance is known`() {
+        val credit = listOf(BalanceAnchor("card", date("2026-01-01"), inr(-5_000_00)))
+        val line = engine.owed(JANUARY, credit).lines.single { it.instrumentId == "card" }
+        assertEquals(inr(-5_000_00 + 7_450_00 - 3_000_00 - 700_00), line.owed)
+        assertTrue(line.anchored)
+    }
+
+    @Test
+    fun `without an anchor, a bill paid for spending from before the ledger is not a credit`() {
+        // The ledger starts this month: last month's spending was never captured, but its bill is paid now.
+        val view = OwedEngine(
+            snapshot(
+                listOf(
+                    txn("spend", "2026-01-05", CARD, TxnKind.PURCHASE, 1_200_00),
+                    txn("paid", "2026-01-09", CARD, TxnKind.CARD_BILL_PAYMENT, 8_000_00, direction = Direction.CREDIT),
+                    txn("bnpl-spend", "2026-01-17", BNPL, TxnKind.PURCHASE, 438_00),
+                ),
+            ),
+        ).owed(JANUARY)
+        val card = view.lines.single { it.instrumentId == "card" }
+        assertFalse(card.anchored)
+        assertEquals("the arithmetic still says credit", inr(-6_800_00), card.outstanding)
+        assertNull("but the amount owed is not known yet", card.owed)
+        assertEquals(listOf("card"), view.unknown.map { it.instrumentId })
+        assertEquals("an unanchored amount still owed is an estimate", inr(438_00), view.lines.last().owed)
+        assertEquals("the total leaves the unknown card out", inr(438_00), view.knownTotal)
+    }
+
+    @Test
+    fun `with every account anchored, the known total is the total`() {
+        val view = engine.owed(JANUARY, anchors + BalanceAnchor("bnpl", date("2026-01-01"), inr(0)))
+        assertTrue(view.unknown.isEmpty())
+        assertEquals(view.total, view.knownTotal)
+        assertEquals(inr(-562_00), view.lines.single { it.instrumentId == "bnpl" }.owed)
     }
 }
