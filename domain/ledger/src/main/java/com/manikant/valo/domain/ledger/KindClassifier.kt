@@ -1,10 +1,14 @@
 package com.manikant.valo.domain.ledger
 
+import com.manikant.valo.core.model.CardCycle
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.LinkType
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.core.model.TxnLink
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * Settles what each money movement means for the money map (PROJECT §6 rules): only money that
@@ -17,9 +21,11 @@ import com.manikant.valo.core.model.TxnLink
  *    transfer is the user (name) or their UPI handle, the payee of a bill payment is that card's
  *    biller, so the next one is recognised even when its other leg never arrives.
  * 2. **Single legs**: own payees and payers, UPI Lite and wallet loads, ATM descriptors, biller
- *    IDs, a payee-less credit to a card (a bill payment) or to UPI Lite or a wallet (a top-up), a
- *    merchant credit to a card (a refund: cards don't earn income, except the bank's cashback),
- *    and fee, interest and EMI wording on a "purchase".
+ *    IDs, a payment to a bill-pay app of exactly what one open card bill asks (its total or
+ *    minimum due, between the statement and a few days past the due date), a payee-less credit
+ *    to a card (a bill payment) or to UPI Lite or a wallet (a top-up), a merchant credit to a
+ *    card (a refund: cards don't earn income, except the bank's cashback), and fee, interest and
+ *    EMI wording on a "purchase".
  * 3. **Links** ([LinkMatcher]): reversal → failed debit, refund → purchase. A credit that reads
  *    like income from a merchant the user recently paid, for no more than an open purchase, is a
  *    refund of it ([RefundEvidence]): UPI refunds to an account print like any other credit.
@@ -29,7 +35,8 @@ import com.manikant.valo.core.model.TxnLink
  */
 class KindClassifier(private val registry: InstrumentRegistry, private val config: LedgerConfig = LedgerConfig()) {
 
-    fun classify(candidates: List<TxnCandidate>): Classification {
+    /** [cycles] are the card and BNPL bills known so far, with the user's instrument ids. */
+    fun classify(candidates: List<TxnCandidate>, cycles: List<CardCycle> = emptyList()): Classification {
         require(candidates.map { it.id }.toSet().size == candidates.size) { "candidate ids must be unique" }
         val ordered = candidates.sortedWith(CANDIDATE_ORDER)
         val kinds = LinkedHashMap<String, TxnKind>()
@@ -39,7 +46,7 @@ class KindClassifier(private val registry: InstrumentRegistry, private val confi
             kinds[pair.credit.id] = pair.kind
             learn(pair)
         }
-        ordered.filter { it.id !in kinds }.forEach { kinds[it.id] = singleLeg(it) }
+        ordered.filter { it.id !in kinds }.forEach { kinds[it.id] = singleLeg(it, cycles) }
         val matcher = LinkMatcher(registry, config)
         val links = pairs.map { TxnLink(it.debit.id, it.credit.id, LinkType.TRANSFER_PAIR) } +
             matcher.reversals(ordered, kinds) +
@@ -69,10 +76,33 @@ class KindClassifier(private val registry: InstrumentRegistry, private val confi
         }
     }
 
-    private fun singleLeg(candidate: TxnCandidate): TxnKind = when {
+    private fun singleLeg(candidate: TxnCandidate, cycles: List<CardCycle>): TxnKind = when {
         candidate.kindHint in TransferMatcher.NOT_TRANSFERS -> candidate.kindHint
-        candidate.direction == Direction.DEBIT -> ownMoveOut(candidate) ?: chargeOrHint(candidate)
+
+        candidate.direction == Direction.DEBIT ->
+            ownMoveOut(candidate) ?: billPayAppForOpenBill(candidate, cycles) ?: chargeOrHint(candidate)
+
         else -> creditKind(candidate)
+    }
+
+    /**
+     * A payment to a bill-pay app whose card credit never arrived (the card's bank sends no
+     * payment alert, or it wasn't read) is still a bill payment when it is exactly what one open
+     * bill asks: its total or minimum due, paid between the statement and
+     * [LedgerConfig.cycleGraceDays] after the due date. The app takes other payments too, so any
+     * other amount stays a purchase.
+     */
+    private fun billPayAppForOpenBill(debit: TxnCandidate, cycles: List<CardCycle>): TxnKind? {
+        val toApp = typeOf(debit.instrumentId) !in TransferMatcher.PAYABLE &&
+            debit.counterparties.any { KindCues.isBillPayApp(it, registry.regions) }
+        if (!toApp) return null
+        val day = debit.occurredAt.toLocalDateTime(config.zone).date
+        val open = cycles.filter { cycle ->
+            day >= cycle.statementDate &&
+                day <= cycle.dueDate.plus(DatePeriod(days = config.cycleGraceDays)) &&
+                (debit.amount == cycle.totalDue || debit.amount == cycle.minDue)
+        }
+        return if (open.size == 1) TxnKind.CARD_BILL_PAYMENT else null
     }
 
     /**

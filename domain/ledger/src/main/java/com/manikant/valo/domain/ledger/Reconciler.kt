@@ -43,7 +43,7 @@ class Reconciler(private val registry: InstrumentRegistry, private val config: L
         // Before statements: an account statement prints the payments made with its debit card.
         registry.inferDebitCardFunding()
         val rejected = StatementMatcher(registry, config).attach(statements, drafts)
-        val classification = KindClassifier(registry, config).classify(drafts.map { it.toCandidate() })
+        val classification = KindClassifier(registry, config).classify(drafts.map { it.toCandidate() }, ownCycles)
         registry.inferCycleDays(ownCycles)
         val ordered = drafts.sortedWith(compareBy({ it.occurredAt }, { it.id }))
         val transactions = ordered.map { it.toTransaction(classification.kinds.getValue(it.id)) }
