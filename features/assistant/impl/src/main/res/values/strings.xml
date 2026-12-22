@@ -75,6 +75,8 @@
     <string name="scam_check_field">Message</string>
     <string name="scam_check_hint">Paste the message here</string>
     <string name="scam_check_button">Check</string>
+    <!-- W-03: the share sheet's label for sending a message's text to scam check (used by :app's manifest). -->
+    <string name="scam_check_share_label">Check for scam</string>
     <string name="scam_check_how">Checked with Valo\'s scam rules, not the AI. The message stays on this phone.</string>
 
     <!-- K-04 What Valo knows -->
