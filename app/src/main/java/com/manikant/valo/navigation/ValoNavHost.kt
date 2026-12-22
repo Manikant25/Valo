@@ -30,7 +30,8 @@ import com.manikant.valo.feature.widgets.impl.widgetsScreen
  *   Home's coverage screen (H-03) from its meter, and "What Valo knows" (K-04) and scam check
  *   (K-03) from the chat. Scam check also opens for a message shared to Valo (W-03).
  * - Lock, onboarding and the widget's options are registered but not linked from any screen yet:
- *   app lock (L-01), setup (O-01) and the widget (W-01) will open them.
+ *   app lock (L-01) and setup (O-01) will open the first two, and Settings the widget's options
+ *   (the launcher already opens them through the widget's own settings activity).
  * - Debug builds add the developer screens and their entry on Home and in Settings ([DeveloperScreens]).
  */
 @Composable

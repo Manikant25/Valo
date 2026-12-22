@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The widget's options when opened from the home screen. Compose draws everything; this only
+         sets the window background to background.canvas, as the app's own theme does. -->
+    <style name="Theme.Valo.WidgetOptions" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/valo_canvas</item>
+    </style>
+</resources>
