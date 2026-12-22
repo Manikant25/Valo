@@ -66,7 +66,7 @@ def compare(run: tuple[dict, dict[str, dict]], baseline: tuple[dict, dict[str, d
 
     if baseline is None:
         out += ["No CI baseline yet: this run's report files become it once committed to "
-                f"`{BASELINE.relative_to(BASELINE.parents[3])}.*`.", ""]
+                f"`{BASELINE.relative_to(BASELINE.parents[4])}.*`.", ""]
         out += _table(rows, None, sections, None)
     else:
         base_summary, base_rows = baseline
