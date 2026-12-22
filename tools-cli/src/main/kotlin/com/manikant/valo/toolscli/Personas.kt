@@ -1,6 +1,8 @@
 package com.manikant.valo.toolscli
 
 import com.manikant.valo.core.common.money.NumberingStyle
+import com.manikant.valo.core.model.Goal
+import com.manikant.valo.core.model.GoalTracking
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.domain.engines.BalanceAnchor
@@ -34,6 +36,7 @@ import java.io.File
  * - merchants and categories come from the real [MerchantResolver], with one user rule per
  *   merchant as in the golden tests;
  * - card and BNPL balances are anchored at their first statement, as `LedgerBuilder` does;
+ * - the goals are the persona's profile goals;
  * - cash, UPI Lite and wallet balances at each month's start and end stand in for the counts and
  *   balance messages a user would give (the app's `fixtureGapAnchors`), up to `today` only.
  *
@@ -49,6 +52,7 @@ class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
         val fixture: PersonaFixture,
         val statements: List<FixtureStatement>,
         val months: List<MonthBalances>,
+        val goals: List<Goal>,
     )
 
     /** One month of `totals.json`: each truth instrument's balance at the start and end. */
@@ -87,6 +91,7 @@ class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
             PersonaFixture.load(persona, root),
             FixtureStatements.load(persona, root),
             monthBalances(File(File(root, persona), "totals.json")),
+            goals(File(File(root, persona), "ledger.json")),
         )
     }
 
@@ -134,6 +139,7 @@ class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
             style = NumberingStyle.Indian,
             balanceAnchors = gapAnchors,
             owedAnchors = owedAnchors,
+            goals = loaded.goals,
         )
         return Built(tools, ours, full.instruments.map { it.id })
     }
@@ -158,6 +164,21 @@ class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
         val ZONE: TimeZone = TimeZone.of("Asia/Kolkata")
 
         private val json = Json { ignoreUnknownKeys = true }
+
+        /** The persona's goals (`profile.goals`), as the user would have set them up. */
+        private fun goals(file: File): List<Goal> {
+            val profile = json.parseToJsonElement(file.readText()).jsonObject["profile"]?.jsonObject
+            return profile?.get("goals")?.jsonArray.orEmpty().map { element ->
+                val goal = element.jsonObject
+                Goal(
+                    id = goal.getValue("id").jsonPrimitive.content,
+                    name = goal.getValue("name").jsonPrimitive.content,
+                    target = PersonaFixture.inr(goal.getValue("target_paise").jsonPrimitive.long),
+                    targetDate = LocalDate.parse(goal.getValue("target_date").jsonPrimitive.content),
+                    tracking = GoalTracking.valueOf(goal.getValue("tracking").jsonPrimitive.content),
+                )
+            }
+        }
 
         private fun monthBalances(file: File): List<MonthBalances> {
             if (!file.isFile) return emptyList()

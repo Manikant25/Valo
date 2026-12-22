@@ -64,6 +64,15 @@ class OpsTest {
     }
 
     @Test
+    fun `the persona's goals are set up`() {
+        val response = ask(
+            """{"op": "call", "persona": "salaried", "today": "2026-05-15", "tool": "get_goal_status",""" +
+                """ "args": {"goal_id": "goa_trip"}}""",
+        )
+        assertEquals("done", response.text("status"))
+    }
+
+    @Test
     fun `invalid arguments come back as the structured error the model would read`() {
         val response =
             ask("""{"op": "call", "persona": "student", "tool": "get_total_spend", "args": {"range": "soon"}}""")
