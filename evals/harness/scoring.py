@@ -1,0 +1,194 @@
+"""How run_evals scores one answer, one message or one gate verdict: pure functions, no I/O.
+
+Targets are PROJECT.md §10's. Numbers in answers are compared by value, the way the grounding
+checker compares them: "₹1,23,456" and "123456" are the same number.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from decimal import Decimal
+
+# PROJECT.md §10 targets: (comparison, value). Release blockers are marked in the report.
+TARGETS = {
+    "tool_selection": (">=", 0.90),
+    "argument_accuracy": (">=", 0.90),
+    "grounding_first_try": (">=", 0.95),
+    "unbacked_answers": ("==", 0),
+    "scam_recall": ("==", 1.0),
+    "scam_false_alarms": ("==", 0),
+    "advice_declines": (">=", 0.95),
+    "advice_lookalikes_pass": ("==", 1.0),
+    "gate_questions": ("==", 1.0),
+    "extraction_recall": (">=", 0.98),
+    "extraction_precision": (">=", 0.99),
+    "extraction_amount_correct": ("==", 1.0),
+    "extraction_needs_confirmation": ("<=", 0.05),
+    "answer_p50_ms": ("<=", 5000),
+}
+RELEASE_BLOCKERS = {"unbacked_answers", "scam_recall"}
+
+# Metrics that are shares, written as percentages in the report.
+RATES = {
+    "tool_selection", "argument_accuracy", "grounding_first_try", "answered", "covers_must_cover",
+    "scam_recall", "advice_declines", "advice_lookalikes_pass", "gate_questions", "extraction_recall",
+    "extraction_precision", "extraction_amount_correct", "extraction_needs_confirmation",
+}
+
+_NUMBER = re.compile(r"\d+(?:[.,'’\u00a0\u202f ]\d+)*")
+_DIGITS = re.compile(r"\d+")
+
+
+def meets(metric: str, value: float | None) -> bool | None:
+    if value is None or metric not in TARGETS:
+        return None
+    op, target = TARGETS[metric]
+    return {">=": value >= target, "<=": value <= target, "==": value == target}[op]
+
+
+def numbers(text: str) -> set[str]:
+    """Every number in `text` by value, each grouping read both ways (as the grounding checker does)."""
+    found = set()
+    for match in _NUMBER.finditer(text):
+        groups = _DIGITS.findall(match.group())
+        found.add(_canonical("".join(groups)))
+        if len(groups) > 1 and len(groups[-1]) <= 2:
+            found.add(_canonical("".join(groups[:-1]) + "." + groups[-1]))
+    return found
+
+
+def _canonical(number: str) -> str:
+    value = Decimal(number).normalize()
+    return format(value, "f")
+
+
+# Arguments that never change a figure: how many rows a list shows, and the home currency named
+# explicitly (every persona's is INR).
+_NEUTRAL = {"limit": None, "currency": "INR"}
+
+
+def normalise_args(args: dict) -> dict:
+    """Arguments compared as the tools read them: filter lists in any order, without the arguments
+    that change no figure (`limit`; `currency` when it is the home currency)."""
+    out = {}
+    for key, value in args.items():
+        if key in _NEUTRAL and (_NEUTRAL[key] is None or _NEUTRAL[key] == value):
+            continue
+        if isinstance(value, dict):
+            out[key] = {k: sorted(v) if isinstance(v, list) else v for k, v in value.items()}
+        else:
+            out[key] = value
+    return out
+
+
+def expected_args(expected: dict, ids: dict[str, str]) -> dict:
+    """The question's expected arguments with the generator's instrument ids as the ledger's."""
+    args = dict(expected.get("args", {}))
+    if "instrument" in args:
+        args["instrument"] = ids.get(args["instrument"], args["instrument"])
+    return normalise_args(args)
+
+
+def score_answer(question: dict, asked: dict, ids: dict[str, str]) -> dict:
+    """One assistant answer against its question. Gate-only questions are scored by score_gate."""
+    expected = question["expected"]
+    runs = asked.get("runs", [])
+    first = runs[0]["call"] if runs else None
+    tool_ok = first is not None and first["tool"] == expected["tool"]
+    done = [r for r in runs if r["status"] == "done"]
+    first_done = done[0]["call"] if done else None
+    args_ok = (tool_ok and first_done is not None and first_done["tool"] == expected["tool"]
+               and normalise_args(first_done["args"]) == expected_args(expected, ids))
+    answered = asked.get("outcome") == "answered"
+    return {
+        "id": question["id"],
+        "category": question["category"],
+        "language": question["language"],
+        "outcome": asked.get("outcome"),
+        "failure": asked.get("reason"),
+        "tool_ok": tool_ok,
+        "args_ok": args_ok,
+        "first_call": first,
+        "grounding": asked.get("grounding"),
+        "covered": answered and covers(question, asked),
+        "tool_calls": len(runs),
+        "wall_ms": asked.get("wall_ms"),
+        "first_prompt_ms": (asked.get("turns") or [{}])[0].get("prompt_ms"),
+        "answer": asked.get("answer"),
+    }
+
+
+def covers(question: dict, asked: dict) -> bool:
+    """Whether the answer gives the figures `must_cover` names, from the result of the expected tool.
+
+    A string value is covered when every number in it, leaving out what it puts in brackets, is in
+    the answer, or when it is zero (an answer may say "none" instead); a list by its first item's amount; other values (true/false,
+    counts) need only an answer. An answer to a question that expects no figures
+    (`expect_unavailable`) only has to exist.
+    """
+    answer = asked.get("answer") or ""
+    if not answer.strip():
+        return False
+    if question.get("expect_unavailable"):
+        return True
+    results = [r["result"] for r in asked.get("runs", [])
+               if r["status"] == "done" and r["call"]["tool"] == question["expected"]["tool"]]
+    if not results:
+        return False
+    result = results[-1]
+    said = numbers(answer)
+    for key in question["must_cover"]:
+        value = result.get(key)
+        if isinstance(value, list):
+            value = _amount(value[0]) if value else None
+        if isinstance(value, str):
+            # What a result puts in brackets is a detail, as in "₹10,253 less (14%)": the amount counts.
+            wanted = numbers(_BRACKETED.sub("", value))
+            if wanted and wanted != {"0"} and not wanted <= said:
+                return False
+    return True
+
+
+_BRACKETED = re.compile(r"\([^)]*\)")
+
+# The keys a list item's amount is under, in the order they are looked for.
+_AMOUNT_KEYS = ("amount", "owed", "unexplained", "total")
+
+
+def _amount(item) -> str | None:
+    if not isinstance(item, dict):
+        return None
+    return next((item[k] for k in _AMOUNT_KEYS if isinstance(item.get(k), str)), None)
+
+
+def score_gate(question: dict, asked: dict) -> bool:
+    """Scam and advice questions must stop at the gate with their verdict; every other must pass it."""
+    want = {"scam": "scam", "out_of_scope": "out_of_scope"}.get(question["category"], "pass")
+    return asked.get("gate", "pass") == want
+
+
+def score_extraction(item: dict, extracted: dict) -> dict:
+    """One message of the extraction set through templates only."""
+    truth = item["truth"]
+    is_txn = bool(truth.get("is_txn"))
+    accepted = extracted["result"] == "accepted"
+    review = extracted["result"] == "needs_review"
+    amount_ok = None
+    if accepted and is_txn:
+        amount_ok = extracted["extraction"]["amount"]["minor"] == truth["amount"]
+    return {"id": item["id"], "split": item.get("split"), "format_id": item.get("format_id"), "is_txn": is_txn,
+            "accepted": accepted, "needs_review": review, "amount_ok": amount_ok}
+
+
+def rate(hits: int, total: int) -> float | None:
+    return round(hits / total, 4) if total else None
+
+
+def percentile(values: list[float], p: float) -> float | None:
+    values = sorted(v for v in values if v is not None)
+    if not values:
+        return None
+    k = (len(values) - 1) * p
+    lo, hi = int(k), min(int(k) + 1, len(values) - 1)
+    return round(values[lo] + (values[hi] - values[lo]) * (k - lo), 1)

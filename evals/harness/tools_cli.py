@@ -23,6 +23,11 @@ merchant resolver and engines, with the India pack active.
   -> `grounded`, `ungrounded` (numbers no source gives), `runs`
 - `gate`: `text` -> `verdict` (pass | scam | out_of_scope) with `rule` or `topic`
 - `scam`: `text`, optional `from_phone` -> `rule` (null when no scam rule matches)
+- `ask`: `question`, optional `examples`, `snapshot` -> `gate` (pass | scam | out_of_scope); for a
+  question that passes, the app's tool loop on the model at `VALO_LLM_URL` (llama-server):
+  `outcome` (answered | failed), `answer`, `grounding` (first_try | retried | template), `reason`,
+  `runs` (each call as run, with its result), `wall_ms` and `turns` (per model turn: wall_ms,
+  prefill and decode tokens, prompt_ms, constrained)
 - `extract`: `text`, `sender`, `received_at` (ISO instant), optional `channel` (sms | notification)
   -> `result` (accepted | notice | needs_review | dropped | duplicate), `class`, `rule`, and
   `extraction` or `notice`, amounts as {minor, currency}. Templates only: no model runs.
@@ -55,8 +60,9 @@ def available() -> bool:
 class ToolsCli:
     """One `tools-cli` process. Use as a context manager; requests run one at a time, in order."""
 
-    def __init__(self, path: Path | None = None):
+    def __init__(self, path: Path | None = None, env: dict[str, str] | None = None):
         self.path = path or binary()
+        self.env = env
         if not self.path.is_file():
             raise FileNotFoundError(f"{self.path} not found: run ./gradlew :tools-cli:installDist")
         self._proc: subprocess.Popen[str] | None = None
@@ -70,6 +76,7 @@ class ToolsCli:
             text=True,
             encoding="utf-8",
             bufsize=1,
+            env=self.env,
         )
         return self
 
