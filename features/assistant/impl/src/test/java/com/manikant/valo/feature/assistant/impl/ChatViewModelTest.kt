@@ -14,6 +14,7 @@ import com.manikant.valo.ai.assistant.TurnContext
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.assistant.AssistantRuntime
 import com.manikant.valo.core.data.assistant.AssistantStatus
+import com.manikant.valo.core.data.assistant.ChatHistory
 import com.manikant.valo.core.data.assistant.RestReason
 import com.manikant.valo.domain.tools.QuestionTerms
 import kotlinx.coroutines.Dispatchers
@@ -251,6 +252,50 @@ class ChatViewModelTest {
         vm.ask("And food?", NumberingStyle.Indian)
         testScheduler.advanceUntilIdle()
         assertEquals(emptyList<Any>(), runtime.requests.last().history)
+    }
+
+    @Test
+    fun `the chat is kept on the phone, comes back, and only this visit goes back to the model`() =
+        runTest(dispatcher) {
+            val history = ChatHistory.inMemory()
+            runtime.script = {
+                flow {
+                    emit(
+                        AssistantEvent.Answered(
+                            AssistantAnswer("You've spent ₹21,300.", emptyList(), TurnContext(TODAY)),
+                        ),
+                    )
+                }
+            }
+            val first = ChatViewModel(runtime, app.lifecycle, history).also { testScheduler.advanceUntilIdle() }
+            first.ask("How much did I spend?", NumberingStyle.Indian)
+            testScheduler.advanceUntilIdle()
+            assertEquals(2, history.load().size)
+
+            val second = ChatViewModel(runtime, app.lifecycle, history).also { testScheduler.advanceUntilIdle() }
+            val restored = second.state.value.messages
+            assertEquals("How much did I spend?", (restored[0] as ChatMessage.FromUser).text)
+            assertEquals("You've spent ₹21,300.", (restored[1] as ChatMessage.FromValo).text)
+
+            second.ask("And last month?", NumberingStyle.Indian)
+            testScheduler.advanceUntilIdle()
+            assertEquals(emptyList<Any>(), runtime.requests.last().history)
+            assertEquals(listOf(0L, 1L, 2L, 3L), history.load().map { it.id })
+        }
+
+    @Test
+    fun `clear chat deletes the stored chat too`() = runTest(dispatcher) {
+        val history = ChatHistory.inMemory()
+        runtime.script = {
+            flow { emit(AssistantEvent.Answered(AssistantAnswer("Hello.", emptyList(), TurnContext(TODAY)))) }
+        }
+        val vm = ChatViewModel(runtime, app.lifecycle, history).also { testScheduler.advanceUntilIdle() }
+        vm.ask("Hi?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        vm.clear()
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptyList<Any>(), history.load())
+        assertEquals(emptyList<Any>(), vm.state.value.messages)
     }
 
     private class FakeRuntime : AssistantRuntime {

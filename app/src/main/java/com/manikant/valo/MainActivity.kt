@@ -2,6 +2,7 @@ package com.manikant.valo
 
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -26,9 +27,11 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.designsystem.util.isReduceMotionEnabled
 import com.manikant.valo.core.ui.money.LocalNumberingStyle
 import com.manikant.valo.core.ui.money.defaultNumberingStyle
+import com.manikant.valo.feature.assistant.api.ScamCheckRoute
 import com.manikant.valo.shell.ValoApp
 import com.manikant.valo.startup.StartupViewModel
 import com.manikant.valo.theme.DisplayPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -37,9 +40,14 @@ class MainActivity : ComponentActivity() {
     private val startupViewModel: StartupViewModel by viewModel()
     private val displayPreferences: DisplayPreferences by inject()
 
+    /** A message shared to Valo (W-03) that scam check hasn't opened yet. */
+    private val sharedText = MutableStateFlow<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Only a fresh start: after a configuration change the screen it opened is already there.
+        if (savedInstanceState == null) sharedText.value = intent.sharedText()
 
         // Read here, not lazily in the condition, so the startup tasks begin before the first frame.
         val isReady = startupViewModel.isReady
@@ -57,11 +65,25 @@ class MainActivity : ComponentActivity() {
                     LocalPrivacyMode provides privacyMode,
                     LocalNumberingStyle provides numbering,
                 ) {
-                    ValoApp()
+                    val shared by sharedText.collectAsState()
+                    ValoApp(sharedText = shared, onSharedTextOpened = { sharedText.value = null })
                 }
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.sharedText()?.let { sharedText.value = it }
+    }
+
+    /** The text of a plain-text share (W-03: "Check for scam"), cut to what scam check takes. */
+    private fun Intent.sharedText(): String? = takeIf { it.action == Intent.ACTION_SEND && it.type == "text/plain" }
+        ?.getCharSequenceExtra(Intent.EXTRA_TEXT)
+        ?.toString()
+        ?.take(ScamCheckRoute.MAX_LENGTH)
+        ?.takeIf { it.isNotBlank() }
 
     /**
      * The window background and system bar icons come from the platform's night mode, which only

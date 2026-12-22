@@ -24,4 +24,11 @@ class PackSafetyTest {
         val pasted = "Dear customer, your KYC has expired and your account will be blocked today. Update now"
         assertEquals(GateVerdict.Scam("scam-kyc"), india.gate.check(pasted))
     }
+
+    @Test
+    fun `scam check judges a short message too, with the same rules`() {
+        // Too short to look pasted to the chat's gate, but K-03 was handed it as a message.
+        assertEquals("scam-kyc", india.scams.rule("KYC expired, account blocked"))
+        assertEquals(null, india.scams.rule("Your OTP for login is 482913"))
+    }
 }

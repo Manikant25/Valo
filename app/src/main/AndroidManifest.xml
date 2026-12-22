@@ -22,6 +22,14 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- W-03: share a message's text to Valo to check it for a scam (K-03). -->
+            <intent-filter android:label="@string/scam_check_share_label">
+                <action android:name="android.intent.action.SEND" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
 
         <!-- WorkManager starts on first use (ValoApplication is its Configuration.Provider), not at launch. -->

@@ -11,6 +11,11 @@
     <!-- Scam help with the region's helpline (%1$s) and reporting site (%2$s). -->
     <string name="scam_help_in">This looks like a scam. Never share an OTP, PIN, CVV or password, and don\'t install apps or open links someone sends you. If you\'re worried, call your bank on the number printed on your card. To report it, call %1$s or go to %2$s.</string>
 
+    <!-- K-03 scam check verdicts. A scam shows the scam help above under the first title. -->
+    <string name="scam_check_scam_title">Looks like a scam</string>
+    <string name="scam_check_clear_title">No known scam pattern</string>
+    <string name="scam_check_clear">Valo didn\'t find a known scam pattern, but that doesn\'t make a message safe. Still be careful: never share an OTP, PIN, CVV or password, even with someone who says they\'re from your bank.</string>
+
     <!-- Declines for advice Valo doesn't give. -->
     <string name="decline_investment">I can\'t give investment advice or pick funds, shares or other investments. I can show what you spend and what\'s left over each month. For advice, talk to a registered investment adviser.</string>
     <string name="decline_tax">I can\'t give tax advice. I can show what you\'ve paid and where your money went. For tax questions, talk to a qualified tax adviser.</string>

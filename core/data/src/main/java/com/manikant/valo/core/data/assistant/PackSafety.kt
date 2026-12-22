@@ -11,8 +11,11 @@ import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** The safety gate for the active packs, and the scam help to show when it stops a message. */
-class Safety(val gate: SafetyGate, val help: ScamText)
+/**
+ * The safety gate for the active packs, the scam help to show when it stops a message, and the
+ * packs' scam detector on its own ([scams]) for K-03, which judges a whole message, never a question.
+ */
+class Safety(val gate: SafetyGate, val help: ScamText, val scams: ScamCheck = ScamCheck.NONE)
 
 /** Where the runtime gets its [Safety]: [PackSafety] in the app. */
 fun interface SafetySource {
@@ -47,9 +50,11 @@ class PackSafety(private val regions: RegionPackSource) : SafetySource {
                 pack.adviceQuestions.map { AdvicePhrases(AdviceTopic.of(it.topic), it.phrases) }
             }
             val help = active.scamHelp
+            val scams = ScamCheck { detector.rule(it) }
             return Safety(
-                gate = SafetyGate(ScamCheck { detector.rule(it) }, advice),
+                gate = SafetyGate(scams, advice),
                 help = ScamText(help.textKey, help.helpline, help.reportSite),
+                scams = scams,
             )
         }
     }

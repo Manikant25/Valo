@@ -4,6 +4,7 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.manikant.valo.core.database.dao.BudgetDao
 import com.manikant.valo.core.database.dao.CardCycleDao
+import com.manikant.valo.core.database.dao.ChatMessageDao
 import com.manikant.valo.core.database.dao.GoalDao
 import com.manikant.valo.core.database.dao.InstrumentChoiceDao
 import com.manikant.valo.core.database.dao.InstrumentDao
@@ -15,6 +16,7 @@ import com.manikant.valo.core.database.dao.TransactionDao
 import com.manikant.valo.core.database.dao.UserNoteDao
 import com.manikant.valo.core.database.entity.BudgetEntity
 import com.manikant.valo.core.database.entity.CardCycleEntity
+import com.manikant.valo.core.database.entity.ChatMessageEntity
 import com.manikant.valo.core.database.entity.GoalEntity
 import com.manikant.valo.core.database.entity.InstrumentChoiceEntity
 import com.manikant.valo.core.database.entity.InstrumentEntity
@@ -49,8 +51,10 @@ import com.manikant.valo.core.database.entity.UserNoteEntity
         InstrumentChoiceEntity::class,
 
         ModelAnswerEntity::class,
+        ChatMessageEntity::class,
     ],
 )
+@Suppress("TooManyFunctions") // One DAO accessor per table group, as Room needs.
 abstract class ValoDatabase : RoomDatabase() {
     abstract fun instrumentDao(): InstrumentDao
 
@@ -74,8 +78,10 @@ abstract class ValoDatabase : RoomDatabase() {
 
     abstract fun modelAnswerDao(): ModelAnswerDao
 
+    abstract fun chatMessageDao(): ChatMessageDao
+
     companion object {
-        const val VERSION = 4
+        const val VERSION = 5
         const val FILE_NAME = "valo.db"
     }
 }

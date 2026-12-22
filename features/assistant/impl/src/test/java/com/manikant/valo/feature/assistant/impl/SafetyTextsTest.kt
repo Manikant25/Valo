@@ -20,6 +20,6 @@ class SafetyTextsTest {
     }
 
     private companion object {
-        const val REVIEWED = "f45c4f6f5ff7224425d91214ae469068d9513381ce8c05b6787341c256e75da8"
+        const val REVIEWED = "f7414bdb6a5642ec1d50b4fcdaf0c1790a5b94a82e19da2f8c16b5bfa4bbf681"
     }
 }

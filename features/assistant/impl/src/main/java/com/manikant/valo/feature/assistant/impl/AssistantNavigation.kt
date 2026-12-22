@@ -8,19 +8,27 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.ui.money.LocalNumberingStyle
 import com.manikant.valo.feature.assistant.api.AssistantRoute
+import com.manikant.valo.feature.assistant.api.ScamCheckRoute
 import com.manikant.valo.feature.assistant.api.WhatValoKnowsRoute
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
  * Adds Assistant to the app's NavHost. [AssistantRoute] is one of the main sections: `:app` draws
  * the top bar and the bottom bar or rail around it, and switches to it with the section's saved
- * state. [WhatValoKnowsRoute] (K-04) opens from the chat ([onOpenWhatValoKnows]) as a full screen
- * with a back arrow ([onBack]).
+ * state. [WhatValoKnowsRoute] (K-04) and [ScamCheckRoute] (K-03) open from the chat's menu
+ * ([onOpenWhatValoKnows], [onOpenScamCheck]) as full screens with a back arrow ([onBack]); K-03
+ * also opens when a message is shared to Valo (W-03).
  */
-fun NavGraphBuilder.assistantSection(onOpenWhatValoKnows: () -> Unit, onBack: () -> Unit) {
+fun NavGraphBuilder.assistantSection(
+    onOpenWhatValoKnows: () -> Unit,
+    onOpenScamCheck: () -> Unit,
+    onBack: () -> Unit,
+) {
     composable<AssistantRoute> {
         val viewModel: ChatViewModel = koinViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
@@ -35,7 +43,21 @@ fun NavGraphBuilder.assistantSection(onOpenWhatValoKnows: () -> Unit, onBack: ()
             onClear = viewModel::clear,
             onEditFilter = { id, concept, excluded -> viewModel.editFilter(id, concept, excluded, numbering) },
             onOpenWhatValoKnows = onOpenWhatValoKnows,
+            onOpenScamCheck = onOpenScamCheck,
         )
+    }
+    composable<ScamCheckRoute> { entry ->
+        val shared = entry.toRoute<ScamCheckRoute>().text
+        val viewModel: ScamCheckViewModel = koinViewModel { parametersOf(shared) }
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        ValoScaffold(title = stringResource(R.string.scam_check_title), onBack = onBack) { padding ->
+            ScamCheckScreen(
+                state = state,
+                onTextChange = viewModel::onTextChange,
+                onCheck = viewModel::check,
+                modifier = Modifier.padding(padding),
+            )
+        }
     }
     composable<WhatValoKnowsRoute> {
         val viewModel: WhatValoKnowsViewModel = koinViewModel()
@@ -57,3 +79,6 @@ fun NavGraphBuilder.assistantSection(onOpenWhatValoKnows: () -> Unit, onBack: ()
 
 /** Opens K-04 "What Valo knows" as a full screen. */
 fun NavController.navigateToWhatValoKnows() = navigate(WhatValoKnowsRoute) { launchSingleTop = true }
+
+/** Opens K-03 scam check as a full screen, with a [shared] message (W-03) checked at once. */
+fun NavController.navigateToScamCheck(shared: String? = null) = navigate(ScamCheckRoute(shared))
