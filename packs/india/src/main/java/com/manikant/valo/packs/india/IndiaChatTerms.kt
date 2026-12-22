@@ -10,7 +10,11 @@ import com.manikant.valo.domain.regions.ChatTerm
 internal object IndiaChatTerms {
     val ALL: List<ChatTerm> = listOf(
         ChatTerm("food", listOf("khana", "khaana", "khane", "khaane", "खाना", "खाने")),
-        ChatTerm("eating_out", listOf("bahar khana", "bahar ka khana", "बाहर का खाना"), listOf("dining_out")),
+        ChatTerm(
+            "eating_out",
+            listOf("bahar khana", "bahar khane", "bahar ka khana", "bahar ke khane", "baahar khana", "बाहर का खाना"),
+            listOf("dining_out"),
+        ),
         ChatTerm("groceries", listOf("kirana", "kiraana", "ration", "sabzi", "sabji", "किराना", "राशन")),
         ChatTerm(
             "car",
