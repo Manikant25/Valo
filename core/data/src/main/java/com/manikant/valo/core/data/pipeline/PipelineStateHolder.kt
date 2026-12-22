@@ -35,6 +35,9 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
     /** Rebuilds the ledger from [session]'s inputs, stores it whole and publishes it. */
     suspend fun rebuild(session: PipelineSession) {
         progress(ActivityKind.REBUILDING, 0)
+        // What the phone can't read again is stored first, so a restart rebuilds from it too.
+        val (captures, statements) = session.takeUnsaved()
+        store.saveLedgerInputs(LedgerInputJson.encode(captures, statements))
         // A generator persona is Indian data, in rupees whatever the device says.
         val home = if (session.fixture != null) PersonaFixtureReader.CURRENCY else homeCurrency.homeCurrency()
         val built = LedgerBuilder.build(session.inputs(), home)

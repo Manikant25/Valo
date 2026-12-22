@@ -6,6 +6,7 @@ import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.LearnedTemplate
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.Rule
+import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.domain.ingest.IngestConfig
 import com.manikant.valo.domain.ingest.IngestPipeline
 import com.manikant.valo.domain.ingest.IngestResult
@@ -56,6 +57,10 @@ internal class PipelineSession(
     private val cardStatements = mutableListOf<Pair<RawMessage, MessageNotice.CardStatement>>()
     private val statements = mutableListOf<PendingStatement>()
 
+    /** Real inputs the phone can't read again (notifications, statements) not yet stored. */
+    private val unsavedCaptures = mutableListOf<CapturedTransaction>()
+    private val unsavedStatements = mutableListOf<PendingStatement>()
+
     val hasInputs: Boolean get() = traces.isNotEmpty() || statements.isNotEmpty()
 
     /** Newest first. */
@@ -65,6 +70,31 @@ internal class PipelineSession(
 
     fun inputs() =
         LedgerInputs(captured.toList(), cardStatements.toList(), statements.toList(), rules, regions, choices)
+
+    /**
+     * Puts back what an earlier process stored: notifications captured then (without their text)
+     * and imported statements. A message read again later is the same capture by id, and the
+     * reconciler keeps one.
+     */
+    fun restore(captures: List<CapturedTransaction>, statements: List<PendingStatement>) {
+        captured += captures
+        statements.forEach { restored ->
+            if (this.statements.none { it.statement.id == restored.statement.id }) this.statements += restored
+        }
+    }
+
+    /** The real notifications and statements added since the last call, for storing. */
+    fun takeUnsaved(): Pair<List<CapturedTransaction>, List<PendingStatement>> =
+        (unsavedCaptures.toList() to unsavedStatements.toList()).also {
+            unsavedCaptures.clear()
+            unsavedStatements.clear()
+        }
+
+    private fun keep(capture: CapturedTransaction) {
+        if (kind == SessionKind.REAL && capture.message.sourceType == SourceType.NOTIFICATION) {
+            unsavedCaptures += capture
+        }
+    }
 
     suspend fun process(message: RawMessage, origin: MessageOrigin) {
         val trace = trace(pipeline.process(message), origin)
@@ -89,6 +119,7 @@ internal class PipelineSession(
         return when (result) {
             is IngestResult.Accepted -> {
                 captured += result.captured
+                keep(result.captured)
                 MessageTrace(
                     message,
                     MessageOutcome.ACCEPTED,
@@ -135,6 +166,7 @@ internal class PipelineSession(
     suspend fun confirm(itemId: String, correction: ExtractedTransaction?): LearnedTemplate? {
         val confirmation = pipeline.confirm(itemId, correction)
         captured += confirmation.captured
+        keep(confirmation.captured)
         updateTrace(itemId) {
             it.copy(outcome = MessageOutcome.CONFIRMED, extraction = confirmation.captured.extraction)
         }
@@ -150,6 +182,7 @@ internal class PipelineSession(
     fun addStatement(statement: PendingStatement) {
         statements.removeAll { it.statement.id == statement.statement.id }
         statements += statement
+        if (kind == SessionKind.REAL) unsavedStatements += statement
     }
 
     private fun updateTrace(messageId: String, change: (MessageTrace) -> MessageTrace) {

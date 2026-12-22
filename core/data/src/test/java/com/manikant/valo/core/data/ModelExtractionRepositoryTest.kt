@@ -214,7 +214,8 @@ class ModelExtractionRepositoryTest {
         val model = FakeExtractionModel(FakeLlmEngine(reply = ::reply))
         val restarted = repository(model, FakeSource(SourceType.SMS, history = inbox))
         runCurrent()
-        assertTrue(restarted.state.value.restored)
+        // It caught up on its own: the inbox read again, the restored ledger left behind.
+        assertFalse(restarted.state.value.restored)
 
         assertEquals(ModelRunOutcome.Done, restarted.runModelWork(ModelWorkRequest(SourceType.SMS)))
 
