@@ -115,8 +115,15 @@ class MoneySnapshot(private val ledger: ToolLedger) {
         if (instruments.isEmpty()) return null
         val more = snapshot.instruments.size - instruments.size
         return "Account ids: " +
-            instruments.joinToString(", ") { "${it.id} = ${text.instrument(it.id).take(MAX_NAME)}" } +
+            instruments.joinToString(", ") { "${it.id} = ${shortName(text.instrument(it.id))}" } +
             if (more > 0) ", $more more" else ""
+    }
+
+    /** [name] cut to [MAX_NAME], keeping its last digits ("KSTRBK Credit… ••8148"): they tell cards apart. */
+    private fun shortName(name: String): String {
+        if (name.length <= MAX_NAME) return name
+        val digits = DIGITS_SUFFIX.find(name)?.value.orEmpty()
+        return name.dropLast(digits.length).take(MAX_NAME - digits.length).trimEnd() + "…" + digits
     }
 
     private fun goalsLine(): String? {
@@ -135,5 +142,8 @@ class MoneySnapshot(private val ledger: ToolLedger) {
 
         /** Names are cut to this length; a long merchant or account label would eat the budget. */
         const val MAX_NAME = 20
+
+        /** An account label's masked number at its end: " ••8148". */
+        val DIGITS_SUFFIX = Regex("""\s*•+\d+$""")
     }
 }
