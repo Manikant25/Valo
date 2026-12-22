@@ -7,14 +7,17 @@
 <resources>
     <!-- background.canvas -->
     <color name="valo_canvas">#FAF8F4</color>
-    <!-- character.scale / character.scaleShade -->
-    <color name="valo_character_scale">#B87333</color>
-    <color name="valo_character_scale_shade">#8A5222</color>
-    <!-- character.face / .eye / .eyeHighlight / .blush -->
-    <color name="valo_character_face">#F4DCC0</color>
-    <color name="valo_character_eye">#1B1A17</color>
-    <color name="valo_character_eye_highlight">#FFFFFF</color>
-    <color name="valo_character_blush">#EBA58F</color>
-    <!-- Highlight that sweeps across the scales during the splash shimmer (bronze.100). -->
-    <color name="valo_character_glint">#F4DCC0</color>
+    <!-- character.coinLight / .coin / .coinShade / .coinEdge: Valo the coin's rim -->
+    <color name="valo_coin_light">#F6C468</color>
+    <color name="valo_coin">#E0A13F</color>
+    <color name="valo_coin_shade">#A9672A</color>
+    <color name="valo_coin_edge">#8A5222</color>
+    <!-- character.faceLight / .face / .faceShade: the raised face -->
+    <color name="valo_coin_face_light">#FBDC9C</color>
+    <color name="valo_coin_face">#EFBE68</color>
+    <color name="valo_coin_face_shade">#D99A45</color>
+    <!-- character.eye / .eyeHighlight / .blush -->
+    <color name="valo_coin_eye">#1B1A17</color>
+    <color name="valo_coin_eye_highlight">#FFFFFF</color>
+    <color name="valo_coin_blush">#EBA58F</color>
 </resources>

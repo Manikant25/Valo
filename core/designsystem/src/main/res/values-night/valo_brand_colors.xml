@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="valo_canvas">#0B1416</color>
-    <color name="valo_character_scale">#D9955A</color>
-    <color name="valo_character_scale_shade">#A86A33</color>
-    <color name="valo_character_face">#E8C9A4</color>
-    <color name="valo_character_eye">#0B1416</color>
-    <color name="valo_character_eye_highlight">#FFFFFF</color>
-    <color name="valo_character_blush">#C98272</color>
-    <color name="valo_character_glint">#F4DCC0</color>
+    <color name="valo_coin_light">#E8B866</color>
+    <color name="valo_coin">#C99040</color>
+    <color name="valo_coin_shade">#8F5D2B</color>
+    <color name="valo_coin_edge">#6B4220</color>
+    <color name="valo_coin_face_light">#F0D295</color>
+    <color name="valo_coin_face">#DDB066</color>
+    <color name="valo_coin_face_shade">#C28E47</color>
+    <color name="valo_coin_eye">#0B1416</color>
+    <color name="valo_coin_eye_highlight">#FFFFFF</color>
+    <color name="valo_coin_blush">#C98272</color>
 </resources>
