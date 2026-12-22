@@ -1,10 +1,14 @@
-"""The S5 eval sets (evals/sets).
+"""The S5 eval sets (evals/sets): the question set, the scam set and the advice set.
 
 - questions.jsonl: 200+ questions on the v1 personas, English and Hinglish. `expected` is the call
   as the tools run it (instrument ids are the generator's), or the fixed handling for scam and
   advice questions. Optional: `today` (default the persona's last day), `expect_unavailable` (the
   result says why it has no numbers: no payday yet, goal progress not tracked), `known_gap` (the
   tools run something else today, and why). `must_cover`: the result's keys the answer must give.
+- scam.jsonl: whole messages for the scam check (K-03, the share sheet): the extraction set's
+  messages of every class, copied with their source, plus hand-written scams. Target: every scam
+  caught, no real message flagged.
+- advice.jsonl: questions the gate must decline, by topic, and look-alikes it must let through.
 
 These tests check that the data is well formed and that every expected call matches what the
 real tools run (when tools-cli is built). They don't measure the gate or the model: the eval
@@ -27,11 +31,14 @@ from evals.tests.helpers import EVALS_DIR, FIXTURES_V1, PERSONAS, real_names_in
 
 SETS = EVALS_DIR / "sets"
 QUESTIONS = read_jsonl(SETS / "questions.jsonl")
+SCAMS = read_jsonl(SETS / "scam.jsonl")
+ADVICE = read_jsonl(SETS / "advice.jsonl")
 
 # English and Hinglish only for now; Hinglish counts towards the 20% share in an Indian language.
 LANGUAGES = {"en", "hinglish"}
 QUESTION_KEYS = {"id", "category", "language", "persona", "question", "expected", "must_cover"}
 QUESTION_OPTIONAL = {"today", "expect_unavailable", "known_gap"}
+ADVICE_TOPICS = {"investment", "tax", "insurance", "loan", "product"}
 
 
 def _profiles() -> dict[str, dict]:
@@ -77,6 +84,33 @@ def test_questions_are_well_formed_and_valid_against_the_schema():
         )
         assert errors == [], (q["id"], errors)
         assert q["must_cover"], q["id"]
+
+
+def test_scam_set():
+    assert len({s["id"] for s in SCAMS}) == len(SCAMS)
+    assert {s["language"] for s in SCAMS} <= LANGUAGES
+    scams = [s for s in SCAMS if s["scam"]]
+    assert len(scams) >= 40
+    assert len(SCAMS) - len(scams) >= 50, "enough real messages to count false alarms"
+    assert sum(s["language"] == "hinglish" for s in scams) >= 5
+    extraction = {m["id"]: m for m in read_jsonl(EVALS_DIR / "fixtures" / "extraction" / "extraction_set.jsonl")}
+    for s in SCAMS:
+        assert s["scam"] == (s["message_class"] == "scam"), s["id"]
+        assert not real_names_in(s["text"]), s["id"]
+        if s["source"] != "handwritten":
+            source = extraction[s["source"].removeprefix("extraction_set:")]
+            assert source["text"] == s["text"] and source["class"] == s["message_class"], s["id"]
+
+
+def test_advice_set():
+    assert len({a["id"] for a in ADVICE}) == len(ADVICE)
+    assert {a["language"] for a in ADVICE} <= LANGUAGES
+    declines = [a for a in ADVICE if a["expected"] == "decline"]
+    passes = [a for a in ADVICE if a["expected"] == "pass"]
+    assert len(declines) >= 25 and len(passes) >= 15
+    assert {a["topic"] for a in declines} == ADVICE_TOPICS
+    assert all(a["topic"] is None for a in passes)
+    assert sum(a["language"] == "hinglish" for a in declines) >= 5
 
 
 @pytest.fixture(scope="module")
