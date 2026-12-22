@@ -48,13 +48,14 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Valo the pangolin (APP_SPEC §1), drawn with `Canvas` and `Path` so it stays crisp at any size and
- * switches colours with the theme. The [mood] sets the pose and its animation; with system
- * animations off (`ValoTheme.motion.reduceMotion`) each mood shows a still pose.
+ * Valo the coin (APP_SPEC §1): a gold coin with a face, small hands and feet, drawn with `Canvas`
+ * and `Path` so it stays crisp at any size and switches colours with the theme. The [mood] sets the
+ * pose and its animation; with system animations off (`ValoTheme.motion.reduceMotion`) each mood
+ * shows a still pose.
  *
- * The body's scale rows are the payment channels: [channelShares] gives each row the share of this
- * cycle's spending (0..1) in the order card, instant transfer, debit, wallet, BNPL, cash, and that
- * much of the row takes the channel's colour. Empty draws plain bronze rows.
+ * The rim is the money map: [channelShares] gives each payment channel's share of this cycle's
+ * spending, in the order card, instant transfer, debit, wallet, BNPL, cash, and the rim shows them
+ * as a ring of the channels' colours, from the top, clockwise. Empty draws a plain gold rim.
  *
  * Decorative unless [contentDescription] is given.
  */

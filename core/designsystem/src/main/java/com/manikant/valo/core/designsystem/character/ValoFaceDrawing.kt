@@ -2,130 +2,104 @@
 
 package com.manikant.valo.core.designsystem.character
 
-// Valo's face (eye, mouth, brows), the sleep particles and the sparkle.
-
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
-import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoColors
-import com.manikant.valo.core.designsystem.theme.ValoTheme
-import kotlinx.coroutines.delay
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
-import kotlin.random.Random
 
-/** The face: a soft head with a long snout, tucked toward the body as Valo curls. */
-internal fun DrawScope.drawHead(pose: ValoPose, colors: ValoColors.CharacterColors) {
-    // The head stays solid while tucked (Resting) and fades only as Valo closes into a ball (Guarding).
-    val alpha = (1f - (pose.curl - HEAD_FADE_FROM) / (1f - HEAD_FADE_FROM)).coerceIn(0f, 1f)
-    if (alpha <= 0f) return
-    val center = Offset(lerpF(30f, 42f, pose.curl), lerpF(60f, 66f, pose.curl))
-    rotate(degrees = pose.headTilt, pivot = center) {
-        translate(left = center.x - 30f, top = center.y - 60f) {
-            val snout = Path().apply {
-                moveTo(22f, 54f)
-                quadraticTo(8f, 58f, 5f, 66f)
-                quadraticTo(10f, 71f, 24f, 70f)
-                close()
-            }
-            drawPath(snout, colors.face, alpha = alpha)
-            drawOval(colors.face, topLeft = Offset(16f, 47f), size = Size(30f, 26f), alpha = alpha)
-            drawCircle(colors.eye, 1.6f, Offset(6f, 65f), alpha = alpha)
-            drawOval(colors.blush, topLeft = Offset(27f, 62f), size = Size(7f, 3.6f), alpha = alpha * 0.7f)
-            drawEye(pose, colors, alpha)
-            drawMouth(pose, colors, alpha)
-            if (pose.browSoft > 0f) drawBrow(pose, colors, alpha)
+// Valo's face, its lock badge, sparkles, thought dots and sleep particles; the coin is in ValoCoinDrawing.kt.
+
+internal fun DrawScope.drawFace(pose: ValoPose, colors: ValoColors.CharacterColors) {
+    drawEyes(pose, colors)
+    if (pose.browSoft > 0f) {
+        val stroke = Stroke(width = 1.4f, cap = StrokeCap.Round)
+        drawPath(curve(37f, 38.5f, 41f, 36.5f, 45f, 38f), colors.coinEdge, alpha = pose.browSoft, style = stroke)
+        drawPath(curve(55f, 38f, 59f, 36.5f, 63f, 38.5f), colors.coinEdge, alpha = pose.browSoft, style = stroke)
+    }
+    listOf(34f, 66f).forEach { x ->
+        drawOval(colors.blush, Offset(x - 3.6f, 52f), Size(7.2f, 4f), alpha = BLUSH_ALPHA)
+    }
+    if (pose.mouthOpen > OPEN_MOUTH) {
+        val height = 1.6f + 4.8f * pose.mouthOpen
+        drawOval(colors.eye, Offset(46.6f, 57f - height / 2), Size(6.8f, height))
+        return
+    }
+    // A closed mouth always curves up a little or stays level: never a frown.
+    drawPath(
+        curve(43f, 56.5f, 50f, 56.7f + 4.3f * pose.smile, 57f, 56.5f),
+        colors.eye,
+        style = Stroke(width = 1.6f, cap = StrokeCap.Round),
+    )
+}
+
+private fun DrawScope.drawEyes(pose: ValoPose, colors: ValoColors.CharacterColors) {
+    val stroke = Stroke(width = 1.8f, cap = StrokeCap.Round)
+    when {
+        pose.eyeSmile > HALF -> listOf(41f, 59f).forEach { x ->
+            drawPath(curve(x - 3.5f, 46f, x, 41.5f, x + 3.5f, 46f), colors.eye, style = stroke)
+        }
+
+        pose.eyeOpen < CLOSED_EYE -> listOf(41f, 59f).forEach { x ->
+            drawPath(curve(x - 3.5f, 45f, x, 48.5f, x + 3.5f, 45f), colors.eye, style = stroke)
+        }
+
+        else -> listOf(41f, 59f).forEach { x ->
+            val center = Offset(x + pose.gazeX * 1.6f, 45f + pose.gazeY * 1.6f)
+            val height = 8.4f * pose.eyeOpen
+            drawOval(colors.eye, Offset(center.x - 3.4f, center.y - height / 2), Size(6.8f, height))
+            drawCircle(colors.eyeHighlight, 1.3f, Offset(center.x - 1f, center.y - 1.6f * pose.eyeOpen))
         }
     }
 }
 
-private fun DrawScope.drawEye(pose: ValoPose, colors: ValoColors.CharacterColors, alpha: Float) {
-    val center = Offset(29f + pose.gazeX * 1.4f, 56f + pose.gazeY * 1.2f)
-    val radius = 3.8f
-    if (pose.eyeOpen < CLOSED_EYE) {
-        drawArc(
-            color = colors.eye,
-            startAngle = 10f,
-            sweepAngle = 160f,
-            useCenter = false,
-            topLeft = Offset(center.x - radius, center.y - radius),
-            size = Size(radius * 2, radius * 2),
-            style = Stroke(width = 1.3f, cap = StrokeCap.Round),
-            alpha = alpha,
-        )
-        return
-    }
-    val height = radius * 2 * pose.eyeOpen
-    drawOval(colors.eye, Offset(center.x - radius, center.y - height / 2), Size(radius * 2, height), alpha = alpha)
-    drawCircle(colors.eyeHighlight, 1.3f, Offset(center.x - 1.2f, center.y - 1.2f * pose.eyeOpen), alpha = alpha)
+/** The lock badge (Proud: offline, nothing leaves the phone). */
+internal fun DrawScope.drawLock(glint: Float, colors: ValoColors.CharacterColors) {
+    val at = Offset(74f, 70f)
+    drawCircle(colors.badge, 7.5f, at)
+    drawArc(
+        colors.eyeHighlight,
+        startAngle = 180f,
+        sweepAngle = 180f,
+        useCenter = false,
+        topLeft = Offset(at.x - 2.7f, at.y - 4.7f),
+        size = Size(5.4f, 5.4f),
+        style = Stroke(width = 1.4f),
+    )
+    drawRoundRect(colors.eyeHighlight, Offset(at.x - 3.8f, at.y - 1.2f), Size(7.6f, 5.6f), CornerRadius(1.2f, 1.2f))
+    if (glint > 0f) drawSparkle(Offset(at.x + 6f, at.y - 7f), 3f * glint, colors.coinLight)
 }
 
-private fun DrawScope.drawMouth(pose: ValoPose, colors: ValoColors.CharacterColors, alpha: Float) {
-    if (pose.mouthOpen > OPEN_MOUTH) {
-        val height = 0.8f + 3f * pose.mouthOpen
-        drawOval(colors.eye, Offset(15f, 68f - height / 2), Size(5f, height), alpha = alpha)
-        return
+/** Three dots bobbing up from the coin while a tool runs. */
+internal fun DrawScope.drawThoughtDots(pose: ValoPose, colors: ValoColors.CharacterColors) {
+    listOf(Offset(76f, 16f), Offset(84f, 11f), Offset(92f, 6f)).forEachIndexed { index, at ->
+        val bob = abs(sin(((pose.shinePhase + index / 3f) % 1f) * PI.toFloat()))
+        drawCircle(colors.thought, 2.6f, at - Offset(0f, 3f * bob), alpha = 0.35f + 0.65f * bob)
     }
-    // A closed mouth always curves up a little or stays level: never a frown.
-    val smile = Path().apply {
-        moveTo(14f, 68f)
-        quadraticTo(17.5f, 68f + 2.4f * pose.smile, 21f, 68f)
-    }
-    drawPath(smile, colors.eye, style = Stroke(width = 1.1f, cap = StrokeCap.Round), alpha = alpha)
 }
 
-/** Soft brows: the inner end a little raised, the look of gentle concern. */
-private fun DrawScope.drawBrow(pose: ValoPose, colors: ValoColors.CharacterColors, alpha: Float) {
-    val brow = Path().apply {
-        moveTo(24.5f, 50.5f - 1.6f * pose.browSoft)
-        quadraticTo(29f, 49f - 1.2f * pose.browSoft, 33.5f, 50.5f)
-    }
-    drawPath(brow, colors.scaleShade, style = Stroke(width = 1.2f, cap = StrokeCap.Round), alpha = alpha)
-}
-
-/** Three "z"s drifting up from the sleeping head. */
+/** Three "z"s drifting up from the sleeping coin. */
 internal fun DrawScope.drawSleepParticles(pose: ValoPose, colors: ValoColors.CharacterColors) {
     repeat(SLEEP_PARTICLES) { index ->
         val phase = (pose.particlePhase + index.toFloat() / SLEEP_PARTICLES) % 1f
-        val size = 3f + index * 1.2f
-        val at = Offset(36f + index * 7f + phase * 4f, 40f - index * 6f - phase * 10f)
+        val size = 4f + index * 1.2f
+        val at = Offset(62f + index * 8f + phase * 4f, 50f - index * 9f - phase * 10f)
         val z = Path().apply {
             moveTo(at.x, at.y)
             lineTo(at.x + size, at.y)
@@ -134,14 +108,14 @@ internal fun DrawScope.drawSleepParticles(pose: ValoPose, colors: ValoColors.Cha
         }
         drawPath(
             z,
-            colors.scaleShade,
-            style = Stroke(width = 1.1f, cap = StrokeCap.Round),
+            colors.thought,
+            style = Stroke(width = 1.6f, cap = StrokeCap.Round, join = StrokeJoin.Round),
             alpha = 1f - phase * 0.8f,
         )
     }
 }
 
-internal fun DrawScope.drawSparkle(at: Offset, radius: Float, colors: ValoColors.CharacterColors) {
+internal fun DrawScope.drawSparkle(at: Offset, radius: Float, color: Color) {
     val sparkle = Path().apply {
         moveTo(at.x, at.y - radius)
         lineTo(at.x + radius * 0.25f, at.y - radius * 0.25f)
@@ -153,10 +127,16 @@ internal fun DrawScope.drawSparkle(at: Offset, radius: Float, colors: ValoColors
         lineTo(at.x - radius * 0.25f, at.y - radius * 0.25f)
         close()
     }
-    drawPath(sparkle, colors.eyeHighlight)
+    drawPath(sparkle, color)
 }
 
+/** A quadratic curve from (x0, y0) through the control point to (x1, y1). */
+internal fun curve(x0: Float, y0: Float, cx: Float, cy: Float, x1: Float, y1: Float) = Path().apply {
+    moveTo(x0, y0)
+    quadraticTo(cx, cy, x1, y1)
+}
+
+private const val HALF = 0.5f
 private const val CLOSED_EYE = 0.15f
-private const val HEAD_FADE_FROM = 0.7f
 private const val OPEN_MOUTH = 0.05f
 private const val SLEEP_PARTICLES = 3

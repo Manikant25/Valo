@@ -10,28 +10,28 @@ enum class ValoMood {
     /** Slow breathing and a blink every few seconds. */
     Idle,
 
-    /** The user is typing: head tilt, eyes toward the input. */
+    /** The user is typing: the face tilts, eyes toward the input. */
     Listening,
 
-    /** A tool is running: eyes up and to the side, scales shimmer in a ripple. */
+    /** A tool is running: hand to chin, eyes up, a shine sweeps across the face, thought dots. */
     Thinking,
 
     /** An answer is streaming: the mouth opens and closes. */
     Speaking,
 
-    /** Goal progress, under budget: a small hop, tail curl, scales glint. */
+    /** Goal progress, under budget: a small hop, arms up, smiling eyes, sparkles. */
     Happy,
 
     /** A pace alert: soft brows, a slight lean. Never a frown. */
     Concerned,
 
-    /** A scam was detected: curled into a ball, scales locked into a shield. */
+    /** A scam was detected: the coin flips to its shield side, holds, and flips back. */
     Guarding,
 
-    /** Lite mode, or the model isn't loaded: curled and sleeping, with "z" particles. */
+    /** Lite mode, or the model isn't loaded: lying flat and asleep, with "z" particles. */
     Resting,
 
-    /** Offline or airplane mode: a small lock glints on the tail. */
+    /** Offline or airplane mode: a small lock badge, and a shine. */
     Proud,
 }
 
@@ -41,7 +41,7 @@ enum class ValoMood {
  *
  * @property breath the breathing loop, 0 → 1 → 0.
  * @property blink 0 eyes open, 1 eyes shut.
- * @property cycle a repeating loop for hops, shimmer, particles and glints.
+ * @property cycle a repeating loop for hops, the shine, flips, particles and glints.
  * @property speech the mouth's loop while speaking.
  */
 @Immutable
@@ -57,38 +57,46 @@ data class ValoClock(val breath: Float = 0f, val blink: Float = 0f, val cycle: F
  * without drawing anything.
  *
  * @property bodyScale breathing, 1.0 to 1.02.
- * @property lift how far the whole body is raised (a hop), in grid units.
- * @property lean the whole body's tilt in degrees; positive leans forward (toward the snout).
- * @property headTilt the head's tilt in degrees.
+ * @property lift how far the whole coin is raised (a hop), in grid units.
+ * @property lean the whole coin's tilt in degrees; positive leans forward.
+ * @property faceTilt the face's tilt in degrees.
  * @property eyeOpen 0 shut (a closed arc) to 1 open.
- * @property gazeX where the eyes look, -1 (toward the snout) to 1; [gazeY] -1 up to 1 down.
+ * @property eyeSmile 0 round eyes to 1 smiling eyes (upturned arcs).
+ * @property gazeX where the eyes look, -1 (left) to 1 (right); [gazeY] -1 up to 1 down.
  * @property mouthOpen 0 closed (a smile line) to 1 open.
  * @property smile how much the closed mouth curves up, 0 to 1. Never negative: Valo never frowns.
  * @property browSoft 0 no brows to 1 soft, raised-inner brows.
- * @property curl 0 standing to 1 curled into a ball (face hidden).
- * @property tailCurl extra curl of the tail, 0 to 1.
- * @property shimmer how strongly the scale rows ripple, 0 to 1, at [shimmerPhase].
- * @property glint a sparkle on the scales, 0 to 1.
+ * @property flip 0 face side to 1 shield side; past half way the shield shows.
+ * @property lying whether the coin lies flat (asleep) instead of standing.
+ * @property armsUp 0 hands at the sides to 1 raised.
+ * @property chinHand whether a hand rests on the chin.
+ * @property shine how strongly a shine sweeps across the face, 0 to 1, at [shinePhase].
+ * @property sparkle sparkles around the rim, 0 to 1.
+ * @property thinking whether thought dots float up, bobbing at [shinePhase].
  * @property sleeping whether "z" particles float up, at [particlePhase].
- * @property lock whether the tail carries the small lock, glinting at [lockGlint].
+ * @property lock whether the lock badge shows, glinting at [lockGlint].
  */
 @Immutable
 data class ValoPose(
     val bodyScale: Float = 1f,
     val lift: Float = 0f,
     val lean: Float = 0f,
-    val headTilt: Float = 0f,
+    val faceTilt: Float = 0f,
     val eyeOpen: Float = 1f,
+    val eyeSmile: Float = 0f,
     val gazeX: Float = 0f,
     val gazeY: Float = 0f,
     val mouthOpen: Float = 0f,
     val smile: Float = SMILE,
     val browSoft: Float = 0f,
-    val curl: Float = 0f,
-    val tailCurl: Float = 0f,
-    val shimmer: Float = 0f,
-    val shimmerPhase: Float = 0f,
-    val glint: Float = 0f,
+    val flip: Float = 0f,
+    val lying: Boolean = false,
+    val armsUp: Float = 0f,
+    val chinHand: Boolean = false,
+    val shine: Float = 0f,
+    val shinePhase: Float = 0f,
+    val sparkle: Float = 0f,
+    val thinking: Boolean = false,
     val sleeping: Boolean = false,
     val particlePhase: Float = 0f,
     val lock: Boolean = false,
@@ -97,6 +105,9 @@ data class ValoPose(
     init {
         require(smile >= 0f) { "Valo never frowns" }
     }
+
+    /** Whether the shield side faces the viewer. */
+    val showsShield: Boolean get() = flip > HALF
 
     companion object {
         /** The resting smile: a slight upward curve. */
@@ -107,7 +118,7 @@ data class ValoPose(
         private const val TILT_DEGREES = 8f
         private const val LEAN_DEGREES = 4f
         private const val STILL_MOUTH = 0.4f
-        private const val RESTING_CURL = 0.55f
+        private const val STILL_SHINE = 0.35f
 
         /**
          * Valo's pose for [mood] at [clock]. With [reduceMotion] the clock is ignored and the
@@ -123,13 +134,15 @@ data class ValoPose(
             return when (mood) {
                 ValoMood.Idle -> base
 
-                ValoMood.Listening -> base.copy(headTilt = TILT_DEGREES, gazeX = 1f, gazeY = 1f)
+                ValoMood.Listening -> base.copy(faceTilt = -TILT_DEGREES, gazeX = 1f, gazeY = 1f)
 
                 ValoMood.Thinking -> base.copy(
                     gazeX = 1f,
                     gazeY = -1f,
-                    shimmer = 1f,
-                    shimmerPhase = t.cycle,
+                    chinHand = true,
+                    shine = 1f,
+                    shinePhase = live(moving, { t.cycle }, STILL_SHINE),
+                    thinking = true,
                 )
 
                 ValoMood.Speaking -> base.copy(
@@ -139,19 +152,17 @@ data class ValoPose(
                 ValoMood.Happy -> base.copy(
                     lift = live(moving, { HOP_HEIGHT * hop(t.cycle) }, 0f),
                     smile = 1f,
-                    tailCurl = 1f,
-                    glint = live(moving, { wave(t.cycle) }, 1f),
+                    eyeSmile = 1f,
+                    armsUp = 1f,
+                    sparkle = live(moving, { wave(t.cycle) }, 1f),
                 )
 
                 ValoMood.Concerned -> base.copy(lean = LEAN_DEGREES, browSoft = 1f, smile = 0f, gazeY = 1f)
 
-                ValoMood.Guarding -> base.copy(
-                    curl = live(moving, { guardCurl(t.cycle) }, 1f),
-                    eyeOpen = 0f,
-                )
+                ValoMood.Guarding -> base.copy(flip = live(moving, { guardFlip(t.cycle) }, 1f))
 
                 ValoMood.Resting -> base.copy(
-                    curl = RESTING_CURL,
+                    lying = true,
                     eyeOpen = 0f,
                     sleeping = true,
                     particlePhase = t.cycle,
@@ -161,6 +172,8 @@ data class ValoPose(
                     lock = true,
                     lockGlint = live(moving, { wave(t.cycle) }, 1f),
                     smile = 1f,
+                    shine = 1f,
+                    shinePhase = live(moving, { t.cycle }, STILL_SHINE),
                 )
             }
         }
@@ -175,15 +188,15 @@ data class ValoPose(
         /** A hop in the first half of the loop, resting on the ground for the second. */
         private fun hop(phase: Float): Float = if (phase < HALF) sin(phase / HALF * PI.toFloat()) else 0f
 
-        /** Curl in, hold the shield, then uncurl to show the warning. */
-        private fun guardCurl(phase: Float): Float = when {
-            phase < CURL_IN -> phase / CURL_IN
+        /** Flip to the shield, hold it, then flip back to show the warning. */
+        private fun guardFlip(phase: Float): Float = when {
+            phase < FLIP_IN -> phase / FLIP_IN
             phase < HOLD_UNTIL -> 1f
             else -> 1f - (phase - HOLD_UNTIL) / (1f - HOLD_UNTIL)
         }
 
         private const val HALF = 0.5f
-        private const val CURL_IN = 0.25f
+        private const val FLIP_IN = 0.25f
         private const val HOLD_UNTIL = 0.75f
     }
 }
