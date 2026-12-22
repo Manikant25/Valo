@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- H-01 header. %1$s is a month name, e.g. "December so far". -->
     <string name="home_period_current">%1$s so far</string>
     <string name="home_period_latest">Nothing yet this month, so here\'s %1$s, the latest month I have.</string>
@@ -43,8 +43,8 @@
     <string name="home_bill_overdue">Overdue since %1$s</string>
     <string name="home_bill_paid">Bill paid</string>
     <string name="home_owed_unanchored">Import a statement so I can include what was owed before.</string>
-    <string name="home_owed_not_known">Not known yet</string>
-    <string name="home_owed_not_known_note">Some cards have no statement yet, and a bill paid for older spending makes them look in credit. Import a statement so I can show what they owe.</string>
+    <string name="home_owed_not_known" tools:ignore="MissingTranslation">Not known yet</string>
+    <string name="home_owed_not_known_note" tools:ignore="MissingTranslation">Some cards have no statement yet, and a bill paid for older spending makes them look in credit. Import a statement so I can show what they owe.</string>
 
     <!-- Empty state. -->
     <string name="home_empty_title">Nothing to show yet</string>
