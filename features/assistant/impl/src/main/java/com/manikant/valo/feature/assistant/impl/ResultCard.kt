@@ -8,6 +8,7 @@ import com.manikant.valo.domain.tools.ToolSchemas
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 
 /**
@@ -52,6 +53,128 @@ internal sealed interface ResultCard {
         val filtered: Boolean,
     ) : ResultCard
 
+    /** `get_owed`: what is owed in all, and each card's or BNPL account's line. */
+    data class Owed(val total: Shown, val creditBalance: Shown?, val accounts: List<OwedAccount>) : ResultCard
+
+    data class OwedAccount(
+        val name: String,
+        val owed: Shown,
+        val creditBalance: Shown?,
+        val billUnpaid: Shown?,
+        val dueDate: String?,
+        val overdue: Boolean,
+        val estimated: Boolean,
+    )
+
+    /** `get_upcoming_dues`: what is still to pay in the period, by date. */
+    data class Dues(
+        val period: String,
+        val openCount: Int,
+        val openTotal: Shown,
+        val paidCount: Int,
+        val items: List<Due>,
+        val more: Int,
+    ) : ResultCard
+
+    data class Due(
+        val label: String,
+        val kind: String,
+        val date: String,
+        val amount: Shown,
+        val partlyPaid: Boolean,
+        val overdue: Boolean,
+        val estimated: Boolean,
+    )
+
+    /** `get_safe_to_spend`: a day's allowance until payday, and the sum behind it. */
+    data class SafeToSpend(
+        val perDay: Shown,
+        val available: Shown,
+        val daysLeft: Int?,
+        val payday: String,
+        val held: Shown,
+        val cardBills: Shown,
+        val otherBills: Shown,
+        val shortfall: Shown?,
+        val someBalancesUnknown: Boolean,
+    ) : ResultCard
+
+    /**
+     * `check_affordability`: whether the price fits, and what is left after it. Only the
+     * figures after the purchase are shown, so the card can't be read as "before".
+     */
+    data class Affordability(
+        val price: Shown,
+        val priceInHome: Shown?,
+        val affordable: Boolean,
+        val leftAfter: Shown,
+        val perDayAfter: Shown,
+        val daysLeft: Int?,
+    ) : ResultCard
+
+    /** `get_recurring`: what repeats, its price, how often and when next. */
+    data class Recurring(val activeCount: Int, val items: List<Repeat>, val more: Int) : ResultCard
+
+    data class Repeat(
+        val name: String,
+        val kind: String,
+        val every: String?,
+        val amount: Shown,
+        val varies: Boolean,
+        val next: String?,
+        val priceRise: String?,
+    )
+
+    /** `get_pending_refunds`: failed payments whose money hasn't come back yet. */
+    data class Refunds(val count: Int, val total: Shown, val items: List<Waiting>) : ResultCard
+
+    data class Waiting(
+        val payee: String?,
+        val amount: Shown,
+        val failedOn: String,
+        val daysWaiting: Int?,
+        val instrument: String?,
+    )
+
+    /** `list_transactions`: the matching payments, newest first. */
+    data class Transactions(val period: String, val matching: Int, val rows: List<Txn>) : ResultCard
+
+    data class Txn(
+        val date: String,
+        val amount: Shown,
+        val payee: String?,
+        val category: String?,
+        val kind: String,
+        val instrument: String?,
+    )
+
+    /** `get_avoidable_costs`: fees and interest that could have been avoided. */
+    data class AvoidableCosts(val period: String, val total: Shown, val byType: List<Row>) : ResultCard
+
+    /** `get_unexplained_outflows`: money put into cash, wallets or UPI Lite that wasn't logged. */
+    data class Unexplained(val period: String, val total: Shown, val coveragePercent: Int?, val items: List<Gap>) :
+        ResultCard
+
+    data class Gap(
+        val instrument: String,
+        val putIn: Shown,
+        val logged: Shown,
+        val unexplained: Shown,
+        val estimated: Boolean,
+    )
+
+    /** `explain_balance_change`: what came in, what went out and on what. */
+    data class BalanceChange(
+        val period: String,
+        val instrument: String?,
+        val moneyIn: Shown,
+        val moneyOut: Shown,
+        val outByKind: List<Row>,
+    ) : ResultCard
+
+    /** `simulate_cut`: what cutting some spending by a share saves a month. */
+    data class Cut(val percent: Int?, val monthlySaving: Shown, val spentIn90Days: Shown) : ResultCard
+
     /** One period of a [Comparison]: [fraction] is its bar's length against the larger total. */
     data class Period(val label: String, val total: Shown, val fraction: Float)
 
@@ -71,6 +194,9 @@ internal sealed interface ResultCard {
 
         /** The lines past the first few, added together by the tool. */
         data class Others(val count: Int) : RowLabel
+
+        /** A kind of money movement or charge, as the tool names it ("card_bill_payment", "late_fee"). */
+        data class Kind(val kind: String) : RowLabel
     }
 
     /** An amount as the tool wrote it, with its currency for privacy masking and speech. */
@@ -102,7 +228,8 @@ internal sealed interface ResultCard {
 
                 ToolSchemas.COMPARE_PERIODS -> comparison(json, currency, filtered)
 
-                else -> null
+                else -> MoneyCards.read(run.call.name, json, currency)
+                    ?: FindingCards.read(run.call.name, json, currency)
             }
         }
 
@@ -168,7 +295,7 @@ internal sealed interface ResultCard {
             )
         }
 
-        private fun rows(lines: List<Pair<RowLabel, Shown>>): List<Row> {
+        internal fun rows(lines: List<Pair<RowLabel, Shown>>): List<Row> {
             val largest = lines.mapNotNull { it.second.minor }.maxOrNull() ?: 0L
             return lines.map { (label, amount) -> Row(label, amount, fraction(amount.minor, largest)) }
         }
@@ -182,7 +309,7 @@ internal sealed interface ResultCard {
             }
         }
 
-        private fun fraction(minor: Long?, largest: Long): Float =
+        internal fun fraction(minor: Long?, largest: Long): Float =
             if (minor == null || largest <= 0L) 0f else (minor.toDouble() / largest).toFloat().coerceIn(0f, 1f)
 
         /** The tools' channel names → the money map's channels. */
@@ -202,6 +329,16 @@ internal sealed interface ResultCard {
     }
 }
 
-private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+private fun JsonObject.text(key: String): String? = cardText(key)
 
-private fun JsonObject.int(key: String): Int? = (this[key] as? JsonPrimitive)?.intOrNull
+private fun JsonObject.int(key: String): Int? = cardInt(key)
+
+/** A result's string field; null when missing or not a string. */
+internal fun JsonObject.cardText(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+internal fun JsonObject.cardInt(key: String): Int? = (this[key] as? JsonPrimitive)?.intOrNull
+
+internal fun JsonObject.cardFlag(key: String): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull ?: false
+
+internal fun JsonObject.cardObjects(key: String): List<JsonObject> =
+    (this[key] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }

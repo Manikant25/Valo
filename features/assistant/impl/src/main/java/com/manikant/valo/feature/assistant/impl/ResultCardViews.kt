@@ -33,6 +33,7 @@ import com.manikant.valo.feature.assistant.impl.ResultCard.Direction
 import com.manikant.valo.feature.assistant.impl.ResultCard.RowLabel
 
 /** The [card] under an answer (K-01). Every figure is the tool's own text; bars only size it. */
+@Suppress("CyclomaticComplexMethod") // One branch per kind of card.
 @Composable
 internal fun ResultCardView(card: ResultCard, modifier: Modifier = Modifier) {
     ValoCard(modifier.fillMaxWidth()) {
@@ -40,6 +41,17 @@ internal fun ResultCardView(card: ResultCard, modifier: Modifier = Modifier) {
             is ResultCard.Spend -> SpendCard(card)
             is ResultCard.CashFlow -> CashFlowCard(card)
             is ResultCard.Comparison -> ComparisonCard(card)
+            is ResultCard.Owed -> OwedCard(card)
+            is ResultCard.Dues -> DuesCard(card)
+            is ResultCard.SafeToSpend -> SafeToSpendCard(card)
+            is ResultCard.Affordability -> AffordabilityCard(card)
+            is ResultCard.Recurring -> RecurringCard(card)
+            is ResultCard.Refunds -> RefundsCard(card)
+            is ResultCard.Transactions -> TransactionsCard(card)
+            is ResultCard.AvoidableCosts -> AvoidableCostsCard(card)
+            is ResultCard.Unexplained -> UnexplainedCard(card)
+            is ResultCard.BalanceChange -> BalanceChangeCard(card)
+            is ResultCard.Cut -> CutCard(card)
         }
     }
 }
@@ -125,15 +137,16 @@ private fun changeTone(direction: Direction): StatusTone = when (direction) {
 }
 
 @Composable
-private fun rowLabel(label: RowLabel): String = when (label) {
+internal fun rowLabel(label: RowLabel): String = when (label) {
     is RowLabel.Category -> categoryLabel(label.id)
     is RowLabel.Channel -> stringResource(label.channel.label)
     is RowLabel.Name -> label.text
     is RowLabel.Others -> pluralStringResource(R.plurals.assistant_card_others, label.count, label.count)
+    is RowLabel.Kind -> kindLabel(label.kind)
 }
 
 @Composable
-private fun rowColor(label: RowLabel): Color = when (label) {
+internal fun rowColor(label: RowLabel): Color = when (label) {
     is RowLabel.Channel -> label.channel.color
     is RowLabel.Others -> ValoTheme.colors.content.tertiary
     else -> ValoTheme.colors.accent.primary
