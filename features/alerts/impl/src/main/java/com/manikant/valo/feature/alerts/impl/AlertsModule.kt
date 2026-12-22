@@ -1,20 +1,65 @@
 package com.manikant.valo.feature.alerts.impl
 
+import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.feature.alerts.api.UnreadAlerts
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import com.manikant.valo.feature.alerts.impl.notify.AlertNotifier
+import com.manikant.valo.feature.alerts.impl.notify.AlertsChecker
+import com.manikant.valo.feature.alerts.impl.notify.AlertsWatcher
+import com.manikant.valo.feature.alerts.impl.notify.AndroidAlertNotifier
+import com.manikant.valo.feature.alerts.impl.notify.DailyCheckScheduler
+import com.manikant.valo.feature.alerts.impl.notify.WorkManagerDailyCheckScheduler
+import com.manikant.valo.feature.alerts.impl.store.AlertsStore
+import com.manikant.valo.feature.alerts.impl.store.FileAlertsStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.Koin
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModel
+import org.koin.dsl.bind
 import org.koin.dsl.module
-
-/** Alerts' Koin module, added to the graph by `:app`. */
-val alertsModule: Module = module {
-    single<UnreadAlerts> { EmptyAlertsInbox }
-}
+import java.io.File
+import kotlin.time.Clock
 
 /**
- * Nothing records alerts yet, so nothing is ever unread and the bell shows no badge. Replaced by
- * the stored inbox when the alerts engine and N-01 arrive.
+ * Alerts' Koin module, added to the graph by `:app`: the inbox (N-01, and the bell's badge), the
+ * checks that post notifications, and the screens' ViewModels. `:app` calls
+ * [startAlerts] once the graph is up.
  */
-internal object EmptyAlertsInbox : UnreadAlerts {
-    override val count: Flow<Int> = flowOf(0)
+val alertsModule: Module = module {
+    single<AlertsStore> {
+        val context = androidContext()
+        // Not backed up: alert ids and settings belong to this phone.
+        FileAlertsStore(file = { File(context.noBackupFilesDir, "alerts/state.json") }, ioDispatcher = Dispatchers.IO)
+    }
+    single {
+        AlertsInbox(pipeline = get(), store = get(), clock = Clock.System, workDispatcher = Dispatchers.Default)
+    } bind UnreadAlerts::class
+    single<AlertNotifier> {
+        val preferences = get<AppPreferencesRepository>()
+        AndroidAlertNotifier(androidContext()) { preferences.preferences.first().numberingStyle }
+    }
+    single { AlertsChecker(store = get(), notifier = get(), clock = Clock.System) }
+    single<DailyCheckScheduler> { WorkManagerDailyCheckScheduler(androidContext(), Clock.System) }
+    single {
+        AlertsWatcher(
+            pipeline = get(),
+            store = get(),
+            checker = get(),
+            scheduler = get(),
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        )
+    }
+    viewModel { AlertsViewModel(inbox = get(), store = get()) }
+    viewModel { params -> ScamWarningViewModel(alertId = params.get(), inbox = get(), safety = get()) }
+    viewModel { AlertSettingsViewModel(store = get()) }
+}
+
+/** Starts the alert checks for the life of the process; `:app` calls it once, after Koin starts. */
+fun Koin.startAlerts() {
+    // Off the main thread: the watcher's dependencies open files as they are made.
+    CoroutineScope(Dispatchers.Default).launch { get<AlertsWatcher>().start() }
 }

@@ -26,7 +26,8 @@ import com.manikant.valo.feature.widgets.impl.widgetsScreen
  *
  * - The five main sections ([TopLevelDestination]) draw inside the shell's top bar and
  *   navigation.
- * - Alerts and Settings open from the top bar as full screens with a back arrow, as do
+ * - Alerts and Settings open from the top bar as full screens with a back arrow (Alerts with
+ *   its scam warning N-02 and alert settings), as do
  *   Home's coverage screen (H-03) from its meter, and "What Valo knows" (K-04) and scam check
  *   (K-03) from the chat. Scam check also opens for a message shared to Valo (W-03). Plan's
  *   goal editor, budgets, dues calendar, subscriptions, "Can I afford it?" and cooling-off list
@@ -58,7 +59,7 @@ internal fun ValoNavHost(appState: ValoAppState, modifier: Modifier = Modifier) 
         planSection(navController = navController, onBack = appState::navigateBack)
         accountsSection(onBack = appState::navigateBack)
 
-        alertsScreen(onBack = appState::navigateBack)
+        alertsScreen(navController = navController, onBack = appState::navigateBack)
         settingsScreen(onBack = appState::navigateBack, developerEntry = developerEntry)
         lockScreen(onBack = appState::navigateBack)
         onboardingScreen(onBack = appState::navigateBack)
