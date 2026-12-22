@@ -118,7 +118,7 @@ data class ValoColors(
         val owed: Color,
     )
 
-    /** Payment channels: money-map bars, channel chips, Valo's scale rows. */
+    /** Payment channels: money-map bars, channel chips, the ring on Valo's rim. */
     @Immutable
     data class Channels(
         val card: Color,
@@ -132,14 +132,28 @@ data class ValoColors(
     @Immutable
     data class Chart(val grid: Color, val axis: Color)
 
+    /**
+     * Valo the coin: its rim lit from the top left ([coinLight] → [coin] → [coinShade]), the
+     * [coinEdge] it stands on and its hands and feet, the raised face ([faceLight] → [face] →
+     * [faceShade]), the face itself, the red [shield] it turns to when it guards (with its
+     * [shieldEdge]), the [badge] of its offline lock, and the [thought] dots.
+     */
     @Immutable
     data class CharacterColors(
-        val scale: Color,
-        val scaleShade: Color,
+        val coinLight: Color,
+        val coin: Color,
+        val coinShade: Color,
+        val coinEdge: Color,
+        val faceLight: Color,
         val face: Color,
+        val faceShade: Color,
         val eye: Color,
         val eyeHighlight: Color,
         val blush: Color,
+        val shield: Color,
+        val shieldEdge: Color,
+        val badge: Color,
+        val thought: Color,
     )
 }
 
@@ -205,12 +219,20 @@ val LightValoColors: ValoColors = with(ValoPalette) {
         ),
         chart = ValoColors.Chart(grid = SandBorderSubtle, axis = contentTertiary),
         character = ValoColors.CharacterColors(
-            scale = Bronze500,
-            scaleShade = Bronze700,
-            face = Bronze100,
+            coinLight = CoinLight,
+            coin = Coin,
+            coinShade = CoinShade,
+            coinEdge = Bronze700,
+            faceLight = CoinFaceLight,
+            face = CoinFace,
+            faceShade = CoinFaceShade,
             eye = NearBlack,
             eyeHighlight = White,
             blush = Blush,
+            shield = Brick500,
+            shieldEdge = Brick700,
+            badge = Ink700,
+            thought = Ink500,
         ),
         scrim = Black.copy(alpha = 0.4f),
         isDark = false,
@@ -271,12 +293,20 @@ val DarkValoColors: ValoColors = with(ValoPalette) {
         ),
         chart = ValoColors.Chart(grid = NightBorderSubtle, axis = contentTertiary),
         character = ValoColors.CharacterColors(
-            scale = NightScale,
-            scaleShade = NightScaleShade,
-            face = NightFace,
+            coinLight = NightCoinLight,
+            coin = NightCoin,
+            coinShade = NightCoinShade,
+            coinEdge = NightCoinEdge,
+            faceLight = NightCoinFaceLight,
+            face = NightCoinFace,
+            faceShade = NightCoinFaceShade,
             eye = NightCanvas,
             eyeHighlight = White,
             blush = NightBlush,
+            shield = Brick500,
+            shieldEdge = Brick700,
+            badge = Ink700,
+            thought = Ink300,
         ),
         scrim = Black.copy(alpha = 0.6f),
         isDark = true,

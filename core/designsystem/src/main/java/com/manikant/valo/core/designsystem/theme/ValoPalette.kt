@@ -15,7 +15,7 @@ internal object ValoPalette {
     val Ink700 = Color(0xFF1E4A50)
     val Ink900 = Color(0xFF0C2226)
 
-    // bronze: Valo's scales, accent
+    // bronze: the accent
     val Bronze50 = Color(0xFFFBF1E6)
     val Bronze100 = Color(0xFFF4DCC0)
     val Bronze300 = Color(0xFFE2A86E)
@@ -116,8 +116,20 @@ internal object ValoPalette {
     val NightCautionContainer = Color(0xFF3A2700)
     val NightCriticalContainer = Color(0xFF3D1210)
     val NightInfoContainer = Color(0xFF0F2540)
-    val NightScale = Color(0xFFD9955A)
-    val NightScaleShade = Color(0xFFA86A33)
-    val NightFace = Color(0xFFE8C9A4)
     val NightBlush = Color(0xFFC98272)
+
+    // gold: Valo the coin. Its rim, then its face; dark mode is less saturated so it doesn't glow.
+    val CoinLight = Color(0xFFF6C468)
+    val Coin = Color(0xFFE0A13F)
+    val CoinShade = Color(0xFFA9672A)
+    val CoinFaceLight = Color(0xFFFBDC9C)
+    val CoinFace = Color(0xFFEFBE68)
+    val CoinFaceShade = Color(0xFFD99A45)
+    val NightCoinLight = Color(0xFFE8B866)
+    val NightCoin = Color(0xFFC99040)
+    val NightCoinShade = Color(0xFF8F5D2B)
+    val NightCoinEdge = Color(0xFF6B4220)
+    val NightCoinFaceLight = Color(0xFFF0D295)
+    val NightCoinFace = Color(0xFFDDB066)
+    val NightCoinFaceShade = Color(0xFFC28E47)
 }

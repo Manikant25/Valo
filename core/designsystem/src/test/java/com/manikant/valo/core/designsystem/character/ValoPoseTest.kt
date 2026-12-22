@@ -47,22 +47,39 @@ class ValoPoseTest {
     @Test
     fun `each mood shows its own signs`() {
         val still = ValoMood.entries.associateWith { ValoPose.of(it, ValoClock.STILL, reduceMotion = true) }
-        assertTrue(still.getValue(ValoMood.Thinking).gazeY < 0f)
+        val thinking = still.getValue(ValoMood.Thinking)
+        assertTrue(thinking.gazeY < 0f)
+        assertTrue(thinking.chinHand && thinking.thinking && thinking.shine > 0f)
         assertTrue(still.getValue(ValoMood.Speaking).mouthOpen > 0f)
-        assertEquals(1f, still.getValue(ValoMood.Guarding).curl)
+        assertTrue(still.getValue(ValoMood.Guarding).showsShield)
+        assertTrue(still.getValue(ValoMood.Resting).lying)
         assertTrue(still.getValue(ValoMood.Resting).sleeping)
         assertEquals(0f, still.getValue(ValoMood.Resting).eyeOpen)
         assertTrue(still.getValue(ValoMood.Proud).lock)
         assertTrue(still.getValue(ValoMood.Concerned).browSoft > 0f)
-        assertEquals(1f, still.getValue(ValoMood.Happy).glint)
+        val happy = still.getValue(ValoMood.Happy)
+        assertEquals(1f, happy.sparkle)
+        assertEquals(1f, happy.armsUp)
+        assertEquals(1f, happy.eyeSmile)
     }
 
     @Test
-    fun `Happy hops, Guarding curls in and uncurls, Speaking moves its mouth`() {
+    fun `only Guarding shows the shield, and only Resting lies down`() {
+        ValoMood.entries.filter { it != ValoMood.Guarding }.forEach { mood ->
+            assertTrue(mood.name, clocks.none { ValoPose.of(mood, it).showsShield })
+        }
+        ValoMood.entries.filter { it != ValoMood.Resting }.forEach { mood ->
+            assertTrue(mood.name, clocks.none { ValoPose.of(mood, it).lying })
+        }
+    }
+
+    @Test
+    fun `Happy hops, Guarding flips to the shield and back, Speaking moves its mouth`() {
         assertTrue(clocks.any { ValoPose.of(ValoMood.Happy, it).lift > 0f })
-        val curls = clocks.map { ValoPose.of(ValoMood.Guarding, it).curl }
-        assertEquals(1f, curls.max())
-        assertTrue(curls.last() < 0.1f)
+        val flips = clocks.map { ValoPose.of(ValoMood.Guarding, it).flip }
+        assertEquals(1f, flips.max())
+        assertTrue(flips.first() < 0.1f)
+        assertTrue(flips.last() < 0.1f)
         val mouths = clocks.map { ValoPose.of(ValoMood.Speaking, it).mouthOpen }.toSet()
         assertNotEquals(1, mouths.size)
     }
