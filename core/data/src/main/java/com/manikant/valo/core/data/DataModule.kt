@@ -9,6 +9,7 @@ import com.manikant.valo.core.data.assistant.PackExampleSelector
 import com.manikant.valo.core.data.assistant.PackNoteCommands
 import com.manikant.valo.core.data.assistant.PackSafety
 import com.manikant.valo.core.data.assistant.PackTermSource
+import com.manikant.valo.core.data.assistant.SafetySource
 import com.manikant.valo.core.data.fixture.AssetFixtureFiles
 import com.manikant.valo.core.data.fixture.FixtureFiles
 import com.manikant.valo.core.data.home.DefaultHomeRepository
@@ -115,6 +116,8 @@ val dataModule = module {
     single<SafeToSpendSource> {
         EngineSafeToSpendSource(pipeline = get(), clock = Clock.System, workDispatcher = Dispatchers.Default)
     }
+    // One gate for the chat and K-03 scam check, made again only when the packs change.
+    single<SafetySource> { PackSafety(regions = get()) }
     single<AssistantRuntime> {
         OnDeviceAssistantRuntime(
             host = get(),
@@ -133,7 +136,7 @@ val dataModule = module {
             terms = PackTermSource(regions = get()),
             notes = get(),
             noteCommands = PackNoteCommands(regions = get()),
-            safety = PackSafety(regions = get()),
+            safety = get(),
         )
     }
 }
