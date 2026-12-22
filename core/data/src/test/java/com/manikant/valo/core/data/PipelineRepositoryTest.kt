@@ -97,6 +97,9 @@ class PipelineRepositoryTest {
         assertEquals(state.ledger.instruments, store.ledger.instruments)
         assertTrue("one rule per merchant", store.storedRules.isNotEmpty())
         assertNull(state.activity)
+        // The assistant's tools name payees as the screens do, not by their printed handle.
+        val names = state.ledger.payeeNames().values.toSet()
+        assertTrue(names.toString(), "City Power Board" in names && "Citypowerboard" !in names)
     }
 
     @Test

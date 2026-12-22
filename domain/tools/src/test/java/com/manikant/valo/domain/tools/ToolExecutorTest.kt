@@ -10,6 +10,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -181,7 +182,10 @@ class ToolExecutorTest {
     fun `the card's bill is paid and the late fee counts as an avoidable cost`() {
         val owed = run("""{"tool": "get_owed", "args": {}}""").list("accounts").single()
         assertEquals("Card ••9876", owed.text("name"))
-        assertEquals("false", owed.text("bill_overdue"))
+        // Paid: said in a word, with no "₹0 unpaid" and no due date to misread as still due.
+        assertEquals("true", owed.text("bill_paid"))
+        assertNull(owed["bill_unpaid"])
+        assertNull(owed["bill_due_date"])
         val costs = run("""{"tool": "get_avoidable_costs", "args": {"range": "this_month"}}""")
         assertTrue(costs.text("total").startsWith("₹"))
     }
@@ -216,6 +220,38 @@ class ToolExecutorTest {
             "1 Dec – 31 Dec",
             run("""{"tool": "get_upcoming_dues", "args": {"range": "this_month"}}""").text("period"),
         )
+    }
+
+    @Test
+    fun `a recurring due is labelled with the payee's resolved name`() {
+        val bills = listOf("2026-09-12", "2026-10-12", "2026-11-12").mapIndexed { i, day ->
+            DecemberLedger.txn(
+                "power-$i",
+                day,
+                DecemberLedger.account,
+                TxnKind.PURCHASE,
+                DecemberLedger.rupees(1_400),
+                "bills_utilities",
+                merchant = "k-citypowerboard",
+                counterparty = "citypowerboard@kestrel",
+            )
+        }
+        val ledger = ToolLedger(
+            snapshot.copy(transactions = snapshot.transactions + bills),
+            today,
+            NumberingStyle.Indian,
+            names = mapOf("k-citypowerboard" to "City Power Board"),
+        )
+        val dues = ToolExecutor(ledger).execute(
+            ToolCall(
+                "get_upcoming_dues",
+                Json.parseToJsonElement(
+                    """{"range": "this_month"}""",
+                ).jsonObject,
+            ),
+        ).json.list("dues")
+        assertTrue(dues.toString(), dues.any { it.text("label") == "City Power Board" })
+        assertTrue(dues.none { it.text("label") == "Citypowerboard" })
     }
 
     @Test

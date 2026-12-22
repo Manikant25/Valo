@@ -192,6 +192,8 @@ internal class OnDeviceAssistantRuntime(
             style = numbering,
             balanceAnchors = state.fixtureGapAnchors(),
             owedAnchors = state.owedAnchors,
+            // The names the screens show, so answers say "City Power Board", not "Citypowerboard".
+            names = state.ledger.payeeNames(),
         )
     }
 }

@@ -182,7 +182,9 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
             """If a result is "unavailable", give its message. "not_converted" means some amounts have no """ +
                 """exchange rate yet. "credit_balance" is money a card owes the user, not a debt.""",
             "No investment, tax, insurance or loan advice, and no product picks.",
-            "Answer in at most 100 words, in the user's language. Be factual and kind, never shaming.",
+            // The chat draws the result's figures in a card under the answer (K-01), so the words only
+            // need the main figure and what it means: shorter answers decode faster on the phone.
+            "Answer in under 40 words, in the user's language; a card shows figures. Kind, never shaming.",
         )
     }
 }

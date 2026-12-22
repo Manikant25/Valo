@@ -32,6 +32,20 @@ data class LedgerView(
     val snapshot: LedgerSnapshot =
         LedgerSnapshot(instruments, transactions, links, cycles, homeCurrency = homeCurrency, rates = rates)
 
+    /**
+     * Merchant id → the name the resolver settled on, for the tools' results ("City Power Board",
+     * not the printed handle "citypowerboard@…"). When one merchant's payments carry different
+     * names, the most frequent wins, then the first in alphabetical order.
+     */
+    fun payeeNames(): Map<String, String> = transactions
+        .mapNotNull { txn -> txn.merchantId?.let { id -> merchantNames[txn.id]?.let { id to it } } }
+        .groupBy({ it.first }, { it.second })
+        .mapValues { (_, names) ->
+            names.groupingBy { it }.eachCount().entries
+                .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+                .first().key
+        }
+
     private val instrumentsById = instruments.associateBy { it.id }
     private val transactionsById = transactions.associateBy { it.id }
     private val sourcesByTransaction = sources.groupBy { it.transactionId }
