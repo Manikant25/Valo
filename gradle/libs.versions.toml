@@ -22,6 +22,7 @@ minSdk = "29"
 activityCompose = "1.12.4"
 annotation = "1.9.1"
 benchmark = "1.5.0"
+biometric = "1.4.0"
 composeBom = "2026.11.01"
 coreKtx = "1.19.1"
 coreSplashscreen = "1.2.0"
@@ -60,6 +61,8 @@ pdfbox = "3.0.8"
 
 [libraries]
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
+androidx-biometric-compose = { group = "androidx.biometric", name = "biometric-compose", version.ref = "biometric" }
 androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "annotation" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }

@@ -57,7 +57,8 @@ class KoinGraphTest {
         /**
          * Built from the bundled packs ([BUNDLED_PACKS]) in [regionsModule], not taken from the graph:
          * the registry's pack list, the personas' `ActiveRegions` and the app allow-list's package set.
+         * The app lock's clock (`elapsedRealtime`, a `() -> Long`) is set in `lockModule`.
          */
-        val CONSTANT_ARGUMENTS = listOf(Collection::class, ActiveRegions::class, Set::class)
+        val CONSTANT_ARGUMENTS = listOf(Collection::class, ActiveRegions::class, Set::class, Function0::class)
     }
 }
