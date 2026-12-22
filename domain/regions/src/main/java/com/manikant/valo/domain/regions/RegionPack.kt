@@ -55,6 +55,12 @@ interface RegionPack {
 
     /** Phrases in the region's languages that ask for advice Valo doesn't give, declined before the model. */
     val adviceQuestions: List<AdviceQuestion> get() = emptyList()
+
+    /**
+     * Phrases in the region's languages that make a question about a scam on their own ("OTP
+     * manga", "galti se paise"): the chat answers them with the fixed scam help, before the model.
+     */
+    val scamQuestions: List<String> get() = emptyList()
 }
 
 /** A pack's defaults: the core never assumes any of these. */

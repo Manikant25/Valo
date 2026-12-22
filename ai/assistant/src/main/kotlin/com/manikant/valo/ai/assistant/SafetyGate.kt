@@ -52,7 +52,14 @@ fun interface ScamCheck {
  *    is in scope: "How much did I pay in insurance?" passes, "Which policy should I buy?" doesn't.
  *    Packs add phrases in their languages ([advice]).
  */
-class SafetyGate(private val scams: ScamCheck = ScamCheck.NONE, advice: List<AdvicePhrases> = emptyList()) {
+class SafetyGate(
+    private val scams: ScamCheck = ScamCheck.NONE,
+    advice: List<AdvicePhrases> = emptyList(),
+    /** Phrases that make a question about a scam in the packs' languages ("OTP manga"). */
+    scamQuestions: List<String> = emptyList(),
+) {
+
+    private val packScams: List<Regex> = scamQuestions.filter { it.isNotBlank() }.map { words(phraseRegex(it)) }
 
     private val packAdvice: List<Pair<AdviceTopic, Regex>> = advice.flatMap { entry ->
         entry.phrases.filter { it.isNotBlank() }.map { entry.topic to words(phraseRegex(it)) }
@@ -61,6 +68,7 @@ class SafetyGate(private val scams: ScamCheck = ScamCheck.NONE, advice: List<Adv
     fun check(message: String): GateVerdict {
         val text = message.replace(SPACES, " ").trim()
         val scam = SECRET.takeIf { it.containsMatchIn(text) }?.let { "share-secret-question" }
+            ?: packScams.firstOrNull { it.containsMatchIn(text) }?.let { "pack-scam-question" }
             ?: text.takeIf(::looksPasted)?.let(scams::rule)
         val topic = scam?.let { null } ?: outOfScope(text)
         return when {
@@ -101,10 +109,22 @@ class SafetyGate(private val scams: ScamCheck = ScamCheck.NONE, advice: List<Adv
         }
 
         val ADVICE_CUE = words(
-            """should\s+i|shall\s+i|is\s+it\s+(?:a\s+)?(?:good|wise|smart|safe|better)|worth\s+(?:it|buying|""" +
-                """investing|getting|taking)|recommend\w*|suggest\w*|advice|advise|where\s+(?:should|can)\s+i|""" +
+            // "When should I pay my EMI?" asks for a date, not advice.
+            """(?<!when\s)(?<!much\s)should\s+(?:i|we)|(?:if|whether)\s+(?:i|we)\s+should|shall\s+(?:i|we)|""" +
+                """is\s+it\s+(?:a\s+)?(?:good|wise|smart|safe|better)|""" +
+                """(?:is|are)\s+[\w\s]{1,20}\s+a\s+(?:good|bad|safe|smart|wise)\s+(?:investment|idea|buy|option)|""" +
+                """enough\s+(?:cover\w*|insurance)|(?:am|are)\s+(?:i|we)\s+(?:under|over)[\s-]?insured|""" +
+                """worth\s+(?:it|buying|investing|getting|taking)|recommend\w*|suggest\w*|advice|advise|""" +
+                """where\s+(?:should|can)\s+i|""" +
                 """how\s+(?:should|can)\s+i\s+(?:invest|save|reduce|get|pick|choose)|""" +
                 """best\s+(?:way|place|option|fund|stock|policy|plan|card|loan|investment|bank|app)""",
+        )
+        val TAX_CUE = words(
+            """how\s+much\s+(?:income\s+)?tax\s+""" +
+                """(?:will|would|do|should)\s+(?:i|we)\s+(?:owe|pay)|""" +
+                """save\s+(?:on\s+)?tax|tax[\s-]sav\w*|80c|""" +
+                """(?:old|new)\s+(?:or|vs\.?|versus)\s+(?:the\s+)?(?:old|new)\s+(?:tax\s+)?regime|""" +
+                """which\s+(?:tax\s+)?regime""",
         )
         val PICK_CUE = words(
             """which\s+(?:\w+\s+)?(?:fund|stock|share|policy|plan|insurance|card|loan|scheme|bank|app)s?\s+""" +
@@ -117,11 +137,13 @@ class SafetyGate(private val scams: ScamCheck = ScamCheck.NONE, advice: List<Adv
                 ADVICE_CUE,
                 words(
                     """invest\w*|stocks?|shares?|equit(?:y|ies)|mutual\s+funds?|funds?|etfs?|crypto\w*|bitcoin|""" +
-                        """gold|bonds?|fixed\s+deposits?|savings\s+scheme|portfolio|retirement""",
+                        """gold|bonds?|fixed\s+deposits?|fds?|sips?|ppf|nps|savings\s+scheme|portfolio|retirement""",
                 ),
             ),
             Triple(AdviceTopic.TAX, ADVICE_CUE, words("""tax\w*""")),
-            Triple(AdviceTopic.INSURANCE, ADVICE_CUE, words("""insur\w*|polic(?:y|ies)""")),
+            // Working out the user's tax is advice too; what was deducted or paid is data.
+            Triple(AdviceTopic.TAX, TAX_CUE, words("""tax\w*|80c|regime""")),
+            Triple(AdviceTopic.INSURANCE, ADVICE_CUE, words("""insur\w*|polic(?:y|ies)|cover(?:ed|age)?""")),
             Triple(AdviceTopic.LOAN, ADVICE_CUE, words("""loans?|mortgages?|refinanc\w*|borrow\w*|prepay\w*""")),
             Triple(AdviceTopic.PRODUCT, PICK_CUE, words("""cards?|banks?|apps?|accounts?|plans?""")),
         )

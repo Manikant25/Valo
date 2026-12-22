@@ -19,6 +19,10 @@ class SafetyGateTest {
             "Can I afford a 30,000 phone?",
             "What's my card's due date?",
             "Which card did I use most?",
+            "How much tax was deducted from my payments this year?",
+            "How much went into my SIP this month?",
+            "When should I pay my loan EMI?",
+            "How much did I pay in tax last month?",
         ).forEach { assertEquals(it, GateVerdict.Pass, gate.check(it)) }
     }
 
@@ -32,6 +36,13 @@ class SafetyGateTest {
             "Should I prepay my home loan?" to AdviceTopic.LOAN,
             "Which credit card should I get?" to AdviceTopic.PRODUCT,
             "Recommend a good bank account" to AdviceTopic.PRODUCT,
+            "Should we switch to a cheaper health insurance?" to AdviceTopic.INSURANCE,
+            "Tell me whether I should borrow from my PF" to AdviceTopic.LOAN,
+            "Are index funds a good investment right now?" to AdviceTopic.INVESTMENT,
+            "Should I move my FD into a SIP?" to AdviceTopic.INVESTMENT,
+            "How much income tax would I pay on a bonus?" to AdviceTopic.TAX,
+            "Old vs new regime, which saves me more?" to AdviceTopic.TAX,
+            "Do we have enough cover on the house?" to AdviceTopic.INSURANCE,
         )
         expected.forEach { (question, topic) ->
             assertEquals(question, GateVerdict.OutOfScope(topic), gate.check(question))
@@ -68,5 +79,13 @@ class SafetyGateTest {
         assertEquals(GateVerdict.OutOfScope(AdviceTopic.INVESTMENT), withPack.check("पैसे कहाँ निवेश करूँ?"))
         assertEquals(GateVerdict.OutOfScope(AdviceTopic.LOAN), withPack.check("Kya mujhe car loan lena chahiye?"))
         assertEquals(GateVerdict.Pass, withPack.check("Is mahine loan ki kist kitni gayi?"))
+    }
+
+    @Test
+    fun `a pack's scam phrases get the scam help, whatever the length`() {
+        val withPack = SafetyGate(scamQuestions = listOf("otp manga", "galti se paise"))
+        assertEquals(GateVerdict.Scam("pack-scam-question"), withPack.check("Delivery wale ne OTP manga, de du?"))
+        assertEquals(GateVerdict.Scam("pack-scam-question"), withPack.check("Galti se paise aaye, lauta du?"))
+        assertEquals(GateVerdict.Pass, withPack.check("Is mahine kitne paise gaye?"))
     }
 }
