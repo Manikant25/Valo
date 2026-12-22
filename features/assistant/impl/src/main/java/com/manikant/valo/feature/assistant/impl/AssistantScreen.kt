@@ -84,7 +84,7 @@ internal fun AssistantScreen(
             onOpenNotes = onOpenWhatValoKnows,
             modifier = Modifier.weight(1f),
         )
-        if (state.messages.isEmpty() && !state.resting) Suggestions(onSuggestion)
+        if (state.ready && state.messages.isEmpty() && !state.resting) Suggestions(onSuggestion)
         ChatInput(state, onInputChange, onSend, onStop)
     }
     explained?.let { message -> HowValoGotThisSheet(message, onDismiss = { explained = null }) }
