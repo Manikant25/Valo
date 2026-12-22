@@ -11,6 +11,10 @@ import com.manikant.valo.ai.assistant.GateVerdict
 import com.manikant.valo.ai.assistant.Grounding
 import com.manikant.valo.ai.assistant.ScamText
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.domain.tools.ToolCall
+import com.manikant.valo.domain.tools.ToolOutcome
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -127,9 +131,50 @@ class AssistantScreenTest {
     }
 
     @Test
-    fun `an answer says what it is based on and opens how Valo got it`() {
+    fun `a spend answer gets its result card, which carries what the footer said`() {
         show(AssistantPreviewData.answered)
-        rule.onNodeWithText("Based on 42 transactions · 92% of spending accounted for").assertExists()
+        rule.onNodeWithText("Spent").assertExists()
+        rule.onNodeWithText("₹21,300").assertExists()
+        rule.onNodeWithText("42 payments").assertExists()
+        rule.onNodeWithText("Travel").assertExists()
+        rule.onNodeWithText("₹8,500").assertExists()
+        rule.onNodeWithText("92% of spending accounted for").assertExists()
+        rule.onNodeWithText("Based on", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a comparison answer shows both periods and the change`() {
+        val run = ToolOutcome.Done(
+            ToolCall("compare_periods"),
+            Json.parseToJsonElement(
+                """{"currency": "INR", "view": "spent", "period_a": "1 Dec – 31 Dec", "total_a": "₹64,455.67",
+                   "period_b": "1 Nov – 30 Nov", "total_b": "₹74,708.67", "change": "₹10,253 less (14%)",
+                   "days_a": 31, "days_b": 30}""",
+            ).jsonObject,
+        )
+        val answer = ChatMessage.FromValo(
+            1,
+            "Less: ₹10,253 less than November.",
+            streaming = false,
+            toolRuns = listOf(run),
+        )
+        show(ChatUiState(messages = listOf(ChatMessage.FromUser(0, "More than last month?"), answer)))
+        rule.onNodeWithText("₹10,253 less (14%)").assertExists()
+        rule.onNodeWithText("1 Nov – 30 Nov").assertExists()
+        rule.onNodeWithText("₹74,708.67").assertExists()
+        rule.onNodeWithText("31 days against 30 days").assertExists()
+    }
+
+    @Test
+    fun `no card while an answer streams`() {
+        val streaming = ChatMessage.FromValo(1, "You spent", toolRuns = listOf(AssistantPreviewData.spendRun))
+        show(ChatUiState(messages = listOf(ChatMessage.FromUser(0, "How much?"), streaming)))
+        rule.onNodeWithText("42 payments").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an answer opens how Valo got it`() {
+        show(AssistantPreviewData.answered)
         rule.onNodeWithText("How Valo got this").performClick()
         rule.onNodeWithText("1. Looked up your spending").assertExists()
         rule.onNodeWithText("For 1 Dec – 19 Dec").assertExists()

@@ -22,6 +22,26 @@
         <item quantity="other">Based on %d transactions</item>
     </plurals>
     <string name="assistant_coverage">%d%% of spending accounted for</string>
+
+    <!-- The result card under an answer (K-01). Its figures are the tools' own text. -->
+    <string name="assistant_card_spent">Spent</string>
+    <string name="assistant_card_spent_filtered">Spent on this</string>
+    <string name="assistant_card_out">Out of your accounts</string>
+    <string name="assistant_card_money_in">Came in</string>
+    <string name="assistant_card_money_out">Went out</string>
+    <string name="assistant_card_net">Difference</string>
+    <string name="assistant_card_compare">Spent, compared</string>
+    <string name="assistant_card_compare_filtered">Spent on this, compared</string>
+    <string name="assistant_card_compare_out">Out of your accounts, compared</string>
+    <string name="assistant_card_days">%1$d days against %2$d days</string>
+    <plurals name="assistant_card_payments">
+        <item quantity="one">%d payment</item>
+        <item quantity="other">%d payments</item>
+    </plurals>
+    <plurals name="assistant_card_others">
+        <item quantity="one">%d other</item>
+        <item quantity="other">%d others</item>
+    </plurals>
     <string-array name="assistant_suggestions">
         <item>How much did I spend this month?</item>
         <item>What do I owe on my cards?</item>

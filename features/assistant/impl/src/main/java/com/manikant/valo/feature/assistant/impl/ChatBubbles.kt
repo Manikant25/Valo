@@ -48,8 +48,9 @@ internal fun UserBubble(message: ChatMessage.FromUser, modifier: Modifier = Modi
 /**
  * Valo's answer, on the left beside the avatar: the text (growing while it streams), a filter chip
  * for each fuzzy word it turned into a filter, then what it is based on and "How Valo got this"
- * when tools were used. [onEditFilter] is null when the answer can't be worked out again. A saved
- * note is confirmed instead, with a way to "What Valo knows" ([onOpenNotes]).
+ * when tools were used; below the bubble, the result card with the figures it used. [onEditFilter]
+ * is null when the answer can't be worked out again. A saved note is confirmed instead, with a way
+ * to "What Valo knows" ([onOpenNotes]).
  */
 @Composable
 internal fun ValoBubble(
@@ -64,53 +65,58 @@ internal fun ValoBubble(
             if (message.guarded != null) ValoMood.Guarding else ValoMood.Idle,
             size = ValoCharacterSize.Avatar,
         )
-        Surface(
-            modifier = Modifier.widthIn(max = BUBBLE_MAX_WIDTH),
-            shape = ValoTheme.shapes.lg,
-            color = ValoTheme.colors.surface.card,
-            contentColor = ValoTheme.colors.content.primary,
+        Column(
+            Modifier.widthIn(max = BUBBLE_MAX_WIDTH),
+            verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
         ) {
-            Column(
-                Modifier.padding(ValoTheme.spacing.md),
-                verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
+            Surface(
+                shape = ValoTheme.shapes.lg,
+                color = ValoTheme.colors.surface.card,
+                contentColor = ValoTheme.colors.content.primary,
             ) {
-                val text = answerText(message)
-                when {
-                    text.isNotEmpty() -> Text(text, style = ValoTheme.typography.bodyLg)
+                Column(
+                    Modifier.padding(ValoTheme.spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
+                ) {
+                    val text = answerText(message)
+                    when {
+                        text.isNotEmpty() -> Text(text, style = ValoTheme.typography.bodyLg)
 
-                    // Waiting for the first words: a quiet ellipsis instead of an empty bubble.
-                    message.streaming -> Text(
-                        WAITING,
-                        style = ValoTheme.typography.bodyLg,
-                        color = ValoTheme.colors.content.tertiary,
-                    )
-                }
-                if (message.grounding == Grounding.TEMPLATE && !message.streaming) {
-                    Text(
-                        stringResource(R.string.assistant_template_note),
-                        style = ValoTheme.typography.caption,
-                        color = ValoTheme.colors.content.secondary,
-                    )
-                }
-                if (message.stopped) {
-                    Text(
-                        stringResource(R.string.assistant_stopped),
-                        style = ValoTheme.typography.caption,
-                        color = ValoTheme.colors.content.secondary,
-                    )
-                }
-                if (!message.streaming) {
-                    message.filterTerms.forEach { term ->
-                        FilterChip(term, onEdit = onEditFilter?.let { edit -> { edit(term) } })
+                        // Waiting for the first words: a quiet ellipsis instead of an empty bubble.
+                        message.streaming -> Text(
+                            WAITING,
+                            style = ValoTheme.typography.bodyLg,
+                            color = ValoTheme.colors.content.tertiary,
+                        )
                     }
-                }
-                AnswerFooter(message, onHowValoGotThis)
-                if (message.savedNote != null) {
-                    TextButton(onClick = onOpenNotes) {
-                        Text(stringResource(R.string.assistant_note_open), style = ValoTheme.typography.labelLg)
+                    if (message.grounding == Grounding.TEMPLATE && !message.streaming) {
+                        Text(
+                            stringResource(R.string.assistant_template_note),
+                            style = ValoTheme.typography.caption,
+                            color = ValoTheme.colors.content.secondary,
+                        )
+                    }
+                    if (message.stopped) {
+                        Text(
+                            stringResource(R.string.assistant_stopped),
+                            style = ValoTheme.typography.caption,
+                            color = ValoTheme.colors.content.secondary,
+                        )
+                    }
+                    if (!message.streaming) {
+                        message.filterTerms.forEach { term ->
+                            FilterChip(term, onEdit = onEditFilter?.let { edit -> { edit(term) } })
+                        }
+                    }
+                    AnswerFooter(message, onHowValoGotThis)
+                    if (message.savedNote != null) {
+                        TextButton(onClick = onOpenNotes) {
+                            Text(stringResource(R.string.assistant_note_open), style = ValoTheme.typography.labelLg)
+                        }
                     }
                 }
             }
+            message.card?.let { ResultCardView(it) }
         }
     }
 }
@@ -167,7 +173,8 @@ private fun guardedText(verdict: GateVerdict, help: ScamText): String = when (ve
 @Composable
 private fun AnswerFooter(message: ChatMessage.FromValo, onHowValoGotThis: () -> Unit) {
     if (message.streaming || message.toolRuns.isEmpty()) return
-    val basis = message.basis
+    // The result card shows the payments and the coverage itself.
+    val basis = if (message.card != null) AnswerBasis(null, null) else message.basis
     val parts = listOfNotNull(
         basis.transactions?.let { pluralStringResource(R.plurals.assistant_based_on, it, it) },
         basis.coveragePercent?.let { stringResource(R.string.assistant_coverage, it) },
