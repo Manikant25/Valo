@@ -92,6 +92,15 @@ internal object MessageHints {
         return next == letters.length
     }
 
+    /**
+     * The part of [body] that [instrumentType] and [issuerNamed] read: the text without the payee,
+     * each digit replaced by `#`. Neither reads digits (a cue never spans one, a word is letters
+     * only), so both answer as they do for [body].
+     */
+    fun instrumentText(body: String, merchant: String?): String = withoutPayee(body, merchant).replace(DIGIT, "#")
+
+    private val DIGIT = Regex("""\d""")
+
     private fun withoutPayee(body: String, merchant: String?): String =
         if (merchant.isNullOrBlank()) body else body.replace(merchant, " ", ignoreCase = true)
 }
