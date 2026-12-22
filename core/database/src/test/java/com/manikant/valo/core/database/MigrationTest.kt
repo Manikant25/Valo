@@ -8,13 +8,17 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.manikant.valo.core.database.mapper.toEntity
 import com.manikant.valo.core.database.mapper.toModel
+import com.manikant.valo.core.model.ChatRecord
 import com.manikant.valo.core.model.InstrumentChoice
+import com.manikant.valo.core.model.UserNote
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.time.Instant
 
 /**
  * Upgrades from every exported schema version to the current one, on the JVM (Robolectric).
@@ -117,6 +121,50 @@ class MigrationTest {
         val choice = InstrumentChoice(card.copy(label = "Travel card", confirmedByUser = true))
         choices.upsert(choice.toEntity())
         assertEquals(listOf(choice), choices.getAll().map { it.toModel() })
+    }
+
+    /** Version 3 notes had no time: they get 0, list first, and new notes follow them. */
+    @Test
+    fun version3NotesGainACreationTime() = runTest {
+        helper.createDatabase(TEST_DB, 3).apply {
+            execSQL("INSERT INTO user_notes (id, text, embedding) VALUES ('n1', 'Rent goes to R. Kumar', X'')")
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB, 4, true, ValoMigrations.MIGRATION_3_4).close()
+
+        val database = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            ValoDatabase::class.java,
+            TEST_DB,
+        ).addMigrations(*ValoMigrations.ALL).build().also(opened::add)
+
+        val notes = RoomNoteStore({ database }, Dispatchers.IO)
+        notes.add("Gym is a yearly plan", Instant.fromEpochMilliseconds(1_000))
+        val (old, new) = notes.all()
+        assertEquals(UserNote("n1", "Rent goes to R. Kumar", Instant.fromEpochMilliseconds(0)), old)
+        assertEquals("Gym is a yearly plan", new.text)
+    }
+
+    /** Version 4 gains an empty chat history; the notes stay. */
+    @Test
+    fun version4GainsAnEmptyChatHistory() = runTest {
+        helper.createDatabase(TEST_DB, 4).apply {
+            execSQL("INSERT INTO user_notes (id, text, embedding, created_at) VALUES ('n1', 'Rent', X'', 5)")
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB, 5, true, ValoMigrations.MIGRATION_4_5).close()
+
+        val database = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            ValoDatabase::class.java,
+            TEST_DB,
+        ).addMigrations(*ValoMigrations.ALL).build().also(opened::add)
+
+        val chat = RoomChatStore({ database }, Dispatchers.IO)
+        assertEquals(emptyList<ChatRecord>(), chat.all())
+        chat.save(ChatRecord(0, "{}"))
+        assertEquals(listOf(ChatRecord(0, "{}")), chat.all())
+        assertEquals(listOf("n1"), RoomNoteStore({ database }, Dispatchers.IO).all().map { it.id })
     }
 
     private companion object {

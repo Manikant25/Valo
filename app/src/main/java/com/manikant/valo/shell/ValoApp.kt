@@ -2,17 +2,32 @@ package com.manikant.valo.shell
 
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
+import com.manikant.valo.feature.assistant.impl.navigateToScamCheck
 import com.manikant.valo.navigation.ValoNavHost
 import com.manikant.valo.navigation.rememberValoAppState
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Everything after the splash: the shell around the app's NavHost. */
+/**
+ * Everything after the splash: the shell around the app's NavHost. A message shared to Valo
+ * ([sharedText], W-03) opens scam check (K-03) with it, once: [onSharedTextOpened] clears it.
+ */
 @Composable
-internal fun ValoApp(shellViewModel: ShellViewModel = koinViewModel()) {
+internal fun ValoApp(
+    sharedText: String? = null,
+    onSharedTextOpened: () -> Unit = {},
+    shellViewModel: ShellViewModel = koinViewModel(),
+) {
     val appState = rememberValoAppState()
+    LaunchedEffect(sharedText) {
+        if (sharedText != null) {
+            appState.navController.navigateToScamCheck(sharedText)
+            onSharedTextOpened()
+        }
+    }
     val unreadAlerts by shellViewModel.unreadAlerts.collectAsStateWithLifecycle()
     val privacyMode by shellViewModel.privacyMode.collectAsStateWithLifecycle()
     ValoShell(

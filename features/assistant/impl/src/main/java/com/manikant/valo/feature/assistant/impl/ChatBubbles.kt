@@ -16,7 +16,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.manikant.valo.ai.assistant.AdviceTopic
 import com.manikant.valo.ai.assistant.FailureReason
+import com.manikant.valo.ai.assistant.GateVerdict
+import com.manikant.valo.ai.assistant.Grounding
+import com.manikant.valo.ai.assistant.ScamText
 import com.manikant.valo.core.designsystem.character.ValoCharacter
 import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.character.ValoMood
@@ -44,7 +48,8 @@ internal fun UserBubble(message: ChatMessage.FromUser, modifier: Modifier = Modi
 /**
  * Valo's answer, on the left beside the avatar: the text (growing while it streams), a filter chip
  * for each fuzzy word it turned into a filter, then what it is based on and "How Valo got this"
- * when tools were used. [onEditFilter] is null when the answer can't be worked out again.
+ * when tools were used. [onEditFilter] is null when the answer can't be worked out again. A saved
+ * note is confirmed instead, with a way to "What Valo knows" ([onOpenNotes]).
  */
 @Composable
 internal fun ValoBubble(
@@ -52,9 +57,13 @@ internal fun ValoBubble(
     onHowValoGotThis: () -> Unit,
     modifier: Modifier = Modifier,
     onEditFilter: ((ResolvedTerm) -> Unit)? = null,
+    onOpenNotes: () -> Unit = {},
 ) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
-        ValoCharacter(ValoMood.Idle, size = ValoCharacterSize.Avatar)
+        ValoCharacter(
+            if (message.guarded != null) ValoMood.Guarding else ValoMood.Idle,
+            size = ValoCharacterSize.Avatar,
+        )
         Surface(
             modifier = Modifier.widthIn(max = BUBBLE_MAX_WIDTH),
             shape = ValoTheme.shapes.lg,
@@ -76,6 +85,13 @@ internal fun ValoBubble(
                         color = ValoTheme.colors.content.tertiary,
                     )
                 }
+                if (message.grounding == Grounding.TEMPLATE && !message.streaming) {
+                    Text(
+                        stringResource(R.string.assistant_template_note),
+                        style = ValoTheme.typography.caption,
+                        color = ValoTheme.colors.content.secondary,
+                    )
+                }
                 if (message.stopped) {
                     Text(
                         stringResource(R.string.assistant_stopped),
@@ -89,6 +105,11 @@ internal fun ValoBubble(
                     }
                 }
                 AnswerFooter(message, onHowValoGotThis)
+                if (message.savedNote != null) {
+                    TextButton(onClick = onOpenNotes) {
+                        Text(stringResource(R.string.assistant_note_open), style = ValoTheme.typography.labelLg)
+                    }
+                }
             }
         }
     }
@@ -111,11 +132,36 @@ internal fun ValoLine(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun answerText(message: ChatMessage.FromValo): String = when (message.failure) {
-    null -> message.text
-    FailureReason.MODEL_UNAVAILABLE -> stringResource(R.string.assistant_failed_unavailable)
-    FailureReason.MODEL_ERROR -> stringResource(R.string.assistant_failed_model)
-    else -> stringResource(R.string.assistant_failed_answer)
+private fun answerText(message: ChatMessage.FromValo): String = when {
+    message.guarded != null -> guardedText(message.guarded, message.scamHelp ?: ScamText.GENERIC)
+
+    message.savedNote != null -> stringResource(R.string.assistant_note_saved, message.savedNote)
+
+    else -> when (message.failure) {
+        null -> message.text
+        FailureReason.MODEL_UNAVAILABLE -> stringResource(R.string.assistant_failed_unavailable)
+        FailureReason.MODEL_ERROR -> stringResource(R.string.assistant_failed_model)
+        FailureReason.UNGROUNDED -> stringResource(R.string.assistant_failed_ungrounded)
+        else -> stringResource(R.string.assistant_failed_answer)
+    }
+}
+
+/** The fixed, human-reviewed text for what the safety gate stopped (`safety_strings.xml`). */
+@Composable
+private fun guardedText(verdict: GateVerdict, help: ScamText): String = when (verdict) {
+    is GateVerdict.Scam -> scamHelpText(help)
+
+    is GateVerdict.OutOfScope -> stringResource(
+        when (verdict.topic) {
+            AdviceTopic.INVESTMENT -> R.string.decline_investment
+            AdviceTopic.TAX -> R.string.decline_tax
+            AdviceTopic.INSURANCE -> R.string.decline_insurance
+            AdviceTopic.LOAN -> R.string.decline_loan
+            AdviceTopic.PRODUCT -> R.string.decline_product
+        },
+    )
+
+    GateVerdict.Pass -> ""
 }
 
 @Composable

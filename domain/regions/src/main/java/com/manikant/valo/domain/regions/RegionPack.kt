@@ -46,6 +46,15 @@ interface RegionPack {
 
     /** The region's words for kinds of spending, and its merchants for them, added to the core's terms. */
     val chatTerms: List<ChatTerm> get() = emptyList()
+
+    /**
+     * Phrases in the region's languages that ask Valo to remember something, at the start or the
+     * end of a message ("yaad rakhna"), added to the core's English ones.
+     */
+    val noteCues: List<String> get() = emptyList()
+
+    /** Phrases in the region's languages that ask for advice Valo doesn't give, declined before the model. */
+    val adviceQuestions: List<AdviceQuestion> get() = emptyList()
 }
 
 /** A pack's defaults: the core never assumes any of these. */
@@ -169,6 +178,20 @@ data class ChatExample(
     /** BCP 47 tag, or a pack's own label for a mixed language (`"hi-Latn"` for Hinglish). */
     val language: String,
 )
+
+/**
+ * Phrases that on their own ask for advice of one [topic] (PROJECT §9 scope rules): `investment`,
+ * `tax`, `insurance`, `loan` or `product`. They are matched as whole words, anywhere in a message.
+ */
+data class AdviceQuestion(val topic: String, val phrases: List<String>) {
+    init {
+        require(topic in TOPICS) { "unknown advice topic $topic" }
+    }
+
+    companion object {
+        val TOPICS = setOf("investment", "tax", "insurance", "loan", "product")
+    }
+}
 
 /**
  * A pack's words for a kind of spending (PROJECT §7, fuzzy term → exact filter). [concept] joins

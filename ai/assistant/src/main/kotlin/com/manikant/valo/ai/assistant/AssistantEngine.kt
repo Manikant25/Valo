@@ -23,6 +23,8 @@ data class AssistantAnswer(
     val toolRuns: List<ToolOutcome>,
     /** The snapshot, examples and notes the prompt carried. */
     val context: TurnContext,
+    /** How it passed the grounding check: first time, after the retry, or as the template. */
+    val grounding: Grounding = Grounding.FIRST_TRY,
 )
 
 /** Why a question got no answer from the model. The chat then shows a template answer or asks again. */
@@ -38,6 +40,9 @@ enum class FailureReason {
 
     /** The model replied with nothing. */
     EMPTY_ANSWER,
+
+    /** Both answers had numbers no source gives, and no tool result could stand in for them. */
+    UNGROUNDED,
 
     /** There is no model to ask: lite mode (not downloaded, no runtime, or it failed to load). */
     MODEL_UNAVAILABLE,
@@ -67,6 +72,18 @@ sealed interface AssistantEvent {
 
     /** The complete answer. The last event of a successful question. */
     data class Answered(val answer: AssistantAnswer) : AssistantEvent
+
+    /**
+     * The message asked Valo to remember something ([NoteCommand]), and the note was saved: [text]
+     * is the note as kept, [id] its id for editing or deleting. The last event; no model ran.
+     */
+    data class NoteSaved(val id: String, val text: String) : AssistantEvent
+
+    /**
+     * The [SafetyGate] stopped the message before the model: the chat shows the fixed scam help
+     * ([help]) or the fixed decline for the advice asked. The last event.
+     */
+    data class Guarded(val verdict: GateVerdict, val help: ScamText) : AssistantEvent
 
     /** No answer. The last event of a failed question; [toolRuns] still say what ran. */
     data class Failed(val reason: FailureReason, val toolRuns: List<ToolOutcome>) : AssistantEvent
@@ -124,5 +141,16 @@ fun interface TurnContextSource {
         )
 
         val BASIC = TurnContextSource { _, ledger -> TurnContext(today = ledger.today, examples = BASIC_EXAMPLES) }
+    }
+}
+
+/**
+ * The fixed scam help for the active regions (PROJECT §9): the string the app shows ([textKey])
+ * and the helpline and reporting site it names, when the region has them.
+ */
+data class ScamText(val textKey: String, val helpline: String? = null, val reportSite: String? = null) {
+    companion object {
+        /** No pack, or several: never share an OTP, call the number on your card, report to the police. */
+        val GENERIC = ScamText("scam_help_generic")
     }
 }

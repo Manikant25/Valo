@@ -3,7 +3,10 @@ package com.manikant.valo.core.data.assistant
 import com.manikant.valo.ai.assistant.AssistantEvent
 import com.manikant.valo.ai.assistant.AssistantRequest
 import com.manikant.valo.ai.assistant.FailureReason
+import com.manikant.valo.ai.assistant.GateVerdict
 import com.manikant.valo.ai.assistant.LocalModelEngine
+import com.manikant.valo.ai.assistant.NoteCommand
+import com.manikant.valo.ai.assistant.NoteSource
 import com.manikant.valo.ai.assistant.SnapshotContextSource
 import com.manikant.valo.ai.assistant.TermSource
 import com.manikant.valo.ai.assistant.ToolLedgerSource
@@ -63,7 +66,10 @@ interface AssistantRuntime {
 
     /**
      * Answers [request], with results written in [numbering]. Ends with [AssistantEvent.Answered]
-     * or [AssistantEvent.Failed] ([FailureReason.MODEL_UNAVAILABLE] in lite mode). Cancelling the
+     * or [AssistantEvent.Failed] ([FailureReason.MODEL_UNAVAILABLE] in lite mode). A message that
+     * asks Valo to remember something is saved as a note instead, without the model (so in lite
+     * mode too), and ends with [AssistantEvent.NoteSaved]. Before both, the safety gate may stop
+     * it with [AssistantEvent.Guarded] (a scam, or advice Valo doesn't give). Cancelling the
      * collector stops it.
      */
     fun ask(request: AssistantRequest, numbering: NumberingStyle): Flow<AssistantEvent>
@@ -90,6 +96,12 @@ internal class OnDeviceAssistantRuntime(
     private val examples: PackExampleSelector? = null,
     /** The fuzzy terms questions are resolved against. */
     private val terms: TermSource = TermSource.CORE,
+    /** The user's notes: saved from "remember that…" messages, and the relevant ones put in prompts. */
+    private val notes: NoteRepository? = null,
+    /** Finds "remember that…" in a message, with the active packs' cues. */
+    private val noteCommands: NoteCommandSource = NoteCommandSource.CORE,
+    /** Stops scams and advice questions before anything else (PROJECT §9). */
+    private val safety: SafetySource = SafetySource.CORE,
 ) : AssistantRuntime {
 
     override val status: Flow<AssistantStatus> = host.status.map { it.toAssistantStatus() }.distinctUntilChanged()
@@ -105,11 +117,30 @@ internal class OnDeviceAssistantRuntime(
     private val ledgers = ToolLedgerSource { pipelineLedger() }
 
     /** Kept across engines, so a reloaded model reuses the snapshot until the ledger changes. */
-    private val contexts =
-        examples?.let { SnapshotContextSource(it, terms) } ?: SnapshotContextSource(terms = terms)
+    private val contexts = run {
+        val noteTexts = notes?.let { store -> NoteSource { store.all().map { it.text } } } ?: NoteSource.NONE
+        examples?.let { SnapshotContextSource(it, terms, noteTexts) }
+            ?: SnapshotContextSource(terms = terms, notes = noteTexts)
+    }
 
     /** A runtime failure ends the question (and puts the host in lite mode), never the app. */
     override fun ask(request: AssistantRequest, numbering: NumberingStyle): Flow<AssistantEvent> = flow {
+        // A filter-chip edit works out again an answer that already passed the gate, and is never a note.
+        val fresh = request.termEdits.isEmpty()
+        if (fresh) {
+            val current = safety.current()
+            val verdict = current.gate.check(request.question)
+            if (verdict != GateVerdict.Pass) {
+                emit(AssistantEvent.Guarded(verdict, current.help))
+                return@flow
+            }
+        }
+        val note = if (fresh) notes?.let { noteCommands.command().noteIn(request.question) } else null
+        if (note != null) {
+            val saved = checkNotNull(notes).add(note)
+            emit(AssistantEvent.NoteSaved(saved.id, saved.text))
+            return@flow
+        }
         this@OnDeviceAssistantRuntime.numbering = numbering
         if (host.loadedEngine == null && currentStatus !is AssistantStatus.Resting) {
             emit(AssistantEvent.PreparingModel)
@@ -178,4 +209,14 @@ internal fun ModelStatus.toAssistantStatus(): AssistantStatus = when (this) {
     ModelStatus.Loading -> AssistantStatus.Loading
 
     is ModelStatus.Ready -> AssistantStatus.Ready
+}
+
+/** The [NoteCommand] for the active packs' languages: [PackNoteCommands] in the app. */
+fun interface NoteCommandSource {
+    suspend fun command(): NoteCommand
+
+    companion object {
+        /** The core's English cues only. */
+        val CORE: NoteCommandSource = NoteCommand().let { core -> NoteCommandSource { core } }
+    }
 }

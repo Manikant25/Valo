@@ -1,6 +1,9 @@
 package com.manikant.valo.feature.assistant.impl
 
 import com.manikant.valo.ai.assistant.FailureReason
+import com.manikant.valo.ai.assistant.GateVerdict
+import com.manikant.valo.ai.assistant.Grounding
+import com.manikant.valo.ai.assistant.ScamText
 import com.manikant.valo.core.data.assistant.AssistantStatus
 import com.manikant.valo.core.designsystem.character.ValoMood
 import com.manikant.valo.domain.tools.FilterKey
@@ -20,7 +23,9 @@ internal sealed interface ChatMessage {
     /**
      * Valo's answer. [text] grows while [streaming]; [toolRuns] say how it was worked out and
      * [terms] which fuzzy words became filters. A [failure] or [stopped] answer keeps whatever
-     * text had arrived.
+     * text had arrived. [savedNote] is set when the message was a note to remember, not a
+     * question: the bubble confirms it instead of answering. A [guarded] message gets the fixed
+     * scam help or decline, never the model's words; a [Grounding.TEMPLATE] answer says so.
      */
     data class FromValo(
         override val id: Long,
@@ -30,6 +35,11 @@ internal sealed interface ChatMessage {
         val failure: FailureReason? = null,
         val stopped: Boolean = false,
         val terms: List<ResolvedTerm> = emptyList(),
+        val savedNote: String? = null,
+        /** What the safety gate stopped this message as; the bubble shows the fixed text for it. */
+        val guarded: GateVerdict? = null,
+        val scamHelp: ScamText? = null,
+        val grounding: Grounding = Grounding.FIRST_TRY,
     ) : ChatMessage {
         val basis: AnswerBasis get() = AnswerBasis.of(toolRuns)
 
@@ -70,6 +80,8 @@ internal data class ChatUiState(
     val phase: ChatPhase = ChatPhase.Idle,
     val status: AssistantStatus = AssistantStatus.Asleep,
     val input: String = "",
+    /** False until the stored chat has been read back; nothing is asked before that. */
+    val ready: Boolean = true,
 ) {
     val resting: Boolean get() = status is AssistantStatus.Resting
 
@@ -83,7 +95,7 @@ internal data class ChatUiState(
             else -> ValoMood.Idle
         }
 
-    val canSend: Boolean get() = !resting && !phase.busy && input.isNotBlank()
+    val canSend: Boolean get() = ready && !resting && !phase.busy && input.isNotBlank()
 
     /** The answer whose filter can be edited and worked out again: the last one, once it's done. */
     val editableAnswerId: Long?
