@@ -1,0 +1,111 @@
+package com.manikant.valo.domain.tools
+
+import com.manikant.valo.core.common.money.NumberingStyle
+import com.manikant.valo.core.model.Goal
+import com.manikant.valo.core.model.Instrument
+import com.manikant.valo.core.model.Rule
+import com.manikant.valo.core.model.Statement
+import com.manikant.valo.core.model.Transaction
+import com.manikant.valo.domain.engines.BalanceAnchor
+import com.manikant.valo.domain.engines.LedgerSnapshot
+import com.manikant.valo.domain.ledger.ReconciledLedger
+import com.manikant.valo.domain.ledger.merchant.MerchantDictionary
+import com.manikant.valo.domain.ledger.merchant.MerchantResolver
+import com.manikant.valo.domain.regions.ActiveRegions
+import kotlinx.datetime.LocalDate
+
+/**
+ * How the ledger the assistant's tools read is made, in one place for the app (`:core:data`'s
+ * pipeline) and the evals (`tools-cli`): whatever the tools see on the phone, the evals see too.
+ * Every step is pure; the callers bring their own inputs (live capture, or a persona's fixtures).
+ *
+ * 1. [resolve] the reconciled ledger's merchants and categories: the active packs' merchant
+ *    dictionary, then the user's rules.
+ * 2. [payeeNames]: each merchant by the name the resolver settled on, so tools say "City Power
+ *    Board", never the printed handle.
+ * 3. [owedAnchors]: each card's and BNPL account's balance at its first statement.
+ * 4. [toolLedger]: all of it, with today, the number style and the user's own inputs.
+ */
+object AssistantLedger {
+
+    /** The ledger with merchants and categories filled in, and the name each transaction's payee resolved to. */
+    class Resolved(
+        val ledger: ReconciledLedger,
+        /** Transaction id → the merchant or payee name the resolver settled on. */
+        val merchantNames: Map<String, String>,
+    ) {
+        /** [payeeNames] of this ledger. */
+        val payeeNames: Map<String, String> by lazy { payeeNames(ledger.transactions, merchantNames) }
+    }
+
+    /** Fills in [reconciled]'s merchants and categories from [regions]' dictionary, then [rules]. */
+    fun resolve(reconciled: ReconciledLedger, regions: ActiveRegions, rules: List<Rule>): Resolved {
+        val resolutions = MerchantResolver(MerchantDictionary.of(regions), rules).resolveAll(reconciled)
+        val transactions = reconciled.transactions.map { txn ->
+            resolutions[txn.id]?.let { txn.copy(merchantId = it.merchantId, categoryId = it.categoryId) } ?: txn
+        }
+        val names = resolutions.mapNotNull { (id, resolution) -> resolution.displayName?.let { id to it } }.toMap()
+        return Resolved(reconciled.copy(transactions = transactions), names)
+    }
+
+    /**
+     * Merchant id → the name the resolver settled on, from [merchantNames] (transaction id → name).
+     * When one merchant's payments carry different names, the most frequent wins, then the first in
+     * alphabetical order.
+     */
+    fun payeeNames(transactions: List<Transaction>, merchantNames: Map<String, String>): Map<String, String> =
+        transactions
+            .mapNotNull { txn -> txn.merchantId?.let { id -> merchantNames[txn.id]?.let { id to it } } }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { (_, names) ->
+                names.groupingBy { it }.eachCount().entries
+                    .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+                    .first().key
+            }
+
+    /**
+     * Each card's and BNPL account's balance owed at the start of its first statement in
+     * [statements], leaving out [rejected] ones. A statement names its instrument by id, else by
+     * its last 4 digits among [instruments]. Statements hold money held, so the amount owed is the
+     * opening balance's negative.
+     */
+    fun owedAnchors(
+        statements: List<Statement>,
+        instruments: List<Instrument>,
+        rejected: Set<String>,
+    ): List<BalanceAnchor> = statements.filter { it.id !in rejected }
+        .mapNotNull { statement ->
+            instrumentOf(statement, instruments)?.takeIf { it.type in LedgerSnapshot.LIABILITIES }
+                ?.let { it to statement }
+        }
+        .groupBy({ it.first.id }, { it.second })
+        .map { (instrumentId, own) ->
+            val first = own.minBy { it.periodStart }
+            BalanceAnchor(instrumentId, first.periodStart, -first.openingBalance)
+        }
+
+    /** The instrument [statement] is for: by id, else by its last 4 digits. */
+    fun instrumentOf(statement: Statement, instruments: List<Instrument>): Instrument? =
+        statement.instrumentId?.let { id -> instruments.firstOrNull { it.id == id } }
+            ?: statement.instrumentLast4?.let { last4 -> instruments.firstOrNull { it.last4 == last4 } }
+
+    /** The tools' ledger for one question. */
+    @Suppress("LongParameterList") // The tools read each of these; a holder would only move the list.
+    fun toolLedger(
+        snapshot: LedgerSnapshot,
+        today: LocalDate,
+        style: NumberingStyle,
+        payeeNames: Map<String, String>,
+        balanceAnchors: List<BalanceAnchor> = emptyList(),
+        owedAnchors: List<BalanceAnchor> = emptyList(),
+        goals: List<Goal> = emptyList(),
+    ): ToolLedger = ToolLedger(
+        snapshot = snapshot,
+        today = today,
+        style = style,
+        balanceAnchors = balanceAnchors,
+        owedAnchors = owedAnchors,
+        goals = goals,
+        names = payeeNames,
+    )
+}

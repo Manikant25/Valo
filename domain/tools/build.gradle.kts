@@ -7,8 +7,8 @@ plugins {
 
 dependencies {
     api(projects.domain.engines)
-    // The v1 category ids the `category` enum lists.
-    implementation(projects.domain.ledger)
+    // The v1 category ids the `category` enum lists, and the reconciled ledger AssistantLedger builds from.
+    api(projects.domain.ledger)
     api(libs.kotlinx.serialization.json)
 }
 
