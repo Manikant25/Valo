@@ -1,26 +1,27 @@
 package com.manikant.valo.feature.alerts.impl
 
-import com.manikant.valo.feature.alerts.api.UnreadAlerts
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
+import android.content.Context
+import com.manikant.valo.core.data.pipeline.PipelineRepository
+import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
-import org.koin.dsl.koinApplication
 import org.koin.test.verify.verify
+import kotlin.time.Clock
 
 @OptIn(KoinExperimentalAPI::class)
 class AlertsModuleTest {
 
+    /** `:core:data` and Koin's Android context provide the rest when `:app` assembles the graph. */
     @Test
-    fun alertsModuleNeedsNothingFromOutside() {
-        alertsModule.verify()
-    }
-
-    /** Until alerts are recorded, the bell has no badge. */
-    @Test
-    fun nothingIsUnreadYet() = runTest {
-        val unread = koinApplication { modules(alertsModule) }.koin.get<UnreadAlerts>()
-        assertEquals(0, unread.count.first())
+    fun alertsModuleNeedsOnlyThePipeline() {
+        alertsModule.verify(
+            extraTypes = listOf(
+                Context::class,
+                PipelineRepository::class,
+                // Plain values the module passes itself.
+                CoroutineDispatcher::class,
+                Clock::class,
+            ),
+        )
     }
 }

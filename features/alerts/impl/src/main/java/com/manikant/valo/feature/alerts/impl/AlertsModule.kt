@@ -1,20 +1,24 @@
 package com.manikant.valo.feature.alerts.impl
 
 import com.manikant.valo.feature.alerts.api.UnreadAlerts
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import com.manikant.valo.feature.alerts.impl.store.AlertsStore
+import com.manikant.valo.feature.alerts.impl.store.FileAlertsStore
+import kotlinx.coroutines.Dispatchers
+import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
+import org.koin.dsl.bind
 import org.koin.dsl.module
+import java.io.File
+import kotlin.time.Clock
 
-/** Alerts' Koin module, added to the graph by `:app`. */
+/** Alerts' Koin module, added to the graph by `:app`: the inbox (N-01, and the bell's badge). */
 val alertsModule: Module = module {
-    single<UnreadAlerts> { EmptyAlertsInbox }
-}
-
-/**
- * Nothing records alerts yet, so nothing is ever unread and the bell shows no badge. Replaced by
- * the stored inbox when the alerts engine and N-01 arrive.
- */
-internal object EmptyAlertsInbox : UnreadAlerts {
-    override val count: Flow<Int> = flowOf(0)
+    single<AlertsStore> {
+        val context = androidContext()
+        // Not backed up: alert ids and settings belong to this phone.
+        FileAlertsStore(file = { File(context.noBackupFilesDir, "alerts/state.json") }, ioDispatcher = Dispatchers.IO)
+    }
+    single {
+        AlertsInbox(pipeline = get(), store = get(), clock = Clock.System, workDispatcher = Dispatchers.Default)
+    } bind UnreadAlerts::class
 }
