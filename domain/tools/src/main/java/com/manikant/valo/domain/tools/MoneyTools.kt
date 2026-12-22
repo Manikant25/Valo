@@ -85,7 +85,8 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
     }
 
     private fun JsonObjectBuilder.due(due: Due) {
-        put("label", due.label)
+        // A recurring payment's payee by the name the user knows, not as it was printed.
+        put("label", due.payeeId?.let(ledger.names::get) ?: due.label)
         put("kind", due.kind.name.lowercase())
         put("date", text.date(due.date))
         put("amount", text.money(due.amount))

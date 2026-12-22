@@ -223,6 +223,38 @@ class ToolExecutorTest {
     }
 
     @Test
+    fun `a recurring due is labelled with the payee's resolved name`() {
+        val bills = listOf("2026-09-12", "2026-10-12", "2026-11-12").mapIndexed { i, day ->
+            DecemberLedger.txn(
+                "power-$i",
+                day,
+                DecemberLedger.account,
+                TxnKind.PURCHASE,
+                DecemberLedger.rupees(1_400),
+                "bills_utilities",
+                merchant = "k-citypowerboard",
+                counterparty = "citypowerboard@kestrel",
+            )
+        }
+        val ledger = ToolLedger(
+            snapshot.copy(transactions = snapshot.transactions + bills),
+            today,
+            NumberingStyle.Indian,
+            names = mapOf("k-citypowerboard" to "City Power Board"),
+        )
+        val dues = ToolExecutor(ledger).execute(
+            ToolCall(
+                "get_upcoming_dues",
+                Json.parseToJsonElement(
+                    """{"range": "this_month"}""",
+                ).jsonObject,
+            ),
+        ).json.list("dues")
+        assertTrue(dues.toString(), dues.any { it.text("label") == "City Power Board" })
+        assertTrue(dues.none { it.text("label") == "Citypowerboard" })
+    }
+
+    @Test
     fun `goal tools say goals aren't set up instead of guessing`() {
         assertEquals("no_goals", run("""{"tool": "get_goal_status", "args": {}}""").text("unavailable"))
     }
