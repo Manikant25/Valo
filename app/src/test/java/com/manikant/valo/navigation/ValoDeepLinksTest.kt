@@ -2,7 +2,9 @@ package com.manikant.valo.navigation
 
 import com.manikant.valo.feature.assistant.api.ScamCheckRoute
 import com.manikant.valo.feature.home.api.HomeRoute
+import com.manikant.valo.shortcuts.AppShortcuts
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,5 +33,14 @@ class ValoDeepLinksTest {
         assertNull(ValoDeepLinks.resolve("valo://home/extra"))
         assertNull(ValoDeepLinks.resolve("https://home"))
         assertNull(ValoDeepLinks.resolve(null))
+    }
+
+    /** W-02: every app shortcut opens a screen in the table. */
+    @Test
+    fun everyAppShortcutOpensAnAddressInTheTable() {
+        AppShortcuts.all.forEach { shortcut ->
+            assertNotNull("${shortcut.id} opens nothing", ValoDeepLinks.resolve(shortcut.address))
+        }
+        assertEquals(AppShortcuts.all.map { it.id }.distinct(), AppShortcuts.all.map { it.id })
     }
 }
