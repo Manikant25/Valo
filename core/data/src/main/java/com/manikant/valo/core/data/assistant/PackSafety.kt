@@ -52,7 +52,7 @@ class PackSafety(private val regions: RegionPackSource) : SafetySource {
             val help = active.scamHelp
             val scams = ScamCheck { detector.rule(it) }
             return Safety(
-                gate = SafetyGate(scams, advice),
+                gate = SafetyGate(scams, advice, active.packs.flatMap { it.scamQuestions }),
                 help = ScamText(help.textKey, help.helpline, help.reportSite),
                 scams = scams,
             )

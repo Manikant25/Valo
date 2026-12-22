@@ -98,6 +98,13 @@ class MoneySnapshotTest {
     }
 
     @Test
+    fun `a long account name is cut before its digits, which tell the cards apart`() {
+        val card = DecemberLedger.instrument("kc", InstrumentType.CREDIT_CARD, "Kestrel Bank Credit Card ••8148")
+        val text = snapshotText(DecemberLedger.snapshot.copy(instruments = listOf(card)))
+        assertTrue(text, "kc = Kestrel Bank… ••8148" in text)
+    }
+
+    @Test
     fun `many accounts and long names stay within about 150 tokens`() {
         val many = (1..20).map {
             DecemberLedger.instrument(

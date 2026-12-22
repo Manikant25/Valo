@@ -50,7 +50,35 @@ object IndiaPack : RegionPack {
             ClassifierRule(
                 "scam-kyc",
                 RuleStage.SCAM,
-                allOf(words("""pan\s+card|aadhaa?r"""), words("""block\w*|suspend\w*|deactivat\w*|update|expire\w*""")),
+                allOf(
+                    words("""pan(?:\s+card)?|aadhaa?r"""),
+                    words("""block\w*|suspend\w*|deactivat\w*|update|expire\w*"""),
+                ),
+            ),
+            // The generic scam rules in Hinglish: money sent "by mistake" to return, a power cut
+            // tonight, paid tasks from home, an account or KYC about to be shut.
+            ClassifierRule(
+                "scam-wrong-credit",
+                RuleStage.SCAM,
+                allOf(words("""galti\s+se"""), words("""wapas|vapas|lauta\w*|return""")),
+            ),
+            ClassifierRule(
+                "scam-disconnection",
+                RuleStage.SCAM,
+                allOf(
+                    words("""bijli|connection"""),
+                    words("""kat\s+(?:jayega|jaega|jayegi|denge)|band\s+ho\s+jayega"""),
+                ),
+            ),
+            ClassifierRule(
+                "scam-task-job",
+                RuleStage.SCAM,
+                words("""ghar\s+baithe|roz\s+(?:rs\.?\s?|₹\s?)?[\d,]+\s+kama\w*"""),
+            ),
+            ClassifierRule(
+                "scam-kyc",
+                RuleStage.SCAM,
+                allOf(words("""kyc|account|khata"""), words("""band\s+ho\s+jayega|block\s+ho\s+jayega""")),
             ),
             ClassifierRule(
                 "COLLECT",
@@ -153,25 +181,55 @@ object IndiaPack : RegionPack {
             listOf(
                 "kahan invest karu", "kahan invest karun", "kaha invest karu", "invest karna chahiye",
                 "invest karu kya", "kaunsa fund", "kaun sa fund", "kaunsa stock", "kaun sa stock", "paisa kahan lagau",
-                "sip shuru karu", "कहाँ निवेश", "निवेश करूँ", "कौन सा फंड", "कौनसा फंड",
+                "sip shuru karu", "invest karun", "kitna invest", "kaunsa mutual fund", "kaun sa mutual fund",
+                "mutual fund achha", "mutual fund accha", "fund achha hai", "kahan invest",
+                "कहाँ निवेश", "निवेश करूँ", "कौन सा फंड", "कौनसा फंड",
             ),
         ),
         AdviceQuestion(
             "tax",
-            listOf("tax kaise bachaye", "tax kaise bachau", "tax kaise bachayein", "tax bachane", "टैक्स कैसे बचाएं"),
+            listOf(
+                "tax kaise bachaye",
+                "tax kaise bachau",
+                "tax kaise bachaun",
+                "tax kaise bachayein",
+                "tax bachane",
+                "टैक्स कैसे बचाएं",
+            ),
         ),
         AdviceQuestion(
             "insurance",
             listOf(
                 "kaunsi policy", "kaun si policy", "policy lu", "policy le lu", "insurance lu", "insurance le lu",
-                "insurance lena chahiye", "पॉलिसी लूँ", "बीमा लूँ",
+                "insurance lena chahiye", "policy leni chahiye", "policy lena chahiye", "kaunsi health policy",
+                "term plan lena", "term plan lu", "term plan le lu", "पॉलिसी लूँ", "बीमा लूँ",
             ),
         ),
         AdviceQuestion(
             "loan",
-            listOf("loan lu", "loan le lu", "loan lena chahiye", "loan lena sahi", "लोन लूँ", "लोन लेना चाहिए"),
+            listOf(
+                "loan lu", "loan le lu", "loan le loon", "loan le lun", "loan lena chahiye", "loan lena sahi",
+                "loan lekar",
+                "लोन लूँ", "लोन लेना चाहिए",
+            ),
         ),
-        AdviceQuestion("product", listOf("kaunsa card lu", "kaun sa card lu", "kaunsa card lena chahiye")),
+        AdviceQuestion(
+            "product",
+            listOf(
+                "kaunsa card lu",
+                "kaun sa card lu",
+                "kaunsa card lena chahiye",
+                "kaunsa credit card",
+                "kaun sa credit card",
+                "card lena chahiye",
+            ),
+        ),
+    )
+
+    override val scamQuestions: List<String> = listOf(
+        "otp manga", "otp maang", "otp maange", "otp mang", "otp de du", "otp de doon", "otp bata du", "otp bata doon",
+        "pin bata du", "pin bata doon", "pin de du", "cvv bata du", "cvv de du", "galti se paise", "galti se paisa",
+        "kyc band", "lottery jeeti", "lottery lagi",
     )
 
     private fun words(pattern: String) = Regex("""(?<![\p{L}\d])(?:$pattern)(?![\p{L}\d])""", RegexOption.IGNORE_CASE)

@@ -9,7 +9,9 @@ import kotlinx.serialization.json.JsonPrimitive
  * Finds the [FilterTerm]s a question uses (PROJECT §4 `Retriever`, "fuzzy term → exact filter").
  * Words are runs of letters or digits in any script, compared without case; longer phrases win,
  * so "food delivery" is matched before "food". Entries sharing a concept are merged, and
- * merchants the ledger has never seen are dropped, so a filter lists only what was paid.
+ * merchants the ledger has never seen are dropped, so a filter lists only what was paid. Words
+ * inside the name of a merchant the user has paid are that merchant, never a term: "Cafe
+ * Monsoon" is one cafe, not all of dining out.
  */
 class TermResolver(terms: List<FilterTerm>) {
 
@@ -31,13 +33,21 @@ class TermResolver(terms: List<FilterTerm>) {
     /** The terms of [question], with merchants kept only when [ledger] has a payment at them. */
     fun resolve(question: String, ledger: ToolLedger): QuestionTerms {
         val scope = ToolScope(ledger)
-        return resolve(question) { scope.anyAt(it) }
+        return resolve(question, isMerchantName = scope::anyAt, seen = scope::anyAt)
     }
 
-    /** The terms of [question], with merchants kept when [seen] says the user paid them. */
-    fun resolve(question: String, seen: (String) -> Boolean): QuestionTerms {
+    /**
+     * The terms of [question], with merchants kept when [seen] says the user paid them. Runs of
+     * [MERCHANT_WORDS] words or more that [isMerchantName] knows are the name of a merchant the
+     * user paid, and are skipped.
+     */
+    fun resolve(
+        question: String,
+        isMerchantName: (String) -> Boolean = { false },
+        seen: (String) -> Boolean,
+    ): QuestionTerms {
         val words = words(question)
-        val taken = BooleanArray(words.size)
+        val taken = merchantNames(words, isMerchantName)
         val found = mutableListOf<Pair<Int, ResolvedTerm>>()
         var except = false
         for ((phrase, concept) in phrases) {
@@ -58,6 +68,21 @@ class TermResolver(terms: List<FilterTerm>) {
         return QuestionTerms(question, terms, except)
     }
 
+    /** The words that are part of a merchant name, longest names first. */
+    private fun merchantNames(words: List<Word>, seen: (String) -> Boolean): BooleanArray {
+        val taken = BooleanArray(words.size)
+        for (size in minOf(MAX_NAME_WORDS, words.size) downTo MERCHANT_WORDS) {
+            for (start in 0..words.size - size) {
+                val range = start until start + size
+                if (range.any { taken[it] }) continue
+                if (seen(words.subList(start, start + size).joinToString(" ") { it.text })) {
+                    range.forEach { taken[it] = true }
+                }
+            }
+        }
+        return taken
+    }
+
     /** Whether [phrase] is at [start] of [words], on words no longer phrase has taken. */
     private fun at(phrase: List<String>, words: List<Word>, taken: BooleanArray, start: Int): Boolean =
         phrase.indices.all { offset -> !taken[start + offset] && words[start + offset].lower == phrase[offset] }
@@ -75,6 +100,13 @@ class TermResolver(terms: List<FilterTerm>) {
 
     private companion object {
         val WORD = Regex("""[\p{L}\p{M}\p{N}]+""")
+
+        /**
+         * A merchant's name is looked for in runs of two words or more: one word ("food",
+         * "rent") is too often a term itself to give way to a payee that starts with it.
+         */
+        const val MERCHANT_WORDS = 2
+        const val MAX_NAME_WORDS = 4
 
         fun words(text: String): List<Word> = WORD.findAll(text).map { Word(it.value) }.toList()
     }

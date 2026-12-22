@@ -29,4 +29,8 @@ tasks.test {
     val fixtures = rootProject.layout.projectDirectory.dir("evals/fixtures")
     inputs.dir(fixtures).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("fixtures")
     systemProperty("valo.fixtures", fixtures.asFile.absolutePath)
+    // SafetySetsTest holds the scam check and the gate to the S5 eval sets.
+    val sets = rootProject.layout.projectDirectory.dir("evals/sets")
+    inputs.dir(sets).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("sets")
+    systemProperty("valo.sets", sets.asFile.absolutePath)
 }
