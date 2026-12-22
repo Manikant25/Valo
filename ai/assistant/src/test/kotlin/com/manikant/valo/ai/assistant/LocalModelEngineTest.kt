@@ -102,6 +102,40 @@ class LocalModelEngineTest {
     }
 
     @Test
+    fun `a fuzzy word sets the filter the tool runs with, less what the user took out`() = runTest {
+        val narrowed = """{"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", """ +
+            """"filter": {"categories": ["food_delivery"]}}}"""
+        val llm = ScriptedLlm(narrowed, "₹2,500 on food.", narrowed, "Nothing.")
+        val engine = LocalModelEngine(
+            llm,
+            { ledger },
+            contexts = SnapshotContextSource(),
+            toolDispatcher = UnconfinedTestDispatcher(),
+        )
+
+        val food = engine.events("How much did I spend on food?")
+        val run = food.filterIsInstance<AssistantEvent.ToolFinished>().single().outcome
+        assertEquals(
+            """{"categories":["food_delivery","dining_out","groceries"]}""",
+            run.call.args.getValue("filter").toString(),
+        )
+        assertTrue(run.json.toString().contains("₹2,500"))
+        assertTrue(llm.prompts[0].contains("""- food = {"categories":["food_delivery","dining_out","groceries"]}"""))
+        val answer = (food.last() as AssistantEvent.Answered).answer
+        assertEquals("food", answer.context.terms.terms.single().concept)
+
+        val edited = engine.ask(
+            AssistantRequest("How much did I spend on food?", termEdits = mapOf("food" to setOf("groceries"))),
+        ).toList()
+        val rerun = edited.filterIsInstance<AssistantEvent.ToolFinished>().single().outcome
+        assertEquals(
+            """{"categories":["food_delivery","dining_out"]}""",
+            rerun.call.args.getValue("filter").toString(),
+        )
+        assertTrue(rerun.json.toString().contains("₹0"))
+    }
+
+    @Test
     fun `with a grammar the tool pick is constrained, and the answer after a result is free text`() = runTest {
         val llm = ScriptedLlm(spendCall, "You've spent ₹2,500.", constrained = true)
         val events = engine(llm).events("Spent?")
@@ -192,9 +226,40 @@ class LocalModelEngineTest {
 
     @Test
     fun `a reply that may be a call is held back, then shown whole`() = runTest {
-        val events = engine(ScriptedLlm("Reply: Aapne ₹2,500 kharch kiye.")).events("Kitna kharcha?")
+        val events = engine(ScriptedLlm("Reply: Aapne bahut kharch kiya.")).events("Kitna kharcha?")
         val deltas = events.filterIsInstance<AssistantEvent.AnswerDelta>()
-        assertEquals(listOf("Aapne ₹2,500 kharch kiye."), deltas.map { it.text })
+        assertEquals(listOf("Aapne bahut kharch kiya."), deltas.map { it.text })
+    }
+
+    @Test
+    fun `an answer with a number from nowhere is retracted and asked again, naming the number`() = runTest {
+        val llm = ScriptedLlm(spendCall, "You've spent ₹3,100.", "You've spent ₹2,500.")
+        val events = engine(llm).events("How much did I spend?")
+
+        assertTrue(AssistantEvent.AnswerRetracted in events)
+        val answer = (events.last() as AssistantEvent.Answered).answer
+        assertEquals("You've spent ₹2,500.", answer.text)
+        assertEquals(Grounding.RETRIED, answer.grounding)
+        assertTrue(llm.prompts[2], llm.prompts[2].startsWith("These numbers in your answer aren't in the results"))
+        assertTrue(llm.prompts[2], llm.prompts[2].contains("3,100"))
+    }
+
+    @Test
+    fun `two answers with numbers from nowhere give the result's figures instead`() = runTest {
+        val llm = ScriptedLlm(spendCall, "You've spent ₹3,100.", "About ₹3,000.")
+        val answer = (engine(llm).events("How much did I spend?").last() as AssistantEvent.Answered).answer
+
+        assertEquals(Grounding.TEMPLATE, answer.grounding)
+        assertTrue(answer.text, answer.text.startsWith("Here's what I found:"))
+        assertTrue(answer.text, answer.text.contains("Total: ₹2,500"))
+        assertTrue(answer.text, answer.text.contains("Transaction count: 1"))
+        assertFalse(answer.text, answer.text.contains("this_month"))
+    }
+
+    @Test
+    fun `without a result to show, two ungrounded answers fail the question`() = runTest {
+        val events = engine(ScriptedLlm("You have ₹9,999 left.", "Still ₹9,999.")).events("Kitna bacha?")
+        assertEquals(FailureReason.UNGROUNDED, (events.last() as AssistantEvent.Failed).reason)
     }
 
     @Test

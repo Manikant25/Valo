@@ -1,8 +1,11 @@
 package com.manikant.valo.core.data.assistant
 
+import com.manikant.valo.ai.assistant.AdviceTopic
 import com.manikant.valo.ai.assistant.AssistantEvent
 import com.manikant.valo.ai.assistant.AssistantRequest
 import com.manikant.valo.ai.assistant.FailureReason
+import com.manikant.valo.ai.assistant.GateVerdict
+import com.manikant.valo.ai.assistant.ScamText
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.FakeExtractionModel
@@ -11,6 +14,7 @@ import com.manikant.valo.core.data.llm.ModelAvailability
 import com.manikant.valo.core.data.llm.TestPrompts
 import com.manikant.valo.core.data.pipeline.ModelQueue
 import com.manikant.valo.core.data.pipeline.PipelineState
+import com.manikant.valo.core.database.InMemoryNoteStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -30,6 +34,8 @@ class OnDeviceAssistantRuntimeTest {
         override fun now(): Instant = Instant.parse("2026-12-19T06:30:00Z")
     }
 
+    private val notes = DefaultNoteRepository(InMemoryNoteStore(), clock)
+
     private fun TestScope.runtime(model: FakeExtractionModel): Pair<OnDeviceAssistantRuntime, ExtractionModelHost> {
         val host = ExtractionModelHost(model, { TestPrompts.s1 }, StandardTestDispatcher(testScheduler))
         val runtime = OnDeviceAssistantRuntime(
@@ -37,6 +43,7 @@ class OnDeviceAssistantRuntimeTest {
             pipeline = pipeline,
             clock = clock,
             toolDispatcher = UnconfinedTestDispatcher(testScheduler),
+            notes = notes,
         )
         return runtime to host
     }
@@ -113,5 +120,46 @@ class OnDeviceAssistantRuntimeTest {
         assertEquals(FailureReason.MODEL_ERROR, failed.reason)
         testScheduler.advanceUntilIdle()
         assertEquals(AssistantStatus.Resting(RestReason.FAILED), runtime.currentStatus)
+    }
+
+    @Test
+    fun `remember that saves a note without the model, even in lite mode`() = runTest {
+        val model = FakeExtractionModel(availability = ModelAvailability.Missing("/models/x"))
+        val (runtime, host) = runtime(model)
+        host.refresh()
+        testScheduler.advanceUntilIdle()
+
+        val events = runtime.events("Remember that 8,000 to Ramesh is rent")
+        val saved = notes.all().single()
+        assertEquals(listOf(AssistantEvent.NoteSaved(saved.id, "8,000 to Ramesh is rent")), events)
+        assertEquals(clock.now(), saved.createdAt)
+        assertEquals(0, model.loads)
+    }
+
+    @Test
+    fun `a question carries the notes that share a word with it`() = runTest {
+        notes.add("8,000 to Ramesh is rent")
+        notes.add("Gym is a yearly plan")
+        val model = FakeExtractionModel()
+        model.engine.reply = { listOf("Hello.") }
+        val (runtime, _) = runtime(model)
+
+        runtime.events("How much rent did I pay?")
+        val prompt = model.engine.forks.flatMap { it.prompts }.first()
+        assertTrue(prompt, prompt.contains("The user's notes:\n- 8,000 to Ramesh is rent"))
+        assertTrue(prompt, !prompt.contains("Gym"))
+    }
+
+    @Test
+    fun `the safety gate stops scams and advice before notes and the model`() = runTest {
+        val model = FakeExtractionModel()
+        val (runtime, _) = runtime(model)
+
+        val scam = runtime.events("Should I share my OTP with the delivery person? Remember that").single()
+        assertEquals(AssistantEvent.Guarded(GateVerdict.Scam("share-secret-question"), ScamText.GENERIC), scam)
+        val advice = runtime.events("Should I invest in gold?").single()
+        assertEquals(AssistantEvent.Guarded(GateVerdict.OutOfScope(AdviceTopic.INVESTMENT), ScamText.GENERIC), advice)
+        assertEquals(emptyList<Any>(), notes.all())
+        assertEquals(0, model.loads)
     }
 }

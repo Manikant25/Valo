@@ -1,6 +1,8 @@
 package com.manikant.valo.ai.assistant
 
 import com.manikant.valo.domain.tools.InvalidCall
+import com.manikant.valo.domain.tools.QuestionTerms
+import com.manikant.valo.domain.tools.ResolvedTerm
 import com.manikant.valo.domain.tools.ToolCall
 import com.manikant.valo.domain.tools.ToolOutcome
 import kotlinx.datetime.LocalDate
@@ -54,7 +56,10 @@ class PromptBuilderTest {
     private val full = TurnContext(
         today = today,
         snapshot = snapshot,
-        resolvedTerms = """"eating out" → {"categories": ["food_delivery", "dining_out"]}""",
+        terms = QuestionTerms(
+            "eating out",
+            listOf(ResolvedTerm("going_out", "Eating out", listOf("dining_out", "entertainment"), emptyList())),
+        ),
         examples = examples,
         notes = listOf("₹8,000 to Ramesh every month is rent", "The Amberline card is my wife's"),
         history = history,

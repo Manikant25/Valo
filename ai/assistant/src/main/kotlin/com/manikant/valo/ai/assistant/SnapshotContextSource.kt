@@ -1,13 +1,17 @@
 package com.manikant.valo.ai.assistant
 
+import com.manikant.valo.domain.tools.CoreTerms
+import com.manikant.valo.domain.tools.FilterTerm
 import com.manikant.valo.domain.tools.MoneySnapshot
+import com.manikant.valo.domain.tools.TermResolver
 import com.manikant.valo.domain.tools.ToolLedger
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * A question's context (PROJECT §8 job 2): the money snapshot (part 2) and the examples
- * [examples] picks for the question (part 3, [EXAMPLES_PER_QUESTION] of them).
+ * A question's context (PROJECT §8 job 2): the money snapshot, the examples [examples] picks for
+ * the question ([EXAMPLES_PER_QUESTION] of them), its fuzzy terms resolved against [terms], and
+ * the user's [notes] that share a word with it ([NoteRetrieval]).
  *
  * The snapshot is built once per ledger and kept until the ledger changes: a new ledger snapshot
  * (the pipeline makes a new one on every change), a new day, or new anchors, goals, names or
@@ -15,16 +19,30 @@ import kotlinx.coroutines.sync.withLock
  */
 class SnapshotContextSource(
     private val examples: ExampleSelector = ExampleSelector.fixed(TurnContextSource.BASIC_EXAMPLES),
+    private val terms: TermSource = TermSource.CORE,
+    private val notes: NoteSource = NoteSource.NONE,
 ) : TurnContextSource {
 
     private val lock = Mutex()
     private var built: Pair<ToolLedger, String>? = null
+    private var resolver: Pair<List<FilterTerm>, TermResolver>? = null
 
     override suspend fun contextFor(question: String, ledger: ToolLedger): TurnContext = TurnContext(
         today = ledger.today,
         snapshot = snapshotFor(ledger),
+        terms = resolver().resolve(question, ledger),
         examples = examples.select(question, EXAMPLES_PER_QUESTION),
+        notes = NoteRetrieval.relevant(question, notes.notes()),
     )
+
+    /** The resolver over the current terms, made again when they change (packs switched). */
+    private suspend fun resolver(): TermResolver {
+        val current = terms.terms()
+        return lock.withLock {
+            resolver?.takeIf { it.first == current }?.second
+                ?: TermResolver(current).also { resolver = current to it }
+        }
+    }
 
     private suspend fun snapshotFor(ledger: ToolLedger): String = lock.withLock {
         built?.takeIf { (last, _) -> sameLedger(last, ledger) }?.second
@@ -42,5 +60,14 @@ class SnapshotContextSource(
     companion object {
         /** "Top-3 retrieved few-shot examples" (PROJECT §8). */
         const val EXAMPLES_PER_QUESTION = 3
+    }
+}
+
+/** The fuzzy terms the chat resolves: the core's, plus the active region packs' (`:core:data`). */
+fun interface TermSource {
+    suspend fun terms(): List<FilterTerm>
+
+    companion object {
+        val CORE = TermSource { CoreTerms.ALL }
     }
 }

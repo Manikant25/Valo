@@ -82,4 +82,12 @@ class SnapshotContextSourceTest {
         assertNotSame(first, tomorrow)
         assertTrue(checkNotNull(tomorrow), "(1 Dec – 20 Dec)" in tomorrow)
     }
+
+    @Test
+    fun `the context carries the notes that share a word with the question`() = runTest {
+        val notes = NoteSource { listOf("Gym is a yearly plan", "8,000 to Ramesh is rent") }
+        val source = SnapshotContextSource(notes = notes)
+        assertEquals(listOf("8,000 to Ramesh is rent"), source.contextFor("Rent this month?", ledger()).notes)
+        assertEquals(emptyList<String>(), source.contextFor("How much did I spend?", ledger()).notes)
+    }
 }

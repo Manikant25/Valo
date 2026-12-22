@@ -1,6 +1,8 @@
 package com.manikant.valo.feature.assistant.impl
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,12 +17,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,11 +48,16 @@ import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.domain.tools.ResolvedTerm
 
 /**
  * K-01 Chat (APP_SPEC §8.3): Valo at the top showing what it is doing, the conversation, suggested
  * questions while the chat is empty, and the input with a stop button while an answer runs. In
  * lite mode Valo rests and a banner says why. The app shell supplies the title and navigation.
+ *
+ * [onEditFilter] works an answer out again with a fuzzy word's values left out: answer id,
+ * the word's concept and the values left out. [onOpenWhatValoKnows] opens K-04, from the header's
+ * menu and from a saved note's bubble; [onOpenScamCheck] opens K-03 from the menu.
  */
 @Composable
 internal fun AssistantScreen(
@@ -58,25 +67,48 @@ internal fun AssistantScreen(
     onSuggestion: (String) -> Unit,
     onStop: () -> Unit,
     onClear: () -> Unit,
+    onEditFilter: (Long, String, Set<String>) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenWhatValoKnows: () -> Unit = {},
+    onOpenScamCheck: () -> Unit = {},
 ) {
     var explained by remember { mutableStateOf<ChatMessage.FromValo?>(null) }
+    var editing by remember { mutableStateOf<Pair<Long, ResolvedTerm>?>(null) }
     Column(modifier.testTag(ASSISTANT_TEST_TAG).fillMaxSize().imePadding()) {
-        ChatHeader(state, onClear)
+        ChatHeader(state, HeaderActions(onClear, onOpenWhatValoKnows, onOpenScamCheck))
         if (state.resting) RestingBanner(state.status)
         Conversation(
             state = state,
             onHowValoGotThis = { explained = it },
+            onEditFilter = { id, term -> editing = id to term },
+            onOpenNotes = onOpenWhatValoKnows,
             modifier = Modifier.weight(1f),
         )
-        if (state.messages.isEmpty() && !state.resting) Suggestions(onSuggestion)
+        if (state.ready && state.messages.isEmpty() && !state.resting) Suggestions(onSuggestion)
         ChatInput(state, onInputChange, onSend, onStop)
     }
     explained?.let { message -> HowValoGotThisSheet(message, onDismiss = { explained = null }) }
+    editing?.let { (id, term) ->
+        FilterEditSheet(
+            term,
+            onApply = { excluded ->
+                editing = null
+                onEditFilter(id, term.concept, excluded)
+            },
+            onDismiss = { editing = null },
+        )
+    }
 }
 
+/** What the header's "More" menu opens. */
+private class HeaderActions(
+    val onClear: () -> Unit,
+    val onOpenWhatValoKnows: () -> Unit,
+    val onOpenScamCheck: () -> Unit,
+)
+
 @Composable
-private fun ChatHeader(state: ChatUiState, onClear: () -> Unit) {
+private fun ChatHeader(state: ChatUiState, actions: HeaderActions) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -97,10 +129,40 @@ private fun ChatHeader(state: ChatUiState, onClear: () -> Unit) {
             style = ValoTheme.typography.titleSm,
             color = ValoTheme.colors.content.secondary,
         )
-        if (state.messages.isNotEmpty()) {
-            TextButton(onClick = onClear) { Text(stringResource(R.string.assistant_clear)) }
+        HeaderMenu(canClear = state.messages.isNotEmpty(), actions)
+    }
+}
+
+/** K-04, K-03 and "Clear chat" behind one button, so the header fits a narrow cover screen. */
+@Composable
+private fun HeaderMenu(canClear: Boolean, actions: HeaderActions) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(painterResource(R.drawable.ic_valo_more), stringResource(R.string.assistant_more))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            MenuItem(R.string.assistant_what_valo_knows) {
+                open = false
+                actions.onOpenWhatValoKnows()
+            }
+            MenuItem(R.string.assistant_scam_check) {
+                open = false
+                actions.onOpenScamCheck()
+            }
+            if (canClear) {
+                MenuItem(R.string.assistant_clear) {
+                    open = false
+                    actions.onClear()
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun MenuItem(@StringRes label: Int, onClick: () -> Unit) {
+    DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = onClick)
 }
 
 @Composable
@@ -128,6 +190,8 @@ private fun RestingBanner(status: AssistantStatus) {
 private fun Conversation(
     state: ChatUiState,
     onHowValoGotThis: (ChatMessage.FromValo) -> Unit,
+    onEditFilter: (Long, ResolvedTerm) -> Unit,
+    onOpenNotes: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val list = rememberLazyListState()
@@ -146,7 +210,17 @@ private fun Conversation(
         items(state.messages, key = { it.id }) { message ->
             when (message) {
                 is ChatMessage.FromUser -> UserBubble(message)
-                is ChatMessage.FromValo -> ValoBubble(message, onHowValoGotThis = { onHowValoGotThis(message) })
+
+                is ChatMessage.FromValo -> ValoBubble(
+                    message,
+                    onHowValoGotThis = { onHowValoGotThis(message) },
+                    onEditFilter = if (message.id == state.editableAnswerId) {
+                        { term -> onEditFilter(message.id, term) }
+                    } else {
+                        null
+                    },
+                    onOpenNotes = onOpenNotes,
+                )
             }
         }
     }

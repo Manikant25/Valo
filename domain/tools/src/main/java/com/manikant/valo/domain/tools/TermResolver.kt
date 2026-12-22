@@ -1,0 +1,141 @@
+package com.manikant.valo.domain.tools
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * Finds the [FilterTerm]s a question uses (PROJECT §4 `Retriever`, "fuzzy term → exact filter").
+ * Words are runs of letters or digits in any script, compared without case; longer phrases win,
+ * so "food delivery" is matched before "food". Entries sharing a concept are merged, and
+ * merchants the ledger has never seen are dropped, so a filter lists only what was paid.
+ */
+class TermResolver(terms: List<FilterTerm>) {
+
+    private val concepts: Map<String, FilterTerm> = terms.groupBy { it.concept }.mapValues { (concept, entries) ->
+        FilterTerm(
+            concept = concept,
+            phrases = entries.flatMap { it.phrases },
+            categories = entries.flatMap { it.categories }.distinct(),
+            merchants = entries.flatMap { it.merchants }.distinct(),
+        )
+    }
+
+    /** Each phrase as words, longest first. */
+    private val phrases: List<Pair<List<String>, String>> = concepts.values
+        .flatMap { term -> term.phrases.map { words(it).map(Word::lower) to term.concept } }
+        .filter { it.first.isNotEmpty() }
+        .sortedByDescending { it.first.size }
+
+    /** The terms of [question], with merchants kept only when [ledger] has a payment at them. */
+    fun resolve(question: String, ledger: ToolLedger): QuestionTerms {
+        val scope = ToolScope(ledger)
+        return resolve(question) { scope.anyAt(it) }
+    }
+
+    /** The terms of [question], with merchants kept when [seen] says the user paid them. */
+    fun resolve(question: String, seen: (String) -> Boolean): QuestionTerms {
+        val words = words(question)
+        val taken = BooleanArray(words.size)
+        val found = mutableListOf<Pair<Int, ResolvedTerm>>()
+        var except = false
+        for ((phrase, concept) in phrases) {
+            var start = 0
+            while (start + phrase.size <= words.size) {
+                val end = start + phrase.size
+                if (!at(phrase, words, taken, start)) {
+                    start++
+                    continue
+                }
+                for (index in start until end) taken[index] = true
+                if (concept == FilterTerm.EXCEPT) except = true
+                resolved(concept, words.subList(start, end), seen)?.let { found += start to it }
+                start = end
+            }
+        }
+        val terms = found.sortedBy { it.first }.map { it.second }.distinctBy { it.concept }
+        return QuestionTerms(question, terms, except)
+    }
+
+    /** Whether [phrase] is at [start] of [words], on words no longer phrase has taken. */
+    private fun at(phrase: List<String>, words: List<Word>, taken: BooleanArray, start: Int): Boolean =
+        phrase.indices.all { offset -> !taken[start + offset] && words[start + offset].lower == phrase[offset] }
+
+    private fun resolved(concept: String, words: List<Word>, seen: (String) -> Boolean): ResolvedTerm? {
+        val term = concepts.getValue(concept)
+        val merchants = term.merchants.filter(seen)
+        if (term.categories.isEmpty() && merchants.isEmpty()) return null
+        return ResolvedTerm(concept, words.joinToString(" ") { it.text }, term.categories, merchants)
+    }
+
+    private class Word(val text: String) {
+        val lower: String = text.lowercase()
+    }
+
+    private companion object {
+        val WORD = Regex("""[\p{L}\p{M}\p{N}]+""")
+
+        fun words(text: String): List<Word> = WORD.findAll(text).map { Word(it.value) }.toList()
+    }
+}
+
+/**
+ * A question's resolved terms, and how they fix a tool call's filter: the filter's categories and
+ * merchants become what the terms stand for (less what the user took out), so the model can't
+ * narrow "food" to one category or write "car" as a merchant. A category or merchant the model
+ * added that the question names some other way is kept ("food at Brewhaus"). Instruments,
+ * channels and currencies are the model's.
+ *
+ * A question that leaves something out ([except]: "spending except rent") is left to the model,
+ * which sees the terms in its prompt.
+ */
+data class QuestionTerms(val question: String, val terms: List<ResolvedTerm>, val except: Boolean = false) {
+
+    /** The terms with the values the user took out: concept → excluded values. */
+    fun edited(edits: Map<String, Set<String>>): QuestionTerms = copy(
+        terms = terms.map { term ->
+            edits[term.concept]?.let { term.copy(excluded = it intersect term.values.toSet()) } ?: term
+        },
+    )
+
+    /** [call] with its filter set from the terms; unchanged when they don't apply. */
+    fun apply(call: ToolCall): ToolCall {
+        val filterArg = ToolSchemas.tool(call.name)?.args?.firstOrNull { it.type == ArgType.FILTER }
+        val active = terms.filter { it.includedCategories.isNotEmpty() || it.includedMerchants.isNotEmpty() }
+        // A filter that isn't an object is the validator's to report.
+        val filter = filterArg?.let { call.args[it.name] ?: JsonObject(emptyMap()) } as? JsonObject
+        if (filter == null || except || active.isEmpty()) return call
+        val fixed = filter.toMutableMap()
+        fixed.setOrRemove(
+            FilterKey.CATEGORIES.wire,
+            active.flatMap { it.includedCategories } + kept(filter, FilterKey.CATEGORIES),
+        )
+        fixed.setOrRemove(
+            FilterKey.MERCHANTS.wire,
+            active.flatMap { it.includedMerchants } + kept(filter, FilterKey.MERCHANTS),
+        )
+        return call.copy(args = JsonObject(call.args + (checkNotNull(filterArg).name to JsonObject(fixed))))
+    }
+
+    /** Values of [key] the model wrote that no term covers and the question names itself. */
+    private fun kept(filter: JsonObject, key: FilterKey): List<String> {
+        val covered = terms.flatMap { it.values + it.phrase }.map(::squash).toSet()
+        val asked = squash(question)
+        return (filter[key.wire] as? JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
+            .filter { squash(it) !in covered && squash(it).isNotEmpty() && squash(it) in asked }
+    }
+
+    private fun MutableMap<String, JsonElement>.setOrRemove(key: String, values: List<String>) {
+        val distinct = values.distinct()
+        if (distinct.isEmpty()) remove(key) else this[key] = JsonArray(distinct.map(::JsonPrimitive))
+    }
+
+    companion object {
+        val NONE = QuestionTerms("", emptyList())
+
+        /** Lower case, letters and digits only: "Dining out" and "dining_out" both give "diningout". */
+        private fun squash(text: String): String = text.lowercase().filter { it.isLetterOrDigit() }
+    }
+}

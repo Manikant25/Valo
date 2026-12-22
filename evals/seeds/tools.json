@@ -57,7 +57,7 @@
   },
   "types": {
     "filter": {
-      "about": "At least one key. Merchants are display names, instruments are instrument ids from the ledger, currencies are ISO 4217 codes.",
+      "about": "At least one key. Merchants are display names, instruments are instrument ids from the ledger, currencies are ISO 4217 codes. A transaction in any listed category or at any listed merchant matches; instruments, channels and currencies narrow that.",
       "keys": {
         "categories": {
           "type": "enum_list",

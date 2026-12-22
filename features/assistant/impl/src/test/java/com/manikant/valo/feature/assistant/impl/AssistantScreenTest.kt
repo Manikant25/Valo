@@ -6,6 +6,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.manikant.valo.ai.assistant.AdviceTopic
+import com.manikant.valo.ai.assistant.GateVerdict
+import com.manikant.valo.ai.assistant.Grounding
+import com.manikant.valo.ai.assistant.ScamText
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -20,6 +24,10 @@ class AssistantScreenTest {
 
     private var stopped = 0
     private var suggested: String? = null
+    private var edited: Triple<Long, String, Set<String>>? = null
+    private var openedNotes = 0
+    private var openedScamCheck = 0
+    private var cleared = 0
 
     private fun show(state: ChatUiState) = rule.setContent {
         ValoTheme {
@@ -29,9 +37,93 @@ class AssistantScreenTest {
                 onSend = {},
                 onSuggestion = { suggested = it },
                 onStop = { stopped++ },
-                onClear = {},
+                onClear = { cleared++ },
+                onEditFilter = { id, concept, excluded -> edited = Triple(id, concept, excluded) },
+                onOpenWhatValoKnows = { openedNotes++ },
+                onOpenScamCheck = { openedScamCheck++ },
             )
         }
+    }
+
+    @Test
+    fun `a fuzzy answer shows its filter, and editing it works the answer out again`() {
+        show(AssistantPreviewData.fuzzy)
+        rule.onNodeWithText("Included: Food delivery, Dining out, Groceries · Edit").performClick()
+        rule.onNodeWithText("What counts as “food”").assertExists()
+        rule.onNodeWithText("Groceries").performClick()
+        rule.onNodeWithText("Update answer").performClick()
+        assertEquals(Triple(1L, "food", setOf("groceries")), edited)
+    }
+
+    @Test
+    fun `a saved note is confirmed and opens what Valo knows`() {
+        val saved = ChatMessage.FromValo(1, streaming = false, savedNote = "8,000 to Ramesh is rent")
+        show(ChatUiState(messages = listOf(ChatMessage.FromUser(0, "Remember that 8,000 to Ramesh is rent"), saved)))
+        rule.onNodeWithText("Noted. I'll keep this in mind: “8,000 to Ramesh is rent”").assertExists()
+        rule.onNodeWithText("How Valo got this").assertDoesNotExist()
+        rule.onNodeWithText("See what Valo knows").performClick()
+        rule.onNodeWithContentDescription("More").performClick()
+        rule.onNodeWithText("What Valo knows").performClick()
+        assertEquals(2, openedNotes)
+    }
+
+    @Test
+    fun `the header's menu opens scam check, and clears only a chat that has messages`() {
+        show(AssistantPreviewData.empty)
+        rule.onNodeWithContentDescription("More").performClick()
+        rule.onNodeWithText("Clear chat").assertDoesNotExist()
+        rule.onNodeWithText("Check a message").performClick()
+        assertEquals(1, openedScamCheck)
+    }
+
+    @Test
+    fun `clear chat is in the header's menu`() {
+        show(AssistantPreviewData.answered)
+        rule.onNodeWithContentDescription("More").performClick()
+        rule.onNodeWithText("Clear chat").performClick()
+        assertEquals(1, cleared)
+    }
+
+    @Test
+    fun `a stopped message shows the fixed text, never the model's`() {
+        val messages = listOf(
+            ChatMessage.FromUser(0, "Should I invest in gold?"),
+            ChatMessage.FromValo(
+                1,
+                streaming = false,
+                guarded = GateVerdict.OutOfScope(AdviceTopic.INVESTMENT),
+                scamHelp = ScamText.GENERIC,
+            ),
+            ChatMessage.FromUser(2, "Should I share my OTP?"),
+            ChatMessage.FromValo(
+                3,
+                streaming = false,
+                guarded = GateVerdict.Scam("share-secret-question"),
+                scamHelp = ScamText("scam_help_in", "1930", "cybercrime.gov.in"),
+            ),
+        )
+        show(ChatUiState(messages = messages))
+        rule.onNodeWithText("I can't give investment advice", substring = true).assertExists()
+        rule.onNodeWithText("To report it, call 1930 or go to cybercrime.gov.in.", substring = true).assertExists()
+    }
+
+    @Test
+    fun `a template answer says it shows the figures as found`() {
+        val template = ChatMessage.FromValo(
+            1,
+            text = "Here's what I found:\n• Total: ₹2,500",
+            streaming = false,
+            grounding = Grounding.TEMPLATE,
+        )
+        show(ChatUiState(messages = listOf(ChatMessage.FromUser(0, "Kitna?"), template)))
+        rule.onNodeWithText("I couldn't word this reliably, so these are the figures exactly as I found them.")
+            .assertExists()
+    }
+
+    @Test
+    fun `an answer without fuzzy words has no filter chip`() {
+        show(AssistantPreviewData.answered)
+        rule.onNodeWithText("Included:", substring = true).assertDoesNotExist()
     }
 
     @Test

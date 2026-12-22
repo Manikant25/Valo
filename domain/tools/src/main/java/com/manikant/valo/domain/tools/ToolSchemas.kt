@@ -110,7 +110,11 @@ data class ToolSpec(val name: String, val returns: String, val args: List<ArgSpe
     fun arg(name: String): ArgSpec? = args.firstOrNull { it.name == name }
 }
 
-/** The keys a `filter` object may have; each is a non-empty list of strings. */
+/**
+ * The keys a `filter` object may have; each is a non-empty list of strings. [CATEGORIES] and
+ * [MERCHANTS] together say what was bought (a transaction matching either is in); each of the
+ * other keys narrows that.
+ */
 enum class FilterKey(val wire: String, val enum: ToolEnum?) {
     CATEGORIES("categories", ToolEnum.CATEGORY),
 
@@ -325,7 +329,8 @@ object ToolSchemas {
                 put(
                     "about",
                     "At least one key. Merchants are display names, instruments are instrument ids from " +
-                        "the ledger, currencies are ISO 4217 codes.",
+                        "the ledger, currencies are ISO 4217 codes. A transaction in any listed category " +
+                        "or at any listed merchant matches; instruments, channels and currencies narrow that.",
                 )
                 putJsonObject("keys") {
                     FilterKey.entries.forEach { key ->

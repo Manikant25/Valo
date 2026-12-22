@@ -3,15 +3,20 @@ package com.manikant.valo.feature.assistant.impl
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
+import com.manikant.valo.ai.assistant.AdviceTopic
 import com.manikant.valo.ai.assistant.AssistantAnswer
 import com.manikant.valo.ai.assistant.AssistantEvent
 import com.manikant.valo.ai.assistant.AssistantRequest
 import com.manikant.valo.ai.assistant.FailureReason
+import com.manikant.valo.ai.assistant.GateVerdict
+import com.manikant.valo.ai.assistant.ScamText
 import com.manikant.valo.ai.assistant.TurnContext
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.assistant.AssistantRuntime
 import com.manikant.valo.core.data.assistant.AssistantStatus
+import com.manikant.valo.core.data.assistant.ChatHistory
 import com.manikant.valo.core.data.assistant.RestReason
+import com.manikant.valo.domain.tools.QuestionTerms
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -159,6 +164,138 @@ class ChatViewModelTest {
         testScheduler.advanceUntilIdle()
         assertEquals(1, runtime.backgrounded)
         assertTrue((vm.state.value.messages.last() as ChatMessage.FromValo).stopped)
+    }
+
+    @Test
+    fun `editing the filter asks again with the edit and replaces the answer`() = runTest(dispatcher) {
+        val run = AssistantPreviewData.foodRun
+        val term = AssistantPreviewData.foodTerm
+        val context = TurnContext(TODAY, terms = QuestionTerms("food?", listOf(term)))
+        runtime.script = {
+            flow { emit(AssistantEvent.Answered(AssistantAnswer("₹6,300 on food.", listOf(run), context))) }
+        }
+        val vm = viewModel()
+        vm.ask("How much on food?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        val first = vm.state.value.messages.last() as ChatMessage.FromValo
+        assertEquals(listOf(term), first.filterTerms)
+        assertEquals(first.id, vm.state.value.editableAnswerId)
+
+        val edited = term.copy(excluded = setOf("groceries"))
+        runtime.script = {
+            flow {
+                val terms = QuestionTerms("", listOf(edited))
+                val answer = AssistantAnswer("₹4,000 on food.", listOf(run), context.copy(terms = terms))
+                emit(AssistantEvent.Answered(answer))
+            }
+        }
+        vm.editFilter(first.id, "food", setOf("groceries"), NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+
+        val request = runtime.requests.last()
+        assertEquals("How much on food?", request.question)
+        assertEquals(mapOf("food" to setOf("groceries")), request.termEdits)
+        val messages = vm.state.value.messages
+        assertEquals(2, messages.size)
+        val answer = messages.last() as ChatMessage.FromValo
+        assertEquals("₹4,000 on food.", answer.text)
+        assertEquals(setOf("groceries"), answer.filterTerms.single().excluded)
+    }
+
+    @Test
+    fun `only the last finished answer can be edited`() = runTest(dispatcher) {
+        runtime.script = {
+            flow { emit(AssistantEvent.Answered(AssistantAnswer("Hi.", emptyList(), TurnContext(TODAY)))) }
+        }
+        val vm = viewModel()
+        vm.ask("One?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        vm.ask("Two?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        vm.editFilter(1, "food", setOf("groceries"), NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        assertEquals(2, runtime.requests.size)
+        assertEquals(3L, vm.state.value.editableAnswerId)
+    }
+
+    @Test
+    fun `a note to remember is confirmed, and is not history for the next question`() = runTest(dispatcher) {
+        runtime.script = { flow { emit(AssistantEvent.NoteSaved("n1", "8,000 to Ramesh is rent")) } }
+        val vm = viewModel()
+        vm.ask("Remember that 8,000 to Ramesh is rent", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+
+        val saved = vm.state.value.messages.last() as ChatMessage.FromValo
+        assertEquals("8,000 to Ramesh is rent", saved.savedNote)
+        assertEquals(false, saved.streaming)
+        assertEquals(ChatPhase.Idle, vm.state.value.phase)
+        assertEquals(null, vm.state.value.editableAnswerId)
+
+        runtime.script = { flow {} }
+        vm.ask("How much rent did I pay?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptyList<Any>(), runtime.requests.last().history)
+    }
+
+    @Test
+    fun `a message the gate stops ends with its verdict and is not history`() = runTest(dispatcher) {
+        val verdict = GateVerdict.OutOfScope(AdviceTopic.TAX)
+        runtime.script = { flow { emit(AssistantEvent.Guarded(verdict, ScamText.GENERIC)) } }
+        val vm = viewModel()
+        vm.ask("How can I save tax?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+
+        val stopped = vm.state.value.messages.last() as ChatMessage.FromValo
+        assertEquals(verdict, stopped.guarded)
+        assertEquals(ChatPhase.Idle, vm.state.value.phase)
+        runtime.script = { flow {} }
+        vm.ask("And food?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptyList<Any>(), runtime.requests.last().history)
+    }
+
+    @Test
+    fun `the chat is kept on the phone, comes back, and only this visit goes back to the model`() =
+        runTest(dispatcher) {
+            val history = ChatHistory.inMemory()
+            runtime.script = {
+                flow {
+                    emit(
+                        AssistantEvent.Answered(
+                            AssistantAnswer("You've spent ₹21,300.", emptyList(), TurnContext(TODAY)),
+                        ),
+                    )
+                }
+            }
+            val first = ChatViewModel(runtime, app.lifecycle, history).also { testScheduler.advanceUntilIdle() }
+            first.ask("How much did I spend?", NumberingStyle.Indian)
+            testScheduler.advanceUntilIdle()
+            assertEquals(2, history.load().size)
+
+            val second = ChatViewModel(runtime, app.lifecycle, history).also { testScheduler.advanceUntilIdle() }
+            val restored = second.state.value.messages
+            assertEquals("How much did I spend?", (restored[0] as ChatMessage.FromUser).text)
+            assertEquals("You've spent ₹21,300.", (restored[1] as ChatMessage.FromValo).text)
+
+            second.ask("And last month?", NumberingStyle.Indian)
+            testScheduler.advanceUntilIdle()
+            assertEquals(emptyList<Any>(), runtime.requests.last().history)
+            assertEquals(listOf(0L, 1L, 2L, 3L), history.load().map { it.id })
+        }
+
+    @Test
+    fun `clear chat deletes the stored chat too`() = runTest(dispatcher) {
+        val history = ChatHistory.inMemory()
+        runtime.script = {
+            flow { emit(AssistantEvent.Answered(AssistantAnswer("Hello.", emptyList(), TurnContext(TODAY)))) }
+        }
+        val vm = ChatViewModel(runtime, app.lifecycle, history).also { testScheduler.advanceUntilIdle() }
+        vm.ask("Hi?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        vm.clear()
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptyList<Any>(), history.load())
+        assertEquals(emptyList<Any>(), vm.state.value.messages)
     }
 
     private class FakeRuntime : AssistantRuntime {

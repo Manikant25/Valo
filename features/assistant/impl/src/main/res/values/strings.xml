@@ -29,10 +29,73 @@
         <item>How much can I spend today?</item>
     </string-array>
 
+    <!-- The filter chip for fuzzy questions, and its editor -->
+    <string name="assistant_filter_included">Included: %1$s</string>
+    <string name="assistant_filter_included_edit">Included: %1$s · Edit</string>
+    <string name="assistant_filter_title">What counts as “%1$s”</string>
+    <string name="assistant_filter_hint">Untick anything that shouldn\'t count, and I\'ll work the answer out again.</string>
+    <string name="assistant_filter_apply">Update answer</string>
+    <string name="assistant_category_food_delivery">Food delivery</string>
+    <string name="assistant_category_groceries">Groceries</string>
+    <string name="assistant_category_dining_out">Dining out</string>
+    <string name="assistant_category_transport">Transport</string>
+    <string name="assistant_category_fuel">Fuel</string>
+    <string name="assistant_category_shopping">Shopping</string>
+    <string name="assistant_category_bills_utilities">Bills and utilities</string>
+    <string name="assistant_category_rent">Rent</string>
+    <string name="assistant_category_emi_loans">EMIs and loans</string>
+    <string name="assistant_category_subscriptions">Subscriptions</string>
+    <string name="assistant_category_health">Health</string>
+    <string name="assistant_category_education">Education</string>
+    <string name="assistant_category_travel">Travel</string>
+    <string name="assistant_category_entertainment">Entertainment</string>
+    <string name="assistant_category_family_p2p">Family and friends</string>
+    <string name="assistant_category_cash">Cash</string>
+    <string name="assistant_category_fees_interest">Fees and interest</string>
+    <string name="assistant_category_other">Other</string>
+
     <!-- Why a question got no answer -->
     <string name="assistant_failed_unavailable">I can\'t answer open questions until my brain is on this phone.</string>
     <string name="assistant_failed_model">Something went wrong on my side. Please try again.</string>
     <string name="assistant_failed_answer">I couldn\'t work that out. Try asking another way.</string>
+
+    <!-- An answer whose wording didn't pass the grounding check twice: the result's figures instead -->
+    <string name="assistant_template_note">I couldn\'t word this reliably, so these are the figures exactly as I found them.</string>
+    <string name="assistant_failed_ungrounded">I couldn\'t word that reliably, so I won\'t guess. Try asking another way.</string>
+
+    <!-- A message that asked Valo to remember something -->
+    <string name="assistant_note_saved">Noted. I\'ll keep this in mind: “%1$s”</string>
+    <string name="assistant_note_open">See what Valo knows</string>
+
+    <!-- K-03 Scam check (its verdicts are in safety_strings.xml) -->
+    <string name="assistant_scam_check">Check a message</string>
+    <string name="assistant_more">More</string>
+    <string name="scam_check_title">Scam check</string>
+    <string name="scam_check_intro">Paste a message you got, or share one to Valo from another app. Valo checks it against known scam patterns, on this phone.</string>
+    <string name="scam_check_field">Message</string>
+    <string name="scam_check_hint">Paste the message here</string>
+    <string name="scam_check_button">Check</string>
+    <!-- W-03: the share sheet's label for sending a message's text to scam check (used by :app's manifest). -->
+    <string name="scam_check_share_label">Check for scam</string>
+    <string name="scam_check_how">Checked with Valo\'s scam rules, not the AI. The message stays on this phone.</string>
+
+    <!-- K-04 What Valo knows -->
+    <string name="assistant_what_valo_knows">What Valo knows</string>
+    <string name="notes_intro">Valo reads these notes when they fit your question. They stay on this phone, and only you can change them.</string>
+    <string name="notes_heading">Your notes</string>
+    <string name="notes_empty_title">No notes yet</string>
+    <string name="notes_empty_body">Tell me “Remember that…” in the chat, or add a note here.</string>
+    <string name="notes_add">Add a note</string>
+    <string name="notes_edit">Edit</string>
+    <string name="notes_edit_title">Edit note</string>
+    <string name="notes_delete">Delete</string>
+    <string name="notes_hint">Payments to Sam are my rent</string>
+    <string name="notes_save">Save</string>
+    <string name="notes_cancel">Cancel</string>
+    <string name="notes_forget">Forget everything about me</string>
+    <string name="notes_forget_title">Forget everything about you?</string>
+    <string name="notes_forget_body">This deletes every note. Your transactions stay.</string>
+    <string name="notes_forget_confirm">Forget</string>
 
     <!-- K-02 How Valo got this -->
     <string name="assistant_how_none">I answered from what I already knew, without looking anything up.</string>

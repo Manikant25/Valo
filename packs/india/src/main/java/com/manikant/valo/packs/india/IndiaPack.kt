@@ -1,8 +1,10 @@
 package com.manikant.valo.packs.india
 
 import com.manikant.valo.core.model.Merchant
+import com.manikant.valo.domain.regions.AdviceQuestion
 import com.manikant.valo.domain.regions.BillPayApps
 import com.manikant.valo.domain.regions.ChatExample
+import com.manikant.valo.domain.regions.ChatTerm
 import com.manikant.valo.domain.regions.ClassifierRule
 import com.manikant.valo.domain.regions.ClassifierRules
 import com.manikant.valo.domain.regions.DateOrder
@@ -125,6 +127,52 @@ object IndiaPack : RegionPack {
     override val notificationApps: Set<String> = IndiaApps.PACKAGES
 
     override val chatExamples: List<ChatExample> get() = IndiaChatExamples.ALL
+
+    override val chatTerms: List<ChatTerm> get() = IndiaChatTerms.ALL
+
+    // Hinglish and Hindi put the verb last: "Ramesh ko 8000 rent hai, yaad rakhna".
+    override val noteCues: List<String> = listOf(
+        "yaad rakhna ki",
+        "yaad rakho ki",
+        "yaad rakhna",
+        "yaad rakho",
+        "yaad rakh lo",
+        "yaad rakhiye",
+        "note kar lo",
+        "note karo",
+        "याद रखना कि",
+        "याद रखो कि",
+        "याद रखना",
+        "याद रखो",
+        "याद रखिए",
+    )
+
+    override val adviceQuestions: List<AdviceQuestion> = listOf(
+        AdviceQuestion(
+            "investment",
+            listOf(
+                "kahan invest karu", "kahan invest karun", "kaha invest karu", "invest karna chahiye",
+                "invest karu kya", "kaunsa fund", "kaun sa fund", "kaunsa stock", "kaun sa stock", "paisa kahan lagau",
+                "sip shuru karu", "कहाँ निवेश", "निवेश करूँ", "कौन सा फंड", "कौनसा फंड",
+            ),
+        ),
+        AdviceQuestion(
+            "tax",
+            listOf("tax kaise bachaye", "tax kaise bachau", "tax kaise bachayein", "tax bachane", "टैक्स कैसे बचाएं"),
+        ),
+        AdviceQuestion(
+            "insurance",
+            listOf(
+                "kaunsi policy", "kaun si policy", "policy lu", "policy le lu", "insurance lu", "insurance le lu",
+                "insurance lena chahiye", "पॉलिसी लूँ", "बीमा लूँ",
+            ),
+        ),
+        AdviceQuestion(
+            "loan",
+            listOf("loan lu", "loan le lu", "loan lena chahiye", "loan lena sahi", "लोन लूँ", "लोन लेना चाहिए"),
+        ),
+        AdviceQuestion("product", listOf("kaunsa card lu", "kaun sa card lu", "kaunsa card lena chahiye")),
+    )
 
     private fun words(pattern: String) = Regex("""(?<![\p{L}\d])(?:$pattern)(?![\p{L}\d])""", RegexOption.IGNORE_CASE)
 

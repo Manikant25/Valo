@@ -2,8 +2,16 @@ package com.manikant.valo.core.data
 
 import com.manikant.valo.ai.assistant.FileExampleVectorStore
 import com.manikant.valo.core.data.assistant.AssistantRuntime
+import com.manikant.valo.core.data.assistant.ChatHistory
+import com.manikant.valo.core.data.assistant.DefaultNoteRepository
+import com.manikant.valo.core.data.assistant.NoteRepository
 import com.manikant.valo.core.data.assistant.OnDeviceAssistantRuntime
 import com.manikant.valo.core.data.assistant.PackExampleSelector
+import com.manikant.valo.core.data.assistant.PackNoteCommands
+import com.manikant.valo.core.data.assistant.PackSafety
+import com.manikant.valo.core.data.assistant.PackTermSource
+import com.manikant.valo.core.data.assistant.SafetySource
+import com.manikant.valo.core.data.assistant.StoredChatHistory
 import com.manikant.valo.core.data.fixture.AssetFixtureFiles
 import com.manikant.valo.core.data.fixture.FixtureFiles
 import com.manikant.valo.core.data.home.DefaultHomeRepository
@@ -28,8 +36,10 @@ import com.manikant.valo.core.data.statement.ImporterStatementReader
 import com.manikant.valo.core.data.statement.StatementReader
 import com.manikant.valo.core.database.LedgerStore
 import com.manikant.valo.core.database.ModelAnswerStore
+import com.manikant.valo.core.database.RoomChatStore
 import com.manikant.valo.core.database.RoomLedgerStore
 import com.manikant.valo.core.database.RoomModelAnswerStore
+import com.manikant.valo.core.database.RoomNoteStore
 import com.manikant.valo.core.database.ValoDatabaseProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +59,7 @@ import kotlin.time.Clock
  * snapshot is worked out from the repository's ledger and cached for every screen that shows it.
  * The assistant shares the extraction model through `ExtractionModelHost`, and picks its examples
  * with the `ExampleEmbedderSource` `:app` binds (`ExampleEmbedderSource.NONE` for word overlap).
+ * The user's notes (`NoteRepository`) are saved from the chat and edited in "What Valo knows".
  */
 val dataModule = module {
     single<LedgerStore> {
@@ -60,6 +71,17 @@ val dataModule = module {
     single<ModelAnswerStore> {
         val provider = get<ValoDatabaseProvider>()
         RoomModelAnswerStore(database = { provider.database }, ioDispatcher = Dispatchers.IO)
+    }
+    single<ChatHistory> {
+        val provider = get<ValoDatabaseProvider>()
+        StoredChatHistory(RoomChatStore(database = { provider.database }, ioDispatcher = Dispatchers.IO))
+    }
+    single<NoteRepository> {
+        val provider = get<ValoDatabaseProvider>()
+        DefaultNoteRepository(
+            store = RoomNoteStore(database = { provider.database }, ioDispatcher = Dispatchers.IO),
+            clock = Clock.System,
+        )
     }
     single<ExtractionPromptSource> { AssetExtractionPrompts(androidContext().assets) }
     single { ExtractionModelHost(model = get(), prompts = get(), ioDispatcher = Dispatchers.IO) }
@@ -101,6 +123,8 @@ val dataModule = module {
     single<SafeToSpendSource> {
         EngineSafeToSpendSource(pipeline = get(), clock = Clock.System, workDispatcher = Dispatchers.Default)
     }
+    // One gate for the chat and K-03 scam check, made again only when the packs change.
+    single<SafetySource> { PackSafety(regions = get()) }
     single<AssistantRuntime> {
         OnDeviceAssistantRuntime(
             host = get(),
@@ -116,6 +140,10 @@ val dataModule = module {
                 ),
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
             ),
+            terms = PackTermSource(regions = get()),
+            notes = get(),
+            noteCommands = PackNoteCommands(regions = get()),
+            safety = get(),
         )
     }
 }
