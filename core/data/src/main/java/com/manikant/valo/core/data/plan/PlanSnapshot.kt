@@ -71,7 +71,7 @@ sealed interface AffordAnswer {
  * [afford], [feasibility]) run the same engines over the same ledger.
  */
 @Suppress("LongParameterList") // One screen's facts, built in one place.
-class PlanSnapshot internal constructor(
+class PlanSnapshot(
     val today: LocalDate,
     val homeCurrency: Currency,
     val goals: List<GoalProgress>,
