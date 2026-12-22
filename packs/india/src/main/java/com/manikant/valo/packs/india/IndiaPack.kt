@@ -236,9 +236,9 @@ object IndiaPack : RegionPack {
 
     private fun cue(pattern: String) = Regex("""(?<![a-z0-9])(?:$pattern)(?![a-z0-9])""", RegexOption.IGNORE_CASE)
 
-    /** Both patterns, anywhere in the text. */
+    /** Both patterns, anywhere in the text; anchored at the start, so a search checks them once. */
     private fun allOf(first: Regex, second: Regex) =
-        Regex("""(?=[\s\S]*(?:${first.pattern}))(?=[\s\S]*(?:${second.pattern}))""", RegexOption.IGNORE_CASE)
+        Regex("""\A(?=[\s\S]*(?:${first.pattern}))(?=[\s\S]*(?:${second.pattern}))""", RegexOption.IGNORE_CASE)
 }
 
 /** India's DLT sender headers: `VM-HDFCBK-S` is operator and circle, the entity's code, a message-type suffix. */

@@ -13,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.manikant.valo.ai.assistant.AssistantEvent
 import com.manikant.valo.ai.assistant.AssistantRequest
 import com.manikant.valo.ai.assistant.FailureReason
+import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.assistant.AssistantRuntime
 import com.manikant.valo.core.data.assistant.AssistantStatus
@@ -23,8 +24,13 @@ import com.manikant.valo.core.data.home.HomeState
 import com.manikant.valo.core.data.home.SafeToSpend
 import com.manikant.valo.core.data.home.SafeToSpendSource
 import com.manikant.valo.core.data.pipeline.PipelineRepository
+import com.manikant.valo.core.data.plan.PlanRepository
+import com.manikant.valo.core.data.plan.PlanState
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.core.model.Budget
+import com.manikant.valo.core.model.Goal
+import com.manikant.valo.core.model.WishStatus
 import com.manikant.valo.feature.accounts.impl.ACCOUNTS_TEST_TAG
 import com.manikant.valo.feature.accounts.impl.accountsModule
 import com.manikant.valo.feature.activity.impl.ACTIVITY_TEST_TAG
@@ -34,11 +40,13 @@ import com.manikant.valo.feature.assistant.impl.ASSISTANT_TEST_TAG
 import com.manikant.valo.feature.assistant.impl.assistantModule
 import com.manikant.valo.feature.home.impl.homeModule
 import com.manikant.valo.feature.plan.impl.PLAN_TEST_TAG
+import com.manikant.valo.feature.plan.impl.planModule
 import com.manikant.valo.feature.settings.impl.SETTINGS_TEST_TAG
 import com.manikant.valo.navigation.ValoNavHost
 import com.manikant.valo.navigation.rememberValoAppState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.datetime.LocalDate
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -53,7 +61,7 @@ import org.robolectric.annotation.Config
 /**
  * The real NavHost inside the shell: every tab and every top-bar action opens its feature's
  * screen. Koin gets the modules of the features with ViewModels (Home, Assistant, Alerts,
- * Accounts), in-memory preferences, an empty money map, an empty pipeline and a resting assistant.
+ * Accounts, Plan), in-memory preferences, an empty money map, an empty pipeline and a resting assistant.
  *
  * Runs on a plain Application: `ValoApplication` would start the app's own Koin graph.
  */
@@ -83,6 +91,7 @@ class AppShellScreensTest {
                     }
                 },
                 module { single<PipelineRepository> { EmptyPipelineRepository() } },
+                module { single<PlanRepository> { LoadingPlanRepository() } },
                 module {
                     single<AssistantRuntime> {
                         object : AssistantRuntime {
@@ -104,6 +113,7 @@ class AppShellScreensTest {
                 assistantModule,
                 alertsModule,
                 accountsModule,
+                planModule,
             )
         }
     }
@@ -145,4 +155,27 @@ class AppShellScreensTest {
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithTag(SETTINGS_TEST_TAG).assertExists()
     }
+}
+
+/** Plan still reading the ledger: enough for the shell to show the section. */
+private class LoadingPlanRepository : PlanRepository {
+    override val plan = MutableStateFlow<PlanState>(PlanState.Loading)
+
+    override suspend fun saveGoal(goal: Goal) = Unit
+
+    override suspend fun deleteGoal(id: String) = Unit
+
+    override suspend fun addContribution(goalId: String, amount: Money) = Unit
+
+    override suspend fun saveBudget(budget: Budget) = Unit
+
+    override suspend fun deleteBudget(categoryId: String) = Unit
+
+    override suspend fun addWish(name: String, price: Money, goalId: String?, status: WishStatus) = Unit
+
+    override suspend fun decideWish(id: String, status: WishStatus) = Unit
+
+    override suspend fun deleteWish(id: String) = Unit
+
+    override fun today(): LocalDate = LocalDate(2026, 12, 11)
 }
