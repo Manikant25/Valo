@@ -126,7 +126,7 @@ private fun rememberValoClock(mood: ValoMood, reduceMotion: Boolean): () -> Valo
 
 private fun cycleMillis(mood: ValoMood): Int = when (mood) {
     ValoMood.Guarding -> GUARD_CYCLE_MILLIS
-    ValoMood.Resting -> REST_CYCLE_MILLIS
+    ValoMood.Resting, ValoMood.Locked -> REST_CYCLE_MILLIS
     else -> CYCLE_MILLIS
 }
 
