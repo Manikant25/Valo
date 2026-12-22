@@ -26,6 +26,8 @@ class AssistantScreenTest {
     private var suggested: String? = null
     private var edited: Triple<Long, String, Set<String>>? = null
     private var openedNotes = 0
+    private var openedScamCheck = 0
+    private var cleared = 0
 
     private fun show(state: ChatUiState) = rule.setContent {
         ValoTheme {
@@ -35,9 +37,10 @@ class AssistantScreenTest {
                 onSend = {},
                 onSuggestion = { suggested = it },
                 onStop = { stopped++ },
-                onClear = {},
+                onClear = { cleared++ },
                 onEditFilter = { id, concept, excluded -> edited = Triple(id, concept, excluded) },
                 onOpenWhatValoKnows = { openedNotes++ },
+                onOpenScamCheck = { openedScamCheck++ },
             )
         }
     }
@@ -59,8 +62,26 @@ class AssistantScreenTest {
         rule.onNodeWithText("Noted. I'll keep this in mind: “8,000 to Ramesh is rent”").assertExists()
         rule.onNodeWithText("How Valo got this").assertDoesNotExist()
         rule.onNodeWithText("See what Valo knows").performClick()
+        rule.onNodeWithContentDescription("More").performClick()
         rule.onNodeWithText("What Valo knows").performClick()
         assertEquals(2, openedNotes)
+    }
+
+    @Test
+    fun `the header's menu opens scam check, and clears only a chat that has messages`() {
+        show(AssistantPreviewData.empty)
+        rule.onNodeWithContentDescription("More").performClick()
+        rule.onNodeWithText("Clear chat").assertDoesNotExist()
+        rule.onNodeWithText("Check a message").performClick()
+        assertEquals(1, openedScamCheck)
+    }
+
+    @Test
+    fun `clear chat is in the header's menu`() {
+        show(AssistantPreviewData.answered)
+        rule.onNodeWithContentDescription("More").performClick()
+        rule.onNodeWithText("Clear chat").performClick()
+        assertEquals(1, cleared)
     }
 
     @Test
