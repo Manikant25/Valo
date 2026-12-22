@@ -18,14 +18,16 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.Koin
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import java.io.File
 import kotlin.time.Clock
 
 /**
- * Alerts' Koin module, added to the graph by `:app`: the inbox (N-01, and the bell's badge) and
- * the checks that post notifications. `:app` calls [startAlerts] once the graph is up.
+ * Alerts' Koin module, added to the graph by `:app`: the inbox (N-01, and the bell's badge), the
+ * checks that post notifications, and the screens' ViewModels. `:app` calls
+ * [startAlerts] once the graph is up.
  */
 val alertsModule: Module = module {
     single<AlertsStore> {
@@ -51,6 +53,9 @@ val alertsModule: Module = module {
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
         )
     }
+    viewModel { AlertsViewModel(inbox = get(), store = get()) }
+    viewModel { params -> ScamWarningViewModel(alertId = params.get(), inbox = get(), safety = get()) }
+    viewModel { AlertSettingsViewModel(store = get()) }
 }
 
 /** Starts the alert checks for the life of the process; `:app` calls it once, after Koin starts. */
