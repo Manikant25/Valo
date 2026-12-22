@@ -43,6 +43,8 @@
     <string name="home_bill_overdue">Overdue since %1$s</string>
     <string name="home_bill_paid">Bill paid</string>
     <string name="home_owed_unanchored">Import a statement so I can include what was owed before.</string>
+    <string name="home_owed_not_known">Not known yet</string>
+    <string name="home_owed_not_known_note">Some cards have no statement yet, and a bill paid for older spending makes them look in credit. Import a statement so I can show what they owe.</string>
 
     <!-- Empty state. -->
     <string name="home_empty_title">Nothing to show yet</string>

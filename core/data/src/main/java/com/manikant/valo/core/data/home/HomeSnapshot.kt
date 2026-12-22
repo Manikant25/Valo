@@ -62,8 +62,11 @@ data class InstrumentRef(
     val label: String?,
 )
 
-/** *Owed* at the end of the period. */
+/** *Owed* at the end of the period; [total] leaves out the accounts whose amount isn't known yet. */
 data class OwedSummary(val total: Money, val accounts: List<OwedAccount>) {
+    /** Accounts whose amount owed isn't known yet. */
+    val notKnown: List<OwedAccount> get() = accounts.filter { it.outstanding == null }
+
     /** The unpaid bill due soonest, which Home highlights. */
     val nearestDue: OwedAccount?
         get() = accounts
@@ -76,8 +79,12 @@ data class OwedSummary(val total: Money, val accounts: List<OwedAccount>) {
 
 data class OwedAccount(
     val instrument: InstrumentRef,
-    /** Owed at the end of the period; negative is a credit balance. */
-    val outstanding: Money,
+    /**
+     * Owed at the end of the period; negative is a credit balance. `null` when it is not known yet:
+     * no statement anchors the account and what was captured comes out in credit, which is most
+     * often a bill paid for spending from before Valo started reading.
+     */
+    val outstanding: Money?,
     /** The latest bill, when the ledger knows one. */
     val bill: Bill?,
     /** `false` when no statement anchors the balance, so the opening was assumed to be zero. */
