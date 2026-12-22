@@ -166,7 +166,7 @@ data class ValoColors(
  *   `accent.pressed` moves down a step to bronze.900. Dark text on bronze.500 would pass too
  *   (4.96:1), but it leaves no room for a darker pressed state, and Material draws `primary` as
  *   text in text buttons and tabs, where bronze.500 is only 3.3:1. Bronze.500 stays the brand
- *   colour of Valo's scales, the splash and the focus ring.
+ *   colour of the splash and the focus ring.
  * - `content.tertiary` and `border.strong` are darker (see [ValoPalette.SandTertiary] and
  *   [ValoPalette.SandBorderStrong]).
  */
