@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.manikant.valo.core.data.pipeline.MessageOutcome
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.core.model.ParsedBy
 import com.manikant.valo.feature.debug.impl.R
 import com.manikant.valo.feature.debug.impl.ui.DebugScaffold
 import com.manikant.valo.feature.debug.impl.ui.Note
@@ -65,6 +66,18 @@ private fun Filters(state: MessagesUiState, viewModel: MessagesViewModel) {
             )
         }
     }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
+    ) {
+        ParsedBy.entries.filter { it in state.parsers }.forEach { parsedBy ->
+            FilterChip(
+                selected = state.filter.parsedBy == parsedBy,
+                onClick = { viewModel.toggleParser(parsedBy) },
+                label = { Text("${stringResource(parsedBy.label())} ${state.parsers.getValue(parsedBy)}") },
+            )
+        }
+    }
 }
 
 @Composable
@@ -81,6 +94,7 @@ private fun MessageCard(row: MessageRow, onClick: () -> Unit) {
             Tag(stringResource(row.messageClass.label()))
             Tag(stringResource(row.outcome.label()), container = outcomeColor(row.outcome))
             Tag(stringResource(row.origin.label()))
+            row.parsedBy?.let { Tag(stringResource(it.label())) }
         }
         Text(row.text, style = ValoTheme.typography.bodyMd, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
