@@ -135,4 +135,19 @@ class LedgerStoreTest {
         store.clearAll()
         assertEquals(emptyList<InstrumentChoice>(), store.instrumentChoices())
     }
+
+    @Test
+    fun ledgerInputsSurviveALedgerRebuildReplaceByIdAndGoWithClearAll() = runTest {
+        val notification = StoredInput("m1", "notification", "{}")
+        val statement = StoredInput("s1", "statement", """{"name":"a.csv"}""")
+        store.saveLedgerInputs(listOf(statement, notification))
+        store.saveLedgerInputs(listOf(statement.copy(body = """{"name":"b.csv"}""")))
+        store.saveLedgerInputs(emptyList())
+
+        store.replaceLedger(ledger)
+        assertEquals(listOf(notification, statement.copy(body = """{"name":"b.csv"}""")), store.ledgerInputs())
+
+        store.clearAll()
+        assertEquals(emptyList<StoredInput>(), store.ledgerInputs())
+    }
 }
