@@ -55,11 +55,16 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
         } else {
             put("owed", text.money(line.outstanding))
         }
-        line.billedUnpaid?.let { put("bill_unpaid", text.money(it)) }
-        line.latestCycle?.let { cycle ->
-            put("bill_due_date", text.date(cycle.dueDate))
-            val unpaid = line.billedUnpaid?.let { !it.isZero } ?: cycle.paid.isZero
-            put("bill_overdue", unpaid && cycle.dueDate < today)
+        // A paid bill is said in a word: "₹0 unpaid" with a due date reads as something still due.
+        if (line.billedUnpaid?.isZero == true) {
+            put("bill_paid", true)
+        } else {
+            line.billedUnpaid?.let { put("bill_unpaid", text.money(it)) }
+            line.latestCycle?.let { cycle ->
+                put("bill_due_date", text.date(cycle.dueDate))
+                val unpaid = line.billedUnpaid?.let { !it.isZero } ?: cycle.paid.isZero
+                put("bill_overdue", unpaid && cycle.dueDate < today)
+            }
         }
         if (!line.anchored) put("estimated", true)
     }

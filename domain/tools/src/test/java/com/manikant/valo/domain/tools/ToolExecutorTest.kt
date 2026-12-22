@@ -10,6 +10,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -181,7 +182,10 @@ class ToolExecutorTest {
     fun `the card's bill is paid and the late fee counts as an avoidable cost`() {
         val owed = run("""{"tool": "get_owed", "args": {}}""").list("accounts").single()
         assertEquals("Card ••9876", owed.text("name"))
-        assertEquals("false", owed.text("bill_overdue"))
+        // Paid: said in a word, with no "₹0 unpaid" and no due date to misread as still due.
+        assertEquals("true", owed.text("bill_paid"))
+        assertNull(owed["bill_unpaid"])
+        assertNull(owed["bill_due_date"])
         val costs = run("""{"tool": "get_avoidable_costs", "args": {"range": "this_month"}}""")
         assertTrue(costs.text("total").startsWith("₹"))
     }
