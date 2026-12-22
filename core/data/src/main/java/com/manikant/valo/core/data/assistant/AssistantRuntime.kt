@@ -17,6 +17,7 @@ import com.manikant.valo.core.data.llm.LiteReason
 import com.manikant.valo.core.data.llm.ModelStatus
 import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.data.pipeline.fixtureGapAnchors
+import com.manikant.valo.domain.tools.AssistantLedger
 import com.manikant.valo.domain.tools.ToolLedger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -186,14 +187,14 @@ internal class OnDeviceAssistantRuntime(
     private fun pipelineLedger(): ToolLedger {
         val state = pipeline.value
         val snapshot = state.ledger.snapshot
-        return ToolLedger(
+        // Built as the evals build it (AssistantLedger), so they measure what the phone runs.
+        return AssistantLedger.toolLedger(
             snapshot = snapshot,
             today = clock.todayIn(snapshot.zone),
             style = numbering,
+            payeeNames = state.ledger.payeeNames(),
             balanceAnchors = state.fixtureGapAnchors(),
             owedAnchors = state.owedAnchors,
-            // The names the screens show, so answers say "City Power Board", not "Citypowerboard".
-            names = state.ledger.payeeNames(),
         )
     }
 }
