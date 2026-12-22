@@ -28,6 +28,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 include(":app")
 include(":benchmarks")
+include(":tools-cli")
 
 include(":capture:notifications")
 include(":capture:quickadd")
