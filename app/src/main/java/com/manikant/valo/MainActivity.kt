@@ -28,6 +28,7 @@ import com.manikant.valo.core.designsystem.util.isReduceMotionEnabled
 import com.manikant.valo.core.ui.money.LocalNumberingStyle
 import com.manikant.valo.core.ui.money.defaultNumberingStyle
 import com.manikant.valo.feature.assistant.api.ScamCheckRoute
+import com.manikant.valo.navigation.ValoDeepLinks
 import com.manikant.valo.shell.ValoApp
 import com.manikant.valo.startup.StartupViewModel
 import com.manikant.valo.theme.DisplayPreferences
@@ -43,11 +44,17 @@ class MainActivity : ComponentActivity() {
     /** A message shared to Valo (W-03) that scam check hasn't opened yet. */
     private val sharedText = MutableStateFlow<String?>(null)
 
+    /** The screen a `valo://` address asked for (the widget, W-01; app shortcuts, W-02), not opened yet. */
+    private val deepLink = MutableStateFlow<Any?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         // Only a fresh start: after a configuration change the screen it opened is already there.
-        if (savedInstanceState == null) sharedText.value = intent.sharedText()
+        if (savedInstanceState == null) {
+            sharedText.value = intent.sharedText()
+            deepLink.value = intent.deepLinkRoute()
+        }
 
         // Read here, not lazily in the condition, so the startup tasks begin before the first frame.
         val isReady = startupViewModel.isReady
@@ -66,7 +73,13 @@ class MainActivity : ComponentActivity() {
                     LocalNumberingStyle provides numbering,
                 ) {
                     val shared by sharedText.collectAsState()
-                    ValoApp(sharedText = shared, onSharedTextOpened = { sharedText.value = null })
+                    val link by deepLink.collectAsState()
+                    ValoApp(
+                        sharedText = shared,
+                        onSharedTextOpened = { sharedText.value = null },
+                        deepLink = link,
+                        onDeepLinkOpened = { deepLink.value = null },
+                    )
                 }
             }
         }
@@ -76,7 +89,12 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         intent.sharedText()?.let { sharedText.value = it }
+        intent.deepLinkRoute()?.let { deepLink.value = it }
     }
+
+    /** The route of a `valo://` address in the deep-link table (W-01, W-02), or `null`. */
+    private fun Intent.deepLinkRoute(): Any? =
+        takeIf { it.action == Intent.ACTION_VIEW }?.let { ValoDeepLinks.resolve(it.dataString) }
 
     /** The text of a plain-text share (W-03: "Check for scam"), cut to what scam check takes. */
     private fun Intent.sharedText(): String? = takeIf { it.action == Intent.ACTION_SEND && it.type == "text/plain" }

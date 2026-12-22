@@ -1,6 +1,9 @@
 package com.manikant.valo.navigation
 
+import com.manikant.valo.feature.assistant.api.ScamCheckRoute
+import com.manikant.valo.feature.home.api.HomeRoute
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -19,5 +22,14 @@ class ValoDeepLinksTest {
         TopLevelDestination.entries.forEach { section ->
             assertTrue("$section has no deep link", section.route in routes)
         }
+    }
+
+    @Test
+    fun anAddressResolvesToItsRouteAndAnythingElseToNothing() {
+        assertEquals(HomeRoute, ValoDeepLinks.resolve("valo://home"))
+        assertEquals(ScamCheckRoute(), ValoDeepLinks.resolve("valo://scam-check"))
+        assertNull(ValoDeepLinks.resolve("valo://home/extra"))
+        assertNull(ValoDeepLinks.resolve("https://home"))
+        assertNull(ValoDeepLinks.resolve(null))
     }
 }

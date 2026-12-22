@@ -14,11 +14,15 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * Everything after the splash: the shell around the app's NavHost. A message shared to Valo
  * ([sharedText], W-03) opens scam check (K-03) with it, once: [onSharedTextOpened] clears it.
+ * A [deepLink] route (from the widget, W-01, or an app shortcut, W-02) opens its screen once, and
+ * [onDeepLinkOpened] clears it.
  */
 @Composable
 internal fun ValoApp(
     sharedText: String? = null,
     onSharedTextOpened: () -> Unit = {},
+    deepLink: Any? = null,
+    onDeepLinkOpened: () -> Unit = {},
     shellViewModel: ShellViewModel = koinViewModel(),
 ) {
     val appState = rememberValoAppState()
@@ -26,6 +30,12 @@ internal fun ValoApp(
         if (sharedText != null) {
             appState.navController.navigateToScamCheck(sharedText)
             onSharedTextOpened()
+        }
+    }
+    LaunchedEffect(deepLink) {
+        if (deepLink != null) {
+            appState.navigateToRoute(deepLink)
+            onDeepLinkOpened()
         }
     }
     val unreadAlerts by shellViewModel.unreadAlerts.collectAsStateWithLifecycle()

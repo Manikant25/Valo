@@ -26,10 +26,12 @@ import com.manikant.valo.feature.accounts.api.AccountsRoute
 import com.manikant.valo.feature.activity.api.ActivityRoute
 import com.manikant.valo.feature.alerts.api.AlertsRoute
 import com.manikant.valo.feature.assistant.api.AssistantRoute
+import com.manikant.valo.feature.assistant.api.ScamCheckRoute
 import com.manikant.valo.feature.home.api.HomeRoute
 import com.manikant.valo.feature.plan.api.PlanRoute
 import com.manikant.valo.feature.settings.api.SettingsRoute
 import com.manikant.valo.navigation.ValoAppState
+import com.manikant.valo.navigation.ValoDeepLinks
 import com.manikant.valo.navigation.rememberValoAppState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -75,6 +77,7 @@ class ShellNavigationTest {
                         composable<AccountsRoute> { Counter("accounts") }
                         composable<AlertsRoute> { Counter("alerts") }
                         composable<SettingsRoute> { Counter("settings") }
+                        composable<ScamCheckRoute> { Counter("scam") }
                     }
                 }
             }
@@ -167,6 +170,38 @@ class ShellNavigationTest {
         compose.onNodeWithText("plan 0").assertExists()
         tab("Activity").performClick()
         compose.onNodeWithText("activity 3").assertExists()
+    }
+
+    /** The widget's tap (W-01) switches back to Home like the Home tab, keeping Home's state. */
+    @Test
+    fun theHomeAddressSwitchesToHome() {
+        launch()
+        tap("home", times = 1)
+        tab("Activity").performClick()
+        openAddress("valo://home")
+        compose.onNodeWithText("home 1").assertExists()
+        tab("Home").assertIsSelected()
+    }
+
+    /** App shortcuts (W-02): Ask Valo opens the section, scam check a full screen above it. */
+    @Test
+    fun shortcutAddressesOpenTheChatAndScamCheck() {
+        launch()
+        openAddress("valo://assistant")
+        compose.onNodeWithText("valo 0").assertExists()
+        tab("Valo").assertIsSelected()
+
+        openAddress("valo://scam-check")
+        compose.onNodeWithText("scam 0").assertExists()
+        tab("Valo").assertDoesNotExist()
+        pressBack()
+        compose.onNodeWithText("valo 0").assertExists()
+    }
+
+    private fun openAddress(address: String) {
+        val route = requireNotNull(ValoDeepLinks.resolve(address)) { "$address is not in the table" }
+        compose.runOnUiThread { appState.navigateToRoute(route) }
+        compose.waitForIdle()
     }
 
     /** A section in the bottom bar or rail (the top bar's title has the same text but isn't a tab). */
