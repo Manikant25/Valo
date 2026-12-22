@@ -44,6 +44,16 @@ internal sealed interface ChatMessage {
         val basis: AnswerBasis get() = AnswerBasis.of(toolRuns)
 
         /**
+         * The result card for a complete answer, from this answer's own tool runs. None while it
+         * streams, for a failed, stopped or guarded message, or a saved note.
+         */
+        val card: ResultCard?
+            get() = if (settled && guarded == null && savedNote == null) ResultCard.of(toolRuns) else null
+
+        /** Done streaming, neither failed nor stopped. */
+        private val settled: Boolean get() = !streaming && failure == null && !stopped
+
+        /**
          * The fuzzy terms to show as filter chips (K-01): those standing for more than one thing
          * (or edited) whose values a tool actually ran with.
          */

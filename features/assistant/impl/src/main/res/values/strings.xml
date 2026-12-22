@@ -22,6 +22,121 @@
         <item quantity="other">Based on %d transactions</item>
     </plurals>
     <string name="assistant_coverage">%d%% of spending accounted for</string>
+
+    <!-- The result card under an answer (K-01). Its figures are the tools' own text. -->
+    <string name="assistant_card_spent">Spent</string>
+    <string name="assistant_card_spent_filtered">Spent on this</string>
+    <string name="assistant_card_out">Out of your accounts</string>
+    <string name="assistant_card_money_in">Came in</string>
+    <string name="assistant_card_money_out">Went out</string>
+    <string name="assistant_card_net">Difference</string>
+    <string name="assistant_card_compare">Spent, compared</string>
+    <string name="assistant_card_compare_filtered">Spent on this, compared</string>
+    <string name="assistant_card_compare_out">Out of your accounts, compared</string>
+    <string name="assistant_card_days">%1$d days against %2$d days</string>
+    <plurals name="assistant_card_payments">
+        <item quantity="one">%d payment</item>
+        <item quantity="other">%d payments</item>
+    </plurals>
+    <string name="assistant_card_owed">Owed on cards</string>
+    <string name="assistant_card_credit_balance">In credit</string>
+    <string name="assistant_card_bill_unpaid">Bill %1$s unpaid</string>
+    <string name="assistant_card_bill_paid">Last bill paid</string>
+    <string name="assistant_card_due_on">Due %1$s</string>
+    <string name="assistant_card_overdue_since">Overdue since %1$s</string>
+    <string name="assistant_card_estimated">Estimated</string>
+    <string name="assistant_card_dues">Still to pay</string>
+    <string name="assistant_card_nothing_due">Nothing left to pay</string>
+    <string name="assistant_card_partly_paid">Partly paid</string>
+    <string name="assistant_card_safe">Safe to spend</string>
+    <string name="assistant_card_a_day">a day</string>
+    <string name="assistant_card_until_payday_on">Until payday, %1$s</string>
+    <string name="assistant_card_shortfall">Short by %1$s before payday</string>
+    <string name="assistant_card_held">In your accounts</string>
+    <string name="assistant_card_card_bills">Card bills before payday</string>
+    <string name="assistant_card_other_bills">Other bills before payday</string>
+    <string name="assistant_card_until_payday_total">Until payday</string>
+    <string name="assistant_card_some_unknown">Some balances aren\'t known yet, so this may be low.</string>
+    <string name="assistant_card_price">Price</string>
+    <string name="assistant_card_in_home">%1$s in your currency</string>
+    <string name="assistant_card_fits">Fits before payday</string>
+    <string name="assistant_card_does_not_fit">Doesn\'t fit before payday</string>
+    <string name="assistant_card_left_after">Left until payday after this</string>
+    <string name="assistant_card_per_day_after">A day, after this</string>
+    <string name="assistant_card_every">Every %1$s</string>
+    <string name="assistant_card_next">Next %1$s</string>
+    <string name="assistant_card_varies">Amount varies</string>
+    <string name="assistant_card_refunds">Waiting to come back</string>
+    <string name="assistant_card_nothing_waiting">Nothing is waiting</string>
+    <string name="assistant_card_failed_payment">Failed payment</string>
+    <string name="assistant_card_failed_on">Failed %1$s</string>
+    <string name="assistant_card_none_found">None found</string>
+    <string name="assistant_card_avoidable">Fees and interest</string>
+    <string name="assistant_card_unexplained">Not accounted for</string>
+    <string name="assistant_card_put_in_logged">Put in %1$s · logged %2$s</string>
+    <string name="assistant_card_balance">Your accounts</string>
+    <string name="assistant_card_where_it_went">Where it went</string>
+    <string name="assistant_card_cut">Saved a month</string>
+    <string name="assistant_card_cut_by">Cut by %1$d%%, saved a month</string>
+    <string name="assistant_card_cut_from">From %1$s spent in the last 90 days</string>
+    <plurals name="assistant_card_until_payday">
+        <item quantity="one">Until payday, %1$s · %2$d day</item>
+        <item quantity="other">Until payday, %1$s · %2$d days</item>
+    </plurals>
+    <plurals name="assistant_card_days_left">
+        <item quantity="one">%d day to payday</item>
+        <item quantity="other">%d days to payday</item>
+    </plurals>
+    <plurals name="assistant_card_dues_open">
+        <item quantity="one">%d to pay</item>
+        <item quantity="other">%d to pay</item>
+    </plurals>
+    <plurals name="assistant_card_dues_paid">
+        <item quantity="one">%d paid</item>
+        <item quantity="other">%d paid</item>
+    </plurals>
+    <plurals name="assistant_card_recurring">
+        <item quantity="one">%d payment repeats</item>
+        <item quantity="other">%d payments repeat</item>
+    </plurals>
+    <plurals name="assistant_card_waiting_days">
+        <item quantity="one">%d day waiting</item>
+        <item quantity="other">%d days waiting</item>
+    </plurals>
+    <plurals name="assistant_card_matching">
+        <item quantity="one">%d payment</item>
+        <item quantity="other">%d payments</item>
+    </plurals>
+    <plurals name="assistant_card_more">
+        <item quantity="one">And %d more</item>
+        <item quantity="other">And %d more</item>
+    </plurals>
+    <!-- Kinds of payments, dues and charges, as the tools name them -->
+    <string name="assistant_kind_purchase">Purchases</string>
+    <string name="assistant_kind_income">Income</string>
+    <string name="assistant_kind_internal_transfer">To your own accounts</string>
+    <string name="assistant_kind_card_bill_payment">Card bills</string>
+    <string name="assistant_kind_topup">Top-ups</string>
+    <string name="assistant_kind_atm_withdrawal">Cash from ATMs</string>
+    <string name="assistant_kind_refund">Refunds</string>
+    <string name="assistant_kind_reversal">Reversals</string>
+    <string name="assistant_kind_fee">Fees</string>
+    <string name="assistant_kind_interest">Interest</string>
+    <string name="assistant_kind_emi">EMI</string>
+    <string name="assistant_kind_failed">Failed payments</string>
+    <string name="assistant_kind_late_fee">Late fees</string>
+    <string name="assistant_kind_fx_markup">Currency markup</string>
+    <string name="assistant_kind_convenience_fee">Convenience fees</string>
+    <string name="assistant_kind_card_fee">Card fees</string>
+    <string name="assistant_kind_bank_fee">Bank charges</string>
+    <string name="assistant_kind_card_bill">Card bill</string>
+    <string name="assistant_kind_bnpl_bill">BNPL bill</string>
+    <string name="assistant_kind_subscription">Subscription</string>
+    <string name="assistant_kind_bill">Bill</string>
+    <plurals name="assistant_card_others">
+        <item quantity="one">%d other</item>
+        <item quantity="other">%d others</item>
+    </plurals>
     <string-array name="assistant_suggestions">
         <item>How much did I spend this month?</item>
         <item>What do I owe on my cards?</item>
