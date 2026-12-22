@@ -28,6 +28,7 @@ import com.manikant.valo.core.designsystem.util.isReduceMotionEnabled
 import com.manikant.valo.core.ui.money.LocalNumberingStyle
 import com.manikant.valo.core.ui.money.defaultNumberingStyle
 import com.manikant.valo.feature.assistant.api.ScamCheckRoute
+import com.manikant.valo.feature.lock.impl.AppLockGate
 import com.manikant.valo.shell.ValoApp
 import com.manikant.valo.startup.StartupViewModel
 import com.manikant.valo.theme.DisplayPreferences
@@ -65,8 +66,11 @@ class MainActivity : ComponentActivity() {
                     LocalPrivacyMode provides privacyMode,
                     LocalNumberingStyle provides numbering,
                 ) {
-                    val shared by sharedText.collectAsState()
-                    ValoApp(sharedText = shared, onSharedTextOpened = { sharedText.value = null })
+                    // L-01: with app lock on, the lock screen covers everything until the user unlocks.
+                    AppLockGate {
+                        val shared by sharedText.collectAsState()
+                        ValoApp(sharedText = shared, onSharedTextOpened = { sharedText.value = null })
+                    }
                 }
             }
         }
