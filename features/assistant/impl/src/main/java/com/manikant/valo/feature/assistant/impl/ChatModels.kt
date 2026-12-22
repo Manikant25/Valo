@@ -80,6 +80,8 @@ internal data class ChatUiState(
     val phase: ChatPhase = ChatPhase.Idle,
     val status: AssistantStatus = AssistantStatus.Asleep,
     val input: String = "",
+    /** False until the stored chat has been read back; nothing is asked before that. */
+    val ready: Boolean = true,
 ) {
     val resting: Boolean get() = status is AssistantStatus.Resting
 
@@ -93,7 +95,7 @@ internal data class ChatUiState(
             else -> ValoMood.Idle
         }
 
-    val canSend: Boolean get() = !resting && !phase.busy && input.isNotBlank()
+    val canSend: Boolean get() = ready && !resting && !phase.busy && input.isNotBlank()
 
     /** The answer whose filter can be edited and worked out again: the last one, once it's done. */
     val editableAnswerId: Long?

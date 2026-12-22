@@ -15,6 +15,7 @@ import com.manikant.valo.ai.assistant.FailureReason
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.assistant.AssistantRuntime
 import com.manikant.valo.core.data.assistant.AssistantStatus
+import com.manikant.valo.core.data.assistant.ChatHistory
 import com.manikant.valo.core.data.assistant.RestReason
 import com.manikant.valo.core.data.home.HomeRepository
 import com.manikant.valo.core.data.home.HomeState
@@ -94,6 +95,7 @@ class AppShellScreensTest {
                             override suspend fun onBackground() = Unit
                         }
                     }
+                    single { ChatHistory.inMemory() }
                 },
                 homeModule,
                 assistantModule,

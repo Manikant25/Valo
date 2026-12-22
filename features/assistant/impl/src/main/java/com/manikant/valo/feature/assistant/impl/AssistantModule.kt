@@ -9,7 +9,7 @@ import org.koin.dsl.module
  * gate come from `:core:data`'s `dataModule`.
  */
 val assistantModule: Module = module {
-    viewModel { ChatViewModel(runtime = get()) }
+    viewModel { ChatViewModel(runtime = get(), history = get()) }
     viewModel { WhatValoKnowsViewModel(repository = get()) }
     // The shared message (W-03), if any, comes from the route.
     viewModel { params -> ScamCheckViewModel(safety = get(), shared = params.getOrNull()) }
