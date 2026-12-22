@@ -93,7 +93,7 @@ internal fun Caption(text: String) {
  * need the amount as a number; if it doesn't read back, screen readers hear the text itself.
  */
 @Composable
-internal fun ShownAmount(shown: ResultCard.Shown, style: TextStyle) {
+internal fun ShownAmount(shown: ResultCard.Shown, style: TextStyle, color: Color = Color.Unspecified) {
     val numbering = LocalNumberingStyle.current
     val spoken = remember(shown, numbering) {
         val currency = shown.currency
@@ -105,7 +105,38 @@ internal fun ShownAmount(shown: ResultCard.Shown, style: TextStyle) {
         spokenText = spoken,
         maskedText = maskedAmount(shown.currency?.symbol.orEmpty()),
         style = style,
+        color = color,
     )
+}
+
+/**
+ * A line of a list card: [title] and an optional [subtitle] on the left, the [amount] on the
+ * right with an optional [badge] under it.
+ */
+@Composable
+internal fun DetailLine(
+    title: String,
+    amount: ResultCard.Shown,
+    subtitle: String? = null,
+    amountColor: Color = Color.Unspecified,
+    badge: (@Composable () -> Unit)? = null,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = ValoTheme.spacing.sm)) {
+            Text(title, style = ValoTheme.typography.titleSm, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            subtitle?.let { Caption(it) }
+        }
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xxs)) {
+            ShownAmount(amount, ValoTheme.typography.amountMd, amountColor)
+            badge?.invoke()
+        }
+    }
+}
+
+/** "And N more", under a list the tool cut short. */
+@Composable
+internal fun MoreLine(more: Int) {
+    if (more > 0) Caption(pluralStringResource(R.plurals.assistant_card_more, more, more))
 }
 
 private const val PERCENT = 100f
