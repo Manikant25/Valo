@@ -64,6 +64,13 @@ def test_coverage_wants_the_figure_not_another_one():
     assert not scoring.covers(q, _asked("Yes, you have ₹10,000 until payday.", [run]))
 
 
+def test_a_bracketed_detail_is_not_required():
+    q = _q(tool="compare_periods", must_cover=("change",))
+    run = _run("compare_periods", {}, {"change": "₹10,253 less (14%)"})
+    assert scoring.covers(q, _asked("You spent ₹10,253 less than last month.", [run]))
+    assert not scoring.covers(q, _asked("You spent less than last month (14%).", [run]))
+
+
 def test_a_list_is_covered_by_its_first_amount_and_zero_by_words():
     q = _q(tool="get_pending_refunds", must_cover=("total", "waiting"))
     waiting = [{"payee": "Bazaarly", "amount": "₹3,318", "failed_on": "29 Dec", "instrument": "A/c ••8744"}]

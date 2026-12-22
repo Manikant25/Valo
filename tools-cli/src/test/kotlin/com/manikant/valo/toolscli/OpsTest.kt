@@ -49,6 +49,18 @@ class OpsTest {
     }
 
     @Test
+    fun `payees are named as the app names them, not by their printed handle`() {
+        val response = ask(
+            """{"op": "call", "persona": "freelancer", "tool": "list_transactions",""" +
+                """ "args": {"range": "this_month", "filter": {"merchants": ["City Power Board"]}, "limit": 5}}""",
+        )
+        val payees = response.getValue("result").jsonObject.getValue("rows").jsonArray.map {
+            it.jsonObject.text("payee")
+        }
+        assertTrue(payees.toString(), payees.isNotEmpty() && payees.all { it == "City Power Board" })
+    }
+
+    @Test
     fun `instruments map the generator's ids to the ledger's`() {
         val instruments = ask("""{"op": "instruments", "persona": "family"}""").getValue("instruments").jsonArray
             .map { it.jsonObject }

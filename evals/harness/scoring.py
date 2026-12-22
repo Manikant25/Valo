@@ -122,8 +122,8 @@ def score_answer(question: dict, asked: dict, ids: dict[str, str]) -> dict:
 def covers(question: dict, asked: dict) -> bool:
     """Whether the answer gives the figures `must_cover` names, from the result of the expected tool.
 
-    A string value is covered when every number in it is in the answer, or when it is zero (an
-    answer may say "none" instead); a list by its first item's amount; other values (true/false,
+    A string value is covered when every number in it, leaving out what it puts in brackets, is in
+    the answer, or when it is zero (an answer may say "none" instead); a list by its first item's amount; other values (true/false,
     counts) need only an answer. An answer to a question that expects no figures
     (`expect_unavailable`) only has to exist.
     """
@@ -143,11 +143,14 @@ def covers(question: dict, asked: dict) -> bool:
         if isinstance(value, list):
             value = _amount(value[0]) if value else None
         if isinstance(value, str):
-            wanted = numbers(value)
+            # What a result puts in brackets is a detail, as in "₹10,253 less (14%)": the amount counts.
+            wanted = numbers(_BRACKETED.sub("", value))
             if wanted and wanted != {"0"} and not wanted <= said:
                 return False
     return True
 
+
+_BRACKETED = re.compile(r"\([^)]*\)")
 
 # The keys a list item's amount is under, in the order they are looked for.
 _AMOUNT_KEYS = ("amount", "owed", "unexplained", "total")
