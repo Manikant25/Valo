@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.manikant.valo.core.database.mapper.toEntity
 import com.manikant.valo.core.database.mapper.toModel
+import com.manikant.valo.core.model.ChatRecord
 import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.UserNote
 import kotlinx.coroutines.Dispatchers
@@ -142,6 +143,28 @@ class MigrationTest {
         val (old, new) = notes.all()
         assertEquals(UserNote("n1", "Rent goes to R. Kumar", Instant.fromEpochMilliseconds(0)), old)
         assertEquals("Gym is a yearly plan", new.text)
+    }
+
+    /** Version 4 gains an empty chat history; the notes stay. */
+    @Test
+    fun version4GainsAnEmptyChatHistory() = runTest {
+        helper.createDatabase(TEST_DB, 4).apply {
+            execSQL("INSERT INTO user_notes (id, text, embedding, created_at) VALUES ('n1', 'Rent', X'', 5)")
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB, 5, true, ValoMigrations.MIGRATION_4_5).close()
+
+        val database = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            ValoDatabase::class.java,
+            TEST_DB,
+        ).addMigrations(*ValoMigrations.ALL).build().also(opened::add)
+
+        val chat = RoomChatStore({ database }, Dispatchers.IO)
+        assertEquals(emptyList<ChatRecord>(), chat.all())
+        chat.save(ChatRecord(0, "{}"))
+        assertEquals(listOf(ChatRecord(0, "{}")), chat.all())
+        assertEquals(listOf("n1"), RoomNoteStore({ database }, Dispatchers.IO).all().map { it.id })
     }
 
     private companion object {

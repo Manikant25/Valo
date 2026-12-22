@@ -2,12 +2,16 @@ package com.manikant.valo.core.data
 
 import com.manikant.valo.ai.assistant.FileExampleVectorStore
 import com.manikant.valo.core.data.assistant.AssistantRuntime
+import com.manikant.valo.core.data.assistant.ChatHistory
 import com.manikant.valo.core.data.assistant.DefaultNoteRepository
 import com.manikant.valo.core.data.assistant.NoteRepository
 import com.manikant.valo.core.data.assistant.OnDeviceAssistantRuntime
 import com.manikant.valo.core.data.assistant.PackExampleSelector
 import com.manikant.valo.core.data.assistant.PackNoteCommands
+import com.manikant.valo.core.data.assistant.PackSafety
 import com.manikant.valo.core.data.assistant.PackTermSource
+import com.manikant.valo.core.data.assistant.SafetySource
+import com.manikant.valo.core.data.assistant.StoredChatHistory
 import com.manikant.valo.core.data.fixture.AssetFixtureFiles
 import com.manikant.valo.core.data.fixture.FixtureFiles
 import com.manikant.valo.core.data.home.DefaultHomeRepository
@@ -32,6 +36,7 @@ import com.manikant.valo.core.data.statement.ImporterStatementReader
 import com.manikant.valo.core.data.statement.StatementReader
 import com.manikant.valo.core.database.LedgerStore
 import com.manikant.valo.core.database.ModelAnswerStore
+import com.manikant.valo.core.database.RoomChatStore
 import com.manikant.valo.core.database.RoomLedgerStore
 import com.manikant.valo.core.database.RoomModelAnswerStore
 import com.manikant.valo.core.database.RoomNoteStore
@@ -66,6 +71,10 @@ val dataModule = module {
     single<ModelAnswerStore> {
         val provider = get<ValoDatabaseProvider>()
         RoomModelAnswerStore(database = { provider.database }, ioDispatcher = Dispatchers.IO)
+    }
+    single<ChatHistory> {
+        val provider = get<ValoDatabaseProvider>()
+        StoredChatHistory(RoomChatStore(database = { provider.database }, ioDispatcher = Dispatchers.IO))
     }
     single<NoteRepository> {
         val provider = get<ValoDatabaseProvider>()
@@ -114,6 +123,8 @@ val dataModule = module {
     single<SafeToSpendSource> {
         EngineSafeToSpendSource(pipeline = get(), clock = Clock.System, workDispatcher = Dispatchers.Default)
     }
+    // One gate for the chat and K-03 scam check, made again only when the packs change.
+    single<SafetySource> { PackSafety(regions = get()) }
     single<AssistantRuntime> {
         OnDeviceAssistantRuntime(
             host = get(),
@@ -132,6 +143,7 @@ val dataModule = module {
             terms = PackTermSource(regions = get()),
             notes = get(),
             noteCommands = PackNoteCommands(regions = get()),
+            safety = get(),
         )
     }
 }

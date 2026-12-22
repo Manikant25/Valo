@@ -23,4 +23,5 @@ val databaseModule = module {
     single { get<ValoDatabase>().userNoteDao() }
     single { get<ValoDatabase>().instrumentChoiceDao() }
     single { get<ValoDatabase>().modelAnswerDao() }
+    single { get<ValoDatabase>().chatMessageDao() }
 }

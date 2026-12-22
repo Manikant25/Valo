@@ -51,9 +51,9 @@ fun interface LlmClassifier {
 /**
  * Decides what kind of message a [RawMessage] is with fixed, ordered rules, before any field is
  * extracted. Order matters, and the first rule that fires wins:
- * 1. **Scam** (PROJECT §9): KYC-block threats, prizes and lotteries, "credited by mistake, return
- *    it", disconnection threats, app-install links, requests to share an OTP or PIN, and money
- *    talk with a link or a call-back from a phone number (banks send from registered headers).
+ * 1. **Scam** ([ScamDetector], PROJECT §9): KYC-block threats, prizes and lotteries, "credited by
+ *    mistake, return it", disconnection threats, app-install links, requests to share an OTP or
+ *    PIN, and money talk with a link or a call-back from a phone number.
  * 2. **OTP**, 3. **collect request**, 4. **mandate** ("will be debited", AutoPay set-up),
  *    5. **statement generated** (statements, dues and bill reminders), 6. **notices** that name an
  *    amount that never moved or that another message already reported: a merchant's "payment not
@@ -75,8 +75,7 @@ fun interface LlmClassifier {
  */
 class MessageClassifier(regions: ActiveRegions = ActiveRegions.NONE) {
 
-    private val scamRules: List<Pair<String, Regex>> =
-        regions.classifierRules.filter { it.stage == RuleStage.SCAM }.map { it.name to it.pattern } + SCAM_RULES
+    private val scams = ScamDetector(regions)
 
     /** Noise stages in order; in each, the packs' rules first. */
     private val noiseRules: List<NoiseRule> = NOISE_STAGES.flatMap { (stage, messageClass) ->
@@ -89,7 +88,7 @@ class MessageClassifier(regions: ActiveRegions = ActiveRegions.NONE) {
 
     fun classify(message: RawMessage): Classification {
         val text = message.body.replace(WHITESPACE, " ").trim()
-        val scam = scamRule(text, Senders.isPhoneNumber(message.sender))
+        val scam = scams.rule(text, fromPhone = Senders.isPhoneNumber(message.sender))
         val noise = noiseRules.firstOrNull { it.pattern.containsMatchIn(text) }
         val moneyVerb = moneyVerbs.any { it.containsMatchIn(text) }
         return when {
@@ -123,12 +122,6 @@ class MessageClassifier(regions: ActiveRegions = ActiveRegions.NONE) {
 
     private fun hasAmount(text: String) = amounts.any { it.containsMatchIn(text) }
 
-    private fun scamRule(text: String, fromPhone: Boolean): String? {
-        val byWords = scamRules.firstOrNull { (_, pattern) -> pattern.containsMatchIn(text) }?.first
-        val asks = LINK.containsMatchIn(text) || CALL.containsMatchIn(text) || hasAmount(text)
-        return byWords ?: "scam-phone-sender".takeIf { fromPhone && asks }
-    }
-
     private fun outcome(text: String): TxnOutcome? = when {
         reversed.any { it.containsMatchIn(text) } && !WILL_REVERSE.containsMatchIn(text) -> TxnOutcome.REVERSAL
         FAILED.containsMatchIn(text) -> TxnOutcome.FAILED
@@ -142,29 +135,8 @@ class MessageClassifier(regions: ActiveRegions = ActiveRegions.NONE) {
         val WHITESPACE = Regex("""\s+""")
         val DIGIT = Regex("""\d""")
 
-        fun words(pattern: String) = Regex("""(?<![\p{L}\d])(?:$pattern)(?![\p{L}\d])""", RegexOption.IGNORE_CASE)
-
         /** A number that could be an amount: not part of a masked account (`X1561`) or a longer token. */
         val BARE_NUMBER = Regex("""(?<![\p{L}\d.,])(?:\d{1,3}(?:,\d{2,3})+|\d{1,9})(?:\.\d{1,2})?(?![\p{L}\d])""")
-
-        val LINK =
-            Regex("""https?://|www\.|\b[a-z0-9-]+\.(?:example|com|in|net|org|xyz|top|link)/""", RegexOption.IGNORE_CASE)
-        val CALL = words("""call|contact|whatsapp|send""")
-
-        val SCAM_RULES = listOf(
-            "scam-kyc" to words("""kyc""").and(words("""block\w*|suspend\w*|deactivat\w*|update|expire\w*""")),
-            "scam-prize" to words("""won|winner|lucky\s+draw|lottery|jackpot|prize"""),
-            "scam-wrong-credit" to
-                Regex("""by\s+mistake|wrongly\s+credited|wrong\s+transfer""", RegexOption.IGNORE_CASE),
-            "scam-disconnection" to words("""disconnect\w*"""),
-            "scam-install" to words("""install|download""").and(words("""app|apk""")),
-            "scam-remote-access" to words("""anydesk|teamviewer|quicksupport|screen\s*share"""),
-            "scam-share-secret" to Regex(
-                """(?<!never |not |n't |don't )(?:share|tell|send)\s+(?:the|your|us)?\s*""" +
-                    """(?:otp|pin|cvv)\s+(?:to|with)""",
-                RegexOption.IGNORE_CASE,
-            ),
-        )
 
         /** The classifier's noise stages, in the order they run, and the class each gives. */
         val NOISE_STAGES = listOf(
@@ -224,10 +196,5 @@ class MessageClassifier(regions: ActiveRegions = ActiveRegions.NONE) {
             """pre-?approved|cashback|offer|t&c\s+apply|congrat\w*|reply\s+yes|limit\s+can\s+be\s+increased|""" +
                 """get\s+funds|apply\s+now|discount|voucher""",
         )
-
-        fun Regex.and(other: Regex): Regex {
-            val first = this
-            return Regex("""(?=[\s\S]*(?:${first.pattern}))(?=[\s\S]*(?:${other.pattern}))""", RegexOption.IGNORE_CASE)
-        }
     }
 }

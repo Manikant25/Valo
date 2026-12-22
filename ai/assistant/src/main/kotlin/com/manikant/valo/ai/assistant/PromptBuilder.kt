@@ -98,6 +98,14 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
         }
     }
 
+    /** After an answer with numbers no result, snapshot or note gives ([GroundingChecker]). */
+    fun ungrounded(numbers: List<String>): String =
+        "These numbers in your answer aren't in the results or the snapshot: ${numbers.distinct().joinToString(
+            ", ",
+        )}. " +
+            "Answer again in plain text, copying every amount, date and percentage exactly as the results write " +
+            "them. Never add, convert or estimate."
+
     /** After a reply that looked like a tool call but wasn't valid JSON. */
     fun malformedReply(): String =
         """That wasn't a valid tool call. Reply with exactly one JSON object {"tool": name, "args": {...}}, """ +
