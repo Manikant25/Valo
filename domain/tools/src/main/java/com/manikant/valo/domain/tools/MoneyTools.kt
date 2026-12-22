@@ -23,6 +23,12 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
+/**
+ * `get_owed`'s `owed` for an account with no statement whose captured transactions come out in
+ * credit: what it owes isn't known yet. Said in words, so the model copies it as it is.
+ */
+const val OWED_NOT_KNOWN = "not known yet: import a statement"
+
 /** `get_owed`, `get_upcoming_dues`, `get_safe_to_spend` and `check_affordability`. */
 internal class MoneyTools(private val ledger: ToolLedger, private val scope: ToolScope, private val text: ResultText) {
 
@@ -35,12 +41,15 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
             snapshot,
         ).owed(DateRange(LocalDate(today.year, today.month, 1), today), ledger.owedAnchors)
         val home = snapshot.homeCurrency
-        // Owed and credit apart, both positive: a net total with a minus sign gets misread.
-        val owed = view.lines.map { it.outstanding }.filter { !it.isNegative }.sum(home)
-        val credit = view.lines.map { it.outstanding }.filter { it.isNegative }.sum(home)
+        // Owed and credit apart, both positive: a net total with a minus sign gets misread. An
+        // account whose amount isn't known yet is in neither.
+        val known = view.lines.mapNotNull { it.owed }
+        val owed = known.filter { !it.isNegative }.sum(home)
+        val credit = known.filter { it.isNegative }.sum(home)
         return buildJsonObject {
             put("total_owed", text.money(owed))
             if (credit.isNegative) put("total_credit_balance", text.money(-credit))
+            if (view.unknown.isNotEmpty()) put("accounts_not_known", view.unknown.size)
             putJsonArray("accounts") { view.lines.forEach { addJsonObject { owedLine(it) } } }
         }
     }
@@ -48,12 +57,19 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
     private fun JsonObjectBuilder.owedLine(line: OwedLine) {
         put("name", text.instrument(line.instrumentId))
         // A negative balance is money the card owes the user. Small models drop a minus sign, so it
-        // is said in words (seen on the Fold4: a credit balance was read as a debt).
-        if (line.outstanding.isNegative) {
-            put("owed", text.money(Money.zero(line.outstanding.currency)))
-            put("credit_balance", text.money(-line.outstanding))
-        } else {
-            put("owed", text.money(line.outstanding))
+        // is said in words (seen on the Fold4: a credit balance was read as a debt). Without a
+        // statement, a credit is most often a bill paid for spending from before the ledger began,
+        // so the amount is not known rather than a credit balance.
+        val owed = line.owed
+        when {
+            owed == null -> put("owed", OWED_NOT_KNOWN)
+
+            owed.isNegative -> {
+                put("owed", text.money(Money.zero(owed.currency)))
+                put("credit_balance", text.money(-owed))
+            }
+
+            else -> put("owed", text.money(owed))
         }
         // A paid bill is said in a word: "₹0 unpaid" with a due date reads as something still due.
         if (line.billedUnpaid?.isZero == true) {
@@ -66,7 +82,7 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
                 put("bill_overdue", unpaid && cycle.dueDate < today)
             }
         }
-        if (!line.anchored) put("estimated", true)
+        if (!line.anchored && owed != null) put("estimated", true)
     }
 
     fun upcomingDues(call: ValidCall): JsonObject {

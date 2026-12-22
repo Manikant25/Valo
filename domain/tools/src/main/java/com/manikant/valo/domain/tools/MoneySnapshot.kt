@@ -68,12 +68,15 @@ class MoneySnapshot(private val ledger: ToolLedger) {
         val lines = OwedEngine(snapshot).owed(thisMonth, ledger.owedAnchors).lines
         if (lines.isEmpty()) return null
         val home = snapshot.homeCurrency
-        val owed = lines.map { it.outstanding }.filter { !it.isNegative }.sum(home)
-        val credit = lines.map { it.outstanding }.filter { it.isNegative }.sum(home)
+        val known = lines.filter { it.owed != null }
+        val owed = known.mapNotNull { it.owed }.filter { !it.isNegative }.sum(home)
+        val credit = known.mapNotNull { it.owed }.filter { it.isNegative }.sum(home)
         val creditText = if (credit.isNegative) ", credit_balance ${text.money(-credit)}" else ""
         // As in get_owed: a card with no statement balance yet started from zero.
-        val estimated = if (lines.any { !it.anchored }) " (estimated)" else ""
-        return "Owed on cards: ${text.money(owed)}$creditText$estimated"
+        val estimated = if (known.any { !it.anchored }) " (estimated)" else ""
+        val unknown = lines.filter { it.owed == null }.map { it.instrumentId }
+        val unknownText = if (unknown.isEmpty()) "" else "; not known yet for ${unknown.joinToString()}"
+        return "Owed on cards: ${text.money(owed)}$creditText$estimated$unknownText"
     }
 
     /** Open dues to the end of this month, as `get_upcoming_dues` for `this_month` lists them. */
