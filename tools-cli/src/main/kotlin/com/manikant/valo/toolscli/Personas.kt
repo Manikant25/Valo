@@ -5,7 +5,6 @@ import com.manikant.valo.core.model.Goal
 import com.manikant.valo.core.model.GoalTracking
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
-import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.domain.engines.BalanceAnchor
 import com.manikant.valo.domain.engines.CoverageEngine
 import com.manikant.valo.domain.engines.LedgerSnapshot
@@ -15,8 +14,7 @@ import com.manikant.valo.domain.ledger.golden.FixtureStatement
 import com.manikant.valo.domain.ledger.golden.FixtureStatements
 import com.manikant.valo.domain.ledger.golden.INDIA
 import com.manikant.valo.domain.ledger.golden.PersonaFixture
-import com.manikant.valo.domain.ledger.merchant.MerchantDictionary
-import com.manikant.valo.domain.ledger.merchant.MerchantResolver
+import com.manikant.valo.domain.tools.AssistantLedger
 import com.manikant.valo.domain.tools.ToolLedger
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -36,10 +34,9 @@ import java.io.File
  * it (`:core:data`'s pipeline) and the golden tests check it:
  * - every message received by the end of `today`, read as a perfect extractor would, and every
  *   statement whose period ended before `today`, go through the real [FixtureLedger] reconciler;
- * - merchants, categories and payee names come from the real [MerchantResolver] with the India
- *   pack's dictionary, as the app's `LedgerBuilder` resolves them, plus one user rule per merchant
- *   as in the golden tests;
- * - card and BNPL balances are anchored at their first statement, as `LedgerBuilder` does;
+ * - merchants, categories, payee names, card and BNPL anchors and the tools' ledger come from
+ *   [AssistantLedger], the steps the app's `LedgerBuilder` runs, with the India pack and one user
+ *   rule per merchant as in the golden tests;
  * - the goals are the persona's profile goals;
  * - cash, UPI Lite and wallet balances at each month's start and end stand in for the counts and
  *   balance messages a user would give (the app's `fixtureGapAnchors`), up to `today` only.
@@ -111,14 +108,8 @@ class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
         )
         val statements = loaded.statements.filter { it.periodEnd < today }
         val reconciled = FixtureLedger.reconcile(inbox, statements)
-        // As the app's LedgerBuilder resolves merchants: the pack's dictionary, then the user's rules.
-        val resolutions = MerchantResolver(MerchantDictionary.of(INDIA), FixtureCorrections.oneRulePerMerchant(full))
-            .resolveAll(reconciled.ledger)
-        val ledger = reconciled.ledger.copy(
-            transactions = reconciled.ledger.transactions.map { txn ->
-                resolutions[txn.id]?.let { txn.copy(merchantId = it.merchantId, categoryId = it.categoryId) } ?: txn
-            },
-        )
+        val resolved = AssistantLedger.resolve(reconciled.ledger, INDIA, FixtureCorrections.oneRulePerMerchant(full))
+        val ledger = resolved.ledger
         val snapshot = LedgerSnapshot(
             ledger.instruments,
             ledger.transactions,
@@ -128,10 +119,11 @@ class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
             zone = ZONE,
         )
         val ours = OurIds(full.instruments, ledger.instruments)
-        val owedAnchors = statements.filter { it.owed }.groupBy { it.truthInstrumentId }.mapNotNull { (truth, own) ->
-            val first = own.minBy { it.periodStart }
-            ours.of(truth)?.let { BalanceAnchor(it, first.periodStart, first.openingPrinted) }
+        // As imported: a statement without a number (BNPL) names the instrument the user picked.
+        val imported = statements.map {
+            it.toStatement(it.takeIf { it.last4 == null }?.let { s -> ours.of(s.truthInstrumentId) })
         }
+        val owedAnchors = AssistantLedger.owedAnchors(imported, ledger.instruments, rejected = emptySet())
         val gapTypes = full.instruments.filter { it.type in LedgerSnapshot.GAP_TYPES }
         val gapAnchors = loaded.months.flatMap { month ->
             val dayAfter = month.first.plus(1, DateTimeUnit.MONTH)
@@ -144,14 +136,14 @@ class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
                 )
             }
         }.filter { it.date <= today }.distinct()
-        val tools = ToolLedger(
+        val tools = AssistantLedger.toolLedger(
             snapshot = snapshot,
             today = today,
             style = NumberingStyle.Indian,
+            payeeNames = resolved.payeeNames,
             balanceAnchors = gapAnchors,
             owedAnchors = owedAnchors,
             goals = loaded.goals,
-            names = payeeNames(ledger.transactions, resolutions.mapValues { it.value.displayName }),
         )
         return Built(tools, ours, full.instruments.map { it.id })
     }
@@ -191,20 +183,6 @@ class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
                 )
             }
         }
-
-        /**
-         * Merchant id → the name the resolver settled on, as the app's `LedgerView.payeeNames` gives
-         * it: the most frequent name when a merchant's payments differ, then the first alphabetically.
-         */
-        internal fun payeeNames(transactions: List<Transaction>, names: Map<String, String?>): Map<String, String> =
-            transactions
-                .mapNotNull { txn -> txn.merchantId?.let { id -> names[txn.id]?.let { id to it } } }
-                .groupBy({ it.first }, { it.second })
-                .mapValues { (_, all) ->
-                    all.groupingBy { it }.eachCount().entries
-                        .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
-                        .first().key
-                }
 
         private fun monthBalances(file: File): List<MonthBalances> {
             if (!file.isFile) return emptyList()
