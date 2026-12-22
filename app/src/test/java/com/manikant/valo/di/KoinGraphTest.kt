@@ -5,6 +5,7 @@ import com.manikant.valo.debug.DeveloperScreens
 import com.manikant.valo.domain.regions.ActiveRegions
 import com.manikant.valo.startup.StartupTask
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -64,9 +65,10 @@ class KoinGraphTest {
             Collection::class,
             ActiveRegions::class,
             Set::class,
-            // The alerts module passes its clock and dispatcher itself.
+            // The alerts module passes its clock, dispatcher and the watcher's own scope itself.
             Clock::class,
             CoroutineDispatcher::class,
+            CoroutineScope::class,
         )
     }
 }

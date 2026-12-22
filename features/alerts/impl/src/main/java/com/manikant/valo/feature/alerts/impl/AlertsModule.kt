@@ -1,17 +1,32 @@
 package com.manikant.valo.feature.alerts.impl
 
+import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.feature.alerts.api.UnreadAlerts
+import com.manikant.valo.feature.alerts.impl.notify.AlertNotifier
+import com.manikant.valo.feature.alerts.impl.notify.AlertsChecker
+import com.manikant.valo.feature.alerts.impl.notify.AlertsWatcher
+import com.manikant.valo.feature.alerts.impl.notify.AndroidAlertNotifier
+import com.manikant.valo.feature.alerts.impl.notify.DailyCheckScheduler
+import com.manikant.valo.feature.alerts.impl.notify.WorkManagerDailyCheckScheduler
 import com.manikant.valo.feature.alerts.impl.store.AlertsStore
 import com.manikant.valo.feature.alerts.impl.store.FileAlertsStore
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.koin.android.ext.koin.androidContext
+import org.koin.core.Koin
 import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import java.io.File
 import kotlin.time.Clock
 
-/** Alerts' Koin module, added to the graph by `:app`: the inbox (N-01, and the bell's badge). */
+/**
+ * Alerts' Koin module, added to the graph by `:app`: the inbox (N-01, and the bell's badge) and
+ * the checks that post notifications. `:app` calls [startAlerts] once the graph is up.
+ */
 val alertsModule: Module = module {
     single<AlertsStore> {
         val context = androidContext()
@@ -21,4 +36,25 @@ val alertsModule: Module = module {
     single {
         AlertsInbox(pipeline = get(), store = get(), clock = Clock.System, workDispatcher = Dispatchers.Default)
     } bind UnreadAlerts::class
+    single<AlertNotifier> {
+        val preferences = get<AppPreferencesRepository>()
+        AndroidAlertNotifier(androidContext()) { preferences.preferences.first().numberingStyle }
+    }
+    single { AlertsChecker(store = get(), notifier = get(), clock = Clock.System) }
+    single<DailyCheckScheduler> { WorkManagerDailyCheckScheduler(androidContext(), Clock.System) }
+    single {
+        AlertsWatcher(
+            pipeline = get(),
+            store = get(),
+            checker = get(),
+            scheduler = get(),
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        )
+    }
+}
+
+/** Starts the alert checks for the life of the process; `:app` calls it once, after Koin starts. */
+fun Koin.startAlerts() {
+    // Off the main thread: the watcher's dependencies open files as they are made.
+    CoroutineScope(Dispatchers.Default).launch { get<AlertsWatcher>().start() }
 }
