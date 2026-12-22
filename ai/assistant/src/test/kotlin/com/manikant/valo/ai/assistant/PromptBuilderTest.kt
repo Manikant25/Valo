@@ -85,6 +85,13 @@ class PromptBuilderTest {
     }
 
     @Test
+    fun `answers are kept short, since the result card carries the other figures`() {
+        val system = builder.systemPrompt()
+        assertTrue(system.contains("under 40 words"))
+        assertTrue(system.contains("a card shows figures"))
+    }
+
+    @Test
     fun `the system prompt is fixed, so the runtime can reuse it for every question`() {
         val system = builder.systemPrompt()
         assertEquals(system, builder.systemPrompt())
