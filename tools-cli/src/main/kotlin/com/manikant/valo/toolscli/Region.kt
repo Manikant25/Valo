@@ -27,6 +27,7 @@ class Region(val active: ActiveRegions = ActiveRegions(listOf(IndiaPack))) {
         advice = active.packs.flatMap { pack ->
             pack.adviceQuestions.map { AdvicePhrases(AdviceTopic.of(it.topic), it.phrases) }
         },
+        scamQuestions = active.packs.flatMap { it.scamQuestions },
     )
 
     /** The core's fuzzy terms, then each pack's. */

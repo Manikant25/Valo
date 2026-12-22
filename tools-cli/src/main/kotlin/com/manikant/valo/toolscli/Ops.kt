@@ -52,7 +52,16 @@ class BadRequest(message: String, cause: Throwable? = null) : IllegalArgumentExc
  * documents every op's fields.
  */
 @Suppress("TooManyFunctions") // One function per op, plus the shared request readers.
-class Ops(private val personas: Personas = Personas(), private val region: Region = Region()) {
+class Ops(
+    private val personas: Personas = Personas(),
+    private val region: Region = Region(),
+    /** The llama-server `ask` answers with; `VALO_LLM_URL` by default. Without one, `ask` is refused. */
+    private val llmUrl: String? = System.getenv("VALO_LLM_URL"),
+) {
+
+    private val asker by lazy {
+        Ask(LlamaServerEngine(llmUrl ?: throw BadRequest("ask needs a model: set VALO_LLM_URL")), region)
+    }
 
     private val prompts = PromptBuilder()
     private val resolver = TermResolver(region.terms)
@@ -68,7 +77,20 @@ class Ops(private val personas: Personas = Personas(), private val region: Regio
         "gate" -> gate(request)
         "scam" -> scam(request)
         "extract" -> extract(request)
+        "ask" -> ask(request)
         else -> throw BadRequest("unknown op $op")
+    }
+
+    /**
+     * A question answered as the app answers it, on the model behind [llmUrl]: the safety gate,
+     * then the app's tool loop with its prompt, retries, grounding check and template fallback.
+     * `examples` and `snapshot` work as in [context].
+     */
+    private suspend fun ask(request: JsonObject): JsonObject {
+        val ledger = ledger(request)
+        val examples = selector(request.optString("examples") ?: "retrieved")
+        val withSnapshot = request["snapshot"]?.jsonPrimitive?.boolean ?: true
+        return asker.ask(request.string("question"), ledger, examples, withSnapshot)
     }
 
     /** A tool call on the persona's ledger, after the question's terms set its filter, as the app runs it. */
@@ -266,12 +288,7 @@ class Ops(private val personas: Personas = Personas(), private val region: Regio
         question: String,
         withExamples: Boolean = true,
     ): TurnContext {
-        val selector = when (val mode = if (withExamples) request.optString("examples") ?: "retrieved" else "none") {
-            "retrieved" -> lexical
-            "fixed" -> ExampleSelector.fixed(TurnContextSource.BASIC_EXAMPLES)
-            "none" -> ExampleSelector.fixed(emptyList())
-            else -> throw BadRequest("unknown examples mode $mode")
-        }
+        val selector = selector(if (withExamples) request.optString("examples") ?: "retrieved" else "none")
         val terms = region.terms
         val found = SnapshotContextSource(selector, TermSource { terms }).contextFor(question, ledger)
         val withSnapshot = request["snapshot"]?.jsonPrimitive?.boolean ?: true
@@ -281,6 +298,13 @@ class Ops(private val personas: Personas = Personas(), private val region: Regio
                 ChatTurn(it.jsonObject.string("question"), it.jsonObject.string("answer"))
             },
         )
+    }
+
+    private fun selector(mode: String): ExampleSelector = when (mode) {
+        "retrieved" -> lexical
+        "fixed" -> ExampleSelector.fixed(TurnContextSource.BASIC_EXAMPLES)
+        "none" -> ExampleSelector.fixed(emptyList())
+        else -> throw BadRequest("unknown examples mode $mode")
     }
 
     private fun toolCall(o: JsonObject): ToolCall {

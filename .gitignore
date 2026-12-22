@@ -18,3 +18,6 @@ local.properties
 # Python (evals)
 __pycache__/
 .pytest_cache/
+
+# The eval runner's llama-server log
+evals/reports/**/llama-server-*.log

@@ -48,6 +48,22 @@ class TermResolverTest {
     }
 
     @Test
+    fun `a term word inside the name of a merchant the user paid is that merchant`() {
+        val paid = { name: String -> name.equals("Food Court Express", ignoreCase = true) }
+        assertTrue(resolver.resolve("How much at Food Court Express this month?", paid, paid).terms.isEmpty())
+        val both = resolver.resolve("Food at Food Court Express or anywhere else?", paid, paid).terms.single()
+        assertEquals("food", both.concept)
+        assertEquals("Food", both.phrase)
+        // A name the user never paid is just words.
+        assertEquals(
+            "food",
+            resolver.resolve("How much at Food Court Express?", {
+                false
+            }) { false }.terms.single().concept,
+        )
+    }
+
+    @Test
     fun `a pack's words and merchants join the core concept, and unpaid merchants are dropped`() {
         val car = resolve("What did the gaadi cost me this year?").terms.single()
         assertEquals("car", car.concept)

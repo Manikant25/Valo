@@ -22,8 +22,7 @@ def cli():
 
 
 def test_seed_questions_expected_calls_run_on_the_personas(cli):
-    """Instrument ids are the generator's, mapped to the ledger's here. The personas have no goals
-    yet (they come with the S5 question set), so only goal ids may be unknown."""
+    """Instrument ids are the generator's, mapped to the ledger's here."""
     seeds = read_jsonl(EVALS_DIR / "seeds" / "questions.jsonl")
     rejected = []
     for item in seeds:
@@ -34,9 +33,7 @@ def test_seed_questions_expected_calls_run_on_the_personas(cli):
         args = {k: ids.get(v, v) if k == "instrument" else v for k, v in expected.get("args", {}).items()}
         r = cli.call(item["persona"], expected["tool"], args, question=item["question"])
         if r["status"] != "done":
-            problems = {p["problem"] for p in r["result"]["problems"]}
-            if problems != {"unknown_goal"}:
-                rejected.append((item["id"], r["result"]))
+            rejected.append((item["id"], r["result"]))
     assert not rejected
 
 
