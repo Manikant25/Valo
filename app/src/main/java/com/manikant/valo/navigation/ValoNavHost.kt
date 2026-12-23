@@ -9,6 +9,7 @@ import com.manikant.valo.feature.accounts.impl.accountsSection
 import com.manikant.valo.feature.activity.impl.activitySection
 import com.manikant.valo.feature.alerts.impl.alertsScreen
 import com.manikant.valo.feature.assistant.impl.assistantSection
+import com.manikant.valo.feature.assistant.impl.navigateToChatHistory
 import com.manikant.valo.feature.assistant.impl.navigateToScamCheck
 import com.manikant.valo.feature.assistant.impl.navigateToWhatValoKnows
 import com.manikant.valo.feature.home.api.HomeRoute
@@ -57,6 +58,7 @@ internal fun ValoNavHost(appState: ValoAppState, modifier: Modifier = Modifier) 
         assistantSection(
             onOpenWhatValoKnows = navController::navigateToWhatValoKnows,
             onOpenScamCheck = { navController.navigateToScamCheck() },
+            onOpenChatHistory = navController::navigateToChatHistory,
             onBack = appState::navigateBack,
         )
         planSection(navController = navController, onBack = appState::navigateBack)

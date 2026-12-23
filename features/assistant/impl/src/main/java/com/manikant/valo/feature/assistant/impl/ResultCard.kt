@@ -112,6 +112,8 @@ internal sealed interface ResultCard {
         val leftAfter: Shown,
         val perDayAfter: Shown,
         val daysLeft: Int?,
+        /** What was free before the purchase: only the length of the card's bar, never shown. */
+        val availableBefore: Shown? = null,
     ) : ResultCard
 
     /** `get_recurring`: what repeats, its price, how often and when next. */
