@@ -60,9 +60,10 @@ class MerchantResolver(
 ) {
     private val aliases = dictionary.aliases
     private val regionWords = dictionary.aliases.businessWords
+    private val dictionaryIds = dictionary.merchants.map { it.id }.toSet()
 
     private val rules: List<CompiledRule> = rules.reversed().mapNotNull { rule ->
-        aliases.clean(rule.matcher)?.let { CompiledRule(rule, it.key) }
+        aliases.clean(rule.matcher)?.let { CompiledRule(rule, it) }
     }
 
     /** A resolver that also knows [rule], which wins over every older one. */
@@ -84,13 +85,44 @@ class MerchantResolver(
         )
     }
 
-    /** Each transaction's resolution, by id. */
+    /**
+     * Each transaction's resolution, by id. Every transaction of one merchant gets the same
+     * [MerchantResolution.displayName]: the dictionary's name, else the best way the whole ledger
+     * printed it ([MerchantNames]), so a merchant is called the same in every period and screen.
+     */
     fun resolveAll(ledger: ReconciledLedger): Map<String, MerchantResolution> {
         val names = ledger.transactions.associate { txn -> txn.id to printedNames(ledger, txn) }
         val clusters = Clusters(ledger.transactions.filter { hasMerchant(it.kind) }.map { names.getValue(it.id) })
-        return ledger.transactions.associate { txn ->
+        val resolutions = ledger.transactions.associate { txn ->
             txn.id to resolveNames(names.getValue(txn.id), txn.kind, txn.direction, clusters::canonical)
         }
+        val shown = shownNames(resolutions, names)
+        return resolutions.mapValues { (_, resolution) ->
+            shown[resolution.merchantId]?.let { resolution.copy(displayName = it) } ?: resolution
+        }
+    }
+
+    /**
+     * Merchant id → its one name, for merchants the dictionary doesn't name: the best of every
+     * printing of its transactions and the user's rule that matched them ([MerchantNames]).
+     */
+    private fun shownNames(
+        resolutions: Map<String, MerchantResolution>,
+        printed: Map<String, List<PrintedName>>,
+    ): Map<String, String> {
+        val rulesById = rules.reversed().associateBy { it.rule.id } // The newest rule of an id wins.
+        return resolutions.entries
+            .filter { (_, resolution) -> resolution.merchantId != null && resolution.merchantId !in dictionaryIds }
+            .groupBy({ it.value.merchantId!! }) { (txnId, resolution) ->
+                printed.getValue(txnId) + listOfNotNull(resolution.ruleId?.let(rulesById::get)?.name)
+            }
+            .mapNotNull { (merchantId, printings) ->
+                MerchantNames.best(printings.flatten())?.let {
+                    merchantId to
+                        it.display
+                }
+            }
+            .toMap()
     }
 
     /**
@@ -159,7 +191,9 @@ class MerchantResolver(
     private fun printedNames(ledger: ReconciledLedger, txn: Transaction): List<PrintedName> =
         (ledger.printedCounterparties[txn.id] ?: listOfNotNull(txn.counterparty)).mapNotNull(aliases::clean)
 
-    private class CompiledRule(val rule: Rule, val key: String) {
+    private class CompiledRule(val rule: Rule, val name: PrintedName) {
+        val key: String = name.key
+
         /**
          * The same key, or one a truncation of the other: a rule for "Udupi Tiffin House" matches
          * `UDUPITIFFINHOU*JPR`.
