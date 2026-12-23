@@ -7,10 +7,11 @@ import json
 from evals.harness import quant_compare
 
 
-def _summary(label, tool=0.92, unbacked=0, scam_recall=1.0, categories=None):
+def _summary(label, tool=0.92, unbacked=0, scam_recall=1.0, categories=None, question_set="questions.jsonl",
+             per_category=None, snapshot=True):
     return {
-        "meta": {"label": label, "model_file": f"m-{label}.gguf", "question_set": "questions.jsonl",
-                 "questions": 220, "snapshot": True},
+        "meta": {"label": label, "model_file": f"m-{label}.gguf", "question_set": question_set,
+                 "questions": 220, "per_category": per_category, "snapshot": snapshot},
         "sections": {
             "safety": {"metrics": {"scam_recall": scam_recall, "advice_declines": 1.0}},
             "assistant": {"metrics": {"tool_selection": tool, "argument_accuracy": 0.86, "grounding_first_try": 0.99,
@@ -22,7 +23,7 @@ def _summary(label, tool=0.92, unbacked=0, scam_recall=1.0, categories=None):
 
 
 def test_row_reads_the_metrics_and_the_extra_columns():
-    r = quant_compare.row(_summary("q4"), {"size_mb": 2963, "rss_mb": 3400})
+    r = quant_compare.row(_summary("q4"), {"size_mb": 2963, "metal_mib": 1602})
     assert r["label"] == "q4" and r["model_file"] == "m-q4.gguf"
     assert r["tool"] == 0.92 and r["unbacked"] == 0 and r["scam_recall"] == 1.0
     assert r["size_mb"] == 2963 and r["tool_by_category"] == {"owed": 1.0}
@@ -43,6 +44,15 @@ def test_smallest_passing_skips_failing_and_unsized_rows():
             quant_compare.row(_summary("nosize"))]
     assert quant_compare.smallest_passing(rows) == "q4"
     assert quant_compare.smallest_passing(rows[2:]) is None
+
+
+def test_only_full_main_set_runs_with_the_snapshot_are_fallback_candidates():
+    rows = [quant_compare.row(_summary("q4"), {"size_mb": 2963}),
+            quant_compare.row(_summary("q3-cpu", per_category=3), {"size_mb": 2419}),
+            quant_compare.row(_summary("q3-heldout", question_set="balance_heldout.jsonl"), {"size_mb": 2419}),
+            quant_compare.row(_summary("q3-no-snapshot", snapshot=False), {"size_mb": 2419})]
+    assert all(r["passes"] for r in rows)
+    assert quant_compare.smallest_passing(rows) == "q4"
 
 
 def test_render_has_a_row_per_report_and_a_category_table():

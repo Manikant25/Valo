@@ -8,7 +8,7 @@ Each report is one run_evals run (full question set or a held-out set) on one GG
 named by the report's label. `--info` is an optional JSON object of label -> extra columns measured
 outside run_evals (file size, server memory, machine load). A row passes when the release blockers
 hold (0 unbacked answers, every scam caught) and tool selection is at least 0.9; the smallest
-passing file is the fallback candidate. Prints a Markdown table; `--out` writes the rows as JSON.
+passing file among the full main-set runs is the fallback candidate. Prints a Markdown table; `--out` writes the rows as JSON.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ METRICS = {
 }
 
 COLUMNS = ("label", "size_mb", "questions", "tool", "args", "grounding", "covers", "unbacked", "scam_recall",
-           "advice_declines", "ttft_p50_ms", "answer_p50_ms", "answer_p90_ms", "rss_mb", "load", "passes")
+           "advice_declines", "ttft_p50_ms", "answer_p50_ms", "answer_p90_ms", "metal_mib", "load", "passes")
 
 
 def row(summary: dict, info: dict | None = None) -> dict:
@@ -47,7 +47,7 @@ def row(summary: dict, info: dict | None = None) -> dict:
     meta, sections = summary["meta"], summary["sections"]
     out: dict = {"label": meta.get("label") or meta.get("model"), "model_file": meta.get("model_file"),
                  "question_set": meta.get("question_set"), "questions": meta.get("questions"),
-                 "snapshot": meta.get("snapshot", True)}
+                 "per_category": meta.get("per_category"), "snapshot": meta.get("snapshot", True)}
     for column, (section, metric) in METRICS.items():
         out[column] = sections.get(section, {}).get("metrics", {}).get(metric)
     by_category = sections.get("assistant", {}).get("breakdown", {}).get("by category", {})
@@ -65,9 +65,16 @@ def passes(r: dict) -> bool:
 
 
 def smallest_passing(rows: list[dict]) -> str | None:
-    """The label of the smallest file whose row passes, or None when none does (or sizes are missing)."""
-    ok = [r for r in rows if r["passes"] and r.get("size_mb") is not None]
+    """The label of the smallest file whose full-set row passes, or None when none does.
+
+    Only full runs of the main question set with the snapshot count: a held-out set, a subset or a
+    snapshot-off row is context, not a candidate."""
+    ok = [r for r in rows if r["passes"] and r.get("size_mb") is not None and is_candidate(r)]
     return min(ok, key=lambda r: r["size_mb"])["label"] if ok else None
+
+
+def is_candidate(r: dict) -> bool:
+    return r.get("question_set") == "questions.jsonl" and not r.get("per_category") and r.get("snapshot", True)
 
 
 def render(rows: list[dict]) -> str:
@@ -99,7 +106,7 @@ def fmt(value, column: str) -> str:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("reports", nargs="+", type=Path, help="run_evals .summary.json files, one per row")
-    p.add_argument("--info", type=Path, help="JSON object: label -> extra columns (size_mb, rss_mb, load, …)")
+    p.add_argument("--info", type=Path, help="JSON object: label -> extra columns (size_mb, metal_mib, load, …)")
     p.add_argument("--out", type=Path, help="write the rows and the fallback pick as JSON")
     args = p.parse_args(argv)
     info = json.loads(args.info.read_text(encoding="utf-8")) if args.info else {}
