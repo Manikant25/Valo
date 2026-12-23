@@ -10,5 +10,12 @@
         <uses-native-library
             android:name="libvndksupport.so"
             android:required="false" />
+
+        <!-- The model runs in its own process, so a native crash or an out-of-memory kill there
+             leaves the app running in lite mode. Bound by MessengerLlmTransport; not exported. -->
+        <service
+            android:name=".process.LlmProcessService"
+            android:exported="false"
+            android:process=":llm" />
     </application>
 </manifest>
