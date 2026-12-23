@@ -8,3 +8,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data object SettingsRoute
+
+/** T-05 Valo's brain (APP_SPEC §8.7): the download, its status, device check and licence. */
+@Serializable
+data object BrainRoute

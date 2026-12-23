@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.manikant.valo.core.designsystem.component.EmptyState
+import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
@@ -20,7 +22,8 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
 
 /**
  * T-01 Settings (APP_SPEC §8.7), as a shell: what will be here, and no made-up data. `:app`
- * passes [securitySection] (T-04 Security, from the lock feature). Debug builds pass
+ * passes [onOpenBrain] (T-05 Valo's brain) and [securitySection] (T-04 Security, from the lock
+ * feature). Debug builds pass
  * [developerEntry], the card that opens T-11 Developer; release builds have neither the card nor
  * its text.
  */
@@ -28,6 +31,7 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
 internal fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenBrain: (() -> Unit)? = null,
     securitySection: (@Composable () -> Unit)? = null,
     developerEntry: (@Composable () -> Unit)? = null,
 ) {
@@ -49,6 +53,17 @@ internal fun SettingsScreen(
                 body = stringResource(R.string.settings_empty_body),
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (onOpenBrain != null) {
+                ValoCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = ValoTheme.spacing.gutter)
+                        .testTag(SETTINGS_BRAIN_TAG),
+                    onClick = onOpenBrain,
+                ) {
+                    Text(stringResource(R.string.settings_brain_entry), style = ValoTheme.typography.titleSm)
+                }
+            }
             if (securitySection != null) {
                 Box(Modifier.padding(horizontal = ValoTheme.spacing.gutter)) { securitySection() }
             }
@@ -61,6 +76,9 @@ internal fun SettingsScreen(
 
 /** Lets UI tests find the screen. */
 const val SETTINGS_TEST_TAG = "settings"
+
+/** The entry that opens T-05 Valo's brain. */
+const val SETTINGS_BRAIN_TAG = "settings_brain"
 
 @ValoPreviews
 @Composable

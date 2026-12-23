@@ -1,6 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="settings_title">Settings</string>
     <string name="settings_empty_title">Settings are on their way</string>
     <string name="settings_empty_body">Security, categories and rules, and your data controls will be here. For now, you can change the theme on Home.</string>
+    <string name="settings_brain_entry" tools:ignore="MissingTranslation">Valo\'s brain: download, status and licence</string>
+    <string name="brain_title" tools:ignore="MissingTranslation">Valo\'s brain</string>
+    <string name="brain_size" tools:ignore="MissingTranslation">One-time download: %1$s</string>
+    <string name="brain_status_not_downloaded" tools:ignore="MissingTranslation">Not downloaded. Until it is, Valo Lite answers with the same money picture and alerts.</string>
+    <string name="brain_status_paused" tools:ignore="MissingTranslation">Paused at %1$s of %2$s. It carries on from there.</string>
+    <string name="brain_status_waiting_wifi" tools:ignore="MissingTranslation">Waiting for Wi-Fi.</string>
+    <string name="brain_status_waiting_network" tools:ignore="MissingTranslation">Waiting for a connection.</string>
+    <string name="brain_status_downloading" tools:ignore="MissingTranslation">Downloading: %1$s of %2$s</string>
+    <string name="brain_status_verifying" tools:ignore="MissingTranslation">Checking the download before using it…</string>
+    <string name="brain_status_ready" tools:ignore="MissingTranslation">Ready. It runs on this phone and works offline.</string>
+    <string name="brain_status_lite_device" tools:ignore="MissingTranslation">This phone has too little memory for Valo\'s brain, so Valo Lite runs instead.</string>
+    <string name="brain_status_lite_chosen" tools:ignore="MissingTranslation">Valo Lite is on: no download, simpler answers.</string>
+    <string name="brain_failed_space" tools:ignore="MissingTranslation">Not enough free space. Free up %1$s and try again.</string>
+    <string name="brain_failed_network" tools:ignore="MissingTranslation">The download stopped. Check your connection and try again; it carries on where it stopped.</string>
+    <string name="brain_failed_server" tools:ignore="MissingTranslation">The download server didn\'t send the file. Try again later.</string>
+    <string name="brain_failed_corrupt" tools:ignore="MissingTranslation">The downloaded file didn\'t pass its check, so it was deleted. Try again.</string>
+    <string name="brain_failed_blocked" tools:ignore="MissingTranslation">The download was sent to a server Valo doesn\'t trust, so it stopped.</string>
+    <string name="brain_download" tools:ignore="MissingTranslation">Download</string>
+    <string name="brain_resume" tools:ignore="MissingTranslation">Resume</string>
+    <string name="brain_cancel" tools:ignore="MissingTranslation">Cancel</string>
+    <string name="brain_try_again" tools:ignore="MissingTranslation">Try again</string>
+    <string name="brain_delete" tools:ignore="MissingTranslation">Delete</string>
+    <string name="brain_keep" tools:ignore="MissingTranslation">Keep</string>
+    <string name="brain_delete_title" tools:ignore="MissingTranslation">Delete Valo\'s brain?</string>
+    <string name="brain_delete_body" tools:ignore="MissingTranslation">Valo Lite answers until you download it again (%1$s).</string>
+    <string name="brain_device_title" tools:ignore="MissingTranslation">This phone</string>
+    <string name="brain_device_supported" tools:ignore="MissingTranslation">%1$d GB memory: Valo\'s brain runs well here.</string>
+    <string name="brain_device_warn" tools:ignore="MissingTranslation">%1$d GB memory: Valo\'s brain may be slow on this phone.</string>
+    <string name="brain_device_unsupported" tools:ignore="MissingTranslation">%1$d GB memory: too little for Valo\'s brain. Valo Lite gives the same money picture and alerts.</string>
+    <string name="brain_device_free" tools:ignore="MissingTranslation">Free space: %1$s</string>
+    <string name="brain_mobile_data" tools:ignore="MissingTranslation">Download over mobile data</string>
+    <string name="brain_mobile_data_body" tools:ignore="MissingTranslation">Off: the download waits for Wi-Fi.</string>
+    <string name="brain_use_lite" tools:ignore="MissingTranslation">Use Valo Lite</string>
+    <string name="brain_use_lite_body" tools:ignore="MissingTranslation">Money picture and alerts without Valo\'s brain, with simpler answers.</string>
+    <string name="brain_licence_title" tools:ignore="MissingTranslation">Licence: %1$s</string>
 </resources>

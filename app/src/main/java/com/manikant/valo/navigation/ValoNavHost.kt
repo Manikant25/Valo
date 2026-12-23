@@ -18,6 +18,7 @@ import com.manikant.valo.feature.home.impl.navigateToHomeCoverage
 import com.manikant.valo.feature.lock.impl.SecuritySettingsSection
 import com.manikant.valo.feature.onboarding.impl.onboardingScreen
 import com.manikant.valo.feature.plan.impl.planSection
+import com.manikant.valo.feature.settings.api.BrainRoute
 import com.manikant.valo.feature.settings.impl.settingsScreen
 import com.manikant.valo.feature.widgets.impl.widgetsScreen
 
@@ -67,6 +68,7 @@ internal fun ValoNavHost(appState: ValoAppState, modifier: Modifier = Modifier) 
         alertsScreen(navController = navController, onBack = appState::navigateBack)
         settingsScreen(
             onBack = appState::navigateBack,
+            onOpenBrain = { navController.navigate(BrainRoute) { launchSingleTop = true } },
             securitySection = { SecuritySettingsSection() },
             developerEntry = developerEntry,
         )
