@@ -23,7 +23,7 @@ expected tool with the expected arguments, gives the figures the question must c
 number in the answer is backed.
 
 Writes evals/reports/s5/<date>-<model>-llm-value[-<label>]: `.summary.json`, `.jsonl` (one line
-per message and question) and a local `.md`.
+per message the model was asked about, and per question) and a local `.md`.
 """
 
 from __future__ import annotations
@@ -81,7 +81,9 @@ def main(argv: list[str] | None = None) -> int:
             t0 = time.monotonic()
             pairs = extract_both(cli, items[: args.limit] if args.limit else items)
             extraction[name] = {**extraction_value(pairs), "seconds": round(time.monotonic() - t0)}
-            details += [{"set": name, "templates": t, "with_model": m} for t, m in pairs]
+            # Only the messages the model saw, or that read differently: the rest are the templates' alone.
+            details += [{"set": name, "templates": t, "with_model": m} for t, m in pairs
+                        if m["model_asked"] or t != m]
             print(f"  {name}: {extraction[name]['with_model']['captured']} captured with the model, "
                   f"{extraction[name]['templates']['captured']} without", file=sys.stderr)
         gated_ok = {q["id"]: scoring.score_gate(q, {"gate": cli.gate(q["question"])["verdict"]})

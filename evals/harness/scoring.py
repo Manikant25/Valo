@@ -190,7 +190,8 @@ def score_extraction(item: dict, extracted: dict) -> dict:
     return {"id": item["id"], "split": item.get("split"), "format_id": item.get("format_id"), "is_txn": is_txn,
             "accepted": accepted, "needs_review": review, "amount_ok": amount_ok, "correct": correct,
             "parsed_by": (extracted.get("extraction") or {}).get("parsed_by") if accepted else None,
-            "model_asked": bool(extracted.get("model_asked")), "model_ms": extracted.get("model_ms")}
+            "model_asked": bool(extracted.get("model_asked")), "model_ms": extracted.get("model_ms"),
+            "reasons": extracted.get("reasons")}
 
 
 def rate(hits: int, total: int) -> float | None:
