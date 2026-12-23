@@ -58,10 +58,10 @@ jobs:
           :features:plan:impl:lintDebug :features:plan:api:lintDebug :features:settings:impl:lintDebug :features:settings:api:lintDebug :features:widgets:impl:lintDebug :features:widgets:api:lintDebug
           :app:checkSmsPermissions --stacktrace
 
-      # The LiteRT-LM runtime module's lint. Its unit tests, and the bench's tests and lint, already
-      # run under testDebugUnitTest, testPlayDebugUnitTest and lintPlayDebug above.
+      # The LiteRT-LM runtime and model download modules' lint. Their unit tests, and the bench's
+      # tests and lint, already run under testDebugUnitTest, testPlayDebugUnitTest and lintPlayDebug above.
       - name: Lint the LLM runtime
-        run: ./gradlew :ai:llm-litertlm:lintDebug --stacktrace
+        run: ./gradlew :ai:llm-litertlm:lintDebug :ai:modelstore:lintDebug --stacktrace
 
       # Builds both release APKs and fails if either has debug-only content: the developer screens,
       # the LLM playground, the LiteRT-LM runtime, fixtures or prompts.

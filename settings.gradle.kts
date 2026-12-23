@@ -47,6 +47,7 @@ include(":core:ui")
 include(":ai:assistant")
 include(":ai:llm")
 include(":ai:llm-litertlm")
+include(":ai:modelstore")
 
 include(":domain:engines")
 include(":domain:ingest")
