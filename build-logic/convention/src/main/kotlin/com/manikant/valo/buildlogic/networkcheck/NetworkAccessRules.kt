@@ -6,19 +6,28 @@ import javax.xml.parsers.DocumentBuilderFactory
 /**
  * The network audit (APP_SPEC §5, §11; PLAN S6): what a release build of Valo may reach and ask
  * for. Pure logic, so it can be unit-tested without Gradle; [CheckNetworkAccessTask] feeds it each
- * release variant's merged manifest and the dex files of its APKs.
+ * release variant's merged manifest and the dex files and native libraries of its APKs.
  *
- * The dex check finds every `http://` or `https://` literal in the code that ships, the app's and
- * every library's, and allows only the hosts below. A URL put together at run time from pieces
- * would not show up, so the download host stays a single literal constant.
+ * The binary check finds every `http://` or `https://` literal in the code that ships (dex files
+ * and native libraries, the app's and every library's) and allows only the hosts below. A URL put
+ * together at run time from pieces would not show up, so the download host stays a single literal
+ * constant.
  */
 object NetworkAccessRules {
 
     /**
-     * Hosts Valo connects to: the model download (#46), from Hugging Face, which redirects to its
-     * CDN under `hf.co`. An opted-in exchange-rate host (SG1) gets added here when it exists.
+     * Hosts Valo connects to, read from the model download's own allow-list (`ModelHosts.kt` in
+     * `:ai:modelstore`, #46): `DOWNLOAD_HOST` and its subdomains, and subdomains of `CDN_DOMAIN`,
+     * the same hosts `ModelHosts.isAllowedHost` accepts. An opted-in exchange-rate host (SG1)
+     * gets added the same way when it exists.
      */
-    val CONTACTED_HOSTS = listOf("huggingface.co", "hf.co", "*.hf.co")
+    fun contactedHosts(modelHostsSource: String): List<String> {
+        fun constant(name: String): String =
+            Regex("""const val $name = "([A-Za-z0-9.-]+)"""").find(modelHostsSource)?.groupValues?.get(1)
+                ?: throw IllegalArgumentException("ModelHosts has no const val $name")
+        val download = constant("DOWNLOAD_HOST")
+        return listOf(download, "*.$download", "*.${constant("CDN_DOMAIN")}")
+    }
 
     /**
      * URLs that appear in library code as text, never fetched: XML namespaces and links in
@@ -31,6 +40,15 @@ object NetworkAccessRules {
         "goo.gle",
         "youtrack.jetbrains.com",
         "www.w3.org",
+        // Gson's malformed-JSON message and kotlin-reflect's "file an issue" message.
+        "github.com",
+        "kotl.in",
+        // The model licence notice (ModelCatalog), shown to the user, never fetched by Valo.
+        "www.apache.org",
+        // Native libraries (SQLCipher, LiteRT, LiteRT-LM, androidx): source links and JSON Schema ids.
+        "android.googlesource.com",
+        "www.tensorflow.org",
+        "json-schema.org",
     )
 
     /** APP_SPEC §5 "Never requested", plus the advertising ID. */
@@ -89,15 +107,18 @@ object NetworkAccessRules {
                 .toSet()
         }
 
-    /** One message per URL literal in [dexFiles] whose host isn't allowed; empty when clean. */
-    fun checkDex(dexFiles: Map<String, ByteArray>): List<String> = buildList {
+    /**
+     * One message per URL literal in [dexFiles] whose host is neither in [contacted] (see
+     * [contactedHosts]) nor text-only; empty when clean.
+     */
+    fun checkDex(dexFiles: Map<String, ByteArray>, contacted: List<String>): List<String> = buildList {
         urls(dexFiles).forEach { (name, found) ->
             found.forEach { (scheme, host) ->
                 when {
-                    host.matchesAny(CONTACTED_HOSTS) && scheme != "https" ->
+                    host.matchesAny(contacted) && scheme != "https" ->
                         add("$name: $scheme://$host: Valo's own hosts are HTTPS only")
 
-                    host.matchesAny(CONTACTED_HOSTS) || host.matchesAny(TEXT_ONLY_HOSTS) -> Unit
+                    host.matchesAny(contacted) || host.matchesAny(TEXT_ONLY_HOSTS) -> Unit
 
                     else -> add("$name: $scheme://$host is not an allowed host (NetworkAccessRules)")
                 }

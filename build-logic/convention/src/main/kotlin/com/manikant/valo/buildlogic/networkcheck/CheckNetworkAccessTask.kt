@@ -34,6 +34,11 @@ abstract class CheckNetworkAccessTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val apkDirectory: DirectoryProperty
 
+    /** `ModelHosts.kt`, the model download's allow-list: the hosts Valo may contact. */
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val modelHosts: RegularFileProperty
+
     @get:Internal
     abstract val artifactsLoader: Property<BuiltArtifactsLoader>
 
@@ -44,21 +49,31 @@ abstract class CheckNetworkAccessTask : DefaultTask() {
     fun check() {
         val problems = NetworkAccessRules.checkManifest(mergedManifest.get().asFile.readText()).map { "manifest: $it" }
             .toMutableList()
+        val contacted = NetworkAccessRules.contactedHosts(modelHosts.get().asFile.readText())
         val artifacts = checkNotNull(artifactsLoader.get().load(apkDirectory.get())) { "No APK in $apkDirectory" }
         val hosts = sortedSetOf<String>()
         artifacts.elements.forEach { element ->
             val apk = File(element.outputFile)
             ZipFile(apk).use { zip ->
-                val dex = zip.entries().toList().filter { it.name.endsWith(".dex") }
+                val binaries = zip.entries().toList().filter { it.name.endsWith(".dex") || it.name.endsWith(".so") }
                     .associate { it.name to zip.getInputStream(it).use { input -> input.readBytes() } }
-                problems += NetworkAccessRules.checkDex(dex).map { "${apk.name}: $it" }
-                NetworkAccessRules.urls(dex).values.flatten().forEach { (scheme, host) -> hosts += "$scheme://$host" }
+                problems += NetworkAccessRules.checkDex(binaries, contacted).map { "${apk.name}: $it" }
+                NetworkAccessRules.urls(binaries).values.flatten().forEach { (scheme, host) ->
+                    hosts +=
+                        "$scheme://$host"
+                }
             }
         }
         if (problems.isNotEmpty()) {
             throw GradleException("Network audit failed:\n" + problems.joinToString("\n") { "  - $it" })
         }
-        report.get().asFile.writeText("OK\nURL hosts in the release dex:\n" + hosts.joinToString("") { "  $it\n" })
+        val summary = buildString {
+            appendLine("OK")
+            appendLine("Allowed to contact: ${contacted.joinToString()}")
+            appendLine("URL hosts in the dex files and native libraries:")
+            hosts.forEach { appendLine("  $it") }
+        }
+        report.get().asFile.writeText(summary)
     }
 }
 
@@ -81,8 +96,11 @@ internal fun Project.configureNetworkAccessCheck() {
             mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
             apkDirectory.set(variant.artifacts.get(SingleArtifact.APK))
             artifactsLoader.set(variant.artifacts.getBuiltArtifactsLoader())
+            modelHosts.set(rootProject.layout.projectDirectory.file(MODEL_HOSTS))
             report.set(layout.buildDirectory.file("reports/network-access/${variant.name}.txt"))
         }
         aggregate.configure { dependsOn(variantTask) }
     }
 }
+
+private const val MODEL_HOSTS = "ai/modelstore/src/main/kotlin/com/manikant/valo/ai/modelstore/ModelHosts.kt"
