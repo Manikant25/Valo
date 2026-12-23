@@ -1,5 +1,7 @@
 package com.manikant.valo.core.data.llm
 
+import com.manikant.valo.ai.llm.remote.LlmProcessDiedException
+import com.manikant.valo.ai.llm.remote.LlmUnavailableException
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -76,5 +78,48 @@ class ExtractionModelHostTest {
         host.failedWhileRunning(IllegalStateException("GPU lost"))
         assertTrue(host.status.value.isLite)
         assertNull(host.extractor())
+    }
+
+    @Test
+    fun `a model process that died is loaded again on the next call, not kept lite`() = runTest {
+        val model = FakeExtractionModel()
+        val host = host(model)
+        assertNotNull(host.extractor())
+
+        host.failedWhileRunning(LlmProcessDiedException())
+
+        assertEquals(ModelStatus.Unloaded, host.status.value)
+        assertNull(host.loadedExtractor())
+        assertNotNull(host.extractor())
+        assertEquals(2, model.loads)
+        assertEquals(ModelStatus.Ready("GPU"), host.status.value)
+    }
+
+    @Test
+    fun `a model process killed while idle is noticed and loaded again`() = runTest {
+        val model = FakeExtractionModel()
+        val host = host(model)
+        assertNotNull(host.engine())
+
+        model.engine.die() // the system killed the process for memory
+
+        assertNull(host.loadedEngine)
+        assertNull(host.loadedExtractor())
+        assertNotNull(host.engine())
+        assertEquals(2, model.loads)
+    }
+
+    @Test
+    fun `a process that died too often is lite mode until retry, which lets it start again`() = runTest {
+        val model = FakeExtractionModel(loadFailure = LlmUnavailableException("stopped 3 times"))
+        val host = host(model)
+
+        assertNull(host.extractor())
+        assertTrue((host.status.value as ModelStatus.Lite).reason is LiteReason.LoadFailed)
+
+        model.loadFailure = null
+        host.retry()
+        assertEquals(1, model.resets)
+        assertNotNull(host.extractor())
     }
 }
