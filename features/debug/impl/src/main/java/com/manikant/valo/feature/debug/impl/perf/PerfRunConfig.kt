@@ -10,7 +10,8 @@ package com.manikant.valo.feature.debug.impl.perf
  * - `model`: a file name in the models dir; default the app's model
  * - `mtp`: `on` or `off` (speculative decoding on GPU); default the app's (on)
  * - `delayS`: seconds to wait before anything, to pull the USB cable; default 0
- * - `coolS`: wait up to this long, after the load, for thermal status 0; default 0 (don't wait)
+ * - `coolS`: wait up to this long, after the load, for thermal status 0 and headroom ≤ 0.8;
+ *   default 0 (don't wait)
  * - `gapMs`: pause between questions; default 0, back to back
  */
 internal data class PerfRunConfig(

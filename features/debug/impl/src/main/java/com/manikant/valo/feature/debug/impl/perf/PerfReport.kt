@@ -1,13 +1,16 @@
 package com.manikant.valo.feature.debug.impl.perf
 
+import com.manikant.valo.ai.llm.GenerationStats
 import com.manikant.valo.feature.debug.impl.spotcheck.QuestionResult
 import com.manikant.valo.feature.debug.impl.spotcheck.QuestionSummary
 import com.manikant.valo.feature.debug.impl.spotcheck.SpotQuestion
 import com.manikant.valo.feature.debug.impl.spotcheck.TimedTurn
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /**
@@ -75,6 +78,22 @@ internal data class PerfRow(
         put("battery_temp_after_c", after.batteryTempC)
         put("battery_pct", after.batteryPercent)
         put("plugged", after.plugged)
+        // Each model turn on its own: the runtime's prefill time (its tokens over its rate) next
+        // to the time to first token measured around `generate`, to see where a slow start goes.
+        putJsonArray("turns") {
+            turns.forEach { turn ->
+                addJsonObject {
+                    put("constrained", turn.constrained)
+                    put("ttft_ms", turn.firstTokenMs)
+                    put("wall_ms", turn.wallMs)
+                    put("prefill_tokens", turn.stats?.prefillTokens)
+                    put("prefill_tok_s", turn.stats?.prefillTokensPerSecond?.round1())
+                    put("prefill_ms", turn.stats?.prefillMillis()?.round1())
+                    put("decode_tokens", turn.stats?.decodeTokens)
+                    put("decode_tok_s", turn.stats?.decodeTokensPerSecond?.round1())
+                }
+            }
+        }
         // The spot check's own line, so `spot_check.py score` can read a perf run too.
         put("spot", result.row)
     }
@@ -178,6 +197,11 @@ internal data class PerfSummary(val rows: List<PerfRow>, val start: ThermalSampl
     }
 }
 
+/** The runtime's prefill time for the turn; null when it reports no rate. */
+private fun GenerationStats.prefillMillis(): Double? =
+    if (prefillTokensPerSecond > 0) prefillTokens / prefillTokensPerSecond * MILLIS_PER_SECOND else null
+
+private const val MILLIS_PER_SECOND = 1_000.0
 private const val TENTHS = 10.0
 private const val HUNDREDTHS = 100.0
 

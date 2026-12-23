@@ -35,11 +35,15 @@ internal class PerfRun(
         return rows
     }
 
-    /** Waits up to [seconds] for thermal status 0 (none), checking every few seconds; the last sample. */
-    suspend fun coolDown(seconds: Int): ThermalSample {
+    /**
+     * Waits up to [seconds] for the phone to be cool, checking every few seconds; the last sample.
+     * Cool is thermal status 0 (none) and headroom at most [headroom]: on the Fold4 the status
+     * stays 0 well past a headroom of 1.0, so status alone lets a warm phone start the next run.
+     */
+    suspend fun coolDown(seconds: Int, headroom: Float = COOL_HEADROOM): ThermalSample {
         var sample = probe.sample()
         var waited = 0L
-        while (sample.status > 0 && waited < seconds * MILLIS_PER_SECOND) {
+        while (!sample.cool(headroom) && waited < seconds * MILLIS_PER_SECOND) {
             pause(POLL_MILLIS)
             waited += POLL_MILLIS
             sample = probe.sample()
@@ -47,8 +51,12 @@ internal class PerfRun(
         return sample
     }
 
-    private companion object {
-        const val MILLIS_PER_SECOND = 1_000L
-        const val POLL_MILLIS = 5_000L
+    private fun ThermalSample.cool(limit: Float) = status == 0 && (this.headroom == null || this.headroom <= limit)
+
+    companion object {
+        /** Where the Fold4 sat after a few idle minutes (0.74–0.77 before the first runs). */
+        const val COOL_HEADROOM = 0.8f
+        private const val MILLIS_PER_SECOND = 1_000L
+        private const val POLL_MILLIS = 5_000L
     }
 }

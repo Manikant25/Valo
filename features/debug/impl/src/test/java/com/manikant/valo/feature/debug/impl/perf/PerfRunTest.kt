@@ -120,6 +120,13 @@ class PerfRunTest {
         assertEquals(10_000L, paused)
 
         paused = 0
+        val headrooms = ArrayDeque(listOf(1.05f, 0.9f, 0.7f))
+        val warm = PerfRun({ error("unused") }, { sample(0, headrooms.removeFirst()) }, { paused += it })
+            .coolDown(seconds = 60)
+        assertEquals(0.7f, warm.headroom)
+        assertEquals(10_000L, paused)
+
+        paused = 0
         val hot = PerfRun({ error("unused") }, { sample(3, null) }, { paused += it }).coolDown(seconds = 12)
         assertEquals(3, hot.status)
         assertEquals(15_000L, paused)
