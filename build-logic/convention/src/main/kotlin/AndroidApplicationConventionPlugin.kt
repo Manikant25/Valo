@@ -2,6 +2,7 @@ import com.android.build.api.dsl.ApplicationExtension
 import com.manikant.valo.buildlogic.JAVA_VERSION
 import com.manikant.valo.buildlogic.configureDetekt
 import com.manikant.valo.buildlogic.configureKotlinAndroid
+import com.manikant.valo.buildlogic.configureReleaseSigning
 import com.manikant.valo.buildlogic.configureSpotless
 import com.manikant.valo.buildlogic.configureValoLintChecks
 import com.manikant.valo.buildlogic.libs
@@ -19,6 +20,9 @@ import org.gradle.kotlin.dsl.configure
  * Adds the two distribution flavors from PROJECT.md §13:
  * - `play`: the Play Store build. Contains no SMS code and no SMS permission.
  * - `full`: the direct-APK build with SMS capture. Separate application ID so both can be installed.
+ *
+ * Release builds are signed per flavor from Gradle properties or environment variables when they
+ * are set (`configureReleaseSigning`); otherwise they stay unsigned.
  *
  * `checkSmsPermissions` (part of `check`) reads each variant's merged manifest and fails if a
  * play variant has any SMS permission or receiver, or a full variant has more than READ_SMS and
@@ -45,7 +49,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             }
             flavorDimensions += DISTRIBUTION
             productFlavors {
-                create("play") {
+                create(PLAY) {
                     dimension = DISTRIBUTION
                     isDefault = true
                 }
@@ -70,10 +74,12 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         configureIcuRegexCheck()
         configureValoLintChecks()
         configureSmsManifestCheck(dimension = DISTRIBUTION, fullFlavor = FULL)
+        configureReleaseSigning(flavors = listOf(PLAY, FULL))
     }
 
     private companion object {
         const val DISTRIBUTION = "distribution"
+        const val PLAY = "play"
         const val FULL = "full"
     }
 }
