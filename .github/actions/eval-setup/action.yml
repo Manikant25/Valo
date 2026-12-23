@@ -37,7 +37,8 @@ runs:
 
     - name: Install Android platform 37.1
       shell: bash
-      run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null
+      # Composite steps run bash with pipefail: yes's SIGPIPE when sdkmanager exits must not count.
+      run: '{ yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null'
 
     - uses: actions/setup-python@v5
       with:
