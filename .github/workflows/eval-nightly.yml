@@ -11,8 +11,10 @@ name: Eval nightly
 # - the subset baseline, evals/reports/s5/ci/baseline.*, over its 33 questions.
 # Same tolerance as the subset: a question may get worse when another gets better; the counts hold.
 #
-# Time: the subset's 33 questions take 3.5-5 min on the runner (about 6-9 s each, the runner's speed
-# varies); the full 220 take about 20-30 min, plus about 3 min of setup.
+# Time: the first run took 17 min for the eval (180 asked questions at about 5.6 s each, the rest gated)
+# plus 2 min of setup with the model downloaded. The subset's timings vary by up to 1.5x between
+# runners, so the step gets 65 min and the job 80, which leaves room for a slow runner and the
+# download's retries.
 
 on:
   schedule:
@@ -22,6 +24,8 @@ on:
     paths:
       - '.github/workflows/eval-nightly.yml'
       - '.github/actions/eval-setup/**'
+      - 'evals/harness/ci_check.py'
+      - 'evals/reports/s5/ci/full-baseline.*'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
