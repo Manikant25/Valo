@@ -22,18 +22,21 @@ import java.io.File
 import java.io.IOException
 
 /**
- * [appLockKey] is where the app lock's on/off is kept: [Keys.APP_LOCK_ENABLED], or
- * [DEBUG_APP_LOCK_KEY] in debug builds (see `dataStoreModule`).
+ * [debugBuild]: the app lock's on/off and "Block screenshots" are kept under their own debug keys
+ * ([DebugKeys]), which start absent, so a debug build starts with both off whatever a release build
+ * of the same data chose. See `dataStoreModule`.
  */
 internal class DataStoreAppPreferencesRepository(
     private val dataStore: DataStore<Preferences>,
-    private val appLockKey: Preferences.Key<Boolean> = Keys.APP_LOCK_ENABLED,
+    debugBuild: Boolean = false,
 ) : AppPreferencesRepository {
+
+    private val lockKeys = if (debugBuild) DebugKeys.lockKeys else Keys.lockKeys
 
     override val preferences: Flow<AppPreferences> = dataStore.data
         // A read error must not crash startup: fall back to defaults and let the user re-choose.
         .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
-        .map { it.toAppPreferences(appLockKey) }
+        .map { it.toAppPreferences(lockKeys) }
         .distinctUntilChanged()
 
     override suspend fun setTheme(theme: ThemePreference) {
@@ -41,7 +44,7 @@ internal class DataStoreAppPreferencesRepository(
     }
 
     override suspend fun setAppLockEnabled(enabled: Boolean) {
-        dataStore.edit { it[appLockKey] = enabled }
+        dataStore.edit { it[lockKeys.enabled] = enabled }
     }
 
     override suspend fun setLockTimeout(timeout: LockTimeout) {
@@ -49,7 +52,7 @@ internal class DataStoreAppPreferencesRepository(
     }
 
     override suspend fun setBlockScreenshots(enabled: Boolean) {
-        dataStore.edit { it[Keys.BLOCK_SCREENSHOTS] = enabled }
+        dataStore.edit { it[lockKeys.blockScreenshots] = enabled }
     }
 
     override suspend fun setPrivacyMode(enabled: Boolean) {
@@ -101,20 +104,37 @@ internal class DataStoreAppPreferencesRepository(
         val HOME_CURRENCY = stringPreferencesKey("home_currency")
         val ONBOARDING_STEP = stringPreferencesKey("onboarding_step")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+
+        val lockKeys = LockKeys(enabled = APP_LOCK_ENABLED, blockScreenshots = BLOCK_SCREENSHOTS)
     }
+
+    /** Debug builds only. Absent means off: these never take the [AppLockSettings] defaults. */
+    internal object DebugKeys {
+        val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled_debug")
+        val BLOCK_SCREENSHOTS = booleanPreferencesKey("block_screenshots_debug")
+
+        val lockKeys = LockKeys(enabled = APP_LOCK_ENABLED, blockScreenshots = BLOCK_SCREENSHOTS, absentMeansOff = true)
+    }
+
+    internal class LockKeys(
+        val enabled: Preferences.Key<Boolean>,
+        val blockScreenshots: Preferences.Key<Boolean>,
+        val absentMeansOff: Boolean = false,
+    )
 }
 
 /** Unknown stored values (from a newer or older build) fall back to the defaults. */
-private fun Preferences.toAppPreferences(appLockKey: Preferences.Key<Boolean>): AppPreferences {
+private fun Preferences.toAppPreferences(lockKeys: DataStoreAppPreferencesRepository.LockKeys): AppPreferences {
     val defaults = AppPreferences()
     val keys = DataStoreAppPreferencesRepository.Keys
     return AppPreferences(
         theme = ThemePreference.entries.byKey(this[keys.THEME]) { it.storageKey } ?: defaults.theme,
         appLock = AppLockSettings(
-            enabled = this[appLockKey] ?: defaults.appLock.enabled,
+            enabled = this[lockKeys.enabled] ?: (!lockKeys.absentMeansOff && defaults.appLock.enabled),
             timeout = LockTimeout.entries.byKey(this[keys.LOCK_TIMEOUT]) { it.storageKey }
                 ?: defaults.appLock.timeout,
-            blockScreenshots = this[keys.BLOCK_SCREENSHOTS] ?: defaults.appLock.blockScreenshots,
+            blockScreenshots = this[lockKeys.blockScreenshots]
+                ?: (!lockKeys.absentMeansOff && defaults.appLock.blockScreenshots),
         ),
         privacyMode = this[keys.PRIVACY_MODE] ?: defaults.privacyMode,
         numberingStyle = NumberingStyle.entries.byKey(this[keys.NUMBERING_STYLE]) { it.storageKey },
@@ -155,6 +175,3 @@ internal fun createAppPreferencesDataStore(
 )
 
 internal const val APP_PREFERENCES_FILE = "app_preferences"
-
-/** The app lock's on/off in debug builds; absent means off. An on-disk name: never rename it. */
-internal val DEBUG_APP_LOCK_KEY = booleanPreferencesKey("app_lock_enabled_debug")
