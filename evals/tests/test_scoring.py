@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 from evals.harness import scoring
 
 
@@ -75,9 +78,70 @@ def test_a_list_is_covered_by_its_first_amount_and_zero_by_words():
     q = _q(tool="get_pending_refunds", must_cover=("total", "waiting"))
     waiting = [{"payee": "Bazaarly", "amount": "₹3,318", "failed_on": "29 Dec", "instrument": "A/c ••8744"}]
     run = _run("get_pending_refunds", {}, {"total": "₹3,318", "waiting": waiting})
-    assert scoring.covers(q, _asked("₹3,318 from Bazaarly is still waiting.", [run]))
+    assert scoring.covers(q, _asked("₹3,318 from Bazaarly is still waiting.", [run]), card=False)
     none = _run("get_pending_refunds", {}, {"total": "₹0", "waiting": []})
-    assert scoring.covers(q, _asked("Nothing is pending.", [none]))
+    assert scoring.covers(q, _asked("Nothing is pending.", [none]), card=False)
+
+
+_DUES = {"period": "1 Dec – 31 Dec", "open_count": 2, "open_total": "₹4,284",
+         "dues": [{"label": "Bazaarly", "kind": "emi", "date": "3 Dec", "amount": "₹4,165"},
+                  {"label": "Tunebox", "kind": "subscription", "date": "20 Dec", "amount": "₹119"}]}
+
+
+def test_a_list_the_card_draws_may_be_left_to_the_card():
+    q = _q(tool="get_upcoming_dues", must_cover=("open_total", "dues"))
+    run = _run("get_upcoming_dues", {"range": "this_month"}, _DUES)
+    short = _asked("There are 2 open dues this month totaling ₹4,284.", [run])
+    assert scoring.covers(q, short)
+    assert not scoring.covers(q, short, card=False)
+    row = scoring.score_answer(q, short, {})
+    assert row["covered"] and not row["covered_in_text"]
+
+
+def test_the_headline_figure_still_has_to_be_in_the_words():
+    q = _q(tool="get_upcoming_dues", must_cover=("open_total", "dues"))
+    run = _run("get_upcoming_dues", {"range": "this_month"}, _DUES)
+    assert not scoring.covers(q, _asked("You have two dues this month, Bazaarly first.", [run]))
+    cash = _q(must_cover=("money_out",))
+    flow = _run("get_total_spend", {"range": "this_month", "view": "cash_flow"},
+                {"view": "cash_flow", "money_in": "₹24,750", "money_out": "₹25,588.29", "net": "−₹838.29"})
+    assert not scoring.covers(cash, _asked("There was a net outflow of ₹838.29 this month.", [flow]))
+    assert scoring.covers(cash, _asked("₹25,588.29 left your accounts this month.", [flow]))
+
+
+def test_only_the_card_under_the_answer_counts():
+    q = _q(tool="get_upcoming_dues", must_cover=("open_total", "dues"))
+    dues = _run("get_upcoming_dues", {"range": "this_month"}, _DUES)
+    later = _run("get_owed", {}, {"total_owed": "₹5,000", "accounts": []})
+    unavailable = _run("get_goal_status", {}, {"unavailable": "goal_progress"})
+    short = "There are 2 open dues this month totaling ₹4,284."
+    # The card is drawn from the last run with a card: another tool's result hides this list.
+    assert not scoring.covers(q, _asked(short, [dues, later]))
+    # A run with no card, or one that says `unavailable`, leaves the card where it was.
+    assert scoring.covers(q, _asked(short, [dues, unavailable]))
+    # A Cash flow total's card has no rows.
+    spend = _q(must_cover=("money_out", "by_category"))
+    flow = _run("get_total_spend", {"view": "cash_flow"},
+                {"view": "cash_flow", "money_out": "₹900", "by_category": [{"name": "food", "amount": "₹500"}]})
+    assert not scoring.covers(spend, _asked("₹900 went out.", [flow]))
+
+
+def test_the_card_lists_match_the_apps_cards():
+    """Every list CARD_LISTS counts is one the app's card code reads, and every card tool is named."""
+    repo = Path(__file__).resolve().parents[2]
+    cards = repo / "features/assistant/impl/src/main/java/com/manikant/valo/feature/assistant/impl"
+    source = "\n".join((cards / f).read_text(encoding="utf-8")
+                       for f in ("ResultCard.kt", "MoneyCards.kt", "FindingCards.kt"))
+    schemas = next((repo / "domain/tools/src").rglob("ToolSchemas.kt")).read_text(encoding="utf-8")
+    names = dict(re.findall(r'const val (\w+) = "(\w+)"', schemas))
+    carded = {names[c] for c in re.findall(r"ToolSchemas\.(\w+) ->", source)}
+    assert carded == set(scoring.CARD_LISTS)
+    for tool, lists in scoring.CARD_LISTS.items():
+        for key in lists:
+            if tool == "get_total_spend":
+                assert key.startswith("by_") and 'startsWith(BY)' in source
+            else:
+                assert re.search(rf'cardObjects\("{key}"\)|kindRows\(json, "{key}"', source), (tool, key)
 
 
 def test_an_unavailable_answer_only_has_to_exist():
@@ -99,6 +163,7 @@ def test_targets_and_percentiles():
     assert scoring.meets("scam_recall", 1.0) and not scoring.meets("scam_recall", 0.99)
     assert scoring.meets("unbacked_answers", 0) and not scoring.meets("unbacked_answers", 1)
     assert scoring.meets("tool_selection", 0.92) and scoring.meets("covers_must_cover", 0.1) is None
+    assert "covers_in_text" in scoring.RATES
     assert scoring.percentile([1, 2, 3, 4], 0.5) == 2.5
 
 
