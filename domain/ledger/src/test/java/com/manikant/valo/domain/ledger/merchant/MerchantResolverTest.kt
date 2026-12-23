@@ -55,7 +55,8 @@ class MerchantResolverTest {
             val resolution = withRule.resolve(listOf(it), TxnKind.PURCHASE, Direction.DEBIT)
             assertEquals(it, Categories.DINING_OUT, resolution.categoryId)
             assertEquals(it, "r1", resolution.ruleId)
-            assertEquals(it, "k-udupitiffinhouse", resolution.merchantId)
+            // The rule categorizes; the id stays the merchant's own (#148).
+            assertEquals(it, "k-" + INDIA_ALIASES.clean(it)!!.key, resolution.merchantId)
         }
         val swiggyAsGroceries = withRule.withRule(
             MerchantResolver.ruleFromCorrection("r2", "Swiggy", Categories.GROCERIES, aliases = INDIA_ALIASES),
@@ -207,7 +208,7 @@ class MerchantResolverTest {
         val withRule = MerchantResolver(dictionary = MerchantDictionary.of(INDIA), rules = listOf(rule))
         val resolutions = withRule.resolveAll(ledger(txn("t1", listOf("AUTOCARESERVIC*BLR"))))
         assertEquals("AutoCare Service Centre", resolutions.getValue("t1").displayName)
-        assertEquals("k-autocareservicecentre", resolutions.getValue("t1").merchantId)
+        assertEquals("k-autocareservic", resolutions.getValue("t1").merchantId)
     }
 
     @Test
