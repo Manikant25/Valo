@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.manikant.valo.ai.assistant.AssistantEvent
 import com.manikant.valo.ai.assistant.AssistantRequest
 import com.manikant.valo.ai.assistant.ChatTurn
+import com.manikant.valo.ai.assistant.PromptBuilder
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.assistant.AssistantRuntime
 import com.manikant.valo.core.data.assistant.ChatHistory
@@ -32,8 +33,9 @@ import kotlinx.coroutines.withContext
  * conversations: the screen opens on the last one if it is recent, or on a new chat, which is
  * saved with its first question; each bubble is saved once it's complete. "New chat" starts
  * another, a conversation can be opened from the history, and "Clear chat" deletes the open one.
- * Only this visit's exchanges go back to the model as history: an old answer's figures may be out
- * of date, and the grounding checker accepts numbers from the chat so far.
+ * The open conversation's last finished exchanges go back to the model as history, so a
+ * follow-up keeps its meaning even days later; their figures may be out of date, so the grounding
+ * checker never accepts numbers from them.
  */
 @Suppress("TooManyFunctions") // One function per thing the chat screen does, plus the event bookkeeping.
 internal class ChatViewModel(
@@ -51,9 +53,6 @@ internal class ChatViewModel(
 
     /** The open conversation's id, once it has been saved; null for a new chat not asked anything yet. */
     private var conversation: Deferred<Long?>? = null
-
-    /** The first id of this visit; bubbles below it were read back from [history]. */
-    private var sessionStart = 0L
 
     /**
      * Unloading the model when the app is backgrounded (PROJECT §8): stop the answer and let the
@@ -89,7 +88,6 @@ internal class ChatViewModel(
     private fun show(thread: ChatThread?) {
         val restored = thread?.records.orEmpty().mapNotNull(ChatRecords::read)
         nextId = maxOf(nextId, (restored.maxOfOrNull { it.id } ?: -1L) + 1)
-        sessionStart = nextId
         conversation = thread?.let { CompletableDeferred(it.conversation.id) }
         mutableState.update {
             it.copy(
@@ -306,13 +304,16 @@ internal class ChatViewModel(
             )
         }
 
-    /** This visit's finished exchanges, oldest first, for the prompt's "earlier in this chat". */
+    /**
+     * The open conversation's last finished exchanges, oldest first, for the prompt's "earlier in
+     * this chat": as many as the prompt keeps ([PromptBuilder.MAX_HISTORY]).
+     */
     private fun turns(messages: List<ChatMessage>): List<ChatTurn> =
-        messages.filter { it.id >= sessionStart }.zipWithNext().mapNotNull { (asked, answered) ->
+        messages.zipWithNext().mapNotNull { (asked, answered) ->
             if (asked is ChatMessage.FromUser && answered is ChatMessage.FromValo && answered.finished) {
                 ChatTurn(asked.text, answered.text)
             } else {
                 null
             }
-        }
+        }.takeLast(PromptBuilder.MAX_HISTORY)
 }

@@ -134,6 +134,41 @@ class PromptBuilderTest {
     }
 
     @Test
+    fun `a continued conversation sends its last two exchanges, within the budget`() {
+        // A long conversation reopened from the history: six earlier exchanges with long answers.
+        val conversation = (1..6).map { turn ->
+            ChatTurn(
+                "Question $turn: how much went on eating out and groceries in week $turn, and why so much?",
+                "Week $turn: eating out came to ₹4,${turn}20 over 9 orders and groceries to ₹6,${turn}80. ".repeat(5),
+            )
+        }
+        val question = "Aur pichle mahine se compare karo?"
+
+        // With only the snapshot besides, both of the last two exchanges fit.
+        val light = TurnContext(today, snapshot = snapshot, history = conversation)
+        val message = builder.question(question, light)
+        assertTrue(message, message.contains("Earlier in this chat:"))
+        assertTrue(message.contains(conversation[4].question))
+        assertTrue(message.contains(conversation[5].question))
+        assertFalse(message.contains(conversation[3].question))
+        // Answers are cut, so a long one can't crowd out the snapshot or the question.
+        assertFalse(message.contains(conversation[5].answer.trim()))
+        assertTrue("${builder.tokens(question, light)} tokens", builder.tokens(question, light) <= builder.budget)
+
+        // With examples, notes and terms too, the older exchange goes, then an example, before the last exchange.
+        val heavy = full.copy(history = conversation)
+        val crowded = builder.question(question, heavy)
+        assertTrue("${builder.tokens(question, heavy)} tokens", builder.tokens(question, heavy) <= builder.budget)
+        assertTrue(crowded.contains(conversation[5].question))
+        assertFalse(crowded.contains(conversation[4].question))
+        assertTrue(crowded.contains(examples[0].question))
+        assertFalse(crowded.contains(examples[2].question))
+        assertTrue(crowded.contains("Ramesh"))
+        assertTrue(crowded.contains("Money snapshot"))
+        assertTrue(crowded.endsWith("Question: $question"))
+    }
+
+    @Test
     fun `a result tells the model to answer, and the last one forbids another call`() {
         val done = ToolOutcome.Done(ToolCall("get_owed"), buildJsonObject { put("total_owed", "₹17,559") })
         val next = builder.toolResult(done, callsLeft = 2)

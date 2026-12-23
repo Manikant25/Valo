@@ -26,9 +26,11 @@ data class GroundingResult(val ungrounded: List<String>) {
 
 /**
  * The grounding checker (PROJECT §8): every number in an answer (amounts in any currency and
- * locale format, percentages, dates, counts) must appear in what the turn gave the model: the tool
- * results, the snapshot, the user's notes, the chat so far and today's date. The model never
- * adds, converts or estimates, so a number from nowhere is a mistake, however plausible.
+ * locale format, percentages, dates, counts) must appear in what this turn gave the model: the
+ * question, the tool results, the snapshot, the user's notes and today's date. Earlier turns of
+ * the chat are not a source: their figures may be out of date (a conversation can be continued
+ * days later), so a number found only there is a mistake too. The model never adds, converts or
+ * estimates, so a number from nowhere is a mistake, however plausible.
  *
  * Numbers are compared by value, not by text: "21300" matches "₹21,300", "1.234,56" matches
  * "1,234.56", and "1,23,456" matches "123,456". A separator is read as grouping and, when it is
@@ -45,16 +47,12 @@ object GroundingChecker {
         return GroundingResult(numbers(answer).filter { found -> found.values.none { it in allowed } }.map { it.text })
     }
 
-    /** What a question's answer may take numbers from. */
+    /** What a question's answer may take numbers from: this turn only, never [TurnContext.history]. */
     fun sources(question: String, context: TurnContext, runs: List<ToolOutcome>): List<String> = buildList {
         add(question)
         add("${context.today.day} ${context.today.month.number} ${context.today.year}")
         context.snapshot?.let(::add)
         addAll(context.notes)
-        context.history.forEach {
-            add(it.question)
-            add(it.answer)
-        }
         runs.forEach { add(it.json.toString()) }
     }
 

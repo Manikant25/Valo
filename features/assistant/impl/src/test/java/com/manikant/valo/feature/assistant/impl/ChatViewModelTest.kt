@@ -281,7 +281,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `a recent conversation comes back, and only this visit goes back to the model`() = runTest(dispatcher) {
+    fun `a recent conversation comes back, and its earlier exchange goes back to the model`() = runTest(dispatcher) {
         val history = ChatHistory.inMemory()
         answering()
         chat(history).ask("How much did I spend?", NumberingStyle.Indian)
@@ -294,9 +294,33 @@ class ChatViewModelTest {
 
         second.ask("And last month?", NumberingStyle.Indian)
         testScheduler.advanceUntilIdle()
-        assertEquals(emptyList<Any>(), runtime.requests.last().history)
+        val sent = runtime.requests.last().history
+        assertEquals(listOf("How much did I spend?"), sent.map { it.question })
+        assertEquals(listOf("You've spent ₹21,300."), sent.map { it.answer })
         val id = history.conversations().single().conversation.id
         assertEquals(listOf(0L, 1L, 2L, 3L), history.open(id)?.records?.map { it.id })
+    }
+
+    @Test
+    fun `a continued conversation sends its last two exchanges, and a new chat none`() = runTest(dispatcher) {
+        val history = ChatHistory.inMemory()
+        answering()
+        val vm = chat(history)
+        listOf("Rent?", "Fuel?", "Food?").forEach {
+            vm.ask(it, NumberingStyle.Indian)
+            testScheduler.advanceUntilIdle()
+        }
+        val rent = checkNotNull(vm.state.value.conversationId)
+        vm.newChat()
+        vm.ask("Hi?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptyList<Any>(), runtime.requests.last().history)
+
+        vm.open(rent)
+        testScheduler.advanceUntilIdle()
+        vm.ask("And last month?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("Fuel?", "Food?"), runtime.requests.last().history.map { it.question })
     }
 
     @Test

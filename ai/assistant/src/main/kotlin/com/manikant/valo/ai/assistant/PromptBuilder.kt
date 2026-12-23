@@ -39,8 +39,9 @@ data class TurnContext(
  * today's date, the money snapshot, examples, notes, the last two turns and the question.
  *
  * The system prompt and a question's message stay under [budget] tokens together (target 1,200,
- * so the first token comes fast). When they wouldn't, the oldest history goes first, then
- * examples, then notes; the snapshot and the question always stay.
+ * so the first token comes fast). When they wouldn't, the older history goes first, then
+ * examples, then the last exchange (a follow-up's meaning), then notes; the snapshot and the
+ * question always stay.
  */
 class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, val budget: Int = DEFAULT_BUDGET) {
 
@@ -144,8 +145,9 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
 
     /** [context] with one thing less, or null when nothing optional is left. */
     private fun shorter(context: TurnContext): TurnContext? = when {
-        context.history.isNotEmpty() -> context.copy(history = context.history.drop(1))
+        context.history.size > 1 -> context.copy(history = context.history.drop(1))
         context.examples.isNotEmpty() -> context.copy(examples = context.examples.dropLast(1))
+        context.history.isNotEmpty() -> context.copy(history = emptyList())
         context.notes.isNotEmpty() -> context.copy(notes = context.notes.dropLast(1))
         else -> null
     }
