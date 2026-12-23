@@ -33,6 +33,12 @@ object AssistantLedger {
         val ledger: ReconciledLedger,
         /** Transaction id → the merchant or payee name the resolver settled on. */
         val merchantNames: Map<String, String>,
+        /**
+         * Merchant ids this ledger's merchants could have been known by → their id now
+         * ([MerchantResolver.idAliases]), so an id stored before printings joined two merchants
+         * still finds its merchant.
+         */
+        val merchantAliases: Map<String, String> = emptyMap(),
     ) {
         /** [payeeNames] of this ledger. */
         val payeeNames: Map<String, String> by lazy { payeeNames(ledger.transactions, merchantNames) }
@@ -40,12 +46,13 @@ object AssistantLedger {
 
     /** Fills in [reconciled]'s merchants and categories from [regions]' dictionary, then [rules]. */
     fun resolve(reconciled: ReconciledLedger, regions: ActiveRegions, rules: List<Rule>): Resolved {
-        val resolutions = MerchantResolver(MerchantDictionary.of(regions), rules).resolveAll(reconciled)
+        val resolver = MerchantResolver(MerchantDictionary.of(regions), rules)
+        val resolutions = resolver.resolveAll(reconciled)
         val transactions = reconciled.transactions.map { txn ->
             resolutions[txn.id]?.let { txn.copy(merchantId = it.merchantId, categoryId = it.categoryId) } ?: txn
         }
         val names = resolutions.mapNotNull { (id, resolution) -> resolution.displayName?.let { id to it } }.toMap()
-        return Resolved(reconciled.copy(transactions = transactions), names)
+        return Resolved(reconciled.copy(transactions = transactions), names, resolver.idAliases(reconciled))
     }
 
     /**
@@ -101,6 +108,7 @@ object AssistantLedger {
         balanceAnchors: List<BalanceAnchor> = emptyList(),
         owedAnchors: List<BalanceAnchor> = emptyList(),
         goals: List<Goal> = emptyList(),
+        merchantAliases: Map<String, String> = emptyMap(),
     ): ToolLedger = ToolLedger(
         snapshot = snapshot,
         today = today,
@@ -109,5 +117,6 @@ object AssistantLedger {
         owedAnchors = owedAnchors,
         goals = goals,
         names = payeeNames,
+        merchantAliases = merchantAliases,
     )
 }

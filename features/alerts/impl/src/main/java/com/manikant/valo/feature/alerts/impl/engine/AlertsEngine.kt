@@ -43,7 +43,7 @@ class AlertsEngine {
 
     /** Every alert as of [today], plus the scams in [scams]; unsorted. */
     fun alerts(ledger: LedgerView, today: LocalDate, scams: List<ScamRecord>): List<Alert> =
-        pace(ledger.snapshot, today) + dues(ledger.snapshot, today) + refunds(ledger, today) +
+        pace(ledger.snapshot, today) + dues(ledger.snapshot, today, ledger.merchantAliases) + refunds(ledger, today) +
             scams.distinctBy { it.id }.map { it.toAlert() }
 
     fun pace(snapshot: LedgerSnapshot, today: LocalDate): List<PaceAlert> {
@@ -71,12 +71,23 @@ class AlertsEngine {
         }
     }
 
-    fun dues(snapshot: LedgerSnapshot, today: LocalDate): List<DueAlert> =
-        DuesEngine(snapshot).upcoming(DateRange(today, today.plus(DUE_DAYS, DateTimeUnit.DAY)), today).dues
+    /**
+     * Each due's alert is known by its payee's merchant id; [merchantAliases] (former id → id now)
+     * gives the ids it had under the payee's former ids.
+     */
+    fun dues(
+        snapshot: LedgerSnapshot,
+        today: LocalDate,
+        merchantAliases: Map<String, String> = emptyMap(),
+    ): List<DueAlert> {
+        val formerIds = merchantAliases.entries.groupBy({ it.value }, { it.key })
+        return DuesEngine(snapshot).upcoming(DateRange(today, today.plus(DUE_DAYS, DateTimeUnit.DAY)), today).dues
             .filter { it.status != DueStatus.PAID && !it.overdue && !it.amount.isZero }
             .map { due ->
+                fun idFor(payee: String) = "due:${due.kind}:${due.instrumentId}:$payee:${due.date}"
                 DueAlert(
-                    id = "due:${due.kind}:${due.instrumentId}:${due.payeeId ?: due.label}:${due.date}",
+                    id = idFor(due.payeeId ?: due.label),
+                    formerIds = due.payeeId?.let(formerIds::get).orEmpty().sorted().map(::idFor),
                     at = due.date.minus(DUE_DAYS, DateTimeUnit.DAY).at(snapshot, MORNING),
                     label = due.label,
                     dueKind = due.kind,
@@ -85,6 +96,7 @@ class AlertsEngine {
                     daysLeft = today.daysUntil(due.date),
                 )
             }
+    }
 
     fun refunds(ledger: LedgerView, today: LocalDate): List<RefundAlert> {
         val snapshot = ledger.snapshot

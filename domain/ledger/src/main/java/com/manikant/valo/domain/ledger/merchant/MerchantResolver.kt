@@ -26,7 +26,10 @@ enum class ResolutionSource {
 
 /** The merchant and category of one transaction. */
 data class MerchantResolution(
-    /** A dictionary id, or `k-<key>` for a party only the user's data knows; `null` when the kind has no merchant. */
+    /**
+     * A dictionary id, or `k-<key>` for a party only the user's data knows ([MerchantResolver.resolveAll]
+     * says which key); `null` when the kind has no merchant.
+     */
     val merchantId: String?,
     val displayName: String?,
     val categoryId: String?,
@@ -49,8 +52,14 @@ data class MerchantResolution(
  *
  * Every printing of a transaction (an SMS's descriptor, a notification's name, the statement's
  * UPI ID) is cleaned ([MerchantAliases]) and tried. In [categorize], printings that appear
- * together on one transaction, or where one is a truncation of another, are one merchant, so a
- * merchant nobody knows still gets one id across all its printings.
+ * together on one transaction, that one user rule matches, or where one is a truncation of
+ * another, are one merchant, so a merchant nobody knows still gets one id across all its printings.
+ *
+ * **Ids are stable** (#148): a merchant's id is `k-` + the key of the first printing the ledger
+ * saw of it (its earliest transaction's first source), not of its best printing, so a better
+ * printing arriving later renames the merchant ([MerchantNames]) but keeps its id, and so does a
+ * user's rule. When later printings join two merchants into one, the one seen first keeps its id
+ * and [idAliases] maps the other's (and every id one of its printings would have had) to it.
  */
 class MerchantResolver(
     /** The active region packs' seeds ([MerchantDictionary.of]); its aliases clean every printing. */
@@ -70,9 +79,12 @@ class MerchantResolver(
     fun withRule(rule: Rule): MerchantResolver =
         MerchantResolver(dictionary, this.rules.reversed().map { it.rule } + rule, zone)
 
-    /** The merchant and category of a transaction of [kind] whose sources printed [printed]. */
+    /**
+     * The merchant and category of a transaction of [kind] whose sources printed [printed], on its
+     * own: its id is its first printing's, as if it were the merchant's first transaction.
+     */
     fun resolve(printed: List<String>, kind: TxnKind, direction: Direction): MerchantResolution =
-        resolveNames(printed.mapNotNull(aliases::clean), kind, direction, clusterOf = null)
+        resolveNames(printed.mapNotNull(aliases::clean), kind, direction, idOf = null)
 
     /** [ledger] with every transaction's merchant and category filled in. */
     fun categorize(ledger: ReconciledLedger): ReconciledLedger {
@@ -92,14 +104,27 @@ class MerchantResolver(
      */
     fun resolveAll(ledger: ReconciledLedger): Map<String, MerchantResolution> {
         val names = ledger.transactions.associate { txn -> txn.id to printedNames(ledger, txn) }
-        val clusters = Clusters(ledger.transactions.filter { hasMerchant(it.kind) }.map { names.getValue(it.id) })
+        val clusters = Clusters.of(ledger, names, rules)
         val resolutions = ledger.transactions.associate { txn ->
-            txn.id to resolveNames(names.getValue(txn.id), txn.kind, txn.direction, clusters::canonical)
+            txn.id to resolveNames(names.getValue(txn.id), txn.kind, txn.direction, clusters::idOf)
         }
         val shown = shownNames(resolutions, names)
         return resolutions.mapValues { (_, resolution) ->
             shown[resolution.merchantId]?.let { resolution.copy(displayName = it) } ?: resolution
         }
+    }
+
+    /**
+     * Every merchant id [ledger]'s merchants could have been known by that isn't their id now →
+     * the id now: `k-<key>` of each of a merchant's printings, and of the user rules that match it.
+     * Anything stored against an id (an alert, a filter, a rename) reads it through this, so it
+     * keeps pointing at its merchant after printings join two merchants into one. It needs nothing
+     * stored: the ledger is rebuilt from all its inputs, so every printing an id was ever made from
+     * is still in it.
+     */
+    fun idAliases(ledger: ReconciledLedger): Map<String, String> {
+        val names = ledger.transactions.associate { txn -> txn.id to printedNames(ledger, txn) }
+        return Clusters.of(ledger, names, rules).aliases()
     }
 
     /**
@@ -153,7 +178,7 @@ class MerchantResolver(
         names: List<PrintedName>,
         kind: TxnKind,
         direction: Direction,
-        clusterOf: ((String) -> String)?,
+        idOf: ((String) -> String)?,
     ): MerchantResolution {
         val fixed = Categories.forKind(kind, direction)
         if (!hasMerchant(kind)) return MerchantResolution(null, null, fixed, ResolutionSource.KIND)
@@ -163,7 +188,7 @@ class MerchantResolver(
         val source = sourceOf(rule, known != null, kindDecides = fixed != null || noCategory)
         val matched = rule?.rule?.categoryId ?: known?.categoryId
         return MerchantResolution(
-            merchantId = known?.id ?: rule?.let { "k-${it.key}" } ?: unknownId(names, clusterOf),
+            merchantId = known?.id ?: names.firstOrNull()?.let { "k-" + (idOf?.invoke(it.key) ?: it.key) },
             displayName = known?.displayName ?: shownName(names)?.display,
             categoryId = if (noCategory) null else fixed ?: matched,
             source = source,
@@ -184,10 +209,6 @@ class MerchantResolver(
     private fun shownName(names: List<PrintedName>): PrintedName? =
         names.firstOrNull { !it.isVpa } ?: names.firstOrNull()
 
-    /** `k-<key>` of the merchant's cluster, so every printing of an unknown merchant shares one id. */
-    private fun unknownId(names: List<PrintedName>, clusterOf: ((String) -> String)?): String? =
-        shownName(names)?.key?.let { key -> "k-" + (clusterOf?.invoke(key) ?: key) }
-
     private fun printedNames(ledger: ReconciledLedger, txn: Transaction): List<PrintedName> =
         (ledger.printedCounterparties[txn.id] ?: listOfNotNull(txn.counterparty)).mapNotNull(aliases::clean)
 
@@ -205,34 +226,76 @@ class MerchantResolver(
     }
 
     /**
-     * Printings that are one merchant: those on the same transaction, and those where one key is
-     * a truncation of exactly one other merchant's key. Each group is named by its longest name.
+     * Printings that are one merchant: those on the same transaction, those the same user rule
+     * matches (the newest rule matching a key, as [resolveNames] picks it), and a key that is a
+     * truncation of exactly one other merchant's keys. Truncations are tried longest first, so a
+     * short key (`mobitel`, a UPI ID's local part) whose longer keys (`mobitelrecharg`,
+     * `mobitelrecharge`) are already one merchant joins it; one that starts two merchants' keys
+     * joins neither, since a wrong merge would mix two merchants' spending.
+     *
+     * Each merchant's id key is the first printing of its oldest transaction ([transactions] come
+     * oldest first), so it stays as printings are added.
      */
-    private class Clusters(transactions: Collection<List<PrintedName>>) {
+    private class Clusters(transactions: List<List<PrintedName>>, rules: List<CompiledRule>) {
         private val parent = HashMap<String, String>()
-        private val isName = HashSet<String>()
 
         init {
             transactions.forEach { names ->
                 names.forEach { parent.putIfAbsent(it.key, it.key) }
-                names.filter { !it.isVpa }.forEach { isName += it.key }
                 names.zipWithNext().forEach { (a, b) -> union(a.key, b.key) }
             }
-            val keys = parent.keys.sortedWith(compareBy<String> { it.length }.thenBy { it })
-            keys.filter { it.length >= MIN_RULE_PREFIX }.forEach { short ->
+            val keys = parent.keys.sorted()
+            keys.groupBy { key -> rules.firstOrNull { it.matches(key) } }
+                .forEach { (rule, matched) ->
+                    if (rule !=
+                        null
+                    ) {
+                        matched.zipWithNext().forEach { (a, b) -> union(a, b) }
+                    }
+                }
+            val byLength = keys.sortedWith(compareByDescending<String> { it.length }.thenBy { it })
+            byLength.filter { it.length >= MIN_RULE_PREFIX }.forEach { short ->
                 val longer = keys.filter { it.length > short.length && it.startsWith(short) }.map(::find).toSet()
                 longer.singleOrNull()?.let { union(short, it) }
             }
         }
 
-        private val canonicalOf: Map<String, String> = parent.keys.groupBy(::find).values.flatMap { members ->
-            val best = members.sortedWith(
-                compareBy<String> { it !in isName }.thenByDescending { it.length }.thenBy { it },
-            ).first()
-            members.map { it to best }
+        /** Each group's root → the key its id is made from. */
+        private val idKeys: Map<String, String> = buildMap {
+            transactions.forEach { names -> names.firstOrNull()?.let { putIfAbsent(find(it.key), it.key) } }
+        }
+
+        /**
+         * Each user rule's key → the root of the merchant it is used for, kept for [aliases]: before
+         * #148 a rule gave its merchant the id `k-<rule key>`.
+         */
+        private val ruleKeys: Map<String, String> = rules.mapNotNull { rule ->
+            keys().firstOrNull { key -> rules.firstOrNull { it.matches(key) } === rule }?.let { rule.key to find(it) }
         }.toMap()
 
-        fun canonical(key: String): String = canonicalOf[key] ?: key
+        /** The key of the id of the merchant [key] was printed for. */
+        fun idOf(key: String): String = parent[key]?.let { idKeys[find(key)] } ?: key
+
+        fun aliases(): Map<String, String> {
+            val printed = parent.keys.associate { "k-$it" to "k-" + idOf(it) }
+            val fromRules = ruleKeys.mapNotNull { (ruleKey, root) ->
+                idKeys[root]?.let { "k-$ruleKey" to "k-$it" }
+            }.filter { (old, _) -> old !in printed }
+            return (printed + fromRules).filter { (old, now) -> old != now }
+        }
+
+        private fun keys(): List<String> = parent.keys.sorted()
+
+        companion object {
+            /** The merchants of [ledger]'s transactions that have one, from their [names], oldest first. */
+            fun of(ledger: ReconciledLedger, names: Map<String, List<PrintedName>>, rules: List<CompiledRule>) =
+                Clusters(
+                    ledger.transactions.filter { hasMerchant(it.kind) }
+                        .sortedWith(compareBy({ it.occurredAt }, { it.id }))
+                        .map { names.getValue(it.id) },
+                    rules,
+                )
+        }
 
         private fun find(key: String): String {
             var root = key
