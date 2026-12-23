@@ -201,6 +201,7 @@ internal class OnDeviceAssistantRuntime(
             balanceAnchors = state.fixtureGapAnchors(),
             owedAnchors = state.owedAnchors,
             goals = goals.goals(),
+            merchantAliases = state.ledger.merchantAliases,
         )
     }
 }

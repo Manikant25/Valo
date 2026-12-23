@@ -144,6 +144,7 @@ class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
             balanceAnchors = gapAnchors,
             owedAnchors = owedAnchors,
             goals = loaded.goals,
+            merchantAliases = resolved.merchantAliases,
         )
         return Built(tools, ours, full.instruments.map { it.id })
     }
