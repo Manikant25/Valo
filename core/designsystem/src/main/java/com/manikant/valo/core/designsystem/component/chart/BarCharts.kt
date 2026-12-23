@@ -348,8 +348,9 @@ private val DASH = 2.dp
 @ValoPreviews
 @Composable
 private fun BarChartsPreview() {
-    val chart = ValoTheme.colors.chart
     ValoPreviewTheme {
+        // Read inside the theme: outside it there are no Valo colours yet.
+        val chart = ValoTheme.colors.chart
         Column(
             Modifier.padding(ValoTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),

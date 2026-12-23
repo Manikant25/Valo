@@ -58,6 +58,12 @@ jobs:
           :features:plan:impl:lintDebug :features:plan:api:lintDebug :features:settings:impl:lintDebug :features:settings:api:lintDebug :features:widgets:impl:lintDebug :features:widgets:api:lintDebug
           :app:checkSmsPermissions --stacktrace
 
+      # Screenshot tests (Roborazzi on Robolectric): every @ValoPreviews preview, light and dark,
+      # against the goldens in each module's src/test/screenshots. After a deliberate UI change, run
+      # ./gradlew recordRoborazziDebug and commit the new PNGs; on a failure, the diffs are uploaded.
+      - name: Screenshot tests
+        run: ./gradlew verifyRoborazziDebug --stacktrace
+
       # The LiteRT-LM runtime and model download modules' lint. Their unit tests, and the bench's
       # tests and lint, already run under testDebugUnitTest, testPlayDebugUnitTest and lintPlayDebug above.
       - name: Lint the LLM runtime
@@ -73,4 +79,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: reports
-          path: '**/build/reports/'
+          path: |
+            **/build/reports/
+            **/build/outputs/roborazzi/
