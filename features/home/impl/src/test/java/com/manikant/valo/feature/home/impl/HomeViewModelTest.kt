@@ -1,5 +1,7 @@
 package com.manikant.valo.feature.home.impl
 
+import com.manikant.valo.core.common.feedback.NumberProblem
+import com.manikant.valo.core.common.feedback.ReportSubject
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.home.HomeState
@@ -27,6 +29,7 @@ class HomeViewModelTest {
     private val preferences = FakePreferences(AppPreferences(theme = ThemePreference.Light))
     private val home = FakeHomeRepository()
     private val safeToSpend = FakeSafeToSpendSource()
+    private val reports = FakeNumberReportStore()
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -34,7 +37,7 @@ class HomeViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = HomeViewModel(preferences, home, safeToSpend)
+    private fun viewModel() = HomeViewModel(preferences, home, safeToSpend, reports)
 
     @Test
     fun loadingThenEmptyThenTheMoneyMap() = runTest {
@@ -112,5 +115,14 @@ class HomeViewModelTest {
         collector.cancel()
 
         assertEquals(emptyList<ThemePreference>(), preferences.themeWrites)
+    }
+
+    @Test
+    fun aNumberReportSavesOnlyTheProblemAndTheTotal() = runTest {
+        val subject = ReportSubject.total(HomeTotals.SPENT, "2026-12")
+
+        viewModel().onReportNumber(subject, NumberProblem.DUPLICATE)
+
+        assertEquals(listOf(NumberProblem.DUPLICATE to subject), reports.reports.value.map { it.problem to it.subject })
     }
 }

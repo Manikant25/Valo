@@ -1,5 +1,7 @@
 package com.manikant.valo.feature.home.impl
 
+import com.manikant.valo.core.common.feedback.NumberProblem
+import com.manikant.valo.core.common.feedback.ReportSubject
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.home.HomeRepository
@@ -11,6 +13,8 @@ import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.datastore.LockTimeout
 import com.manikant.valo.core.datastore.OnboardingStep
 import com.manikant.valo.core.datastore.ThemePreference
+import com.manikant.valo.core.datastore.feedback.NumberReport
+import com.manikant.valo.core.datastore.feedback.NumberReportStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
@@ -52,4 +56,14 @@ internal class FakePreferences(initial: AppPreferences = AppPreferences()) : App
     override suspend fun setOnboardingStep(step: OnboardingStep) = Unit
 
     override suspend fun completeOnboarding() = Unit
+}
+
+/** "Looks wrong" reports in memory. */
+internal class FakeNumberReportStore : NumberReportStore {
+    override val reports = MutableStateFlow(emptyList<NumberReport>())
+
+    override suspend fun record(problem: NumberProblem, subject: ReportSubject): NumberReport =
+        NumberReport(problem, subject, "test", 0L).also { report -> reports.update { it + report } }
+
+    override suspend fun clear() = reports.update { emptyList() }
 }

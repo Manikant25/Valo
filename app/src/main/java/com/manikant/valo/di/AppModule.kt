@@ -8,6 +8,7 @@ import com.manikant.valo.capture.statements.statementsModule
 import com.manikant.valo.core.data.dataModule
 import com.manikant.valo.core.database.databaseModule
 import com.manikant.valo.core.datastore.dataStoreModule
+import com.manikant.valo.core.datastore.feedback.feedbackModule
 import com.manikant.valo.core.security.securityModule
 import com.manikant.valo.debug.DeveloperScreens
 import com.manikant.valo.debug.ModelRuntime
@@ -87,6 +88,7 @@ val appModule = module {
 val valoModules: List<Module> = listOf(
     appModule,
     dataStoreModule(debugBuild = BuildConfig.DEBUG),
+    feedbackModule(appVersion = BuildConfig.VERSION_NAME),
     securityModule,
     databaseModule,
     dataModule,

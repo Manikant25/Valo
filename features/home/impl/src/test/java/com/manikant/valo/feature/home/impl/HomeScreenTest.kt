@@ -4,6 +4,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -12,10 +13,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.manikant.valo.core.common.feedback.NumberProblem
+import com.manikant.valo.core.common.feedback.ReportSubject
 import com.manikant.valo.core.data.home.SafeToSpend
 import com.manikant.valo.core.datastore.ThemePreference
 import com.manikant.valo.core.designsystem.component.LocalPrivacyMode
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.core.ui.feedback.NUMBER_LOOKS_WRONG_SAVE_TAG
+import com.manikant.valo.core.ui.feedback.NUMBER_LOOKS_WRONG_TAG
+import com.manikant.valo.core.ui.feedback.numberLooksWrongProblemTag
+import com.manikant.valo.core.ui.feedback.numberLooksWrongTargetTag
 import com.manikant.valo.feature.home.impl.coverage.COVERAGE_SCREEN_TAG
 import com.manikant.valo.feature.home.impl.coverage.CoverageScreen
 import com.manikant.valo.feature.home.impl.coverage.CoverageUiState
@@ -32,6 +39,7 @@ class HomeScreenTest {
     val compose = createComposeRule()
 
     private var coverageOpened = 0
+    private val reported = mutableListOf<Pair<ReportSubject, NumberProblem>>()
 
     private fun show(state: HomeUiState, hidden: Boolean = false, withDeveloperEntry: Boolean = false) {
         compose.setContent {
@@ -42,11 +50,26 @@ class HomeScreenTest {
                         theme = ThemePreference.System,
                         onThemeSelected = {},
                         onOpenCoverage = { coverageOpened++ },
+                        onReportNumber = { subject, problem -> reported += subject to problem },
                         developerEntry = if (withDeveloperEntry) ({ Text(DEVELOPER) }) else null,
                     )
                 }
             }
         }
+    }
+
+    @Test
+    fun aNumberThatLooksWrongIsReportedByNameAndMonthOnly() {
+        show(HomeUiState.Ready(HomePreviewData.snapshot, SafeToSpend.NotAvailableYet))
+
+        compose.onNodeWithTag(NUMBER_LOOKS_WRONG_TAG).performScrollTo().performClick()
+        compose.onNodeWithTag(NUMBER_LOOKS_WRONG_SAVE_TAG).assertIsNotEnabled()
+        compose.onNodeWithTag(numberLooksWrongTargetTag(2)).performClick()
+        compose.onNodeWithTag(numberLooksWrongProblemTag(NumberProblem.WRONG_AMOUNT)).performScrollTo().performClick()
+        compose.onNodeWithTag(NUMBER_LOOKS_WRONG_SAVE_TAG).performClick()
+
+        assertEquals(listOf(ReportSubject.total(HomeTotals.OWED, "2026-12") to NumberProblem.WRONG_AMOUNT), reported)
+        compose.onNodeWithTag(HOME_REPORT_SAVED_TAG).performScrollTo().assertIsDisplayed()
     }
 
     @Test

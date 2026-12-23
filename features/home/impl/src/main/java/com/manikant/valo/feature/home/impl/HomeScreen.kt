@@ -28,6 +28,8 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
+import com.manikant.valo.core.common.feedback.NumberProblem
+import com.manikant.valo.core.common.feedback.ReportSubject
 import com.manikant.valo.core.data.home.HomeSnapshot
 import com.manikant.valo.core.datastore.ThemePreference
 import com.manikant.valo.core.designsystem.character.LocalValoLandingSpot
@@ -49,7 +51,8 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
  * developer screens' entry in debug builds) before anything is captured.
  *
  * One column on phones; two from medium width (the Fold4's inner screen), never stretched wider.
- * The privacy eye in the top bar masks every amount through `LocalPrivacyMode`.
+ * The privacy eye in the top bar masks every amount through `LocalPrivacyMode`. Under the cards,
+ * "Does a number look wrong?" saves a beta report ([onReportNumber]) without the amount.
  */
 @Composable
 internal fun HomeScreen(
@@ -58,6 +61,7 @@ internal fun HomeScreen(
     onThemeSelected: (ThemePreference) -> Unit,
     onOpenCoverage: () -> Unit,
     modifier: Modifier = Modifier,
+    onReportNumber: (ReportSubject, NumberProblem) -> Unit = { _, _ -> },
     developerEntry: (@Composable () -> Unit)? = null,
 ) {
     // Time to full display: the money map, or the empty state, is on screen.
@@ -107,6 +111,7 @@ internal fun HomeScreen(
                         OwedCard(state.snapshot.owed, Modifier.fillMaxWidth())
                         CategoriesCard(state.snapshot.spent, Modifier.fillMaxWidth())
                     }
+                    HomeNumberReport(state, onReportNumber, Modifier.fillMaxWidth())
                 }
             }
             if (state !is HomeUiState.Loading) {

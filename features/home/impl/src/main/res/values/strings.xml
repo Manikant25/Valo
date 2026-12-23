@@ -46,6 +46,9 @@
     <string name="home_owed_not_known" tools:ignore="MissingTranslation">Not known yet</string>
     <string name="home_owed_not_known_note" tools:ignore="MissingTranslation">Some cards have no statement yet, and a bill paid for older spending makes them look in credit. Import a statement so I can show what they owe.</string>
 
+    <!-- After a "Does a number look wrong?" report is saved. English only for now. -->
+    <string name="home_report_saved" tools:ignore="MissingTranslation">Saved, without the amount. Send your reports from Settings, Send feedback.</string>
+
     <!-- Empty state. -->
     <string name="home_empty_title">Nothing to show yet</string>
     <string name="home_empty_body">When your bank messages and statements arrive, I\'ll show what you spent, what you owe and what\'s yours, all worked out on this phone.</string>

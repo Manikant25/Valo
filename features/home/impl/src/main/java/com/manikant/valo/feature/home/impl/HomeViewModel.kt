@@ -2,6 +2,8 @@ package com.manikant.valo.feature.home.impl
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.manikant.valo.core.common.feedback.NumberProblem
+import com.manikant.valo.core.common.feedback.ReportSubject
 import com.manikant.valo.core.data.home.HomeRepository
 import com.manikant.valo.core.data.home.HomeSnapshot
 import com.manikant.valo.core.data.home.HomeState
@@ -9,6 +11,7 @@ import com.manikant.valo.core.data.home.SafeToSpend
 import com.manikant.valo.core.data.home.SafeToSpendSource
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.datastore.ThemePreference
+import com.manikant.valo.core.datastore.feedback.NumberReportStore
 import com.manikant.valo.core.datastore.theme
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,12 +34,14 @@ internal sealed interface HomeUiState {
 /**
  * Home's state: the money map from [HomeRepository] (already worked out, often during the splash)
  * with safe-to-spend beside it, plus the theme choice, which can be tried here until Settings
- * (T-01) has it.
+ * (T-01) has it. "Does a number look wrong?" saves a beta report through [reports]: the kind of
+ * problem and which total, never the amount.
  */
 internal class HomeViewModel(
     private val preferences: AppPreferencesRepository,
     home: HomeRepository,
     safeToSpend: SafeToSpendSource,
+    private val reports: NumberReportStore,
 ) : ViewModel() {
 
     /** Starts from the snapshot already in memory, so a warm Home never flashes its skeletons. */
@@ -56,6 +61,10 @@ internal class HomeViewModel(
 
     fun onThemeSelected(theme: ThemePreference) {
         viewModelScope.launch { preferences.setTheme(theme) }
+    }
+
+    fun onReportNumber(subject: ReportSubject, problem: NumberProblem) {
+        viewModelScope.launch { reports.record(problem, subject) }
     }
 
     private companion object {
