@@ -37,6 +37,9 @@ sealed interface ModelAvailability {
     /** The model file isn't on the phone. */
     data class Missing(val path: String) : ModelAvailability
 
+    /** Lite mode by the device check (too little memory) or the user's choice: don't load it. */
+    data object Off : ModelAvailability
+
     data object Present : ModelAvailability
 }
 
@@ -75,6 +78,9 @@ sealed interface LiteReason {
     data object NoPrompts : LiteReason
 
     data class Missing(val path: String) : LiteReason
+
+    /** The device check or the user chose Valo Lite ([ModelAvailability.Off]). */
+    data object Off : LiteReason
 
     /** The file isn't the expected one (size or SHA-256). */
     data class Unverified(val detail: String) : LiteReason

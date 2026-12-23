@@ -18,6 +18,7 @@
     <string name="debug_model_lite_no_runtime">this build has no model runtime</string>
     <string name="debug_model_lite_no_prompts">the extraction prompt isn\'t packaged</string>
     <string name="debug_model_lite_missing">no model file at %1$s</string>
+    <string name="debug_model_lite_off">Valo Lite (small phone, or chosen in Settings)</string>
     <string name="debug_model_lite_unverified">the model file isn\'t the expected one (%1$s)</string>
     <string name="debug_model_lite_failed">the model didn\'t load or failed (%1$s)</string>
     <string name="debug_model_unloaded">Available; loads when there is work</string>

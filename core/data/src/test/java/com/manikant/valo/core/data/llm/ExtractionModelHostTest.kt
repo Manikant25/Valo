@@ -38,6 +38,18 @@ class ExtractionModelHostTest {
     }
 
     @Test
+    fun `valo lite, by the device check or the user, never loads the model`() = runTest {
+        val model = FakeExtractionModel(availability = ModelAvailability.Off)
+        val host = host(model)
+        assertNull(host.extractor())
+        assertEquals(ModelStatus.Lite(LiteReason.Off), host.status.value)
+        assertEquals(0, model.loads)
+
+        model.availability = ModelAvailability.Present
+        assertNotNull("lite mode is looked at again on each call", host.extractor())
+    }
+
+    @Test
     fun `a file that doesn't verify, or a device that can't load it, is lite mode and never a crash`() = runTest {
         val unverified = FakeExtractionModel(loadFailure = ModelUnavailableException(LiteReason.Unverified("sha256")))
         val host = host(unverified)
