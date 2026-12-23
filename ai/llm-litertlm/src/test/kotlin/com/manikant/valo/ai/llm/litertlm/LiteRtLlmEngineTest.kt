@@ -378,6 +378,57 @@ class LiteRtLlmEngineTest {
         session.close() // Already closed by unload: a no-op.
     }
 
+    @Test
+    fun `unload waits for a close already running on another thread before closing the engine`() = runTest {
+        // The app closes its parent session and unloads right after; the model's process runs
+        // both at once (#162). The engine must not be freed while the parent is being freed.
+        val factory = FakeNativeEngineFactory(conversationSetup = { it.holdClose = true })
+        val engine = engine(factory).apply { load() }
+        val parent = engine.openSession(SessionOptions(systemPrompt = "You are Valo."))
+        val fork = parent.fork()
+        val (parentConversation, forkConversation) = factory.engines.single().conversations
+        forkConversation.releaseClose()
+
+        val closing = async(Dispatchers.Default) { parent.close() }
+        parentConversation.awaitCloseStarted()
+        val unloading = async(Dispatchers.Default) { engine.unload() }
+
+        assertEquals(null, awaitForAWhile(unloading))
+        assertFalse(factory.engines.single().closed)
+        parentConversation.releaseClose()
+        closing.await()
+        unloading.await()
+
+        val log = factory.log.snapshot()
+        assertEquals("engine closed", log.last())
+        assertEquals(listOf("c0 closed", "c1 closed"), log.dropLast(1).filter { it.endsWith("closed") }.sorted())
+        assertEquals(SessionState.Closed, fork.state)
+        assertEquals(0, engine.openSessionCount)
+    }
+
+    @Test
+    fun `a second close waits for the first to free the conversation`() = runTest {
+        val factory = FakeNativeEngineFactory(conversationSetup = { it.holdClose = true })
+        val engine = engine(factory).apply { load() }
+        val session = engine.openSession()
+        val conversation = factory.engines.single().conversations.single()
+
+        val first = async(Dispatchers.Default) { session.close() }
+        conversation.awaitCloseStarted()
+        val second = async(Dispatchers.Default) { session.close() }
+
+        assertEquals(null, awaitForAWhile(second))
+        conversation.releaseClose()
+        first.await()
+        second.await()
+
+        assertEquals(listOf("c0 closed"), factory.log.snapshot())
+        engine.unload()
+        engine.unload()
+        engine.close()
+        assertEquals(listOf("c0 closed", "engine closed"), factory.log.snapshot())
+    }
+
     /**
      * Waits a little real time for [deferred]; null if it isn't done by then. A check that
      * something does NOT happen: it can't fail on a correct engine, only miss a broken one.

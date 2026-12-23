@@ -41,7 +41,8 @@ import kotlin.time.Duration.Companion.seconds
  *   [LlmUnavailableException] once it has died too often. A process that dies while loading is
  *   started again within the same [load] (a backend that crashed in init is skipped next time).
  *
- * [unload] frees the model and disconnects, so the process can stop and give its memory back.
+ * [unload] frees the model and disconnects, so the process can stop and give its memory back. A
+ * death while it unloads doesn't count towards the [RestartPolicy]: the model was going anyway.
  *
  * @param loadParams what [LlmRequest.Load] carries: the runtime's config (model path, backends).
  * @param unloadTimeout how long [unload] waits for the process to confirm before disconnecting anyway.
@@ -61,6 +62,10 @@ class RemoteLlmEngine(
 
         @Volatile
         var dead = false
+
+        /** We asked the process to unload: its model is going away, so a death now isn't a failure. */
+        @Volatile
+        var unloading = false
 
         val calls = ConcurrentHashMap<Long, Channel<LlmReply>>()
 
@@ -182,6 +187,7 @@ class RemoteLlmEngine(
         diedLoaded = false
         val current = loaded ?: return@withLock
         loaded = null
+        current.link.unloading = true
         try {
             withContext(NonCancellable) {
                 withTimeoutOrNull(unloadTimeout) { current.link.start { LlmRequest.Unload(it) }.await() }
@@ -225,7 +231,9 @@ class RemoteLlmEngine(
             if (link.dead) return
             link.dead = true
         }
-        restarts.recordDeath()
+        // A crash while freeing a model we asked to unload (#162) is no reason to give up on
+        // the model: the next load starts it again at once.
+        if (!link.unloading) restarts.recordDeath()
         val error = LlmProcessDiedException()
         link.calls.values.forEach { it.close(error) }
         link.calls.clear()
