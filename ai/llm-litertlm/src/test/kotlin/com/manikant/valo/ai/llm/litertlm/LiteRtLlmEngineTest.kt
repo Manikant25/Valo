@@ -370,6 +370,6 @@ class LiteRtLlmEngineTest {
         }
 
         /** The error the turn ended with, or null if it finished. */
-        fun awaitError(): Throwable? = end.get(2, TimeUnit.SECONDS)
+        fun awaitError(): Throwable? = end.get(FakeConversation.AWAIT_SECONDS, TimeUnit.SECONDS)
     }
 }
