@@ -28,11 +28,22 @@ enum class AlertKind {
 sealed interface Alert {
     /** Stable across runs: the inbox remembers read and dismissed alerts by it. */
     val id: String
+
+    /**
+     * The ids this alert had under its merchant's former ids (#148): printings that joined two
+     * merchants keep the first one's id, so an alert about the other one was read or dismissed
+     * under another id.
+     */
+    val formerIds: List<String> get() = emptyList()
+
     val kind: AlertKind
 
     /** When the alert came about; the inbox lists the newest first. */
     val at: Instant
 }
+
+/** Whether [ids] hold this alert, under its id or a [Alert.formerIds] one. */
+fun Alert.isIn(ids: Collection<String>): Boolean = id in ids || formerIds.any { it in ids }
 
 /** [category] has spent [spent] so far this month, more than its [usual] by the same day of the month. */
 data class PaceAlert(
@@ -58,6 +69,7 @@ data class DueAlert(
     val dueDate: LocalDate,
     val amount: Money,
     val daysLeft: Int,
+    override val formerIds: List<String> = emptyList(),
 ) : Alert {
     override val kind: AlertKind get() = AlertKind.DUE
 }

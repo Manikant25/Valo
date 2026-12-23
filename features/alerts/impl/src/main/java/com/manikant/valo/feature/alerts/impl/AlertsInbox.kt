@@ -6,6 +6,7 @@ import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.feature.alerts.api.UnreadAlerts
 import com.manikant.valo.feature.alerts.impl.engine.Alert
 import com.manikant.valo.feature.alerts.impl.engine.AlertsEngine
+import com.manikant.valo.feature.alerts.impl.engine.isIn
 import com.manikant.valo.feature.alerts.impl.store.AlertsStore
 import com.manikant.valo.feature.alerts.impl.store.ScamRecord
 import kotlinx.coroutines.CoroutineDispatcher
@@ -46,7 +47,7 @@ class AlertsInbox(
 
     /** The inbox: alerts not dismissed, newest first; `null` while the ledger is restored. */
     val alerts: Flow<List<InboxAlert>?> = combine(everything, store.state) { all, stored ->
-        all?.filter { it.id !in stored.dismissed }?.map { InboxAlert(it, it.id in stored.read) }
+        all?.filter { !it.isIn(stored.dismissed) }?.map { InboxAlert(it, it.isIn(stored.read)) }
     }.distinctUntilChanged()
 
     override val count: Flow<Int> = alerts.map { list -> list?.count { !it.read } ?: 0 }.distinctUntilChanged()

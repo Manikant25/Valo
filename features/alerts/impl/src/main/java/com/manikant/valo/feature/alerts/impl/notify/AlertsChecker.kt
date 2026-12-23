@@ -7,6 +7,7 @@ import com.manikant.valo.feature.alerts.impl.engine.AlertKind
 import com.manikant.valo.feature.alerts.impl.engine.AlertsEngine
 import com.manikant.valo.feature.alerts.impl.engine.PaceAlert
 import com.manikant.valo.feature.alerts.impl.engine.ScamAlert
+import com.manikant.valo.feature.alerts.impl.engine.isIn
 import com.manikant.valo.feature.alerts.impl.store.AlertSettings
 import com.manikant.valo.feature.alerts.impl.store.AlertsState
 import com.manikant.valo.feature.alerts.impl.store.AlertsStore
@@ -49,7 +50,7 @@ class AlertsChecker(private val store: AlertsStore, private val notifier: AlertN
         val now = clock.now()
         val today = now.toLocalDateTime(state.ledger.snapshot.zone).date
         val candidates = engine.alerts(state.ledger, today, stored.scams)
-            .filter { it.kind in kinds && it.id !in stored.seen && it.id !in stored.dismissed }
+            .filter { it.kind in kinds && !it.isIn(stored.seen) && !it.isIn(stored.dismissed) }
             .sortedBy { it.at }
         if (candidates.isEmpty()) return@withLock
 
