@@ -21,8 +21,14 @@ jobs:
   # dependency review see Gradle dependencies (Python and Actions are read from their files). On a
   # pull request from this repository, dependency review then fails on a new dependency with a
   # known high or critical vulnerability.
+  #
+  # Needs the repository's dependency graph (Settings → Advanced Security), which submission and
+  # review refuse to work without. Off until the repository variable DEPENDENCY_GRAPH is "true", so
+  # the job doesn't fail while the graph is disabled.
   dependencies:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      vars.DEPENDENCY_GRAPH == 'true' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
