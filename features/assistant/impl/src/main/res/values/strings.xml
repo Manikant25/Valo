@@ -45,6 +45,8 @@
     <string name="assistant_card_due_on">Due %1$s</string>
     <string name="assistant_card_overdue_since">Overdue since %1$s</string>
     <string name="assistant_card_estimated">Estimated</string>
+    <string name="assistant_card_not_known">Not known yet</string>
+    <string name="assistant_card_needs_statement">Import a statement to see it</string>
     <string name="assistant_card_dues">Still to pay</string>
     <string name="assistant_card_nothing_due">Nothing left to pay</string>
     <string name="assistant_card_partly_paid">Partly paid</string>

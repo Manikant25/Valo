@@ -65,11 +65,11 @@ private fun SpentView.toSummary() = SpentSummary(
 private fun PipelineState.owedSummary(snapshot: LedgerSnapshot, period: DateRange, refs: InstrumentRefs): OwedSummary {
     val owed = OwedEngine(snapshot).owed(period, owedAnchors)
     return OwedSummary(
-        total = owed.total,
+        total = owed.knownTotal,
         accounts = owed.lines.map { line ->
             OwedAccount(
                 instrument = refs.of(line.instrumentId, InstrumentType.CREDIT_CARD),
-                outstanding = line.outstanding,
+                outstanding = line.owed,
                 bill = line.bill(asOf = period.endInclusive),
                 anchored = line.anchored,
             )

@@ -275,9 +275,12 @@ internal fun OwedCard(owed: OwedSummary, modifier: Modifier = Modifier) {
         ) {
             owed.accounts.forEach { OwedRow(it, highlighted = it == nearest) }
         }
-        if (owed.accounts.any { !it.anchored }) {
-            Caption(stringResource(R.string.home_owed_unanchored), Modifier.padding(top = ValoTheme.spacing.md))
+        val note = when {
+            owed.notKnown.isNotEmpty() -> R.string.home_owed_not_known_note
+            owed.accounts.any { !it.anchored } -> R.string.home_owed_unanchored
+            else -> null
         }
+        note?.let { Caption(stringResource(it), Modifier.padding(top = ValoTheme.spacing.md)) }
     }
 }
 
@@ -297,7 +300,16 @@ private fun OwedRow(account: OwedAccount, highlighted: Boolean) {
                 modifier = Modifier.weight(1f, fill = false),
             )
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-                AmountText(amount = account.outstanding)
+                val outstanding = account.outstanding
+                if (outstanding != null) {
+                    AmountText(amount = outstanding)
+                } else {
+                    Text(
+                        text = stringResource(R.string.home_owed_not_known),
+                        style = ValoTheme.typography.bodyMd,
+                        color = ValoTheme.colors.content.secondary,
+                    )
+                }
             }
         }
         val bill = account.bill ?: return@Column

@@ -11,6 +11,7 @@ import com.manikant.valo.core.data.pipeline.ModelQueue
 import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.model.LinkType
 import com.manikant.valo.core.model.MessageClass
+import com.manikant.valo.core.model.ParsedBy
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.feature.debug.impl.accounts.AccountLedgerViewModel
 import com.manikant.valo.feature.debug.impl.accounts.AccountsViewModel
@@ -142,6 +143,23 @@ class ScreenViewModelsTest {
         viewModel.toggleOutcome(MessageOutcome.ACCEPTED)
         assertEquals(listOf("m4"), state.value.rows.map { it.messageId })
         assertEquals(mapOf(MessageClass.TRANSACTION to 3, MessageClass.OTP to 1), state.value.classes)
+    }
+
+    @Test
+    fun `messages filter by the parser that read them, and say which one did`() = runTest {
+        val viewModel = MessagesViewModel(repository)
+        val state = collect(viewModel.uiState)
+        assertEquals(mapOf(ParsedBy.TEMPLATE to 2), state.value.parsers)
+        assertEquals(listOf(null, null, ParsedBy.TEMPLATE, ParsedBy.TEMPLATE), state.value.rows.map { it.parsedBy })
+
+        viewModel.toggleParser(ParsedBy.TEMPLATE)
+        assertEquals(listOf("m2", "m1"), state.value.rows.map { it.messageId })
+
+        viewModel.toggleParser(ParsedBy.LLM)
+        assertTrue("nothing here was read by the model", state.value.rows.isEmpty())
+
+        viewModel.toggleParser(ParsedBy.LLM)
+        assertEquals(4, state.value.rows.size)
     }
 
     @Test

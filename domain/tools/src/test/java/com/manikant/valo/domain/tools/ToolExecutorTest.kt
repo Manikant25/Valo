@@ -3,6 +3,8 @@ package com.manikant.valo.domain.tools
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.engines.BalanceAnchor
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -206,12 +208,43 @@ class ToolExecutorTest {
             ),
             links = emptyList(),
         )
-        val result = ToolExecutor(ToolLedger(overpaid, today, NumberingStyle.Indian)).execute(ToolCall("get_owed")).json
+        // The statement said nothing was owed at the start of the month, so the credit is real.
+        val statement = BalanceAnchor("card", LocalDate(2026, 12, 1), DecemberLedger.rupees(0))
+        val result = ToolExecutor(ToolLedger(overpaid, today, NumberingStyle.Indian, owedAnchors = listOf(statement)))
+            .execute(ToolCall("get_owed")).json
         assertEquals("₹0", result.text("total_owed"))
         assertEquals("₹1,000", result.text("total_credit_balance"))
         val owed = result.list("accounts").single()
         assertEquals("₹0", owed.text("owed"))
         assertEquals("₹1,000", owed.text("credit_balance"))
+        assertNull(owed["estimated"])
+    }
+
+    @Test
+    fun `a card with no statement that comes out in credit owes an amount not known yet`() {
+        // The December ledger has no statement for the card: its ₹15,000 bill payment settles spending
+        // from before the ledger began, more than the ₹10,300 captured since, so it isn't a credit.
+        val result = run("""{"tool": "get_owed", "args": {}}""")
+        assertEquals("₹0", result.text("total_owed"))
+        assertNull(result["total_credit_balance"])
+        assertEquals("1", result.text("accounts_not_known"))
+        val owed = result.list("accounts").single()
+        assertEquals(OWED_NOT_KNOWN, owed.text("owed"))
+        assertNull(owed["credit_balance"])
+        assertNull("not known is not an estimate", owed["estimated"])
+    }
+
+    @Test
+    fun `a card with no statement that still owes something is an estimate`() {
+        val owing = snapshot.copy(
+            transactions = transactions.filter { it.id != "bill-card" },
+            links = emptyList(),
+        )
+        val result = ToolExecutor(ToolLedger(owing, today, NumberingStyle.Indian)).execute(ToolCall("get_owed")).json
+        assertNull(result["accounts_not_known"])
+        val owed = result.list("accounts").single()
+        assertEquals(result.text("total_owed"), owed.text("owed"))
+        assertEquals("true", owed.text("estimated"))
     }
 
     @Test

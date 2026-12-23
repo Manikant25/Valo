@@ -54,9 +54,16 @@ internal object IndiaFormats {
 
     private fun credit(kind: TxnKind = TxnKind.INCOME) = Shape.Transaction(Direction.CREDIT) { kind }
 
-    /** The kind a payment-rail label gives away (`INT.PD`, `UPI-REV`, `ATM`, `CHRG`), else [default]. */
+    /**
+     * The kind a payment-rail label gives away (`INT.PD`, `UPI-REV`, `ATM`, `CHRG`), else [default].
+     * A NACH debit to a lender is a loan instalment, as in the banks' own NACH alerts.
+     */
     private fun byMode(direction: Direction, default: TxnKind) = Shape.Transaction(direction) { groups ->
-        MODE_KINDS[groups["mode"]?.uppercase()] ?: default
+        val mode = groups["mode"]?.uppercase()
+        when {
+            direction == Direction.DEBIT && mode == NACH && groups["merchant"]?.let(::isLender) == true -> TxnKind.EMI
+            else -> MODE_KINDS[mode] ?: default
+        }
     }
 
     val ALL: List<MessageFormat> by lazy { SYNTHETIC_FORMATS + BANK_FORMATS }
@@ -199,14 +206,22 @@ internal object IndiaFormats {
     /** `2026-03-05:19:22:11`: the date is read, the time is only matched. */
     private const val ISO_STAMP = """(?<date>\d{4}-\d{2}-\d{2}):\d{2}:\d{2}:\d{2}"""
 
-    /** A NACH payee that lends: the debit is a loan instalment. */
+    private const val NACH = "NACH"
+
+    /**
+     * A NACH payee that lends: the debit is a loan instalment. Banks print lenders' names cut
+     * short ("… FIN LTD") or by their group name ("… CAPITAL LTD").
+     */
     private val LENDER = Regex(
-        """(?<![a-z])(?:finance|financial|fincorp|finserv|housing|home\s*loans?|loans?|lending)(?![a-z])""",
+        """(?<![a-z])(?:finance|financial|fin|fincorp|finserv|capital|housing|home\s*loans?|loans?|lending)""" +
+            """(?![a-z])""",
         RegexOption.IGNORE_CASE,
     )
 
+    private fun isLender(payee: String): Boolean = LENDER.containsMatchIn(payee)
+
     private val nachDebit = Shape.Transaction(Direction.DEBIT) { groups ->
-        if (groups["merchant"]?.let(LENDER::containsMatchIn) == true) TxnKind.EMI else TxnKind.PURCHASE
+        if (groups["merchant"]?.let(::isLender) == true) TxnKind.EMI else TxnKind.PURCHASE
     }
 
     /** Real HDFC Bank and Axis Bank formats (structure only; the tests use made-up values). */

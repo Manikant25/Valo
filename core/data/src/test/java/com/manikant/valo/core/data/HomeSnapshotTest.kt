@@ -49,7 +49,7 @@ class HomeSnapshotTest(private val persona: String) {
             assertEquals(
                 "$label owed by account",
                 month.owedByInstrument.values.filter { !it.isZero }.sorted(),
-                home.owed.accounts.map { it.outstanding }.filter { !it.isZero }.sorted(),
+                home.owed.accounts.map { requireNotNull(it.outstanding) }.filter { !it.isZero }.sorted(),
             )
             assertEquals("$label unexplained", month.unexplained, home.coverage.unexplained)
             assertEquals(

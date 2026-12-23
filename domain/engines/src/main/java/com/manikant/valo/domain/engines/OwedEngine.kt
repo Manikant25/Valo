@@ -31,15 +31,38 @@ data class OwedLine(
     /** Of the latest bill, what is still unpaid (never below zero). */
     val billedUnpaid: Money?
         get() = latestCycle?.totalDue?.let { due -> maxOf(due - latestCycle.paid, Money.zero(due.currency)) }
+
+    /**
+     * What can be said about the amount owed; `null` when it is not known yet.
+     *
+     * With an anchor it is [outstanding], a credit balance included. Without one, the opening is
+     * unknown rather than zero. While the captured transactions leave something owed it is shown as
+     * an estimate: an earlier balance would only add to it. When they come out as a credit, it is
+     * most often this month's bill payment settling spending from before the ledger began, so the
+     * amount is not known rather than a credit balance.
+     */
+    val owed: Money?
+        get() = if (anchored || !outstanding.isNegative) outstanding else null
 }
 
 /** The *Owed* view: what the cards and BNPL accounts are owed, until it is paid. */
 data class OwedView(
     val range: DateRange,
     val lines: List<OwedLine>,
-    /** Owed on all of them at the end of the range. */
+    /**
+     * Owed on all of them at the end of the range, as the arithmetic gives it: an unanchored
+     * account's credit is counted too. What to show the user is [knownTotal].
+     */
     val total: Money,
-)
+) {
+    /** The accounts whose amount owed is not known yet ([OwedLine.owed] is `null`). */
+    val unknown: List<OwedLine>
+        get() = lines.filter { it.owed == null }
+
+    /** Owed on the accounts whose amount is known, in the home currency of [total]. */
+    val knownTotal: Money
+        get() = lines.mapNotNull { it.owed }.fold(Money.zero(total.currency)) { sum, owed -> sum + owed }
+}
 
 /**
  * *Owed*: card and BNPL spending stays here from the day it is made until the bill is paid.

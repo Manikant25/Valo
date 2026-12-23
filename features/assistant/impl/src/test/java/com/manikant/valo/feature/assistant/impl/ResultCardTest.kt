@@ -3,6 +3,7 @@ package com.manikant.valo.feature.assistant.impl
 import com.manikant.valo.ai.assistant.FailureReason
 import com.manikant.valo.core.ui.money.MoneyChannel
 import com.manikant.valo.domain.tools.InvalidCall
+import com.manikant.valo.domain.tools.OWED_NOT_KNOWN
 import com.manikant.valo.domain.tools.ToolCall
 import com.manikant.valo.domain.tools.ToolOutcome
 import com.manikant.valo.feature.assistant.impl.ResultCard.Direction
@@ -11,6 +12,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -227,6 +229,15 @@ class ResultCardTest {
         assertEquals("₹17,559.85", owedCard.accounts[0].billUnpaid?.text)
         // ₹0 left on the bill: it's paid, so no unpaid amount to show.
         assertNull(owedCard.accounts[1].billUnpaid)
+        assertFalse(owedCard.accounts.any { it.notKnown })
+        val unknown = done(
+            "get_owed",
+            """{"currency": "INR", "total_owed": "₹0", "accounts_not_known": 1, "accounts": [
+                 {"name": "Card ••9876", "owed": "${OWED_NOT_KNOWN}", "bill_paid": true}]}""",
+        )
+        val unknownCard = ResultCard.of(listOf(unknown)) as ResultCard.Owed
+        assertTrue("a card with no statement owes an amount not known yet", unknownCard.accounts.single().notKnown)
+        assertNull(unknownCard.accounts.single().creditBalance)
         val duesCard = ResultCard.of(listOf(dues)) as ResultCard.Dues
         assertEquals(listOf(false, true), duesCard.items.map { it.overdue })
         assertEquals(3, duesCard.more)

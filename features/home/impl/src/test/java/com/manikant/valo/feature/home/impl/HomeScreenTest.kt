@@ -85,6 +85,18 @@ class HomeScreenTest {
     }
 
     @Test
+    fun aCardWithNoStatementInCreditOwesAnAmountNotKnownYet() {
+        val snapshot = HomePreviewData.snapshot
+        val card = snapshot.owed.accounts.first().copy(outstanding = null, anchored = false)
+        val owed = snapshot.owed.copy(accounts = listOf(card) + snapshot.owed.accounts.drop(1))
+        show(HomeUiState.Ready(snapshot.copy(owed = owed), SafeToSpend.NotAvailableYet))
+
+        compose.onNodeWithTag(OWED_TAG).performScrollTo()
+        compose.onNodeWithText(NOT_KNOWN_NOTE, substring = true, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Import a statement so I can include", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun theCoverageMeterOpensTheUnexplainedList() {
         show(HomeUiState.Ready(HomePreviewData.snapshot, SafeToSpend.NotAvailableYet))
 
@@ -159,6 +171,7 @@ class HomeScreenTest {
 
     private companion object {
         const val DEVELOPER = "Developer"
+        const val NOT_KNOWN_NOTE = "Some cards have no statement yet"
         const val SKELETON_CARDS = 4
 
         /** Really yours, its holdings, Spent, the channels, categories, Owed and safe to spend. */

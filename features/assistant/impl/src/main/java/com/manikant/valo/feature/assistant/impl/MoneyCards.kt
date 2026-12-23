@@ -1,6 +1,7 @@
 package com.manikant.valo.feature.assistant.impl
 
 import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.domain.tools.OWED_NOT_KNOWN
 import com.manikant.valo.domain.tools.ToolSchemas
 import com.manikant.valo.feature.assistant.impl.ResultCard.Shown
 import kotlinx.serialization.json.JsonObject
@@ -29,6 +30,7 @@ internal object MoneyCards {
                 dueDate = line.cardText("bill_due_date"),
                 overdue = line.cardFlag("bill_overdue"),
                 estimated = line.cardFlag("estimated"),
+                notKnown = line.cardText("owed") == OWED_NOT_KNOWN,
             )
         }
         return ResultCard.Owed(

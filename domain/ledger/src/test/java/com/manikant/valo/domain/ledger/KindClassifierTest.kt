@@ -1,11 +1,13 @@
 package com.manikant.valo.domain.ledger
 
+import com.manikant.valo.core.model.CardCycle
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.LinkType
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.core.model.TxnLink
 import com.manikant.valo.domain.ledger.golden.INDIA
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -435,6 +437,58 @@ class KindClassifierTest {
         assertEquals(TxnKind.PURCHASE, result.kinds["d"])
         assertEquals(TxnKind.CARD_BILL_PAYMENT, result.kinds["c"])
         assertTrue(result.links.isEmpty())
+    }
+
+    @Test
+    fun `paying a bill-pay app exactly what one open bill asks is a bill payment, without the card's alert`() {
+        // The card's bank sent no payment alert (or it wasn't read): only the bill and the account debit are known.
+        val bill =
+            CardCycle("i-8148", LocalDate(2026, 3, 1), LocalDate(2026, 3, 21), inr(12_480_50), inr(624_00), inr(0))
+        val total = txn("d1", "2026-03-10 09:00:00", 12_480_50).paying("CRED Club")
+        val minimum = txn("d2", "2026-03-24 09:00:00", 624_00).paying("cred.club@kestrel")
+        val otherAmount = txn("d3", "2026-03-12 09:00:00", 5_000_00).paying("CRED Club")
+        val beforeTheBill = txn("d4", "2026-02-27 09:00:00", 12_480_50).paying("CRED Club")
+        val notTheApp = txn("d5", "2026-03-11 09:00:00", 12_480_50).paying("ARJUN MEHTA")
+
+        val result = KindClassifier(registry).classify(
+            listOf(total, minimum, otherAmount, beforeTheBill, notTheApp),
+            cycles = listOf(bill),
+        )
+
+        assertEquals(TxnKind.CARD_BILL_PAYMENT, result.kinds["d1"])
+        assertEquals("minimum due, within the grace days", TxnKind.CARD_BILL_PAYMENT, result.kinds["d2"])
+        assertEquals("the app takes other payments too", TxnKind.PURCHASE, result.kinds["d3"])
+        assertEquals("no bill was open yet", TxnKind.PURCHASE, result.kinds["d4"])
+        assertEquals("a person paid the same amount is not a bill", TxnKind.PURCHASE, result.kinds["d5"])
+    }
+
+    @Test
+    fun `a bill-pay app payment that two open bills could be is left a purchase`() {
+        val first = CardCycle("i-8148", LocalDate(2026, 3, 1), LocalDate(2026, 3, 21), inr(9_000_00), null, inr(0))
+        val second = CardCycle("i-9001", LocalDate(2026, 3, 3), LocalDate(2026, 3, 23), inr(9_000_00), null, inr(0))
+        val payment = txn("d", "2026-03-10 09:00:00", 9_000_00).paying("CRED Club")
+
+        val result = KindClassifier(registry).classify(listOf(payment), cycles = listOf(first, second))
+
+        assertEquals(TxnKind.PURCHASE, result.kinds["d"])
+    }
+
+    @Test
+    fun `money sent to another person is spending, and to the user's own account is not`() {
+        // A person (a friend, a landlord, a shop on a personal handle) is outside the money map.
+        val toPerson = txn("p", "2026-03-10 09:00:00", 1_500_00).paying("neha.k@zenora")
+        // The user's own account elsewhere, recognised by both legs or by a name a transfer taught.
+        val out = txn("d", "2026-03-11 10:00:00", 20_000_00).paying("PRIYA NAIR").ref("607011223344")
+        val into = txn("c", "2026-03-11 10:00:30", 20_000_00, "i-8367").credit().paying("PRIYA NAIR")
+            .ref("607011223344")
+        val laterAlone = txn("d2", "2026-03-20 10:00:00", 5_000_00).paying("Priya Nair")
+
+        val result = classifier.classify(listOf(toPerson, out, into, laterAlone))
+
+        assertEquals(TxnKind.PURCHASE, result.kinds["p"])
+        assertEquals(TxnKind.INTERNAL_TRANSFER, result.kinds["d"])
+        assertEquals(TxnKind.INTERNAL_TRANSFER, result.kinds["c"])
+        assertEquals(TxnKind.INTERNAL_TRANSFER, result.kinds["d2"])
     }
 
     @Test

@@ -64,6 +64,8 @@ internal sealed interface ResultCard {
         val dueDate: String?,
         val overdue: Boolean,
         val estimated: Boolean,
+        /** No statement yet and the captured transactions come out in credit: [owed] is not an amount. */
+        val notKnown: Boolean = false,
     )
 
     /** `get_upcoming_dues`: what is still to pay in the period, by date. */

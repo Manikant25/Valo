@@ -169,7 +169,13 @@ class TemplateAnswers(private val style: NumberingStyle, private val names: Map<
                 Triple(line.instrumentId, unpaid, cycle.dueDate)
             }
         }.minByOrNull { it.third }
-        val main = "You owe ${money(view.total)} on your cards and pay-later accounts."
+        val unknown = view.unknown.size
+        val unknownText = when (unknown) {
+            0 -> ""
+            1 -> " What ${name(view.unknown.single().instrumentId, null)} owes isn't known yet: import a statement."
+            else -> " What ${count(unknown, "account")} owe isn't known yet: import a statement."
+        }
+        val main = "You owe ${money(view.knownTotal)} on your cards and pay-later accounts.$unknownText"
         return if (next == null) {
             main
         } else {
