@@ -61,6 +61,19 @@ class ValoPoseTest {
         assertEquals(1f, happy.sparkle)
         assertEquals(1f, happy.armsUp)
         assertEquals(1f, happy.eyeSmile)
+        val locked = still.getValue(ValoMood.Locked)
+        assertTrue(locked.padlock && !locked.lock && !locked.lying)
+        assertEquals(0f, locked.eyeOpen)
+        assertTrue(locked.smile > ValoPose.SMILE)
+    }
+
+    @Test
+    fun `only Locked holds the padlock, and its eyes stay shut through every blink`() {
+        ValoMood.entries.filter { it != ValoMood.Locked }.forEach { mood ->
+            assertTrue(mood.name, clocks.none { ValoPose.of(mood, it).padlock })
+        }
+        assertTrue(clocks.all { ValoPose.of(ValoMood.Locked, it).eyeOpen == 0f })
+        assertTrue(clocks.any { ValoPose.of(ValoMood.Locked, it).lockGlint > 0f })
     }
 
     @Test

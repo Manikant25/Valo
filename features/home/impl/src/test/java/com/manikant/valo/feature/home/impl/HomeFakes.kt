@@ -39,6 +39,8 @@ internal class FakePreferences(initial: AppPreferences = AppPreferences()) : App
 
     override suspend fun setLockTimeout(timeout: LockTimeout) = Unit
 
+    override suspend fun setBlockScreenshots(enabled: Boolean) = Unit
+
     override suspend fun setPrivacyMode(enabled: Boolean) = Unit
 
     override suspend fun setNumberingStyle(style: NumberingStyle?) = Unit

@@ -38,6 +38,7 @@ class DataStoreAppPreferencesRepositoryTest {
         repo.setTheme(ThemePreference.Dark)
         repo.setAppLockEnabled(true)
         repo.setLockTimeout(LockTimeout.FiveMinutes)
+        repo.setBlockScreenshots(false)
         repo.setPrivacyMode(true)
         repo.setNumberingStyle(NumberingStyle.International)
         repo.setHomeCurrency(Currency.of("KWD"))
@@ -46,7 +47,7 @@ class DataStoreAppPreferencesRepositoryTest {
         assertEquals(
             AppPreferences(
                 theme = ThemePreference.Dark,
-                appLock = AppLockSettings(enabled = true, timeout = LockTimeout.FiveMinutes),
+                appLock = AppLockSettings(enabled = true, timeout = LockTimeout.FiveMinutes, blockScreenshots = false),
                 privacyMode = true,
                 numberingStyle = NumberingStyle.International,
                 homeCurrency = Currency.of("KWD"),

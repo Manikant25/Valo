@@ -20,6 +20,7 @@ import com.manikant.valo.feature.plan.impl.planModule
 import com.manikant.valo.feature.settings.impl.settingsModule
 import com.manikant.valo.feature.widgets.impl.widgetsModule
 import com.manikant.valo.shell.ShellViewModel
+import com.manikant.valo.startup.LoadAppLockTask
 import com.manikant.valo.startup.LoadHomeSnapshotTask
 import com.manikant.valo.startup.StartupLogger
 import com.manikant.valo.startup.StartupTask
@@ -59,6 +60,7 @@ val appModule = module {
     factoryOf(::LoadDisplayPreferencesTask) bind StartupTask::class
     factoryOf(::UnlockDatabaseTask) bind StartupTask::class
     factoryOf(::LoadHomeSnapshotTask) bind StartupTask::class
+    factoryOf(::LoadAppLockTask) bind StartupTask::class
     viewModel {
         StartupViewModel(
             tasks = getAll<StartupTask>(),

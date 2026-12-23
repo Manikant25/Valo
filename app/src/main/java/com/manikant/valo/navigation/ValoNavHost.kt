@@ -14,7 +14,7 @@ import com.manikant.valo.feature.assistant.impl.navigateToWhatValoKnows
 import com.manikant.valo.feature.home.api.HomeRoute
 import com.manikant.valo.feature.home.impl.homeScreen
 import com.manikant.valo.feature.home.impl.navigateToHomeCoverage
-import com.manikant.valo.feature.lock.impl.lockScreen
+import com.manikant.valo.feature.lock.impl.SecuritySettingsSection
 import com.manikant.valo.feature.onboarding.impl.onboardingScreen
 import com.manikant.valo.feature.plan.impl.planSection
 import com.manikant.valo.feature.settings.impl.settingsScreen
@@ -32,8 +32,10 @@ import com.manikant.valo.feature.widgets.impl.widgetsScreen
  *   (K-03) from the chat. Scam check also opens for a message shared to Valo (W-03). Plan's
  *   goal editor, budgets, dues calendar, subscriptions, "Can I afford it?" and cooling-off list
  *   (P-02, P-04 to P-08) open from P-01 the same way.
- * - Lock, onboarding and the widget's options are registered but not linked from any screen yet:
- *   app lock (L-01), setup (O-01) and the widget (W-01) will open them.
+ * - Onboarding and the widget's options are registered but not linked from any screen yet: setup
+ *   (O-01) and the widget (W-01) will open them. App lock (L-01) is no destination: `MainActivity`
+ *   draws it over this whole NavHost, so no route or deep link gets past it.
+ * - Settings shows the lock feature's Security section (T-04).
  * - Debug builds add the developer screens and their entry on Home and in Settings ([DeveloperScreens]).
  */
 @Composable
@@ -60,8 +62,11 @@ internal fun ValoNavHost(appState: ValoAppState, modifier: Modifier = Modifier) 
         accountsSection(onBack = appState::navigateBack)
 
         alertsScreen(navController = navController, onBack = appState::navigateBack)
-        settingsScreen(onBack = appState::navigateBack, developerEntry = developerEntry)
-        lockScreen(onBack = appState::navigateBack)
+        settingsScreen(
+            onBack = appState::navigateBack,
+            securitySection = { SecuritySettingsSection() },
+            developerEntry = developerEntry,
+        )
         onboardingScreen(onBack = appState::navigateBack)
         widgetsScreen(onBack = appState::navigateBack)
 

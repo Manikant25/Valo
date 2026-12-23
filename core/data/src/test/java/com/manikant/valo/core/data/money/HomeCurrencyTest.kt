@@ -103,6 +103,7 @@ class HomeCurrencyTest {
         override suspend fun setTheme(theme: ThemePreference) = Unit
         override suspend fun setAppLockEnabled(enabled: Boolean) = Unit
         override suspend fun setLockTimeout(timeout: LockTimeout) = Unit
+        override suspend fun setBlockScreenshots(enabled: Boolean) = Unit
         override suspend fun setPrivacyMode(enabled: Boolean) = Unit
         override suspend fun setNumberingStyle(style: NumberingStyle?) = Unit
         override suspend fun setRegionPacks(ids: Set<String>?) = Unit

@@ -39,6 +39,7 @@ import com.manikant.valo.feature.alerts.impl.alertsModule
 import com.manikant.valo.feature.assistant.impl.ASSISTANT_TEST_TAG
 import com.manikant.valo.feature.assistant.impl.assistantModule
 import com.manikant.valo.feature.home.impl.homeModule
+import com.manikant.valo.feature.lock.impl.lockModule
 import com.manikant.valo.feature.plan.impl.PLAN_TEST_TAG
 import com.manikant.valo.feature.plan.impl.planModule
 import com.manikant.valo.feature.settings.impl.SETTINGS_TEST_TAG
@@ -61,7 +62,8 @@ import org.robolectric.annotation.Config
 /**
  * The real NavHost inside the shell: every tab and every top-bar action opens its feature's
  * screen. Koin gets the modules of the features with ViewModels (Home, Assistant, Alerts,
- * Accounts, Plan), in-memory preferences, an empty money map, an empty pipeline and a resting assistant.
+ * Accounts, Plan, and Lock for Settings' Security section), in-memory preferences, an empty money
+ * map, an empty pipeline and a resting assistant.
  *
  * Runs on a plain Application: `ValoApplication` would start the app's own Koin graph.
  */
@@ -113,6 +115,7 @@ class AppShellScreensTest {
                 assistantModule,
                 alertsModule,
                 accountsModule,
+                lockModule,
                 planModule,
             )
         }
