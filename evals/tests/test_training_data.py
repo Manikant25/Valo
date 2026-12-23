@@ -93,3 +93,15 @@ def test_the_built_dataset_has_no_leak_and_no_split_overlap(evals):
             assert not index.leak(text, None)
             splits[r["split"]].add(dedup.key(text))
     assert not splits["train"] & splits["valid"]
+
+
+def test_merge_maps_mlx_lora_names_to_the_hf_checkpoint():
+    from evals.training import merge_lora
+
+    adapter = {"language_model.model.layers.3.self_attn.q_proj.lora_a": "A",
+               "language_model.model.layers.3.self_attn.q_proj.lora_b": "B"}
+    assert merge_lora.pairs(adapter) == {"model.language_model.layers.3.self_attn.q_proj.weight": ("A", "B")}
+    with pytest.raises(ValueError):
+        merge_lora.pairs({"language_model.model.layers.3.mlp.up_proj.lora_a": "A"})
+    with pytest.raises(ValueError):
+        merge_lora.pairs({"vision_tower.x.lora_a": "A"})
