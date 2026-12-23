@@ -73,10 +73,20 @@ runs:
 
     - name: Install llama-server
       shell: bash
+      env:
+        CPU_VARIANT: haswell
       run: |
         archive="llama-${{ inputs.llama-tag }}-bin-ubuntu-x64.tar.gz"
         "$GITHUB_ACTION_PATH/fetch.sh" \
           "https://github.com/ggml-org/llama.cpp/releases/download/${{ inputs.llama-tag }}/$archive" \
           "$RUNNER_TEMP/$archive" "${{ inputs.llama-sha256 }}"
         mkdir -p "$RUNNER_TEMP/llama" && tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/llama"
-        dirname "$(find "$RUNNER_TEMP/llama" -type f -name llama-server | head -1)" >> "$GITHUB_PATH"
+        bin="$(dirname "$(find "$RUNNER_TEMP/llama" -type f -name llama-server | head -1)")"
+        # The build ships a CPU backend per instruction set (haswell, skylakex, icelake, zen4, ...)
+        # and loads the best one for the CPU it finds. Hosted runners come on different CPUs, and
+        # the variants round differently, so the same question can answer differently from run to
+        # run. Keep only the AVX2 one, which every x64 runner has, so the answers match the baselines.
+        find "$bin" -name 'libggml-cpu-*.so' ! -name "libggml-cpu-$CPU_VARIANT.so" -delete
+        test -f "$bin/libggml-cpu-$CPU_VARIANT.so"
+        echo "CPU: $(lscpu | sed -n 's/^Model name: *//p'); backend: $(ls "$bin"/libggml-cpu-*.so | xargs -n1 basename)"
+        echo "$bin" >> "$GITHUB_PATH"
