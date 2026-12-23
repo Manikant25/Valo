@@ -34,4 +34,7 @@ internal object DebugRoutes {
 
     @Serializable
     data object Playground
+
+    @Serializable
+    data object SpotCheck
 }

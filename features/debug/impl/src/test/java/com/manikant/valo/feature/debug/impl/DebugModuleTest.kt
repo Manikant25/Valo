@@ -1,8 +1,12 @@
 package com.manikant.valo.feature.debug.impl
 
 import android.content.Context
+import com.manikant.valo.core.data.assistant.ExampleEmbedderSource
 import com.manikant.valo.core.data.fixture.FixtureFiles
+import com.manikant.valo.core.data.llm.ExtractionModelHost
+import com.manikant.valo.core.data.llm.ExtractionPromptSource
 import com.manikant.valo.core.data.pipeline.PipelineRepository
+import com.manikant.valo.core.data.regions.FixtureRegions
 import com.manikant.valo.feature.debug.impl.playground.PlaygroundRuntime
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +34,13 @@ class DebugModuleTest {
                 String::class,
                 CoroutineDispatcher::class,
                 CoroutineScope::class,
+                // The spot check's: the model host and prompts and the example embedder from
+                // `dataModule`, the personas' packs from `:app`, and its device and model lambdas.
+                ExtractionModelHost::class,
+                ExtractionPromptSource::class,
+                ExampleEmbedderSource::class,
+                FixtureRegions::class,
+                Function0::class,
             ),
         )
     }

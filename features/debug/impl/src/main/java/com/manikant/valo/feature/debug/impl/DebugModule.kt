@@ -1,6 +1,14 @@
 package com.manikant.valo.feature.debug.impl
 
 import android.content.Context
+import com.manikant.valo.ai.assistant.FileExampleVectorStore
+import com.manikant.valo.core.data.assistant.PackExampleSelector
+import com.manikant.valo.core.data.assistant.PackSafety
+import com.manikant.valo.core.data.assistant.PackTermSource
+import com.manikant.valo.core.data.llm.ExtractionModelHost
+import com.manikant.valo.core.data.pipeline.PersonaToolLedgers
+import com.manikant.valo.core.data.regions.FixtureRegions
+import com.manikant.valo.core.data.regions.RegionPackSource
 import com.manikant.valo.feature.debug.impl.accounts.AccountLedgerViewModel
 import com.manikant.valo.feature.debug.impl.accounts.AccountsViewModel
 import com.manikant.valo.feature.debug.impl.hub.HubViewModel
@@ -15,6 +23,12 @@ import com.manikant.valo.feature.debug.impl.playground.PlaygroundAssets
 import com.manikant.valo.feature.debug.impl.playground.PlaygroundEngine
 import com.manikant.valo.feature.debug.impl.review.ReviewViewModel
 import com.manikant.valo.feature.debug.impl.sources.SourcesViewModel
+import com.manikant.valo.feature.debug.impl.spotcheck.DeviceInfo
+import com.manikant.valo.feature.debug.impl.spotcheck.ExternalSpotCheckFiles
+import com.manikant.valo.feature.debug.impl.spotcheck.SpotCheckFiles
+import com.manikant.valo.feature.debug.impl.spotcheck.SpotCheckRunner
+import com.manikant.valo.feature.debug.impl.spotcheck.SpotCheckRunners
+import com.manikant.valo.feature.debug.impl.spotcheck.SpotCheckViewModel
 import com.manikant.valo.feature.debug.impl.statement.ImportViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +36,7 @@ import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
+import java.io.File
 
 /**
  * The developer screens' Koin module; `:app` adds it, with `:core:data`'s, in debug builds only.
@@ -43,4 +58,47 @@ val debugModule = module {
     viewModel { ModelViewModel(get(), get(), Dispatchers.IO) }
     viewModel { ChatViewModel(get(), get(), Dispatchers.IO) }
     viewModel { ExtractViewModel(get(), get(), get(), get(), Dispatchers.IO) }
+
+    // The S5 spot check: the chat's and the pipeline's own pieces over the personas' packs, so a run
+    // reads the same with any packs on; its examples get their own vector file next to the chat's.
+    single { PersonaToolLedgers(get(), get()) }
+    single<SpotCheckFiles> { ExternalSpotCheckFiles(get()) }
+    single {
+        val context = get<Context>()
+        val personas = get<FixtureRegions>().regions
+        val packs = RegionPackSource { personas }
+        SpotCheckRunners {
+            SpotCheckRunner(
+                host = get(),
+                prompts = get(),
+                ledgers = get(),
+                examples = PackExampleSelector(
+                    regions = packs,
+                    embedders = get(),
+                    vectors = FileExampleVectorStore(
+                        File(context.noBackupFilesDir, "debug/spot_check_example_vectors.bin"),
+                    ),
+                    scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+                ),
+                terms = PackTermSource(packs),
+                safety = PackSafety(packs),
+                regions = personas,
+                toolDispatcher = Dispatchers.Default,
+                ioDispatcher = Dispatchers.IO,
+            )
+        }
+    }
+    viewModel {
+        val context = get<Context>()
+        val host = get<ExtractionModelHost>()
+        SpotCheckViewModel(
+            runners = get(),
+            assets = get(),
+            files = get(),
+            device = { DeviceInfo.of(context) },
+            modelVersion = { host.version },
+            repository = get(),
+            ioDispatcher = Dispatchers.IO,
+        )
+    }
 }
