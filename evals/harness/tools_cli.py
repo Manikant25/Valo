@@ -30,7 +30,10 @@ merchant resolver and engines, with the India pack active.
   prefill and decode tokens, prompt_ms, constrained)
 - `extract`: `text`, `sender`, `received_at` (ISO instant), optional `channel` (sms | notification)
   -> `result` (accepted | notice | needs_review | dropped | duplicate), `class`, `rule`, and
-  `extraction` or `notice`, amounts as {minor, currency}. Templates only: no model runs.
+  `extraction` or `notice`, amounts as {minor, currency}, and `model_asked`. Templates only by
+  default; with `model: true`, a message the templates leave for the model goes to the S1
+  extractor on the model at `VALO_LLM_URL` and the pipeline validates its answer (`model_ms`).
+  Each message runs on a fresh pipeline: no same-sender examples, no balance chain.
 """
 
 from __future__ import annotations
@@ -141,8 +144,10 @@ class ToolsCli:
     def scam(self, text: str, *, from_phone: bool = False) -> str | None:
         return self.request("scam", text=text, from_phone=from_phone)["rule"]
 
-    def extract(self, text: str, sender: str, received_at: str, *, channel: str = "sms") -> dict:
-        return self.request("extract", text=text, sender=sender, received_at=received_at, channel=channel)
+    def extract(self, text: str, sender: str, received_at: str, *, channel: str = "sms",
+                model: bool = False) -> dict:
+        return self.request("extract", text=text, sender=sender, received_at=received_at, channel=channel,
+                            model=model)
 
 
 def _some(**fields: Any) -> dict:
