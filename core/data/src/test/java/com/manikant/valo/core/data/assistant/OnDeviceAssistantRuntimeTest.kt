@@ -156,7 +156,7 @@ class OnDeviceAssistantRuntimeTest {
         val (runtime, _) = runtime(model)
 
         runtime.events("How much rent did I pay?")
-        val prompt = model.engine.forks.flatMap { it.prompts }.first()
+        val prompt = model.engine.opened.flatMap { it.prompts }.first()
         assertTrue(prompt, prompt.contains("The user's notes:\n- 8,000 to Ramesh is rent"))
         assertTrue(prompt, !prompt.contains("Gym"))
     }
@@ -188,7 +188,7 @@ class OnDeviceAssistantRuntimeTest {
         val (runtime, _) = runtime(model)
 
         val answer = (runtime.events("Am I on track for my bike?").last() as AssistantEvent.Answered).answer
-        val prompt = model.engine.forks.first().prompts.first()
+        val prompt = model.engine.opened.first().prompts.first()
         assertTrue(prompt, prompt.contains("Goal ids: goal-bike = New bike"))
         val run = answer.toolRuns.single()
         assertTrue("goal_id resolves: $run", run is ToolOutcome.Done)
@@ -200,7 +200,7 @@ class OnDeviceAssistantRuntimeTest {
         val model = FakeExtractionModel()
         model.engine.reply = { listOf("Hello.") }
         val (runtime, _) = runtime(model)
-        val lastPrompt = { model.engine.forks.last().prompts.first() }
+        val lastPrompt = { model.engine.opened.last { it.prompts.isNotEmpty() }.prompts.first() }
 
         runtime.events("Any goals?")
         assertFalse(lastPrompt(), lastPrompt().contains("Goal ids:"))

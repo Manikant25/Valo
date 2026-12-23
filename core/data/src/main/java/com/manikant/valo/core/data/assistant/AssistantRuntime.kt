@@ -185,6 +185,7 @@ internal class OnDeviceAssistantRuntime(
                     contexts = contexts,
                     toolDispatcher = toolDispatcher,
                     unloadOnRelease = false,
+                    prepareDispatcher = toolDispatcher,
                 ).also { current = llm to it }
         }
     }
