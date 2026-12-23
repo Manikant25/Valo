@@ -20,3 +20,11 @@ data object BackupRoute
  */
 @Serializable
 data object RestoreBackupRoute
+
+/** D-04, export to a spreadsheet: a zip of CSV files saved through the system file picker. */
+@Serializable
+data object ExportRoute
+
+/** T-10 Delete everything: type to confirm, confirm again, then Valo's data is erased and it closes. */
+@Serializable
+data object DeleteEverythingRoute

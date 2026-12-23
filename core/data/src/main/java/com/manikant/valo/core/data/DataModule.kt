@@ -1,5 +1,6 @@
 package com.manikant.valo.core.data
 
+import android.app.ActivityManager
 import com.manikant.valo.ai.assistant.FileExampleVectorStore
 import com.manikant.valo.core.data.assistant.AssistantRuntime
 import com.manikant.valo.core.data.assistant.ChatHistory
@@ -31,8 +32,12 @@ import com.manikant.valo.core.data.pipeline.DefaultPipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.plan.DefaultPlanRepository
 import com.manikant.valo.core.data.plan.PlanRepository
+import com.manikant.valo.core.data.portability.AppDataWipe
 import com.manikant.valo.core.data.portability.BackupRepository
+import com.manikant.valo.core.data.portability.CsvSpreadsheetExport
 import com.manikant.valo.core.data.portability.DefaultBackupRepository
+import com.manikant.valo.core.data.portability.DeleteEverything
+import com.manikant.valo.core.data.portability.SpreadsheetExportRepository
 import com.manikant.valo.core.data.profile.DefaultUserProfileRepository
 import com.manikant.valo.core.data.profile.UserProfileRepository
 import com.manikant.valo.core.data.regions.DeviceRegionSignals
@@ -50,14 +55,17 @@ import com.manikant.valo.core.database.RoomModelAnswerStore
 import com.manikant.valo.core.database.RoomNoteStore
 import com.manikant.valo.core.database.RoomPlanStore
 import com.manikant.valo.core.database.RoomProfileStore
+import com.manikant.valo.core.database.ValoDatabase
 import com.manikant.valo.core.database.ValoDatabaseProvider
 import com.manikant.valo.core.database.archive.ArchiveTableStore
+import com.manikant.valo.core.database.export.RoomExportSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 import java.io.File
+import java.time.ZoneId
 import kotlin.time.Clock
 
 /**
@@ -71,7 +79,9 @@ import kotlin.time.Clock
  * The assistant shares the extraction model through `ExtractionModelHost`, and picks its examples
  * with the `ExampleEmbedderSource` `:app` binds (`ExampleEmbedderSource.NONE` for word overlap).
  * The user's notes (`NoteRepository`) are saved from the chat and edited in "What Valo knows".
- * The backup file (`BackupRepository`, APP_SPEC D-03) reads and replaces the database's tables.
+ * The backup file (`BackupRepository`, APP_SPEC D-03) reads and replaces the database's tables;
+ * the spreadsheet export (`SpreadsheetExportRepository`, D-04) pages through them; Delete
+ * everything (`DeleteEverything`, T-10) needs `securityModule`'s `DatabaseKeyEraser`.
  */
 val dataModule = module {
     single<LedgerStore> {
@@ -105,6 +115,34 @@ val dataModule = module {
             tables = ArchiveTableStore(database = { provider.database }, ioDispatcher = Dispatchers.IO),
             preferences = get(),
             clock = Clock.System,
+            workDispatcher = Dispatchers.IO,
+        )
+    }
+    single<SpreadsheetExportRepository> {
+        val provider = get<ValoDatabaseProvider>()
+        CsvSpreadsheetExport(
+            source = RoomExportSource(database = { provider.database }, ioDispatcher = Dispatchers.IO),
+            clock = Clock.System,
+            zone = ZoneId::systemDefault,
+            workDispatcher = Dispatchers.IO,
+        )
+    }
+    single<DeleteEverything> {
+        val context = androidContext()
+        AppDataWipe(
+            keyEraser = get(),
+            systemClear = { context.getSystemService(ActivityManager::class.java).clearApplicationUserData() },
+            // Only if Android refuses: every directory the app writes to, the model's included.
+            dataDirs = {
+                listOfNotNull(
+                    context.filesDir,
+                    context.noBackupFilesDir,
+                    context.cacheDir,
+                    context.codeCacheDir,
+                    context.getDatabasePath(ValoDatabase.FILE_NAME).parentFile,
+                    File(context.dataDir, "shared_prefs"),
+                ) + context.getExternalFilesDirs(null).filterNotNull() + context.externalCacheDirs.filterNotNull()
+            },
             workDispatcher = Dispatchers.IO,
         )
     }

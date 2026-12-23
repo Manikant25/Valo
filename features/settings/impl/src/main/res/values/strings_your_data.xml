@@ -11,6 +11,10 @@
     <string name="your_data_backup_body">An encrypted copy of your data, protected by a passphrase you choose</string>
     <string name="your_data_restore">Restore from a backup</string>
     <string name="your_data_restore_body">Replace what\'s on this phone with a backup file</string>
+    <string name="your_data_export">Export to a spreadsheet</string>
+    <string name="your_data_delete">Delete everything</string>
+    <string name="your_data_delete_body">Erase all of Valo\'s data on this phone and start fresh</string>
+    <string name="your_data_export_body">CSV files for Excel, Google Sheets or Numbers, for your own use</string>
 
     <string name="backup_title">Backup file</string>
     <string name="backup_intro">The file holds your transactions, accounts, categories and rules, goals, notes and settings. Valo\'s brain isn\'t included; download it again on the new phone.</string>
@@ -48,6 +52,40 @@
     <string name="restore_restart">Restart Valo</string>
     <string name="restore_failed_title">Nothing was changed</string>
     <string name="restore_start_over">Start again</string>
+
+    <string name="export_title">Export to a spreadsheet</string>
+    <string name="export_intro">A zip of CSV files: transactions, accounts and cards, goals and budgets. Amounts are plain numbers with their currency, so formulas work.</string>
+    <string name="export_range">Range</string>
+    <string name="export_range_everything">Everything</string>
+    <string name="export_range_this_year">This year</string>
+    <string name="export_range_last_month">Last month</string>
+    <string name="export_transfers">Include transfers between your accounts</string>
+    <string name="export_transfers_body">Card bill payments, wallet top-ups and moving money between your own accounts</string>
+    <string name="export_notes">Include notes</string>
+    <string name="export_warning_title">This file isn\'t encrypted</string>
+    <string name="export_warning">Anyone with the file can read it. Only the last 4 digits of accounts and cards are included.</string>
+    <string name="export_save">Save spreadsheet</string>
+    <string name="export_exporting">Exporting…</string>
+    <string name="export_done_title">Export saved</string>
+    <string name="export_done">%1$s transactions exported.</string>
+    <string name="export_failed">Couldn\'t save the export there. Try another location.</string>
+    <string name="export_file_name">valo-export-%1$s.zip</string>
+
+    <string name="delete_title">Delete everything</string>
+    <string name="delete_what_goes_title">What\'s deleted</string>
+    <string name="delete_what_goes">Your transactions, accounts, categories and rules, goals and budgets, notes, chat history, settings, the database key and Valo\'s brain. SMS access is turned off.</string>
+    <string name="delete_what_stays_title">What stays</string>
+    <string name="delete_what_stays">Backup and export files you saved somewhere else, and the messages in your SMS app.</string>
+    <string name="delete_notification_access">Notification access is a system setting. Turn it off for Valo there before or after deleting.</string>
+    <string name="delete_open_notification_access">Open notification access settings</string>
+    <string name="delete_backup_first">This can\'t be undone. Make a backup file first if you might want your data back.</string>
+    <string name="delete_type_to_confirm">Type %1$s to confirm</string>
+    <string name="delete_button">Delete everything</string>
+    <string name="delete_deleting">Deleting… Valo will close.</string>
+    <string name="delete_dialog_title">Delete everything now?</string>
+    <string name="delete_dialog_body">All of Valo\'s data on this phone is erased for good, and Valo closes. Next time you open it, it starts fresh.</string>
+    <string name="delete_dialog_confirm">Delete</string>
+    <string name="delete_dialog_cancel">Cancel</string>
 
     <string name="restore_error_wrong_passphrase">That passphrase doesn\'t open this backup.</string>
     <string name="restore_error_damaged">This backup file is damaged or incomplete.</string>

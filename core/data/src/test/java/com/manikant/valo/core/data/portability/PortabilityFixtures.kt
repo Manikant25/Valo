@@ -62,7 +62,7 @@ internal fun ValoDatabase.fillSynthetic(transactions: Int = 50) {
             statement.bindString(5, if (card) "USD" else "JPY")
             statement.bindString(6, if (i % 10 == 0) "CREDIT" else "DEBIT")
             statement.bindLong(7, BASE_TIME + i * 3_600_000L)
-            if (i % 2 == 0) statement.bindString(8, "m:grocer") else statement.bindNull(8)
+            if (i % 4 == 0) statement.bindString(8, "m:grocer") else statement.bindNull(8)
             statement.bindString(9, counterparties[i % counterparties.size])
             statement.bindString(10, "groceries")
             statement.bindNull(11)

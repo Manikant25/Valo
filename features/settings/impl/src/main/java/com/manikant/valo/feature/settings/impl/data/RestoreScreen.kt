@@ -38,7 +38,7 @@ import java.util.Date
  * pick the file, enter its passphrase, see what it holds, confirm, restore, restart.
  */
 @Composable
-internal fun RestoreRoute(onBack: () -> Unit, viewModel: RestoreViewModel = koinViewModel()) {
+internal fun RestoreScreenRoute(onBack: () -> Unit, viewModel: RestoreViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
