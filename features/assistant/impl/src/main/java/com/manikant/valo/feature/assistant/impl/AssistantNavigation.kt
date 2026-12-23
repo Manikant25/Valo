@@ -12,6 +12,7 @@ import androidx.navigation.toRoute
 import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.ui.money.LocalNumberingStyle
 import com.manikant.valo.feature.assistant.api.AssistantRoute
+import com.manikant.valo.feature.assistant.api.ChatHistoryRoute
 import com.manikant.valo.feature.assistant.api.ScamCheckRoute
 import com.manikant.valo.feature.assistant.api.WhatValoKnowsRoute
 import org.koin.compose.viewmodel.koinViewModel
@@ -22,11 +23,13 @@ import org.koin.core.parameter.parametersOf
  * the top bar and the bottom bar or rail around it, and switches to it with the section's saved
  * state. [WhatValoKnowsRoute] (K-04) and [ScamCheckRoute] (K-03) open from the chat's menu
  * ([onOpenWhatValoKnows], [onOpenScamCheck]) as full screens with a back arrow ([onBack]); K-03
- * also opens when a message is shared to Valo (W-03).
+ * also opens when a message is shared to Valo (W-03). [ChatHistoryRoute] opens from the chat's
+ * history button ([onOpenChatHistory]); opening a conversation there goes back to the chat.
  */
 fun NavGraphBuilder.assistantSection(
     onOpenWhatValoKnows: () -> Unit,
     onOpenScamCheck: () -> Unit,
+    onOpenChatHistory: () -> Unit,
     onBack: () -> Unit,
 ) {
     composable<AssistantRoute> {
@@ -44,8 +47,11 @@ fun NavGraphBuilder.assistantSection(
             onEditFilter = { id, concept, excluded -> viewModel.editFilter(id, concept, excluded, numbering) },
             onOpenWhatValoKnows = onOpenWhatValoKnows,
             onOpenScamCheck = onOpenScamCheck,
+            onNewChat = viewModel::newChat,
+            onOpenHistory = onOpenChatHistory,
         )
     }
+    chatHistoryScreen(onBack)
     composable<ScamCheckRoute> { entry ->
         val shared = entry.toRoute<ScamCheckRoute>().text
         val viewModel: ScamCheckViewModel = koinViewModel { parametersOf(shared) }
@@ -76,6 +82,38 @@ fun NavGraphBuilder.assistantSection(
         }
     }
 }
+
+/** The chat history; opening a conversation hands it to the chat and goes back to it. */
+private fun NavGraphBuilder.chatHistoryScreen(onBack: () -> Unit) {
+    composable<ChatHistoryRoute> {
+        val viewModel: ChatHistoryViewModel = koinViewModel()
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        ValoScaffold(
+            title = stringResource(R.string.chat_history_title),
+            onBack = onBack,
+            actions = { ChatHistoryMenu(enabled = !state.isEmpty, onDeleteAll = viewModel::deleteAll) },
+        ) { padding ->
+            ChatHistoryScreen(
+                state = state,
+                actions = ChatHistoryActions(
+                    onQueryChange = viewModel::onQueryChange,
+                    onOpen = { id ->
+                        viewModel.open(id)
+                        onBack()
+                    },
+                    onDelete = viewModel::delete,
+                    onUndo = viewModel::undo,
+                    onUndoGone = viewModel::undoGone,
+                    onDeleteAll = viewModel::deleteAll,
+                ),
+                modifier = Modifier.padding(padding),
+            )
+        }
+    }
+}
+
+/** Opens the chat history as a full screen. */
+fun NavController.navigateToChatHistory() = navigate(ChatHistoryRoute) { launchSingleTop = true }
 
 /** Opens K-04 "What Valo knows" as a full screen. */
 fun NavController.navigateToWhatValoKnows() = navigate(WhatValoKnowsRoute) { launchSingleTop = true }
