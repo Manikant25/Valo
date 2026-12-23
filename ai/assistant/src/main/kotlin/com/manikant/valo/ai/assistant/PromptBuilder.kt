@@ -84,7 +84,8 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
                 appendLine(outcome.json.toString())
                 append(
                     if (callsLeft > 0) {
-                        "Answer the question from this result, or call one more tool if you need it."
+                        val headline = headline(outcome)?.let { ", giving $it in words (the card shows the rest)" }
+                        "Answer the question from this result${headline.orEmpty()}, or call one more tool if you need it."
                     } else {
                         "Answer the question now from the results you have. Don't call another tool."
                     },
@@ -98,6 +99,14 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
             }
         }
     }
+
+    /**
+     * What the answer's words must give: the result's [HEADLINES] keys it has. Null for any other
+     * tool, and for a result that is `unavailable` (it has none of them: its message is the answer).
+     */
+    private fun headline(outcome: ToolOutcome.Done): String? =
+        HEADLINES[outcome.call.name].orEmpty().filter { it in outcome.json }.takeIf { it.isNotEmpty() }
+            ?.joinToString(" and ")
 
     /** After an answer with numbers no result, snapshot or note gives ([GroundingChecker]). */
     fun ungrounded(numbers: List<String>): String =
@@ -170,6 +179,19 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
         private val MONTHS = Month.entries.map { month ->
             month.name.take(3).lowercase().replaceFirstChar { it.uppercaseChar() }
         }
+
+        /**
+         * The figures an answer must say for the tools whose card leads with them (#166). Without
+         * them, answers left every figure to the card ("it's within your safe to spend"), quoted
+         * the snapshot's safe-to-spend instead of what is left after a purchase, or listed the
+         * rows and dropped the total. Keys are the results' (`:domain:tools` MoneyTools).
+         */
+        private val HEADLINES = mapOf(
+            ToolSchemas.CHECK_AFFORDABILITY to listOf("affordable", "available_until_payday_after"),
+            ToolSchemas.GET_SAFE_TO_SPEND to listOf("per_day", "payday"),
+            ToolSchemas.GET_OWED to listOf("total_owed"),
+            ToolSchemas.GET_UPCOMING_DUES to listOf("open_total"),
+        )
 
         private val RULES = listOf(
             """For a money question, reply with only one tool call: {"tool": name, "args": {...}}. Then answer """ +
