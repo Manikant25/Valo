@@ -1,0 +1,96 @@
+package com.manikant.valo.feature.onboarding.impl
+
+import android.app.Application
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.manikant.valo.core.datastore.OnboardingStep
+import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.feature.onboarding.impl.flow.DataSource
+import com.manikant.valo.feature.onboarding.impl.flow.OnboardingPath
+import com.manikant.valo.feature.onboarding.impl.flow.OnboardingUiState
+import com.manikant.valo.feature.onboarding.impl.steps.AlertsAccess
+import com.manikant.valo.feature.onboarding.impl.steps.PermissionAsk
+import com.manikant.valo.feature.onboarding.impl.steps.SourcesUiState
+import com.manikant.valo.feature.onboarding.impl.ui.NotificationsContent
+import com.manikant.valo.feature.onboarding.impl.ui.OnboardingFrame
+import com.manikant.valo.feature.onboarding.impl.ui.PermissionsContent
+import com.manikant.valo.feature.onboarding.impl.ui.WelcomeContent
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+@Config(application = Application::class)
+@RunWith(AndroidJUnit4::class)
+class OnboardingScreensTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun welcomeOffersBothWaysIn() {
+        var started = 0
+        var moving = 0
+        compose.setContent { ValoTheme { WelcomeContent(onStart = { started++ }, onMoving = { moving++ }) } }
+        compose.onNodeWithText("Every account. Every card. One clear picture.").assertExists()
+        compose.onNodeWithText("Get started").performClick()
+        compose.onNodeWithText("Moving from another phone?").performClick()
+        assertEquals(1 to 1, started to moving)
+    }
+
+    @Test
+    fun theFrameShowsSkipTheRestAfterAccounts() {
+        var skipped = 0
+        val state = OnboardingUiState(
+            step = OnboardingStep.FirstGoal,
+            path = OnboardingPath.Fresh,
+            position = 12,
+            count = 14,
+            canGoBack = true,
+            canSkip = true,
+            canSkipRest = true,
+        )
+        compose.setContent {
+            ValoTheme { OnboardingFrame(state = state, onBack = {}, onSkip = {}, onSkipRest = { skipped++ }) {} }
+        }
+        compose.onNodeWithText("Skip the rest").performClick()
+        assertEquals(1, skipped)
+    }
+
+    @Test
+    fun aDeclinedSourceShowsItsFallbackAndTheNextRationale() {
+        var notNow: DataSource? = null
+        compose.setContent {
+            ValoTheme {
+                PermissionsContent(
+                    state = SourcesUiState(
+                        asking = PermissionAsk.SystemSettings(DataSource.Notifications),
+                        declined = setOf(DataSource.Sms),
+                    ),
+                    onAllow = {},
+                    onOpenAppInfo = {},
+                    onNotNow = { notNow = it },
+                    onContinue = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Let Valo read payment alerts").assertExists()
+        compose.onNodeWithText("No problem.", substring = true).assertExists()
+        compose.onNodeWithText("Not now").performClick()
+        assertEquals(DataSource.Notifications, notNow)
+    }
+
+    @Test
+    fun deniedAlertsStillMoveOn() {
+        var moved = 0
+        compose.setContent {
+            ValoTheme { NotificationsContent(access = AlertsAccess.Denied, onTurnOn = {}, onContinue = { moved++ }) }
+        }
+        compose.onNodeWithText("Alerts stay in Valo's Alerts inbox", substring = true).assertExists()
+        compose.onNodeWithText("Continue").performClick()
+        assertEquals(1, moved)
+    }
+}

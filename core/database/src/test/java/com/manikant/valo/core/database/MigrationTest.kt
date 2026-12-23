@@ -287,6 +287,28 @@ class MigrationTest {
         assertEquals(emptyList<Any>(), RoomChatStore({ database }, Dispatchers.IO).conversations())
     }
 
+    /** Version 8 gains an empty profile; the notes stay. */
+    @Test
+    fun version8GainsAnEmptyProfile() = runTest {
+        helper.createDatabase(TEST_DB, 8).apply {
+            execSQL("INSERT INTO user_notes (id, text, embedding, created_at) VALUES ('n1', 'Rent is fixed', x'', 5)")
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB, 9, true, ValoMigrations.MIGRATION_8_9).close()
+
+        val database = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            ValoDatabase::class.java,
+            TEST_DB,
+        ).addMigrations(*ValoMigrations.ALL).build().also(opened::add)
+
+        val store = RoomProfileStore({ database }, Dispatchers.IO)
+        assertEquals(null, store.get())
+        store.save("""{"name":"Sam"}""")
+        assertEquals("""{"name":"Sam"}""", store.get())
+        assertEquals(listOf("n1"), database.userNoteDao().getAll().map { it.id })
+    }
+
     private companion object {
         const val TEST_DB = "migration-test.db"
         const val UPGRADED_AT = 1_766_000_000_000L
