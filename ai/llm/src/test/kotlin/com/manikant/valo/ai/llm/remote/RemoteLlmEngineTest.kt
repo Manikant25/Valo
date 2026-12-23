@@ -243,6 +243,25 @@ class RemoteLlmEngineTest {
     }
 
     @Test
+    fun `a crash during an unload we asked for doesn't count towards the restart limit`() = runTest {
+        val transport = LoopbackTransport(this).apply { crashOnUnload = true }
+        val policy = policy()
+        val engine = engine(transport, policy).apply { load() }
+
+        engine.unload()
+
+        assertFalse(engine.isLoaded)
+        assertEquals(0, policy.recentDeaths)
+        // A plain "not loaded", not a death, and the next load starts at once.
+        val error = assertThrows<IllegalStateException> { engine.openSession() }
+        assertFalse(error is LlmProcessDiedException)
+        transport.crashOnUnload = false
+        engine.load()
+        assertEquals(0, testScheduler.currentTime)
+        assertEquals(2, transport.connects)
+    }
+
+    @Test
     fun `unload gives up waiting on a process that doesn't answer`() = runTest {
         val transport = LoopbackTransport(this).apply { hangOnUnload = true }
         val engine = engine(transport).apply { load() }

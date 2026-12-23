@@ -36,6 +36,9 @@ class LoopbackTransport(private val test: TestScope) : LlmTransport {
     /** The process never answers an unload. */
     var hangOnUnload = false
 
+    /** The process crashes while it unloads (#162: a native crash freeing the engine). */
+    var crashOnUnload = false
+
     /** Each turn's reply, as pieces; a turn waits [turnDelayMillis] before each piece. */
     var reply: (String) -> List<String> = { prompt -> prompt.split(" ").map { "$it " } }
     var turnDelayMillis = 0L
@@ -78,6 +81,10 @@ class LoopbackTransport(private val test: TestScope) : LlmTransport {
             if (!alive) throw LlmProcessDiedException()
             requests += request
             if (request is LlmRequest.Unload && hangOnUnload) return
+            if (request is LlmRequest.Unload && crashOnUnload) {
+                kill()
+                return
+            }
             server.handle(request)
         }
 
