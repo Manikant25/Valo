@@ -245,6 +245,20 @@ class LocalModelEngineTest {
     }
 
     @Test
+    fun `a follow-up sees the earlier exchange, but may not reuse its figures`() = runTest {
+        val earlier = ChatTurn("How much did I spend last month?", "You spent ₹3,100 last month.")
+        val llm = ScriptedLlm(spendCall, "₹2,500 this month, down from ₹3,100.", "₹2,500 this month.")
+        val events = engine(llm).ask(AssistantRequest("And this month?", history = listOf(earlier))).toList()
+
+        assertTrue(llm.prompts[0], llm.prompts[0].contains("User: How much did I spend last month?"))
+        assertTrue(llm.prompts[0], llm.prompts[0].contains("Valo: You spent ₹3,100 last month."))
+        val answer = (events.last() as AssistantEvent.Answered).answer
+        assertEquals("₹2,500 this month.", answer.text)
+        assertEquals(Grounding.RETRIED, answer.grounding)
+        assertTrue(llm.prompts[2], llm.prompts[2].contains("3,100"))
+    }
+
+    @Test
     fun `two answers with numbers from nowhere give the result's figures instead`() = runTest {
         val llm = ScriptedLlm(spendCall, "You've spent ₹3,100.", "About ₹3,000.")
         val answer = (engine(llm).events("How much did I spend?").last() as AssistantEvent.Answered).answer

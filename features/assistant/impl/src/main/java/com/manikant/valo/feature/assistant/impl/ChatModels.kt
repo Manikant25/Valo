@@ -92,6 +92,8 @@ internal data class ChatUiState(
     val input: String = "",
     /** False until the stored chat has been read back; nothing is asked before that. */
     val ready: Boolean = true,
+    /** The open conversation, once saved; null for a new chat. */
+    val conversationId: Long? = null,
 ) {
     val resting: Boolean get() = status is AssistantStatus.Resting
 

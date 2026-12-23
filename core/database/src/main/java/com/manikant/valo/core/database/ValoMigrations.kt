@@ -99,6 +99,47 @@ internal object ValoMigrations {
         }
     }
 
-    val ALL: Array<Migration> =
-        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+    /**
+     * Chat history as conversations: adds `chat_conversations`, and gives every bubble a
+     * conversation and a plain-text column for search. The chat kept so far becomes conversation
+     * 1, stamped with [now] so it is the one the chat reopens; its title is left blank and its
+     * bubbles' text null, since only the chat screen reads a bubble, and the chat fills them in.
+     */
+    fun migration7To8(now: () -> Long = System::currentTimeMillis) =
+        object : Migration(startVersion = 7, endVersion = 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `chat_conversations` (`id` INTEGER NOT NULL, `title` TEXT NOT NULL, " +
+                        "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_chat_conversations_updated_at` " +
+                        "ON `chat_conversations` (`updated_at`)",
+                )
+                db.execSQL("ALTER TABLE `chat_messages` ADD COLUMN `conversation_id` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `chat_messages` ADD COLUMN `text` TEXT")
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_chat_messages_conversation_id` " +
+                        "ON `chat_messages` (`conversation_id`)",
+                )
+                val at = now()
+                db.execSQL(
+                    "INSERT INTO `chat_conversations` (`id`, `title`, `created_at`, `updated_at`) " +
+                        "SELECT 1, '', $at, $at WHERE EXISTS (SELECT 1 FROM `chat_messages`)",
+                )
+                db.execSQL("UPDATE `chat_messages` SET `conversation_id` = 1")
+            }
+        }
+
+    val MIGRATION_7_8 = migration7To8()
+
+    val ALL: Array<Migration> = arrayOf(
+        MIGRATION_1_2,
+        MIGRATION_2_3,
+        MIGRATION_3_4,
+        MIGRATION_4_5,
+        MIGRATION_5_6,
+        MIGRATION_6_7,
+        MIGRATION_7_8,
+    )
 }

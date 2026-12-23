@@ -18,6 +18,7 @@ import com.manikant.valo.core.database.dao.TransactionDao
 import com.manikant.valo.core.database.dao.UserNoteDao
 import com.manikant.valo.core.database.entity.BudgetEntity
 import com.manikant.valo.core.database.entity.CardCycleEntity
+import com.manikant.valo.core.database.entity.ChatConversationEntity
 import com.manikant.valo.core.database.entity.ChatMessageEntity
 import com.manikant.valo.core.database.entity.CoolingOffItemEntity
 import com.manikant.valo.core.database.entity.GoalContributionEntity
@@ -59,6 +60,7 @@ import com.manikant.valo.core.database.entity.UserNoteEntity
 
         ModelAnswerEntity::class,
         ChatMessageEntity::class,
+        ChatConversationEntity::class,
         LedgerInputEntity::class,
     ],
 )
@@ -93,7 +95,7 @@ abstract class ValoDatabase : RoomDatabase() {
     abstract fun ledgerInputDao(): LedgerInputDao
 
     companion object {
-        const val VERSION = 7
+        const val VERSION = 8
         const val FILE_NAME = "valo.db"
     }
 }

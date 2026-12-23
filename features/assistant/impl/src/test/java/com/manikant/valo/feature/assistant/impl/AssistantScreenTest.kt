@@ -32,6 +32,8 @@ class AssistantScreenTest {
     private var openedNotes = 0
     private var openedScamCheck = 0
     private var cleared = 0
+    private var newChats = 0
+    private var openedHistory = 0
 
     private fun show(state: ChatUiState) = rule.setContent {
         ValoTheme {
@@ -45,6 +47,8 @@ class AssistantScreenTest {
                 onEditFilter = { id, concept, excluded -> edited = Triple(id, concept, excluded) },
                 onOpenWhatValoKnows = { openedNotes++ },
                 onOpenScamCheck = { openedScamCheck++ },
+                onNewChat = { newChats++ },
+                onOpenHistory = { openedHistory++ },
             )
         }
     }
@@ -69,6 +73,22 @@ class AssistantScreenTest {
         rule.onNodeWithContentDescription("More").performClick()
         rule.onNodeWithText("What Valo knows").performClick()
         assertEquals(2, openedNotes)
+    }
+
+    @Test
+    fun `the header opens the chat history, and offers a new chat once there are messages`() {
+        show(AssistantPreviewData.answered)
+        rule.onNodeWithContentDescription("Chat history").performClick()
+        rule.onNodeWithContentDescription("New chat").performClick()
+        assertEquals(1, openedHistory)
+        assertEquals(1, newChats)
+    }
+
+    @Test
+    fun `an empty chat has the history button but no new chat`() {
+        show(AssistantPreviewData.empty)
+        rule.onNodeWithContentDescription("Chat history").assertExists()
+        rule.onNodeWithContentDescription("New chat").assertDoesNotExist()
     }
 
     @Test
