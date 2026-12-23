@@ -47,4 +47,30 @@ class ReleaseContentRulesTest {
         )
         assertEquals(2, problems.size)
     }
+
+    @Test
+    fun theDexReaderListsMethodReferences() {
+        val dex = testDex("Lcom/example/Home;->show", "Landroid/util/Log;->w")
+        assertEquals(listOf("Lcom/example/Home;->show", "Landroid/util/Log;->w"), DexMethodRefs.read(dex))
+    }
+
+    @Test
+    fun logCallsLeftInAReleaseDexAreCaught() {
+        val dex = testDex(
+            "Landroid/util/Log;->w",
+            "Landroid/util/Log;->e",
+            "Ljava/lang/Throwable;->printStackTrace",
+            "Landroid/util/Log;->getStackTraceString",
+            "Lcom/example/Logger;->w",
+        )
+        val problems = ReleaseContentRules.check(cleanEntries, mapOf("classes.dex" to dex))
+        assertEquals(3, problems.size)
+        assertTrue(problems.all { "release builds must not log" in it })
+    }
+
+    @Test
+    fun aDexWithoutLogCallsPasses() {
+        val dex = testDex("Lcom/example/Home;->show", "Landroid/os/Trace;->beginSection")
+        assertTrue(ReleaseContentRules.check(cleanEntries, mapOf("classes.dex" to dex)).isEmpty())
+    }
 }

@@ -30,10 +30,14 @@ class TermResolver(terms: List<FilterTerm>) {
         .filter { it.first.isNotEmpty() }
         .sortedByDescending { it.first.size }
 
-    /** The terms of [question], with merchants kept only when [ledger] has a payment at them. */
+    /**
+     * The terms of [question], with merchants kept only when [ledger] has a payment at them, and
+     * the goal it names ([GoalMention]).
+     */
     fun resolve(question: String, ledger: ToolLedger): QuestionTerms {
         val scope = ToolScope(ledger)
         return resolve(question, isMerchantName = scope::anyAt, seen = scope::anyAt)
+            .copy(goal = GoalMention.find(question, ledger.goals))
     }
 
     /**
@@ -122,7 +126,13 @@ class TermResolver(terms: List<FilterTerm>) {
  * A question that leaves something out ([except]: "spending except rent") is left to the model,
  * which sees the terms in its prompt.
  */
-data class QuestionTerms(val question: String, val terms: List<ResolvedTerm>, val except: Boolean = false) {
+data class QuestionTerms(
+    val question: String,
+    val terms: List<ResolvedTerm>,
+    val except: Boolean = false,
+    /** The goal the question names, if any; the model is told its id. */
+    val goal: GoalMention? = null,
+) {
 
     /** The terms with the values the user took out: concept → excluded values. */
     fun edited(edits: Map<String, Set<String>>): QuestionTerms = copy(
@@ -131,8 +141,28 @@ data class QuestionTerms(val question: String, val terms: List<ResolvedTerm>, va
         },
     )
 
-    /** [call] with its filter set from the terms; unchanged when they don't apply. */
-    fun apply(call: ToolCall): ToolCall {
+    /**
+     * [call] with its filter set from the terms, and the named [goal] added when the call takes a
+     * goal and gives none; unchanged when neither applies.
+     */
+    fun apply(call: ToolCall): ToolCall = withGoal(withFilter(call))
+
+    /**
+     * A goal the question names is the goal the call is about: on "if I cut dining out by 20%,
+     * what happens to the emergency fund?" the model wrote the cut but left `goal_id` out (#165).
+     * A goal the model did name is kept.
+     */
+    private fun withGoal(call: ToolCall): ToolCall {
+        val goalArg = ToolSchemas.tool(call.name)?.args?.firstOrNull { it.type == ArgType.GOAL }
+        val id = goal?.id
+        return if (goalArg == null || id == null || goalArg.name in call.args) {
+            call
+        } else {
+            call.copy(args = JsonObject(call.args + (goalArg.name to JsonPrimitive(id))))
+        }
+    }
+
+    private fun withFilter(call: ToolCall): ToolCall {
         val filterArg = ToolSchemas.tool(call.name)?.args?.firstOrNull { it.type == ArgType.FILTER }
         val active = terms.filter { it.includedCategories.isNotEmpty() || it.includedMerchants.isNotEmpty() }
         // A filter that isn't an object is the validator's to report.
