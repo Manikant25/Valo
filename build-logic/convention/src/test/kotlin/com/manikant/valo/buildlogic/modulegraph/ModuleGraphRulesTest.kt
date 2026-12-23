@@ -113,6 +113,9 @@ class ModuleGraphRulesTest {
     fun designSystemMustNotDependOnOtherValoModules() {
         assertBroken(module(":core:designsystem", projects = listOf(dep(":core:model"))))
         assertOk(module(":core:designsystem", externals = listOf(dep("androidx.compose.ui:ui"))))
+        val screenshots = ":core:screenshot-testing"
+        assertOk(module(":core:designsystem", projects = listOf(DeclaredDependency("testImplementation", screenshots))))
+        assertBroken(module(":core:designsystem", projects = listOf(dep(screenshots))))
     }
 
     @Test
