@@ -12,8 +12,10 @@ import com.manikant.valo.feature.alerts.impl.AlertsTestData.paceLedger
 import com.manikant.valo.feature.alerts.impl.AlertsTestData.scamTrace
 import com.manikant.valo.feature.alerts.impl.AlertsTestData.txn
 import com.manikant.valo.feature.alerts.impl.engine.AlertsEngine
+import com.manikant.valo.feature.alerts.impl.engine.isIn
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -69,6 +71,25 @@ class AlertsEngineTest {
 
         val later = CardCycle(CARD.id, LocalDate(2026, 3, 1), LocalDate(2026, 3, 25), eur(420), eur(40), eur(0))
         assertTrue(engine.dues(ledger(emptyList(), listOf(later)).snapshot, today).isEmpty())
+    }
+
+    @Test
+    fun `a due alert read or dismissed under its payee's former id stays read or dismissed`() {
+        // A monthly subscription paid on the 16th; printings since joined its merchant with an
+        // older one, so its id is now "k-streamly" and was "k-streamlyplus" (#148).
+        val payments = listOf(LocalDate(2025, 12, 16), LocalDate(2026, 1, 16), LocalDate(2026, 2, 16)).map { day ->
+            txn(
+                "s$day",
+                day,
+                9,
+            ).copy(merchantId = "k-streamly", counterparty = "STREAMLY*JPR", categoryId = "subscriptions")
+        }
+        val ledger = ledger(payments).copy(merchantAliases = mapOf("k-streamlyplus" to "k-streamly"))
+        val due = engine.dues(ledger.snapshot, today, ledger.merchantAliases).single()
+        assertEquals("due:${due.dueKind}:acct:k-streamly:2026-03-16", due.id)
+        assertEquals(listOf("due:${due.dueKind}:acct:k-streamlyplus:2026-03-16"), due.formerIds)
+        assertTrue(due.isIn(listOf("due:${due.dueKind}:acct:k-streamlyplus:2026-03-16")))
+        assertFalse(due.isIn(listOf("due:${due.dueKind}:acct:k-other:2026-03-16")))
     }
 
     @Test

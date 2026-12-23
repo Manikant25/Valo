@@ -27,4 +27,6 @@ data class ToolLedger(
     val goals: List<Goal> = emptyList(),
     /** Instrument and payee ids → the names the user knows (their labels, the merchant dictionary). */
     val names: Map<String, String> = emptyMap(),
+    /** Former merchant ids → the id now ([AssistantLedger.Resolved.merchantAliases]). */
+    val merchantAliases: Map<String, String> = emptyMap(),
 )

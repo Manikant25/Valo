@@ -91,10 +91,12 @@ internal class ToolScope(private val ledger: ToolLedger) {
 
     /**
      * A merchant name matches the merchant's id, the name the user knows it by, or the printed
-     * payee, ignoring case, spaces and punctuation; "Swiggy" also matches "Swiggy Instamart".
+     * payee, ignoring case, spaces and punctuation; "Swiggy" also matches "Swiggy Instamart". An id
+     * the merchant had before printings joined it with another (a stored chat's filter) reads as
+     * its id now.
      */
     private fun merchantMatches(txn: Transaction, name: String): Boolean {
-        val wanted = normalize(name)
+        val wanted = normalize(ledger.merchantAliases[name] ?: name)
         if (wanted.isEmpty()) return false
         val candidates = listOfNotNull(txn.merchantId, txn.merchantId?.let(ledger.names::get), Payees.name(txn))
         return candidates.map(::normalize).any { it == wanted || it.startsWith(wanted) }

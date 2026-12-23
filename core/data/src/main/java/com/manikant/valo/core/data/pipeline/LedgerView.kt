@@ -24,6 +24,12 @@ data class LedgerView(
     val cycles: List<CardCycle>,
     /** Transaction id → the merchant or payee name the resolver settled on. */
     val merchantNames: Map<String, String> = emptyMap(),
+    /**
+     * Former merchant ids → the id now ([AssistantLedger.Resolved.merchantAliases]): what anything
+     * stored against a merchant id reads it through. Empty for a ledger read back from the
+     * database until it is rebuilt.
+     */
+    val merchantAliases: Map<String, String> = emptyMap(),
     /** The currency every total is in ([LedgerSnapshot.homeCurrency]). */
     val homeCurrency: Currency,
     /** Rates for amounts in other currencies; none yet, so those are left out of totals and flagged. */

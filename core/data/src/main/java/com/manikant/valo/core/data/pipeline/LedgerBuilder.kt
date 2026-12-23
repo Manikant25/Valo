@@ -75,6 +75,7 @@ internal object LedgerBuilder {
             links = resolved.ledger.links,
             cycles = resolved.ledger.cycles,
             merchantNames = resolved.merchantNames,
+            merchantAliases = resolved.merchantAliases,
             homeCurrency = homeCurrency,
         )
         val rejected = reconciled.rejectedStatements.toSet()
