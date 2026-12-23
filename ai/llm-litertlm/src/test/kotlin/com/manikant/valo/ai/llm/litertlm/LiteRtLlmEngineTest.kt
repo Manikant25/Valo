@@ -4,12 +4,15 @@ import com.manikant.valo.ai.llm.GenerationOptions
 import com.manikant.valo.ai.llm.SessionCancelledException
 import com.manikant.valo.ai.llm.SessionOptions
 import com.manikant.valo.ai.llm.SessionState
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -24,7 +27,8 @@ class LiteRtLlmEngineTest {
     private fun engine(
         factory: FakeNativeEngineFactory = FakeNativeEngineFactory(),
         store: BackendStore = InMemoryBackendStore(),
-        cancelTimeoutMillis: Long = 5_000,
+        // Far above any wait in a test, so a slow runner can't make an unload give up on a cancel.
+        cancelTimeoutMillis: Long = 30_000,
     ) = LiteRtLlmEngine(
         LiteRtLlmConfig(modelPath = "model.litertlm", cancelTimeoutMillis = cancelTimeoutMillis),
         store,
@@ -93,15 +97,28 @@ class LiteRtLlmEngineTest {
         val factory = FakeNativeEngineFactory(
             conversationSetup = {
                 it.autoReply = null
-                it.cancelConfirmDelayMillis = 200
+                it.holdCancelConfirm = true
             },
         )
         val engine = engine(factory).apply { load() }
         val session = engine.openSession()
+        val conversation = factory.engines.single().conversations.single()
+        // The engine runs turns and unloads on real threads, and this test blocks on the fake's
+        // latches, so both run off the test thread. Order comes from the latches, not from timing.
         val turn = async(Dispatchers.Default) { runCatching { session.generate("hi").toList() } }
-        factory.engines.single().conversations.single().awaitStarted()
+        conversation.awaitStarted()
 
-        engine.unload()
+        val unload = async(Dispatchers.Default) { engine.unload() }
+        conversation.awaitCancelRequested()
+
+        // The runtime hasn't confirmed the cancel, so unload waits however long we give it, and
+        // nothing is closed. (An engine that didn't wait would have closed within this window.)
+        assertEquals(null, awaitForAWhile(unload))
+        assertEquals(listOf("c0 send", "c0 cancel"), factory.log.snapshot())
+        assertFalse(conversation.closed)
+
+        conversation.confirmCancel()
+        unload.await()
 
         assertEquals(
             listOf("c0 send", "c0 cancel", "c0 cancel confirmed", "c0 closed", "engine closed"),
@@ -116,7 +133,7 @@ class LiteRtLlmEngineTest {
         val factory = FakeNativeEngineFactory(
             conversationSetup = {
                 it.autoReply = null
-                it.cancelConfirmDelayMillis = 200
+                it.holdCancelConfirm = true
             },
         )
         val engine = engine(factory).apply { load() }
@@ -126,7 +143,13 @@ class LiteRtLlmEngineTest {
         val first = async(Dispatchers.Default) { session.generate("hi").first() }
         conversation.awaitStarted()
         conversation.emit("Hel")
+        conversation.awaitCancelRequested()
 
+        // The collector has its token, but first() waits for the runtime to stop.
+        assertEquals(null, awaitForAWhile(first))
+        assertEquals(listOf("c0 send", "c0 cancel"), factory.log.snapshot())
+
+        conversation.confirmCancel()
         assertEquals("Hel", first.await().text)
         // first() returns only once the runtime confirmed the cancel.
         assertEquals(listOf("c0 send", "c0 cancel", "c0 cancel confirmed"), factory.log.snapshot())
@@ -355,6 +378,17 @@ class LiteRtLlmEngineTest {
         session.close() // Already closed by unload: a no-op.
     }
 
+    /**
+     * Waits a little real time for [deferred]; null if it isn't done by then. A check that
+     * something does NOT happen: it can't fail on a correct engine, only miss a broken one.
+     */
+    private suspend fun <T> awaitForAWhile(deferred: Deferred<T>): T? =
+        withContext(Dispatchers.Default) { withTimeoutOrNull(NEGATIVE_WAIT_MILLIS) { deferred.await() } }
+
+    private companion object {
+        const val NEGATIVE_WAIT_MILLIS = 200L
+    }
+
     /** Records how a native turn ended. */
     private class RecordingCallback : NativeTurnCallback {
         private val end = CompletableFuture<Throwable?>()
@@ -370,6 +404,6 @@ class LiteRtLlmEngineTest {
         }
 
         /** The error the turn ended with, or null if it finished. */
-        fun awaitError(): Throwable? = end.get(2, TimeUnit.SECONDS)
+        fun awaitError(): Throwable? = end.get(FakeConversation.AWAIT_SECONDS, TimeUnit.SECONDS)
     }
 }
