@@ -82,4 +82,10 @@ enum class OnboardingStep(internal val storageKey: String) {
     FirstGoal("O-12"),
     Notifications("O-13"),
     Done("O-14"),
+
+    /**
+     * "Moving from another phone?" (O-02): the transfer from the old phone (D-01) or a backup
+     * restore (D-03), between app lock and permissions.
+     */
+    Transfer("D-01"),
 }

@@ -22,4 +22,11 @@ fun dataStoreModule(debugBuild: Boolean): Module = module {
             debugBuild = debugBuild,
         )
     }
+    // Its own file: one DataStore per file per process.
+    single<ModelSetupPreferences> {
+        val context = androidContext()
+        DataStoreModelSetupPreferences(
+            createAppPreferencesDataStore { context.preferencesDataStoreFile(MODEL_SETUP_FILE) },
+        )
+    }
 }
