@@ -77,6 +77,24 @@ internal object ValoPalette {
     val OliveLight = Color(0xFF7A8B3A)
     val OliveDark = Color(0xFFBACB7E)
 
+    // Chart series, dark steps. The light series reuses the categorical light values above (in the
+    // series order sky, bronze, teal, plum, olive, rose). The `*Dark` pastels above are too light and
+    // too grey to tell apart as chart fills on the dark card, so charts get their own steps: each
+    // reaches 3:1 on the dark card and canvas, and neighbours stay apart for colour-blind readers.
+    val ChartSkyDark = Color(0xFF5B9BE0)
+    val ChartBronzeDark = Color(0xFFD08A4A)
+    val ChartTealDark = Color(0xFF3FB3A3)
+    val ChartPlumDark = Color(0xFFA07CD0)
+    val ChartOliveDark = Color(0xFF8FA247)
+    val ChartRoseDark = Color(0xFFD9708F)
+
+    /**
+     * Owed and caution fills in light charts (bills unpaid, "not logged"). Amber.500 is only
+     * 2.99:1 on the canvas; this step between 500 and 700 reaches 3.38:1 and stays a fill colour,
+     * not a text colour.
+     */
+    val Amber600 = Color(0xFFBD7800)
+
     // Theme-specific values from the semantic role table (§10.3) that are not on a scale.
     // Values marked "WCAG" differ from the spec table: the spec value missed WCAG AA on at least one
     // background or surface (see ColorContrastTest). Ratios are against the weakest ground.
