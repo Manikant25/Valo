@@ -57,7 +57,9 @@ import com.manikant.valo.domain.tools.ResolvedTerm
  *
  * [onEditFilter] works an answer out again with a fuzzy word's values left out: answer id,
  * the word's concept and the values left out. [onOpenWhatValoKnows] opens K-04, from the header's
- * menu and from a saved note's bubble; [onOpenScamCheck] opens K-03 from the menu.
+ * menu and from a saved note's bubble; [onOpenScamCheck] opens K-03 from the menu. The header's
+ * history button opens the chat history ([onOpenHistory]); its new-chat button ([onNewChat])
+ * shows while the chat has bubbles.
  */
 @Composable
 internal fun AssistantScreen(
@@ -71,11 +73,13 @@ internal fun AssistantScreen(
     modifier: Modifier = Modifier,
     onOpenWhatValoKnows: () -> Unit = {},
     onOpenScamCheck: () -> Unit = {},
+    onNewChat: () -> Unit = {},
+    onOpenHistory: () -> Unit = {},
 ) {
     var explained by remember { mutableStateOf<ChatMessage.FromValo?>(null) }
     var editing by remember { mutableStateOf<Pair<Long, ResolvedTerm>?>(null) }
     Column(modifier.testTag(ASSISTANT_TEST_TAG).fillMaxSize().imePadding()) {
-        ChatHeader(state, HeaderActions(onClear, onOpenWhatValoKnows, onOpenScamCheck))
+        ChatHeader(state, HeaderActions(onClear, onOpenWhatValoKnows, onOpenScamCheck, onNewChat, onOpenHistory))
         if (state.resting) RestingBanner(state.status)
         Conversation(
             state = state,
@@ -100,11 +104,13 @@ internal fun AssistantScreen(
     }
 }
 
-/** What the header's "More" menu opens. */
+/** What the header's buttons and its "More" menu open. */
 private class HeaderActions(
     val onClear: () -> Unit,
     val onOpenWhatValoKnows: () -> Unit,
     val onOpenScamCheck: () -> Unit,
+    val onNewChat: () -> Unit,
+    val onOpenHistory: () -> Unit,
 )
 
 @Composable
@@ -129,6 +135,14 @@ private fun ChatHeader(state: ChatUiState, actions: HeaderActions) {
             style = ValoTheme.typography.titleSm,
             color = ValoTheme.colors.content.secondary,
         )
+        if (state.messages.isNotEmpty()) {
+            IconButton(onClick = actions.onNewChat) {
+                Icon(painterResource(R.drawable.ic_valo_new_chat), stringResource(R.string.chat_new))
+            }
+        }
+        IconButton(onClick = actions.onOpenHistory) {
+            Icon(painterResource(R.drawable.ic_valo_history), stringResource(R.string.chat_history_open))
+        }
         HeaderMenu(canClear = state.messages.isNotEmpty(), actions)
     }
 }
