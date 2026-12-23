@@ -7,6 +7,8 @@ import com.manikant.valo.capture.statements.csv.CsvStatementParser
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.pipeline.StatementTarget
+import com.manikant.valo.core.model.Goal
+import com.manikant.valo.core.model.GoalTracking
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.Rule
@@ -16,9 +18,11 @@ import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.domain.ledger.merchant.MerchantAliases
 import com.manikant.valo.domain.ledger.merchant.MerchantResolver
 import com.manikant.valo.domain.regions.ActiveRegions
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.time.Instant
@@ -32,6 +36,8 @@ internal class PersonaFixture(
     val statements: List<FixtureStatement>,
     /** One category rule per merchant, as if the user had corrected each merchant once. */
     val merchantRules: List<Rule>,
+    /** The goals the persona set up (`ledger.json`'s `profile.goals`). */
+    val goals: List<Goal> = emptyList(),
 )
 
 internal class FixtureStatement(val name: String, val statement: Statement, val target: StatementTarget)
@@ -72,8 +78,17 @@ internal class PersonaFixtureReader(private val files: FixtureFiles, regions: Ac
             messages = messageRows.map(::message),
             statements = statementIndex.mapNotNull { statement(persona, it) },
             merchantRules = merchantRules(ledger.array("transactions")),
+            goals = ledger["profile"]?.jsonObject?.get("goals")?.jsonArray.orEmpty().map { goal(it.jsonObject) },
         )
     }
+
+    private fun goal(o: JsonObject) = Goal(
+        id = o.string("id")!!,
+        name = o.string("name")!!,
+        target = o.money("target_paise"),
+        targetDate = LocalDate.parse(o.string("target_date")!!),
+        tracking = GoalTracking.valueOf(o.string("tracking")!!),
+    )
 
     private fun text(path: String): String = requireNotNull(files.read(path)) { "fixture file $path is missing" }
 

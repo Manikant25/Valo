@@ -81,9 +81,12 @@ private val GAP_TYPES = LedgerSnapshot.GAP_TYPES
  * A persona's cash, UPI Lite and wallet balances at the start and end of every month, standing in
  * for the cash counts and balance messages the user would give; empty for real capture.
  */
-internal fun PipelineState.fixtureGapAnchors(): List<BalanceAnchor> {
-    val truth = fixture ?: return emptyList()
-    val ids = InstrumentMap(truth.instruments, ledger.snapshot)
+internal fun PipelineState.fixtureGapAnchors(): List<BalanceAnchor> =
+    fixture?.let { fixtureGapAnchors(it, ledger.snapshot) }.orEmpty()
+
+/** [PipelineState.fixtureGapAnchors] for persona [truth] on the ledger [snapshot]. */
+internal fun fixtureGapAnchors(truth: FixtureTruth, snapshot: LedgerSnapshot): List<BalanceAnchor> {
+    val ids = InstrumentMap(truth.instruments, snapshot)
     return truth.months.flatMap { month ->
         gapAnchors(month, DateRange(month.month.firstDay, month.month.lastDay), ids)
     }
