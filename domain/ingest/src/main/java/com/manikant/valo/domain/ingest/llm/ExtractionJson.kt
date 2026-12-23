@@ -1,8 +1,7 @@
-package com.manikant.valo.core.data.llm
+package com.manikant.valo.domain.ingest.llm
 
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.TxnKind
-import com.manikant.valo.domain.ingest.llm.LlmExtraction
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -18,7 +17,7 @@ import kotlinx.serialization.json.jsonObject
  * JSON object with a boolean `is_txn`; a `kind` or `direction` outside the schema's values is
  * read as missing, and the pipeline's reader and validator judge the rest.
  */
-internal object ExtractionJson {
+object ExtractionJson {
 
     private val json = Json { ignoreUnknownKeys = true }
 

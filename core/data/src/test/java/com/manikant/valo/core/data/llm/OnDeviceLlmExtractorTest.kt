@@ -6,7 +6,9 @@ import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.core.model.rawMessage
 import com.manikant.valo.domain.ingest.llm.ExtractionExample
+import com.manikant.valo.domain.ingest.llm.ExtractionJson
 import com.manikant.valo.domain.ingest.llm.ExtractionRequest
+import com.manikant.valo.domain.ingest.llm.ExtractionTurn
 import com.manikant.valo.domain.ingest.llm.LlmExtraction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -128,7 +130,7 @@ class OnDeviceLlmExtractorTest {
             "Rs.100.00 paid from A/c XX9363 to RAVI via NetBanking on 19-Mar-26.",
             LlmExtraction(true, TxnKind.PURCHASE, "100.00", Direction.DEBIT, "9363", "RAVI", null, null, "19-Mar-26"),
         )
-        val turn = OnDeviceLlmExtractor.turn(ExtractionRequest(message, listOf(example)))
+        val turn = ExtractionTurn.of(ExtractionRequest(message, listOf(example)))
         assertTrue(turn.indexOf(example.text) < turn.indexOf(message.body))
         assertTrue(turn.contains(""""amount":"100.00""""))
         assertEquals(example.answer, ExtractionJson.parse(ExtractionJson.print(example.answer)))
