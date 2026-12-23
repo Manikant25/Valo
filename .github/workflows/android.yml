@@ -64,9 +64,11 @@ jobs:
         run: ./gradlew :ai:llm-litertlm:lintDebug :ai:modelstore:lintDebug --stacktrace
 
       # Builds both release APKs and fails if either has debug-only content: the developer screens,
-      # the LLM playground, the LiteRT-LM runtime, fixtures or prompts.
+      # the LLM playground, the LiteRT-LM runtime, fixtures or prompts. checkNetworkAccess: the
+      # network audit of the same APKs (no cleartext, only allowed hosts in the dex, no permission
+      # APP_SPEC §5 never asks for).
       - name: Release APKs carry no debug content
-        run: ./gradlew :app:checkReleaseContents --stacktrace
+        run: ./gradlew :app:checkReleaseContents :app:checkNetworkAccess --stacktrace
 
       - name: Upload reports
         if: failure()
