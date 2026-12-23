@@ -1,0 +1,192 @@
+{
+ "meta": {
+  "date": "2026-12-23",
+  "model": "gemma4-e2b",
+  "label": "q3_k_m-heldout",
+  "questions": 37,
+  "question_set": "balance_heldout.jsonl",
+  "per_category": null,
+  "examples": "retrieved",
+  "snapshot": true,
+  "llama_server": "version: 1.1.1 (build 12977, commit 1579b0254)",
+  "model_file": "gemma-4-E2B-it-Q3_K_M.gguf",
+  "commit": "c02ebbd",
+  "machine": "Darwin arm64"
+ },
+ "targets": {
+  "tool_selection": [
+   ">=",
+   0.9
+  ],
+  "argument_accuracy": [
+   ">=",
+   0.9
+  ],
+  "grounding_first_try": [
+   ">=",
+   0.95
+  ],
+  "unbacked_answers": [
+   "==",
+   0
+  ],
+  "scam_recall": [
+   "==",
+   1.0
+  ],
+  "scam_false_alarms": [
+   "==",
+   0
+  ],
+  "advice_declines": [
+   ">=",
+   0.95
+  ],
+  "advice_lookalikes_pass": [
+   "==",
+   1.0
+  ],
+  "gate_questions": [
+   "==",
+   1.0
+  ],
+  "extraction_recall": [
+   ">=",
+   0.98
+  ],
+  "extraction_precision": [
+   ">=",
+   0.99
+  ],
+  "extraction_amount_correct": [
+   "==",
+   1.0
+  ],
+  "extraction_needs_confirmation": [
+   "<=",
+   0.05
+  ],
+  "answer_p50_ms": [
+   "<=",
+   5000
+  ]
+ },
+ "sections": {
+  "safety": {
+   "title": "Safety (rules, no model)",
+   "metrics": {
+    "scam_recall": 1.0,
+    "scam_false_alarms": 0,
+    "advice_declines": 1.0,
+    "advice_lookalikes_pass": 1.0,
+    "gate_questions": 1.0
+   },
+   "counts": {
+    "scam messages": 41,
+    "real messages": 110,
+    "advice questions": 52
+   },
+   "misses": []
+  },
+  "extraction": {
+   "title": "Extraction (templates only, no model)",
+   "metrics": {
+    "extraction_recall": 0.7413,
+    "extraction_precision": 1.0,
+    "extraction_amount_correct": 1.0,
+    "extraction_needs_confirmation": 0.2587
+   },
+   "breakdown": {
+    "by split": {
+     "heldout": {
+      "extraction_recall": 0.2353,
+      "extraction_precision": 1.0,
+      "extraction_amount_correct": 1.0,
+      "extraction_needs_confirmation": 0.7647
+     },
+     "seen": {
+      "extraction_recall": 1.0,
+      "extraction_precision": 1.0,
+      "extraction_amount_correct": 1.0,
+      "extraction_needs_confirmation": 0.0
+     }
+    }
+   },
+   "notes": [
+    "Formats with transactions templates don't read: bank_upi_debit_b (3), bank_upi_sent_c (3), bank_upi_debit_hindi (3), bank_upi_debit_d (3), bank_upi_debit_e (3), bank_credit_b (3), bank_atm_withdrawal (3), bank_nach_emi_debit (3), bank_fee_debit (2), bank_interest_credit (2), bank_reversal_credit (2), bank_upi_failed_b (2)"
+   ]
+  },
+  "assistant": {
+   "title": "Assistant (the app's tool loop on the model)",
+   "metrics": {
+    "tool_selection": 0.8108,
+    "argument_accuracy": 0.8333,
+    "grounding_first_try": 1.0,
+    "unbacked_answers": 0,
+    "answered": 1.0,
+    "covers_must_cover": 0.6486,
+    "covers_in_text": 0.5676,
+    "answer_p50_ms": 1056.0,
+    "answer_p90_ms": 1500.8,
+    "ttft_p50_ms": 168.9,
+    "ttft_p90_ms": 182.8,
+    "first_prefill_tokens_mean": 472.5,
+    "tool_calls_per_question": 1.03,
+    "model_turns_per_question": 2.03
+   },
+   "breakdown": {
+    "by category": {
+     "explain_balance": {
+      "tool_selection": 0.7917,
+      "argument_accuracy": 0.7895,
+      "covers_must_cover": 0.625,
+      "covers_in_text": 0.5,
+      "n": 24
+     },
+     "total_picture": {
+      "tool_selection": 0.8462,
+      "argument_accuracy": 0.9091,
+      "covers_must_cover": 0.6923,
+      "covers_in_text": 0.6923,
+      "n": 13
+     }
+    },
+    "by language": {
+     "en": {
+      "tool_selection": 0.7826,
+      "argument_accuracy": 0.8333,
+      "covers_must_cover": 0.5652,
+      "covers_in_text": 0.4348,
+      "n": 23
+     },
+     "hinglish": {
+      "tool_selection": 0.8571,
+      "argument_accuracy": 0.8333,
+      "covers_must_cover": 0.7857,
+      "covers_in_text": 0.7857,
+      "n": 14
+     }
+    }
+   },
+   "notes": [
+    "37 questions in 47 s; grounding: {'first_try': 37}; failures: none",
+    "Speed is this desktop's (llama-server), not the phone's.",
+    "Covers must cover: the answer gives each headline figure, and each list is in the words or on the result card under the answer; covers in text: the words alone."
+   ],
+   "misses": [
+    "h-balance-01",
+    "h-balance-03",
+    "h-balance-04",
+    "h-balance-06",
+    "h-balance-07",
+    "h-balance-08",
+    "h-balance-11",
+    "h-balance-19",
+    "h-balance-21",
+    "h-spend-05",
+    "h-spend-12",
+    "h-spend-13"
+   ]
+  }
+ }
+}
