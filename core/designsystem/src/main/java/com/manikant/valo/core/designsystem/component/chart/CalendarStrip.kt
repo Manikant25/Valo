@@ -148,8 +148,9 @@ private const val DAYS_IN_WEEK = 7
 @ValoPreviews
 @Composable
 private fun CalendarStripPreview() {
-    val chart = ValoTheme.colors.chart
     ValoPreviewTheme {
+        // Read inside the theme: outside it there are no Valo colours yet.
+        val chart = ValoTheme.colors.chart
         Column(
             Modifier.padding(ValoTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),
