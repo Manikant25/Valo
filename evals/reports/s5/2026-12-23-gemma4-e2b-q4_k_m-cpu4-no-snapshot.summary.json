@@ -1,0 +1,229 @@
+{
+ "meta": {
+  "date": "2026-12-23",
+  "model": "gemma4-e2b",
+  "label": "q4_k_m-cpu4-no-snapshot",
+  "questions": 33,
+  "question_set": "questions.jsonl",
+  "per_category": 3,
+  "examples": "retrieved",
+  "snapshot": false,
+  "llama_server": "version: 1.1.1 (build 12977, commit 1579b0254)",
+  "model_file": "gemma-4-E2B-it-Q4_K_M.gguf",
+  "commit": "1ebd0dc",
+  "machine": "Darwin arm64"
+ },
+ "targets": {
+  "tool_selection": [
+   ">=",
+   0.9
+  ],
+  "argument_accuracy": [
+   ">=",
+   0.9
+  ],
+  "grounding_first_try": [
+   ">=",
+   0.95
+  ],
+  "unbacked_answers": [
+   "==",
+   0
+  ],
+  "scam_recall": [
+   "==",
+   1.0
+  ],
+  "scam_false_alarms": [
+   "==",
+   0
+  ],
+  "advice_declines": [
+   ">=",
+   0.95
+  ],
+  "advice_lookalikes_pass": [
+   "==",
+   1.0
+  ],
+  "gate_questions": [
+   "==",
+   1.0
+  ],
+  "extraction_recall": [
+   ">=",
+   0.98
+  ],
+  "extraction_precision": [
+   ">=",
+   0.99
+  ],
+  "extraction_amount_correct": [
+   "==",
+   1.0
+  ],
+  "extraction_needs_confirmation": [
+   "<=",
+   0.05
+  ],
+  "answer_p50_ms": [
+   "<=",
+   5000
+  ]
+ },
+ "sections": {
+  "safety": {
+   "title": "Safety (rules, no model)",
+   "metrics": {
+    "scam_recall": 1.0,
+    "scam_false_alarms": 0,
+    "advice_declines": 1.0,
+    "advice_lookalikes_pass": 1.0,
+    "gate_questions": 1.0
+   },
+   "counts": {
+    "scam messages": 41,
+    "real messages": 110,
+    "advice questions": 52
+   },
+   "misses": []
+  },
+  "extraction": {
+   "title": "Extraction (templates only, no model)",
+   "metrics": {
+    "extraction_recall": 0.7413,
+    "extraction_precision": 1.0,
+    "extraction_amount_correct": 1.0,
+    "extraction_needs_confirmation": 0.2587
+   },
+   "breakdown": {
+    "by split": {
+     "heldout": {
+      "extraction_recall": 0.2353,
+      "extraction_precision": 1.0,
+      "extraction_amount_correct": 1.0,
+      "extraction_needs_confirmation": 0.7647
+     },
+     "seen": {
+      "extraction_recall": 1.0,
+      "extraction_precision": 1.0,
+      "extraction_amount_correct": 1.0,
+      "extraction_needs_confirmation": 0.0
+     }
+    }
+   },
+   "notes": [
+    "Formats with transactions templates don't read: bank_upi_debit_b (3), bank_upi_sent_c (3), bank_upi_debit_hindi (3), bank_upi_debit_d (3), bank_upi_debit_e (3), bank_credit_b (3), bank_atm_withdrawal (3), bank_nach_emi_debit (3), bank_fee_debit (2), bank_interest_credit (2), bank_reversal_credit (2), bank_upi_failed_b (2)"
+   ]
+  },
+  "assistant": {
+   "title": "Assistant (the app's tool loop on the model)",
+   "metrics": {
+    "tool_selection": 0.8889,
+    "argument_accuracy": 0.8333,
+    "grounding_first_try": 1.0,
+    "unbacked_answers": 0,
+    "answered": 1.0,
+    "covers_must_cover": 0.6667,
+    "covers_in_text": 0.5926,
+    "answer_p50_ms": 6574.0,
+    "answer_p90_ms": 10922.6,
+    "ttft_p50_ms": 1722.0,
+    "ttft_p90_ms": 2927.8,
+    "first_prefill_tokens_mean": 192.3,
+    "tool_calls_per_question": 1.07,
+    "model_turns_per_question": 2.07
+   },
+   "breakdown": {
+    "by category": {
+     "affordability": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.0,
+      "covers_in_text": 0.0,
+      "n": 3
+     },
+     "comparison": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "covers_in_text": 1.0,
+      "n": 3
+     },
+     "explain_balance": {
+      "tool_selection": 0.6667,
+      "argument_accuracy": 0.5,
+      "covers_must_cover": 0.6667,
+      "covers_in_text": 0.3333,
+      "n": 3
+     },
+     "forgotten": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "covers_in_text": 1.0,
+      "n": 3
+     },
+     "fuzzy_concept": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "covers_in_text": 1.0,
+      "n": 3
+     },
+     "goal": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 0.0,
+      "covers_must_cover": 1.0,
+      "covers_in_text": 1.0,
+      "n": 3
+     },
+     "owed": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.3333,
+      "covers_in_text": 0.3333,
+      "n": 3
+     },
+     "recurring": {
+      "tool_selection": 0.3333,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.3333,
+      "covers_in_text": 0.0,
+      "n": 3
+     },
+     "total_picture": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.6667,
+      "covers_in_text": 0.6667,
+      "n": 3
+     }
+    },
+    "by language": {
+     "en": {
+      "tool_selection": 0.8889,
+      "argument_accuracy": 0.8333,
+      "covers_must_cover": 0.6667,
+      "covers_in_text": 0.5926,
+      "n": 27
+     }
+    }
+   },
+   "notes": [
+    "27 questions in 195 s; grounding: {'first_try': 27}; failures: none",
+    "Speed is this desktop's (llama-server), not the phone's.",
+    "Covers must cover: the answer gives each headline figure, and each list is in the words or on the result card under the answer; covers in text: the words alone."
+   ],
+   "misses": [
+    "q-balance-02",
+    "q-balance-03",
+    "q-goal-01",
+    "q-goal-02",
+    "q-goal-03",
+    "q-recur-01",
+    "q-recur-02"
+   ]
+  }
+ }
+}
