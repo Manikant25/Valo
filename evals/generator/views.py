@@ -24,6 +24,14 @@ wallet, cash; card spend appears on the bill payment date):
   FAILED and REVERSAL, and everything on credit cards and BNPL except
   through the bill payment.
 
+Spent by merchant, as of a day (not stored; the evals ask it per question):
+  the Spent rule for any date range, grouped by the generator's merchant name,
+  a REFUND under the merchant of the purchase it refunds. Only what the app
+  can know on that day counts: entries reported by a message received by the
+  end of the day, or on a statement whose period ended before it (a statement
+  closing that day isn't out yet). So a sum over debits alone, or over every
+  captured entry, isn't what a tool answers; refunds and late statements move it.
+
 Owed (credit cards and BNPL, until paid):
   end of month = outstanding after the month's last entry (negative is a
   credit balance); charged = debits, repaid = CARD_BILL_PAYMENT credits,
@@ -33,7 +41,7 @@ Owed (credit cards and BNPL, until paid):
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 from .ledger import ASSET_TYPES, LIABILITY_TYPES
 from .statements import STATEMENT_TYPES, months
@@ -42,6 +50,7 @@ SPENDING_DEBIT_KINDS = ("PURCHASE", "EMI", "FEE", "INTEREST")
 CASH_OUT_KINDS = SPENDING_DEBIT_KINDS + ("CARD_BILL_PAYMENT",)
 GAP_TYPES = ("CASH", "UPI_LITE", "WALLET")
 RULES_VERSION = 1
+IST = timezone(timedelta(hours=5, minutes=30))
 
 
 def capture_sources(ledger: dict, messages: list[dict]) -> dict[str, list[str]]:
@@ -55,6 +64,34 @@ def capture_sources(ledger: dict, messages: list[dict]) -> dict[str, list[str]]:
         if inst[e["instrument_id"]]["type"] in STATEMENT_TYPES:
             src[e["id"]].add("statement")
     return {k: sorted(v) for k, v in src.items()}
+
+
+def captured_by(messages: list[dict], statements: list[dict], today: date) -> set[str]:
+    """Txn ids the app knows on `today`: reported by a message received by the end of `today`
+    (IST), or on a statement whose period ended before `today`."""
+    seen = {tid for m in messages
+            if datetime.fromisoformat(m["received_at"]).astimezone(IST).date() <= today
+            for tid in m["ledger_ids"]}
+    return seen | {tid for s in statements if date.fromisoformat(s["period_end"]) < today for tid in s["ledger_ids"]}
+
+
+def spent_by_merchant(ledger: dict, messages: list[dict], statements: list[dict],
+                      start: date, end: date, today: date) -> dict[str | None, int]:
+    """Spent (paise) per merchant name from `start` to `end` inclusive, by IST date, as the app
+    could know it on `today`: spending debits minus refunds, each refund under the merchant of
+    the purchase it refunds. Merchants that net to zero stay in, with 0."""
+    txns = {e["id"]: e for e in ledger["transactions"]}
+    captured = captured_by(messages, statements, today)
+    out: dict[str | None, int] = {}
+    for e in ledger["transactions"]:
+        if e["id"] not in captured or not start <= date.fromisoformat(e["at"][:10]) <= end:
+            continue
+        if e["direction"] == "DEBIT" and e["kind"] in SPENDING_DEBIT_KINDS:
+            _add(out, e["merchant"], e["amount_paise"])
+        elif e["direction"] == "CREDIT" and e["kind"] == "REFUND":
+            orig = txns[next(lk["to"] for lk in e["links"] if lk["type"] == "REFUND_OF")]
+            _add(out, orig["merchant"], -e["amount_paise"])
+    return out
 
 
 def _add(d: dict, k: str, v: int) -> None:
