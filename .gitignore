@@ -21,3 +21,6 @@ __pycache__/
 
 # The eval runner's llama-server log
 evals/reports/**/llama-server-*.log
+
+# On-device runs (#41, device_perf.py): from a real phone, kept local
+evals/reports/s5/device/
