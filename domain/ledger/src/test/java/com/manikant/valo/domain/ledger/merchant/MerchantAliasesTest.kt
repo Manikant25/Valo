@@ -19,6 +19,15 @@ class MerchantAliasesTest {
     }
 
     @Test
+    fun `a word printed in mixed case keeps the merchant's own spelling`() {
+        assertEquals("QuickBasket", INDIA_ALIASES.clean("QuickBasket")?.display)
+        assertEquals("Tollway FASTag", INDIA_ALIASES.clean("Tollway FASTag")?.display)
+        assertEquals("Quickbasket", INDIA_ALIASES.clean("QUICKBASKET*BLR")?.display)
+        assertEquals("Quickbasket", INDIA_ALIASES.clean("quickbasket@amber")?.display)
+        assertEquals("quickbasket", INDIA_ALIASES.clean("QuickBasket")?.key)
+    }
+
+    @Test
     fun `card descriptors keep the merchant part, not the gateway or the city`() {
         assertEquals("udupitiffinhou", key("UDUPITIFFINHOU*JPR"))
         assertEquals("swiggy", key("PAYU*SWIGGY"))

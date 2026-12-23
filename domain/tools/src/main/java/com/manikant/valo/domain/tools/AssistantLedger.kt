@@ -50,8 +50,10 @@ object AssistantLedger {
 
     /**
      * Merchant id → the name the resolver settled on, from [merchantNames] (transaction id → name).
-     * When one merchant's payments carry different names, the most frequent wins, then the first in
-     * alphabetical order.
+     * The resolver gives every transaction of a merchant the same name, the best way the whole
+     * ledger printed it ([MerchantResolver.resolveAll]), so it is the same in every period and
+     * screen. Should names still differ (a caller's own map), the most frequent wins, then the first
+     * in alphabetical order.
      */
     fun payeeNames(transactions: List<Transaction>, merchantNames: Map<String, String>): Map<String, String> =
         transactions

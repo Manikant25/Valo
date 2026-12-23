@@ -28,9 +28,8 @@ import org.junit.runners.Parameterized
  * date in IST; and only what reached the phone by `today`: messages received by then, and
  * statements whose period ended before it.
  *
- * Shown names come from descriptors and the merchant dictionary ("Quickbasket" for QuickBasket,
- * "Campus Bookstor" for Campus Bookstore), so a shown name matches the one truth merchant that it,
- * or that, is a prefix of once spaces and case are dropped.
+ * A shown name matches the one truth merchant that it, or that, is a prefix of once spaces and case
+ * are dropped; [MerchantNamesTruthTest] holds the names themselves to the generator's.
  */
 @RunWith(Parameterized::class)
 class MerchantSpendTruthTest(private val persona: String, private val today: LocalDate) {
