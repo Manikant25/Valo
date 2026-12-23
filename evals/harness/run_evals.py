@@ -27,6 +27,7 @@ import platform
 import subprocess
 import sys
 import time
+import urllib.request
 from collections import Counter, defaultdict
 from contextlib import ExitStack
 from datetime import date
@@ -55,6 +56,7 @@ def main(argv: list[str] | None = None) -> int:
         llm_url = None
         if not args.no_llm:
             llm_url = args.llm_url or start_server(stack, args.model)
+        model_file = served_model_file(llm_url)
         env = {**os.environ, **({"VALO_LLM_URL": llm_url} if llm_url else {})}
         cli = stack.enter_context(ToolsCli(env=env))
         sections = {
@@ -67,6 +69,7 @@ def main(argv: list[str] | None = None) -> int:
         "date": args.date, "model": None if args.no_llm else args.model, "label": args.label,
         "questions": len(questions), "question_set": args.questions.name, "per_category": args.per_category, "examples": args.examples,
         "snapshot": not args.no_snapshot, "llama_server": None if args.no_llm else server_version(),
+        "model_file": model_file,
         "commit": git_commit(), "machine": f"{platform.system()} {platform.machine()}",
     }
     report = render(meta, sections)
@@ -99,6 +102,18 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--date", default=date.today().isoformat())
     p.add_argument("--fail-on-blockers", action="store_true", help="exit 1 when a release blocker misses")
     return p.parse_args(argv)
+
+
+def served_model_file(url: str | None) -> str | None:
+    """The GGUF the server at `url` runs (llama-server's /props), so a quantization run says which."""
+    if not url:
+        return None
+    try:
+        with urllib.request.urlopen(f"{url.rstrip('/')}/props", timeout=10) as resp:
+            path = json.load(resp).get("model_path")
+    except (OSError, ValueError):
+        return None
+    return Path(path).name if path else None
 
 
 def subset(questions: list[dict], per_category: int | None) -> list[dict]:
