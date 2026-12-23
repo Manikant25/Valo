@@ -24,6 +24,9 @@ internal class InMemoryAppPreferences(initial: AppPreferences = AppPreferences()
     override suspend fun setLockTimeout(timeout: LockTimeout) =
         stored.update { it.copy(appLock = it.appLock.copy(timeout = timeout)) }
 
+    override suspend fun setBlockScreenshots(enabled: Boolean) =
+        stored.update { it.copy(appLock = it.appLock.copy(blockScreenshots = enabled)) }
+
     override suspend fun setPrivacyMode(enabled: Boolean) = stored.update { it.copy(privacyMode = enabled) }
 
     override suspend fun setNumberingStyle(style: NumberingStyle?) = stored.update { it.copy(numberingStyle = style) }

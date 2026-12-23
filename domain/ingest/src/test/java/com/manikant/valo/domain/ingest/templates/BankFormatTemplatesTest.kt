@@ -1,6 +1,7 @@
 package com.manikant.valo.domain.ingest.templates
 
 import com.manikant.valo.core.model.ExtractedTransaction
+import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.domain.ingest.INDIA
 import com.manikant.valo.domain.ingest.TestMessages.DAY
 import com.manikant.valo.domain.ingest.TestMessages.sms
@@ -112,6 +113,37 @@ class BankFormatTemplatesTest {
             "hdfc_nach_debit | 2345000 | DEBIT | PURCHASE | 5521 | ACORN LIFE INSURANCE | - | - | -",
             summary(insurance, "JX-HDFCBK-S"),
         )
+    }
+
+    @Test
+    fun `NACH lenders are read in the shapes banks print them, truncated ones included`() {
+        val lenders = listOf(
+            "ORCHID FINSERV LTD",
+            "SUNPEAK FINCORP LIMITED",
+            "BRIGHTWAY FINANCIAL SERVICES",
+            "TERRA HOME LOANS",
+            "MAPLEWOOD CAPITAL LTD",
+            "RIVERSTONE FIN LTD",
+            "QUILL LENDING PVT LTD",
+            "NORTHWIND HOUSING FINANCE LTD",
+        )
+        lenders.forEach { lender ->
+            val kind = read(NACH.replace("NORTHWIND HOUSING FINANCE LTD", lender), "JX-HDFCBK-S")?.second?.kind
+            assertEquals(lender, TxnKind.EMI, kind)
+        }
+        listOf("ACORN LIFE INSURANCE", "BLUEFIN MUTUAL FUND", "CEDAR SECURITIES LTD", "FINEDGE GYM").forEach { payee ->
+            val kind = read(NACH.replace("NORTHWIND HOUSING FINANCE LTD", payee), "JX-HDFCBK-S")?.second?.kind
+            assertEquals(payee, TxnKind.PURCHASE, kind)
+        }
+    }
+
+    @Test
+    fun `a generic bank debit over NACH to a lender is an EMI`() {
+        val body = "Dear Customer, your A/c XX5521 is debited for Rs 23,450.00 on 05-03-26 10:15 towards " +
+            "NACH/NORTHWIND HOUSING FINANCE LTD. Ref: NACH123456789. Bal: Rs 41,200.00 -Zenith Bank"
+        assertEquals(TxnKind.EMI, read(body, "AD-ZENBNK")?.second?.kind)
+        val sip = body.replace("NORTHWIND HOUSING FINANCE LTD", "BLUEFIN MUTUAL FUND")
+        assertEquals(TxnKind.PURCHASE, read(sip, "AD-ZENBNK")?.second?.kind)
     }
 
     @Test

@@ -42,6 +42,10 @@ internal class DataStoreAppPreferencesRepository(private val dataStore: DataStor
         dataStore.edit { it[Keys.LOCK_TIMEOUT] = timeout.storageKey }
     }
 
+    override suspend fun setBlockScreenshots(enabled: Boolean) {
+        dataStore.edit { it[Keys.BLOCK_SCREENSHOTS] = enabled }
+    }
+
     override suspend fun setPrivacyMode(enabled: Boolean) {
         dataStore.edit { it[Keys.PRIVACY_MODE] = enabled }
     }
@@ -80,6 +84,7 @@ internal class DataStoreAppPreferencesRepository(private val dataStore: DataStor
         val THEME = stringPreferencesKey("theme_mode")
         val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
         val LOCK_TIMEOUT = stringPreferencesKey("app_lock_timeout")
+        val BLOCK_SCREENSHOTS = booleanPreferencesKey("block_screenshots")
         val PRIVACY_MODE = booleanPreferencesKey("privacy_mode")
         val NUMBERING_STYLE = stringPreferencesKey("numbering_style")
 
@@ -103,6 +108,7 @@ private fun Preferences.toAppPreferences(): AppPreferences {
             enabled = this[keys.APP_LOCK_ENABLED] ?: defaults.appLock.enabled,
             timeout = LockTimeout.entries.byKey(this[keys.LOCK_TIMEOUT]) { it.storageKey }
                 ?: defaults.appLock.timeout,
+            blockScreenshots = this[keys.BLOCK_SCREENSHOTS] ?: defaults.appLock.blockScreenshots,
         ),
         privacyMode = this[keys.PRIVACY_MODE] ?: defaults.privacyMode,
         numberingStyle = NumberingStyle.entries.byKey(this[keys.NUMBERING_STYLE]) { it.storageKey },

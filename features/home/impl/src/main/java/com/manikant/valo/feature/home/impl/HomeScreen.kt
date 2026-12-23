@@ -18,6 +18,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -29,6 +30,11 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import com.manikant.valo.core.data.home.HomeSnapshot
 import com.manikant.valo.core.datastore.ThemePreference
+import com.manikant.valo.core.designsystem.character.LocalValoLandingSpot
+import com.manikant.valo.core.designsystem.character.ValoCharacter
+import com.manikant.valo.core.designsystem.character.ValoCharacterSize
+import com.manikant.valo.core.designsystem.character.ValoMood
+import com.manikant.valo.core.designsystem.character.valoLandingSpot
 import com.manikant.valo.core.designsystem.component.EmptyState
 import com.manikant.valo.core.designsystem.component.SkeletonCard
 import com.manikant.valo.core.designsystem.component.ValoCard
@@ -137,17 +143,28 @@ private fun ColumnScope.LoadingColumn(lines: List<Int>) {
     lines.forEach { SkeletonCard(Modifier.fillMaxWidth(), lines = it) }
 }
 
+/** The Home header: Valo at companion size, where the splash's coin lands, and the period. */
 @Composable
 private fun PeriodHeader(snapshot: HomeSnapshot) {
     val month = monthName(snapshot.period.start)
-    Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
-        Text(
-            text = if (snapshot.isCurrentMonth) stringResource(R.string.home_period_current, month) else month,
-            modifier = Modifier.semantics { heading() },
-            style = ValoTheme.typography.headlineSm,
-            color = ValoTheme.colors.brand.ink,
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
+    ) {
+        ValoCharacter(
+            mood = ValoMood.Idle,
+            size = ValoCharacterSize.Companion,
+            modifier = Modifier.valoLandingSpot(LocalValoLandingSpot.current),
         )
-        if (!snapshot.isCurrentMonth) Caption(stringResource(R.string.home_period_latest, month))
+        Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
+            Text(
+                text = if (snapshot.isCurrentMonth) stringResource(R.string.home_period_current, month) else month,
+                modifier = Modifier.semantics { heading() },
+                style = ValoTheme.typography.headlineSm,
+                color = ValoTheme.colors.brand.ink,
+            )
+            if (!snapshot.isCurrentMonth) Caption(stringResource(R.string.home_period_latest, month))
+        }
     }
 }
 

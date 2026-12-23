@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.manikant.valo.ai.assistant.AssistantEvent
 import com.manikant.valo.ai.assistant.AssistantRequest
@@ -38,6 +39,7 @@ import com.manikant.valo.feature.alerts.impl.alertsModule
 import com.manikant.valo.feature.assistant.impl.ASSISTANT_TEST_TAG
 import com.manikant.valo.feature.assistant.impl.assistantModule
 import com.manikant.valo.feature.home.impl.homeModule
+import com.manikant.valo.feature.lock.impl.lockModule
 import com.manikant.valo.feature.plan.impl.PLAN_TEST_TAG
 import com.manikant.valo.feature.plan.impl.planModule
 import com.manikant.valo.feature.settings.impl.SETTINGS_TEST_TAG
@@ -51,6 +53,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -59,7 +62,8 @@ import org.robolectric.annotation.Config
 /**
  * The real NavHost inside the shell: every tab and every top-bar action opens its feature's
  * screen. Koin gets the modules of the features with ViewModels (Home, Assistant, Alerts,
- * Accounts, Plan), in-memory preferences, an empty money map, an empty pipeline and a resting assistant.
+ * Accounts, Plan, and Lock for Settings' Security section), in-memory preferences, an empty money
+ * map, an empty pipeline and a resting assistant.
  *
  * Runs on a plain Application: `ValoApplication` would start the app's own Koin graph.
  */
@@ -73,6 +77,7 @@ class AppShellScreensTest {
     @Before
     fun startGraph() {
         startKoin {
+            androidContext(ApplicationProvider.getApplicationContext())
             modules(
                 module {
                     single<AppPreferencesRepository> { InMemoryAppPreferences() }
@@ -110,6 +115,7 @@ class AppShellScreensTest {
                 assistantModule,
                 alertsModule,
                 accountsModule,
+                lockModule,
                 planModule,
             )
         }

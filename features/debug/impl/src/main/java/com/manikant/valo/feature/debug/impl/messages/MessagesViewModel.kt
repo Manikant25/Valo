@@ -9,6 +9,7 @@ import com.manikant.valo.core.data.pipeline.MessageTrace
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.model.MessageClass
+import com.manikant.valo.core.model.ParsedBy
 import com.manikant.valo.feature.debug.impl.ui.WHILE_SUBSCRIBED
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,7 +19,12 @@ import kotlinx.coroutines.flow.update
 import kotlin.time.Instant
 
 /** `null` means "all". */
-internal data class MessageFilter(val outcome: MessageOutcome? = null, val messageClass: MessageClass? = null)
+internal data class MessageFilter(
+    val outcome: MessageOutcome? = null,
+    val messageClass: MessageClass? = null,
+    /** Which parser read it: a template, a learned template, the model, the user. */
+    val parsedBy: ParsedBy? = null,
+)
 
 internal data class MessageRow(
     /** Unique in the list: a duplicate repeats its message's id. */
@@ -29,6 +35,8 @@ internal data class MessageRow(
     val messageClass: MessageClass?,
     val outcome: MessageOutcome,
     val origin: MessageOrigin,
+    /** Which parser read it; `null` when nothing did (noise, a duplicate, waiting for review). */
+    val parsedBy: ParsedBy?,
     val text: String,
 )
 
@@ -39,10 +47,11 @@ internal data class MessagesUiState(
     val total: Int = 0,
     val outcomes: Map<MessageOutcome, Int> = emptyMap(),
     val classes: Map<MessageClass, Int> = emptyMap(),
+    val parsers: Map<ParsedBy, Int> = emptyMap(),
     val activity: Activity? = null,
 )
 
-/** Every message the pipeline saw, with its class and what became of it, filtered by either. */
+/** Every message the pipeline saw, with its class, what became of it and who read it, filtered by any. */
 internal class MessagesViewModel(repository: PipelineRepository) : ViewModel() {
 
     private val filter = MutableStateFlow(MessageFilter())
@@ -56,6 +65,9 @@ internal class MessagesViewModel(repository: PipelineRepository) : ViewModel() {
 
     fun toggleClass(messageClass: MessageClass?) =
         filter.update { it.copy(messageClass = messageClass.takeUnless { c -> c == it.messageClass }) }
+
+    fun toggleParser(parsedBy: ParsedBy?) =
+        filter.update { it.copy(parsedBy = parsedBy.takeUnless { p -> p == it.parsedBy }) }
 }
 
 private fun toUiState(state: PipelineState, filter: MessageFilter): MessagesUiState {
@@ -63,6 +75,7 @@ private fun toUiState(state: PipelineState, filter: MessageFilter): MessagesUiSt
     val rows = traces.withIndex()
         .filter { (_, trace) -> filter.outcome == null || trace.outcome == filter.outcome }
         .filter { (_, trace) -> filter.messageClass == null || trace.messageClass == filter.messageClass }
+        .filter { (_, trace) -> filter.parsedBy == null || trace.extraction?.parsedBy == filter.parsedBy }
         .map { (index, trace) -> trace.toRow(index) }
     return MessagesUiState(
         filter = filter,
@@ -70,6 +83,7 @@ private fun toUiState(state: PipelineState, filter: MessageFilter): MessagesUiSt
         total = traces.size,
         outcomes = traces.groupingBy { it.outcome }.eachCount(),
         classes = traces.mapNotNull { it.messageClass }.groupingBy { it }.eachCount(),
+        parsers = traces.mapNotNull { it.extraction?.parsedBy }.groupingBy { it }.eachCount(),
         activity = state.activity,
     )
 }
@@ -82,5 +96,6 @@ private fun MessageTrace.toRow(index: Int) = MessageRow(
     messageClass = messageClass,
     outcome = outcome,
     origin = origin,
+    parsedBy = extraction?.parsedBy,
     text = message.body,
 )

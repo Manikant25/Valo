@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.work.Configuration
 import com.manikant.valo.core.designsystem.theme.warmUpValoFonts
 import com.manikant.valo.di.valoModules
+import com.manikant.valo.feature.alerts.impl.startAlerts
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 
@@ -33,13 +34,16 @@ class ValoApplication :
 
     /**
      * Koin only records the definitions here (well under a millisecond); every definition is
-     * created on first use. Nothing that touches disk may be declared `createdAtStart`.
+     * created on first use. Nothing that touches disk may be declared `createdAtStart`. The alert
+     * checks start off the main thread.
      */
     private fun startDependencyInjection() {
-        startKoin {
+        val koin = startKoin {
             androidContext(this@ValoApplication)
             modules(valoModules)
-        }
+        }.koin
+        // Scam warnings and pace alerts follow live messages for as long as the process runs.
+        koin.startAlerts()
     }
 
     /**

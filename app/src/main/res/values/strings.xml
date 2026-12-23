@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- The main sections (APP_SPEC §7). The centre button uses app_name from the design system. -->
     <string name="nav_home">Home</string>
     <string name="nav_activity">Activity</string>
     <string name="nav_plan">Plan</string>
     <string name="nav_accounts">Accounts</string>
+
+    <!-- App shortcuts (W-02): long-press Valo's icon. English only for now. -->
+    <string name="shortcut_ask_valo_short" tools:ignore="MissingTranslation">Ask Valo</string>
+    <string name="shortcut_ask_valo_long" tools:ignore="MissingTranslation">Ask Valo about your money</string>
+    <string name="shortcut_scam_check_short" tools:ignore="MissingTranslation">Check for scams</string>
+    <string name="shortcut_scam_check_long" tools:ignore="MissingTranslation">Check a message for scams</string>
 </resources>

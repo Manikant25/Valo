@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.feature.assistant.impl.ResultCard.Shown
 
 // The cards for what is owed, due and safe to spend. Every figure is the tool's own text.
 
@@ -27,12 +28,18 @@ internal fun OwedCard(card: ResultCard.Owed) {
         card.accounts.forEach { account ->
             val dueText = if (account.overdue) R.string.assistant_card_overdue_since else R.string.assistant_card_due_on
             HorizontalDivider(color = ValoTheme.colors.border.subtle)
+            // Not known: the words in the amount's place, and what would make it known under the name.
+            val notKnown = Shown(stringResource(R.string.assistant_card_not_known), null)
             DetailLine(
                 title = account.name,
-                amount = account.creditBalance ?: account.owed,
+                amount = if (account.notKnown) notKnown else account.creditBalance ?: account.owed,
                 subtitle = account.billUnpaid?.let { stringResource(R.string.assistant_card_bill_unpaid, it.text) }
                     ?: stringResource(
-                        if (account.estimated) R.string.assistant_card_estimated else R.string.assistant_card_bill_paid,
+                        when {
+                            account.notKnown -> R.string.assistant_card_needs_statement
+                            account.estimated -> R.string.assistant_card_estimated
+                            else -> R.string.assistant_card_bill_paid
+                        },
                     ),
                 badge = account.dueDate?.takeIf { account.billUnpaid != null }?.let { date ->
                     {

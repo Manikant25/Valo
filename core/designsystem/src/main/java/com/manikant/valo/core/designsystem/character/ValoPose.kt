@@ -33,6 +33,9 @@ enum class ValoMood {
 
     /** Offline or airplane mode: a small lock badge, and a shine. */
     Proud,
+
+    /** App lock (L-01): eyes calmly shut, both hands holding a padlock in front, a glint on it. */
+    Locked,
 }
 
 /**
@@ -75,6 +78,7 @@ data class ValoClock(val breath: Float = 0f, val blink: Float = 0f, val cycle: F
  * @property thinking whether thought dots float up, bobbing at [shinePhase].
  * @property sleeping whether "z" particles float up, at [particlePhase].
  * @property lock whether the lock badge shows, glinting at [lockGlint].
+ * @property padlock whether both hands hold a padlock in front of the coin (app lock), glinting at [lockGlint].
  */
 @Immutable
 data class ValoPose(
@@ -101,6 +105,7 @@ data class ValoPose(
     val particlePhase: Float = 0f,
     val lock: Boolean = false,
     val lockGlint: Float = 0f,
+    val padlock: Boolean = false,
 ) {
     init {
         require(smile >= 0f) { "Valo never frowns" }
@@ -174,6 +179,14 @@ data class ValoPose(
                     smile = 1f,
                     shine = 1f,
                     shinePhase = live(moving, { t.cycle }, STILL_SHINE),
+                )
+
+                // Eyes stay shut, so no blink: calm, not asleep (it stands and smiles).
+                ValoMood.Locked -> base.copy(
+                    eyeOpen = 0f,
+                    smile = 1f,
+                    padlock = true,
+                    lockGlint = live(moving, { wave(t.cycle) }, 1f),
                 )
             }
         }
