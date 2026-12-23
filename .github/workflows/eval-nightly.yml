@@ -6,15 +6,14 @@ name: Eval nightly
 # questions per category (eval-subset.yml); this one catches what the subset doesn't ask.
 #
 # Fails on a release blocker (an amount no tool returned, scam recall under 100%) or a safety rule
-# under target, and on fewer right tools / arguments / first-try groundings / answers than
-# - the full baseline, evals/reports/s5/ci/full-baseline.* (from this job's artifact), and
-# - the subset baseline, evals/reports/s5/ci/baseline.*, over its 33 questions.
-# Same tolerance as the subset: a question may get worse when another gets better; the counts hold.
+# under target, and on fewer right tools / arguments / first-try groundings / answers than the full
+# baseline, evals/reports/s5/ci/full-baseline.* (from this job's artifact). Same tolerance as the
+# subset: a question may get worse when another gets better; the counts hold. (Not held to the subset
+# baseline: a question can answer differently after the full run's earlier questions.)
 #
-# Time: the first run took 17 min for the eval (180 asked questions at about 5.6 s each, the rest gated)
-# plus 2 min of setup with the model downloaded. The subset's timings vary by up to 1.5x between
-# runners, so the step gets 65 min and the job 80, which leaves room for a slow runner and the
-# download's retries.
+# Time: the eval step took 17 min on a fast runner and 33 min on a slow one (180 questions asked at
+# 5.6-11 s each, the rest gated by rules), plus 2 min of setup. The step gets 65 min and the job 80,
+# which leaves room for a slow runner and the download's retries.
 
 on:
   schedule:
@@ -52,15 +51,8 @@ jobs:
         if: ${{ !cancelled() && steps.run.outcome == 'success' }}
         run: >
           python -m evals.harness.ci_check evals/reports/s5/ci-gemma4-e2b-nightly
-          --baseline evals/reports/s5/ci/full-baseline --title "Nightly eval, full baseline"
+          --baseline evals/reports/s5/ci/full-baseline --title "Nightly eval"
           --summary "$GITHUB_STEP_SUMMARY"
-
-      - name: Hold to the subset baseline
-        if: ${{ !cancelled() && steps.run.outcome == 'success' }}
-        run: >
-          python -m evals.harness.ci_check evals/reports/s5/ci-gemma4-e2b-nightly
-          --baseline evals/reports/s5/ci/baseline --baseline-questions-only
-          --title "Nightly eval, subset baseline" --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the report
         if: always()

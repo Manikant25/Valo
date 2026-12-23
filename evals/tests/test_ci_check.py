@@ -85,42 +85,17 @@ def test_main_reads_report_files_and_appends_the_summary(tmp_path):
     assert "Holds the baseline." in step_summary.read_text(encoding="utf-8")
 
 
-def test_a_full_run_is_held_to_the_subset_baseline_on_its_questions_only():
-    # q2 and q3 are only in the full run: misses there don't count against the subset's baseline.
-    run = [_row("q1"), _row("q2", tool_ok=False, args_ok=None), _row("q3", grounding="retried")]
-    ok, markdown = ci_check.compare(_report(run), _report([_row("q1")]), baseline_questions_only=True,
-                                    title="Nightly eval")
-    assert ok
-    assert markdown.startswith("## Nightly eval: 3 questions")
-    assert "Held to the baseline's 1 questions only." in markdown
-    assert "| right tool | 1/1 | 1/1 |" in markdown
-
-
-def test_without_the_flag_extra_questions_count_in_the_full_run():
-    run = [_row("q1", tool_ok=False), _row("q2")]
-    ok, _ = ci_check.compare(_report(run), _report([_row("q1")]))
-    assert ok  # 1 right tool either way: the extra question makes up for the miss
-    ok, markdown = ci_check.compare(_report(run), _report([_row("q1")]), baseline_questions_only=True)
-    assert not ok
-    assert "right tool: 0 questions, 1 in the baseline" in markdown
-
-
-def test_an_unbacked_amount_outside_the_baseline_questions_still_fails():
-    run = [_row("q1"), _row("q2", unbacked=True)]
-    ok, markdown = ci_check.compare(_report(run), _report([_row("q1")]), baseline_questions_only=True)
-    assert not ok
-    assert "quote an amount no tool returned: q2" in markdown
-
-
-def test_main_takes_the_baseline_questions_flag_and_title(tmp_path):
-    for stem, rows in (("run", [_row("q1"), _row("q2", tool_ok=False)]), ("baseline", [_row("q1")])):
+def test_main_takes_the_title(tmp_path):
+    for stem, rows in (("run", [_row("q1")]), ("baseline", [_row("q1")])):
         summary, by_id = _report(rows)
         (tmp_path / f"{stem}.summary.json").write_text(json.dumps(summary), encoding="utf-8")
         (tmp_path / f"{stem}.jsonl").write_text("\n".join(json.dumps(r) for r in by_id.values()) + "\n",
                                                 encoding="utf-8")
+    step_summary = tmp_path / "step.md"
     code = ci_check.main([str(tmp_path / "run"), "--baseline", str(tmp_path / "baseline"),
-                          "--baseline-questions-only", "--title", "Nightly eval"])
+                          "--title", "Nightly eval", "--summary", str(step_summary)])
     assert code == 0
+    assert step_summary.read_text(encoding="utf-8").startswith("## Nightly eval: 1 questions")
 
 
 def test_no_baseline_yet_names_the_baseline_that_is_missing():
