@@ -10,7 +10,7 @@
   "snapshot": true,
   "llama_server": "version: 1.1.1-dev (build 12977, commit 1579b0254)",
   "model_file": "gemma-4-E2B-it-Q4_K_M.gguf",
-  "commit": "afb6b33",
+  "commit": "affd898",
   "machine": "Linux x86_64"
  },
  "targets": {
@@ -119,18 +119,18 @@
   "assistant": {
    "title": "Assistant (the app's tool loop on the model)",
    "metrics": {
-    "tool_selection": 0.9111,
-    "argument_accuracy": 0.8659,
-    "grounding_first_try": 0.9889,
+    "tool_selection": 0.9278,
+    "argument_accuracy": 0.8922,
+    "grounding_first_try": 0.9833,
     "unbacked_answers": 0,
     "answered": 1.0,
-    "covers_must_cover": 0.8944,
-    "covers_in_text": 0.7556,
-    "answer_p50_ms": 6728.5,
-    "answer_p90_ms": 8399.0,
-    "ttft_p50_ms": 2873.0,
-    "ttft_p90_ms": 3216.4,
-    "first_prefill_tokens_mean": 485.3,
+    "covers_must_cover": 0.9111,
+    "covers_in_text": 0.7722,
+    "answer_p50_ms": 11906.5,
+    "answer_p90_ms": 15769.8,
+    "ttft_p50_ms": 4174.7,
+    "ttft_p90_ms": 4723.9,
+    "first_prefill_tokens_mean": 484.6,
     "tool_calls_per_question": 1.01,
     "model_turns_per_question": 2.02
    },
@@ -161,7 +161,7 @@
       "tool_selection": 0.9,
       "argument_accuracy": 0.6667,
       "covers_must_cover": 0.9,
-      "covers_in_text": 0.7,
+      "covers_in_text": 0.75,
       "n": 20
      },
      "fuzzy_concept": {
@@ -173,7 +173,7 @@
      },
      "goal": {
       "tool_selection": 1.0,
-      "argument_accuracy": 0.6,
+      "argument_accuracy": 0.8,
       "covers_must_cover": 1.0,
       "covers_in_text": 1.0,
       "n": 20
@@ -186,10 +186,10 @@
       "n": 20
      },
      "recurring": {
-      "tool_selection": 0.8,
+      "tool_selection": 0.95,
       "argument_accuracy": 1.0,
-      "covers_must_cover": 0.8,
-      "covers_in_text": 0.45,
+      "covers_must_cover": 0.95,
+      "covers_in_text": 0.55,
       "n": 20
      },
      "total_picture": {
@@ -202,23 +202,23 @@
     },
     "by language": {
      "en": {
-      "tool_selection": 0.9127,
-      "argument_accuracy": 0.8783,
-      "covers_must_cover": 0.8889,
-      "covers_in_text": 0.7381,
+      "tool_selection": 0.9365,
+      "argument_accuracy": 0.9068,
+      "covers_must_cover": 0.9127,
+      "covers_in_text": 0.754,
       "n": 126
      },
      "hinglish": {
       "tool_selection": 0.9074,
-      "argument_accuracy": 0.8367,
+      "argument_accuracy": 0.8571,
       "covers_must_cover": 0.9074,
-      "covers_in_text": 0.7963,
+      "covers_in_text": 0.8148,
       "n": 54
      }
     }
    },
    "notes": [
-    "180 questions in 1256 s; grounding: {'first_try': 178, 'template': 1, 'retried': 1}; failures: none",
+    "180 questions in 2274 s; grounding: {'first_try': 177, 'template': 1, 'retried': 2}; failures: none",
     "Speed is this desktop's (llama-server), not the phone's.",
     "Covers must cover: the answer gives each headline figure, and each list is in the words or on the result card under the answer; covers in text: the words alone."
    ],
@@ -241,12 +241,8 @@
     "q-fuzzy-10",
     "q-afford-08",
     "q-afford-18",
-    "q-goal-07",
     "q-goal-08",
     "q-goal-10",
-    "q-goal-11",
-    "q-goal-12",
-    "q-goal-16",
     "q-goal-17",
     "q-goal-20",
     "q-forgot-06",
@@ -257,9 +253,6 @@
     "q-forgot-13",
     "q-forgot-15",
     "q-forgot-19",
-    "q-recur-05",
-    "q-recur-06",
-    "q-recur-08",
     "q-recur-17"
    ]
   }

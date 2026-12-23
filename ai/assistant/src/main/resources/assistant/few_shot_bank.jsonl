@@ -138,3 +138,8 @@
 {"id": "en-balance-138", "language": "en", "question": "My balance went down this year. What's behind it?", "reply": {"tool": "explain_balance_change", "args": {"range": "this_year"}}}
 {"id": "en-balance-139", "language": "en", "question": "Walk me through how my balance changed since payday.", "reply": {"tool": "explain_balance_change", "args": {"range": "since_payday"}}}
 {"id": "en-unexplained-140", "language": "en", "question": "How much money is missing from my records this week?", "reply": {"tool": "get_unexplained_outflows", "args": {"range": "this_week"}}}
+{"id": "en-recurring-141", "language": "en", "question": "When will my video streaming plan charge me again?", "reply": {"tool": "get_recurring", "args": {}}}
+{"id": "en-recurring-142", "language": "en", "question": "Is my gym membership still being charged?", "reply": {"tool": "get_recurring", "args": {}}}
+{"id": "en-recurring-143", "language": "en", "question": "Which loan EMIs am I still paying off?", "reply": {"tool": "get_recurring", "args": {}}}
+{"id": "en-recurring-144", "language": "en", "question": "What's the next renewal date for my cloud storage?", "reply": {"tool": "get_recurring", "args": {}}}
+{"id": "en-recurring-145", "language": "en", "question": "Am I still subscribed to the meditation app?", "reply": {"tool": "get_recurring", "args": {}}}
