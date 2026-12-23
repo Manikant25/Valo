@@ -42,7 +42,12 @@ class ToolSchemasTest {
     @Test
     fun `the prompt list says what explain_balance_change is for, and only where tools get confused`() {
         val list = ToolSchemas.promptList()
-        assertTrue(list.contains("- explain_balance_change(instrument?, range): why balance fell, where money went"))
+        assertTrue(
+            list.contains(
+                "- explain_balance_change(instrument?, range): why balance fell, where money went " +
+                    "(instrument = account id)",
+            ),
+        )
         val hinted = ToolSchemas.tools.filter { it.hint != null }.map { it.name }
         assertEquals(listOf(ToolSchemas.EXPLAIN_BALANCE_CHANGE), hinted)
         assertTrue(list.contains("""- filter: {"categories": ["emi_loans"]}; keys categories, merchants,"""))
