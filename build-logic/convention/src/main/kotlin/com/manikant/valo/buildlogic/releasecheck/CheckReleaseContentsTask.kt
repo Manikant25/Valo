@@ -48,7 +48,11 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
             }
         }
         if (problems.isNotEmpty()) {
-            throw GradleException("Release APK has debug-only content:\n" + problems.joinToString("\n") { "  - $it" })
+            throw GradleException(
+                "Release APK has debug-only content or logging:\n" + problems.joinToString("\n") {
+                    "  - $it"
+                },
+            )
         }
         report.get().asFile.writeText("OK\n")
     }
@@ -62,7 +66,7 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
 fun Project.configureReleaseContentCheck() {
     val aggregate = tasks.register("checkReleaseContents") {
         group = "verification"
-        description = "Checks that release APKs contain no developer screens, playground or fixtures."
+        description = "Checks that release APKs contain no developer screens, playground, fixtures or logging."
     }
     val components = extensions.getByType<ApplicationAndroidComponentsExtension>()
     components.onVariants(components.selector().withBuildType("release")) { variant ->
