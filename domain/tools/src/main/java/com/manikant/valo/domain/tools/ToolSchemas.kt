@@ -172,8 +172,11 @@ object ToolSchemas {
      * "Why is my balance low", "where did the money go": the model read these as spend questions
      * (#141). A balance falls by more than spending (card bills, EMIs, transfers), and only this
      * tool reconciles it. Short, since every question reads it: the filter line was cut to pay for it.
+     * The bracket says what `instrument` takes: without it, a question about one account ("the
+     * Kestrel account") went to a spend or list call with an instruments filter, or dropped the
+     * account (#141). PromptBuilder's rules were trimmed to pay for it.
      */
-    private const val BALANCE_HINT = "why balance fell, where money went"
+    private const val BALANCE_HINT = "why balance fell, where money went (instrument = account id)"
 
     /** `list_transactions` returns at most this many rows. */
     const val MAX_LIST_LIMIT = 20L
