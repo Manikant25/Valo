@@ -82,8 +82,9 @@ val packageFixtureAssets = tasks.register<PackageFixtureAssets>("packageFixtureA
 
 /**
  * Copies the S1 prompts (`evals/spikes/prompts`) and seed questions and tools (`evals/seeds`) under
- * `playground/` for the debug LLM playground, flat, as the files are named in the repository.
- * Debug builds only, like the fixtures.
+ * `playground/` for the debug LLM playground, and the S5 spot check's subset
+ * (`evals/sets/spot_check.jsonl`, written by `python -m evals.harness.spot_check subset`) for its
+ * screen, flat, as the files are named in the repository. Debug builds only, like the fixtures.
  */
 abstract class PackagePlaygroundAssets : DefaultTask() {
     @get:InputFiles
@@ -113,6 +114,7 @@ val packagePlaygroundAssets = tasks.register<PackagePlaygroundAssets>("packagePl
         evals.file("spikes/prompts/tools_system.txt"),
         evals.file("seeds/questions.jsonl"),
         evals.file("seeds/tools.json"),
+        evals.file("sets/spot_check.jsonl"),
     )
     outputDirectory.set(layout.buildDirectory.dir("generated/playgroundAssets"))
 }

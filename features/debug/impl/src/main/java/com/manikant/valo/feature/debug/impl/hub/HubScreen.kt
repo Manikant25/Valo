@@ -56,6 +56,13 @@ internal fun HubScreen(state: HubUiState, actions: HubActions) {
                 actions.onPlayground,
             )
         }
+        item {
+            Entry(
+                R.string.debug_hub_spot_check,
+                stringResource(R.string.debug_hub_spot_check_body),
+                actions.onSpotCheck,
+            )
+        }
     }
 }
 

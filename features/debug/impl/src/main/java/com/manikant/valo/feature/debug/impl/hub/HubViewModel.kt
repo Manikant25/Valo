@@ -63,6 +63,7 @@ internal class HubActions(
     val onMonth: () -> Unit,
     val onImport: () -> Unit,
     val onPlayground: () -> Unit,
+    val onSpotCheck: () -> Unit = {},
     val onRunModel: () -> Unit = {},
     val onCancelModel: () -> Unit = {},
     val onRetryModel: () -> Unit = {},

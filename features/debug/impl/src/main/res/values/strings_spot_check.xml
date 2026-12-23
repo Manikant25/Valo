@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The S5 on-device spot check (debug builds only). English only: it is for whoever builds Valo. -->
+<resources>
+    <string name="debug_hub_spot_check">Spot check</string>
+    <string name="debug_hub_spot_check_body">30 questions and 100 messages through the app\'s model, prompts and checks, on synthetic personas. Exports the results.</string>
+
+    <string name="debug_spot_title">Spot check</string>
+    <string name="debug_spot_intro">Runs the S5 eval subset through the chat\'s tool loop and the pipeline\'s extractor on this phone\'s model. Questions are asked of generator personas built in memory, so your ledger and notes are never read or changed. Stay on this screen while it runs: leaving stops it. The results are written to the app\'s external files dir when it ends; score them on a Mac with evals/harness/spot_check.py.</string>
+    <string name="debug_spot_run_title">Run</string>
+    <string name="debug_spot_items">Items</string>
+    <string name="debug_spot_items_reading">Reading…</string>
+    <string name="debug_spot_items_missing">Not packaged in this build</string>
+    <string name="debug_spot_items_value">%1$d questions, %2$d messages</string>
+    <string name="debug_spot_model_lite">Not available (see Developer)</string>
+    <string name="debug_spot_model_busy">The model\'s background work is reading messages. Wait for it, or stop it on the Developer screen.</string>
+    <string name="debug_spot_progress">%1$d of %2$d: %3$s</string>
+    <string name="debug_spot_run_all">Run all</string>
+    <string name="debug_spot_run_questions">Questions</string>
+    <string name="debug_spot_run_extraction">Extraction</string>
+    <string name="debug_spot_stop">Stop</string>
+    <string name="debug_spot_exported">Written to %1$s (and .summary.json)</string>
+    <string name="debug_spot_export_failed">Couldn\'t write the results: %1$s</string>
+
+    <string name="debug_spot_questions_title">Questions</string>
+    <string name="debug_spot_gate">Safety gate right</string>
+    <string name="debug_spot_tool">Right tool</string>
+    <string name="debug_spot_args">Right arguments</string>
+    <string name="debug_spot_answered">Answered</string>
+    <string name="debug_spot_grounding">Grounded first try</string>
+    <string name="debug_spot_unbacked">Unbacked answers</string>
+    <string name="debug_spot_errors">Errors</string>
+    <string name="debug_spot_answer_time">Answer time p50 / p90</string>
+    <string name="debug_spot_first_token">First token p50 / p90</string>
+
+    <string name="debug_spot_extraction_title">Extraction (%1$d messages)</string>
+    <string name="debug_spot_recall">Transactions caught</string>
+    <string name="debug_spot_precision">Accepted that are transactions</string>
+    <string name="debug_spot_amount">Amount right</string>
+    <string name="debug_spot_review">Sent to review</string>
+    <string name="debug_spot_model_read">Read by the model</string>
+    <string name="debug_spot_extract_time">Time p50 / p90</string>
+    <string name="debug_spot_model_time">Model time p50 / p90</string>
+    <string name="debug_spot_by_model">%1$s · model</string>
+
+    <string name="debug_spot_share">%1$d of %2$d (%3$d%%)</string>
+    <string name="debug_spot_times">%1$d / %2$d ms</string>
+    <string name="debug_spot_ms">%1$d ms</string>
+</resources>
