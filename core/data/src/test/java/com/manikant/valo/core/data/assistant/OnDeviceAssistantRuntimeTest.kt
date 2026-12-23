@@ -6,6 +6,8 @@ import com.manikant.valo.ai.assistant.AssistantRequest
 import com.manikant.valo.ai.assistant.FailureReason
 import com.manikant.valo.ai.assistant.GateVerdict
 import com.manikant.valo.ai.assistant.ScamText
+import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.FakeExtractionModel
@@ -15,13 +17,20 @@ import com.manikant.valo.core.data.llm.TestPrompts
 import com.manikant.valo.core.data.pipeline.ModelQueue
 import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.database.InMemoryNoteStore
+import com.manikant.valo.core.database.InMemoryPlanStore
+import com.manikant.valo.core.model.Goal
+import com.manikant.valo.core.model.GoalPriority
+import com.manikant.valo.core.model.GoalTracking
+import com.manikant.valo.domain.tools.ToolOutcome
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Clock
@@ -35,6 +44,7 @@ class OnDeviceAssistantRuntimeTest {
     }
 
     private val notes = DefaultNoteRepository(InMemoryNoteStore(), clock)
+    private val plan = InMemoryPlanStore()
 
     private fun TestScope.runtime(model: FakeExtractionModel): Pair<OnDeviceAssistantRuntime, ExtractionModelHost> {
         val host = ExtractionModelHost(model, { TestPrompts.s1 }, StandardTestDispatcher(testScheduler))
@@ -44,6 +54,7 @@ class OnDeviceAssistantRuntimeTest {
             clock = clock,
             toolDispatcher = UnconfinedTestDispatcher(testScheduler),
             notes = notes,
+            goals = GoalSource.of(plan),
         )
         return runtime to host
     }
@@ -162,4 +173,75 @@ class OnDeviceAssistantRuntimeTest {
         assertEquals(emptyList<Any>(), notes.all())
         assertEquals(0, model.loads)
     }
+
+    @Test
+    fun `the chat's snapshot and goal tool see the goals set up in Plan`() = runTest {
+        plan.saveGoal(goal("goal-bike", "New bike", 5_000_000L))
+        val model = FakeExtractionModel()
+        model.engine.reply = { prompt ->
+            if (prompt.contains("Result of get_goal_status")) {
+                listOf("You're saving for a new bike.")
+            } else {
+                listOf("""{"tool": "get_goal_status", "args": {"goal_id": "goal-bike"}}""")
+            }
+        }
+        val (runtime, _) = runtime(model)
+
+        val answer = (runtime.events("Am I on track for my bike?").last() as AssistantEvent.Answered).answer
+        val prompt = model.engine.forks.first().prompts.first()
+        assertTrue(prompt, prompt.contains("Goal ids: goal-bike = New bike"))
+        val run = answer.toolRuns.single()
+        assertTrue("goal_id resolves: $run", run is ToolOutcome.Done)
+        assertTrue(run.json.toString(), run.json.toString().contains("New bike"))
+    }
+
+    @Test
+    fun `a goal added, changed or removed shows up in the next question`() = runTest {
+        val model = FakeExtractionModel()
+        model.engine.reply = { listOf("Hello.") }
+        val (runtime, _) = runtime(model)
+        val lastPrompt = { model.engine.forks.last().prompts.first() }
+
+        runtime.events("Any goals?")
+        assertFalse(lastPrompt(), lastPrompt().contains("Goal ids:"))
+
+        plan.saveGoal(goal("goal-trip", "Hill trip", 3_000_000L))
+        runtime.events("Any goals?")
+        assertTrue(lastPrompt(), lastPrompt().contains("goal-trip = Hill trip"))
+
+        plan.saveGoal(goal("goal-trip", "Beach trip", 3_000_000L))
+        runtime.events("Any goals?")
+        assertTrue(lastPrompt(), lastPrompt().contains("goal-trip = Beach trip"))
+        assertFalse(lastPrompt(), lastPrompt().contains("Hill trip"))
+
+        plan.deleteGoal("goal-trip")
+        runtime.events("Any goals?")
+        assertFalse(lastPrompt(), lastPrompt().contains("Goal ids:"))
+    }
+
+    @Test
+    fun `goals reach the chat in Plan's order, higher priority first`() = runTest {
+        plan.saveGoal(goal("goal-a", "Laptop", 1_000_000L, LocalDate(2027, 3, 1)))
+        plan.saveGoal(goal("goal-b", "Emergency fund", 2_000_000L, LocalDate(2027, 9, 1), GoalPriority.HIGH))
+        plan.saveGoal(goal("goal-c", "Phone", 500_000L, LocalDate(2027, 1, 1)))
+
+        val order = GoalSource.of(plan).goals().map { it.id }
+
+        assertEquals(listOf("goal-b", "goal-c", "goal-a"), order)
+    }
+
+    private fun goal(
+        id: String,
+        name: String,
+        targetMinor: Long,
+        date: LocalDate = LocalDate(2027, 6, 1),
+        priority: GoalPriority = GoalPriority.NORMAL,
+    ) = Goal(
+        id = id,
+        name = name,
+        target = Money(targetMinor, Currency.INR),
+        targetDate = date,
+        tracking = GoalTracking.VIRTUAL_ENVELOPE,
+        priority = priority,
+    )
 }
