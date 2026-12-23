@@ -10,7 +10,8 @@
    - files/datastore/: preferences (app lock, region, home currency, onboarding) and widget state,
      which may cache a safe-to-spend amount.
    - files/models/: downloaded on-device models, gigabytes that the phone downloads again itself.
-   - shared_prefs/, external files (debug model and perf files) and anything added later.
+   - shared_prefs/ (valo_model_store: the model download's state), external files (debug model
+     and perf files) and anything added later.
    noBackupFilesDir (the wrapped database key, alerts state, caches) and cacheDir are never backed
    up by the system. Moving phones goes through Valo's own re-encrypting transfer (APP_SPEC D-01)
    and encrypted backup file (D-03).

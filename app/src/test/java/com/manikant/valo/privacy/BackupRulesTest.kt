@@ -89,6 +89,7 @@ internal object BackupRules {
         Sensitive("file", "datastore/app_preferences.preferences_pb", "app preferences (DataStore)"),
         Sensitive("file", "datastore/widget_settings.preferences_pb", "widget settings and state"),
         Sensitive("file", "exports/export.csv", "exports and anything else in files/"),
+        Sensitive("sharedpref", "valo_model_store.xml", "the model download's state (#46)"),
         Sensitive("sharedpref", "any.xml", "shared preferences"),
         Sensitive("external", "models/model.litertlm", "external files (debug models, perf files)"),
     )
