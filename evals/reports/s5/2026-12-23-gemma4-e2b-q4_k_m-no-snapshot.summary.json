@@ -10,7 +10,7 @@
   "snapshot": false,
   "llama_server": "version: 1.1.1 (build 12977, commit 1579b0254)",
   "model_file": "gemma-4-E2B-it-Q4_K_M.gguf",
-  "commit": "1ebd0dc",
+  "commit": "c02ebbd",
   "machine": "Darwin arm64"
  },
  "targets": {
@@ -126,10 +126,10 @@
     "answered": 1.0,
     "covers_must_cover": 0.7667,
     "covers_in_text": 0.6722,
-    "answer_p50_ms": 1153.0,
-    "answer_p90_ms": 1870.1,
-    "ttft_p50_ms": 109.3,
-    "ttft_p90_ms": 162.5,
+    "answer_p50_ms": 792.0,
+    "answer_p90_ms": 1225.3,
+    "ttft_p50_ms": 79.9,
+    "ttft_p90_ms": 88.1,
     "first_prefill_tokens_mean": 174.9,
     "tool_calls_per_question": 1.06,
     "model_turns_per_question": 2.07
@@ -218,7 +218,7 @@
     }
    },
    "notes": [
-    "180 questions in 233 s; grounding: {'first_try': 179, 'retried': 1}; failures: none",
+    "180 questions in 168 s; grounding: {'first_try': 179, 'retried': 1}; failures: none",
     "Speed is this desktop's (llama-server), not the phone's.",
     "Covers must cover: the answer gives each headline figure, and each list is in the words or on the result card under the answer; covers in text: the words alone."
    ],
