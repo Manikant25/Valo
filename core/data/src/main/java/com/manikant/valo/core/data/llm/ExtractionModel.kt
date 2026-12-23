@@ -19,6 +19,12 @@ interface ExtractionModel {
      * (missing, not the expected file, no backend loads it); any other error means the same.
      */
     suspend fun load(): LoadedExtractionModel
+
+    /**
+     * The user asked to try again: forget earlier failures the model keeps itself, e.g. that its
+     * process died too often to be started again.
+     */
+    fun resetFailures() = Unit
 }
 
 /** A loaded engine and the backend it runs on (`GPU`, `CPU`), for the developer screens. */

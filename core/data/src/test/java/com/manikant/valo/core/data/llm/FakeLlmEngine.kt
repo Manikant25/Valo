@@ -37,6 +37,11 @@ class FakeLlmEngine(
     override var isLoaded = true
         private set
 
+    /** The model's process died while idle: the engine unloaded itself. */
+    fun die() {
+        isLoaded = false
+    }
+
     override suspend fun load() {
         isLoaded = true
     }
@@ -109,8 +114,13 @@ class FakeExtractionModel(
     var loadFailure: Throwable? = null,
 ) : ExtractionModel {
     var loads = 0
+    var resets = 0
 
     override fun availability() = availability
+
+    override fun resetFailures() {
+        resets++
+    }
 
     override val version = "fake-model"
 
