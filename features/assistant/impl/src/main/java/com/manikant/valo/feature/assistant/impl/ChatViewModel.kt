@@ -43,6 +43,8 @@ internal class ChatViewModel(
     /** The whole app's lifecycle (`ProcessLifecycleOwner`): its stop is the app going to the background. */
     private val appLifecycle: Lifecycle = ProcessLifecycleOwner.get().lifecycle,
     private val history: ChatHistory = ChatHistory.inMemory(),
+    /** The history screen's requests: open a conversation, or conversations deleted there. */
+    private val switch: ChatSwitch = ChatSwitch(),
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(ChatUiState(status = runtime.currentStatus, ready = false))
@@ -70,6 +72,15 @@ internal class ChatViewModel(
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { restore() }
         viewModelScope.launch {
             runtime.status.collect { status -> mutableState.update { it.copy(status = status) } }
+        }
+        viewModelScope.launch {
+            switch.events.collect { event ->
+                when (event) {
+                    is ChatSwitch.Event.Open -> open(event.id)
+                    is ChatSwitch.Event.Deleted -> onDeleted(event.ids)
+                    ChatSwitch.Event.DeletedAll -> onDeleted(emptySet(), all = true)
+                }
+            }
         }
         appLifecycle.addObserver(backgroundWatcher)
     }

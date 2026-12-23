@@ -400,6 +400,29 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun `the history screen opens a conversation in the chat, and deleting it there starts new`() =
+        runTest(dispatcher) {
+            val history = ChatHistory.inMemory()
+            val switch = ChatSwitch()
+            answering()
+            val vm = ChatViewModel(runtime, app.lifecycle, history, switch).also { testScheduler.advanceUntilIdle() }
+            vm.ask("Rent?", NumberingStyle.Indian)
+            testScheduler.advanceUntilIdle()
+            val rent = checkNotNull(vm.state.value.conversationId)
+            vm.newChat()
+
+            switch.open(rent)
+            testScheduler.advanceUntilIdle()
+            assertEquals(rent, vm.state.value.conversationId)
+            assertEquals(2, vm.state.value.messages.size)
+
+            switch.deletedAll()
+            testScheduler.advanceUntilIdle()
+            assertEquals(null, vm.state.value.conversationId)
+            assertEquals(emptyList<Any>(), vm.state.value.messages)
+        }
+
+    @Test
     fun `leaving a running answer keeps it, stopped, in its conversation`() = runTest(dispatcher) {
         val history = ChatHistory.inMemory()
         runtime.script = {
