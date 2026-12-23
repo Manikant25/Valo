@@ -8,8 +8,9 @@ dependencies {
     api(projects.core.model)
     // The active region packs: formats, sender scheme and classifier rules.
     api(projects.domain.regions)
+    // The model's extraction answer as JSON (ExtractionJson).
+    implementation(libs.kotlinx.serialization.json)
 
-    testImplementation(libs.kotlinx.serialization.json)
     // The India pack's real rules, so the India tests run unchanged.
     testImplementation(projects.packs.india)
 }

@@ -1,11 +1,11 @@
 package com.manikant.valo.core.data.pipeline
 
-import com.manikant.valo.core.data.llm.ExtractionJson
 import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.ExtractionPrompts
 import com.manikant.valo.core.data.llm.ModelRunOutcome
 import com.manikant.valo.core.database.ModelAnswerStore
 import com.manikant.valo.domain.ingest.IngestResult
+import com.manikant.valo.domain.ingest.llm.ExtractionJson
 import com.manikant.valo.domain.ingest.llm.ExtractionRequest
 import com.manikant.valo.domain.ingest.llm.LlmExtraction
 import kotlinx.coroutines.CancellationException

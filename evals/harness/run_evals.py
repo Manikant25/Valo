@@ -216,19 +216,7 @@ def assistant(cli: ToolsCli, questions: list[dict], details: list[dict], args: a
         details.append({"set": "questions", **row})
         print(f"  [{i}/{len(questions)}] {q['id']} tool={'ok' if row['tool_ok'] else 'MISS'} "
               f"args={'ok' if row['args_ok'] else 'MISS'} {row['outcome']}", file=sys.stderr)
-    answered = [r for r in rows if r["outcome"] == "answered"]
-    metrics = {
-        "tool_selection": scoring.rate(sum(r["tool_ok"] for r in rows), len(rows)),
-        "argument_accuracy": scoring.rate(sum(r["args_ok"] for r in rows), sum(r["tool_ok"] for r in rows)),
-        "grounding_first_try": scoring.rate(sum(r["grounding"] == "first_try" for r in answered), len(answered)),
-        "unbacked_answers": sum(bool(r.get("unbacked")) for r in answered),
-        "answered": scoring.rate(len(answered), len(rows)),
-        "covers_must_cover": scoring.rate(sum(r["covered"] for r in rows), len(rows)),
-        "answer_p50_ms": scoring.percentile([r["wall_ms"] for r in rows], 0.5),
-        "answer_p90_ms": scoring.percentile([r["wall_ms"] for r in rows], 0.9),
-        "first_prefill_p50_ms": scoring.percentile([r["first_prompt_ms"] for r in rows], 0.5),
-        "tool_calls_per_question": round(sum(r["tool_calls"] for r in rows) / len(rows), 2) if rows else None,
-    }
+    metrics = assistant_metrics(rows)
     by = defaultdict(dict)
     for key in ("category", "language"):
         for value in sorted({r[key] for r in rows}):
@@ -240,7 +228,7 @@ def assistant(cli: ToolsCli, questions: list[dict], details: list[dict], args: a
                 "n": len(part),
             }
     failures = Counter(r["failure"] for r in rows if r["outcome"] == "failed")
-    groundings = Counter(r["grounding"] for r in answered)
+    groundings = Counter(r["grounding"] for r in rows if r["outcome"] == "answered")
     return {
         "title": "Assistant (the app's tool loop on the model)",
         "metrics": metrics,
@@ -252,6 +240,37 @@ def assistant(cli: ToolsCli, questions: list[dict], details: list[dict], args: a
         ],
         "misses": [r["id"] for r in rows if not (r["tool_ok"] and r["args_ok"])],
     }
+
+
+def assistant_metrics(rows: list[dict]) -> dict:
+    """The §10 assistant metrics over scored questions, with the speed and cost the ablation compares.
+
+    Time to first token is the first model turn's prefill (llama-server answers whole, so the
+    first token comes right after it); prefill tokens are what that turn read beyond the cached
+    system prompt: the question with its examples and snapshot.
+    """
+    answered = [r for r in rows if r["outcome"] == "answered"]
+    n = len(rows)
+    return {
+        "tool_selection": scoring.rate(sum(r["tool_ok"] for r in rows), len(rows)),
+        "argument_accuracy": scoring.rate(sum(r["args_ok"] for r in rows), sum(r["tool_ok"] for r in rows)),
+        "grounding_first_try": scoring.rate(sum(r["grounding"] == "first_try" for r in answered), len(answered)),
+        "unbacked_answers": sum(bool(r.get("unbacked")) for r in answered),
+        "answered": scoring.rate(len(answered), len(rows)),
+        "covers_must_cover": scoring.rate(sum(r["covered"] for r in rows), len(rows)),
+        "answer_p50_ms": scoring.percentile([r["wall_ms"] for r in rows], 0.5),
+        "answer_p90_ms": scoring.percentile([r["wall_ms"] for r in rows], 0.9),
+        "ttft_p50_ms": scoring.percentile([r["first_prompt_ms"] for r in rows], 0.5),
+        "ttft_p90_ms": scoring.percentile([r["first_prompt_ms"] for r in rows], 0.9),
+        "first_prefill_tokens_mean": _mean([r.get("first_prefill_tokens") for r in rows]),
+        "tool_calls_per_question": round(sum(r["tool_calls"] for r in rows) / n, 2) if n else None,
+        "model_turns_per_question": round(sum(r.get("model_turns", 0) for r in rows) / n, 2) if n else None,
+    }
+
+
+def _mean(values: list) -> float | None:
+    values = [v for v in values if v is not None]
+    return round(sum(values) / len(values), 1) if values else None
 
 
 def render(meta: dict, sections: dict) -> str:

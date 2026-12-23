@@ -1,0 +1,180 @@
+{
+ "meta": {
+  "date": "2026-12-23",
+  "model": "gemma4-e2b",
+  "label": null,
+  "llama_server": "version: 1.1.1 (build 12977, commit 1579b0254)",
+  "commit": "55afca7",
+  "questions_from": "evals/reports/s5/2026-12-23-gemma4-e2b-ablation.jsonl",
+  "seconds": 403
+ },
+ "extraction": {
+  "extraction set": {
+   "messages": 300,
+   "transactions": 201,
+   "templates": {
+    "captured": 149,
+    "capture_rate": 0.7413,
+    "accepted_wrong": 0,
+    "precision": 1.0,
+    "transactions_in_review": 52,
+    "review_rate": 0.2587
+   },
+   "with_model": {
+    "captured": 199,
+    "capture_rate": 0.99,
+    "accepted_wrong": 0,
+    "precision": 1.0,
+    "transactions_in_review": 2,
+    "review_rate": 0.01
+   },
+   "model_asked": 52,
+   "model_asked_transactions": 52,
+   "extra_captured": 50,
+   "errors_added": 0,
+   "lost": 0,
+   "model_p50_ms": 1131.5,
+   "model_p90_ms": 1302.4,
+   "extra_by_format": {
+    "bank_upi_debit_b": 3,
+    "bank_upi_sent_c": 3,
+    "bank_upi_debit_hindi": 3,
+    "bank_upi_debit_d": 3,
+    "bank_credit_b": 3,
+    "bank_atm_withdrawal": 3,
+    "bank_nach_emi_debit": 3,
+    "bank_fee_debit": 2,
+    "bank_interest_credit": 2,
+    "bank_reversal_credit": 2,
+    "bank_upi_failed_b": 2,
+    "bank_netbanking_payment": 2,
+    "card_spend_b": 2,
+    "card_payment_received_b": 2,
+    "card_emi_billed": 2,
+    "upi_app_received_notif": 2,
+    "upi_app_paid_notif_b": 2,
+    "wallet_topup_notif": 2,
+    "bnpl_repayment_sms": 2,
+    "mandate_executed_notif": 2,
+    "bank_upi_debit_e": 2,
+    "card_refund_b": 1
+   },
+   "errors_by_format": {},
+   "still_missed_by_format": {
+    "bank_upi_debit_e": 1,
+    "card_refund_b": 1
+   },
+   "errors_added_ids": [],
+   "seconds": 60
+  },
+  "v1 inboxes": {
+   "messages": 4708,
+   "transactions": 3888,
+   "templates": {
+    "captured": 3595,
+    "capture_rate": 0.9246,
+    "accepted_wrong": 0,
+    "precision": 1.0,
+    "transactions_in_review": 293,
+    "review_rate": 0.0754
+   },
+   "with_model": {
+    "captured": 3877,
+    "capture_rate": 0.9972,
+    "accepted_wrong": 0,
+    "precision": 1.0,
+    "transactions_in_review": 11,
+    "review_rate": 0.0028
+   },
+   "model_asked": 293,
+   "model_asked_transactions": 293,
+   "extra_captured": 282,
+   "errors_added": 0,
+   "lost": 0,
+   "model_p50_ms": 1174.0,
+   "model_p90_ms": 1315.8,
+   "extra_by_format": {
+    "bank_atm_withdrawal": 45,
+    "mandate_executed_notif": 34,
+    "upi_app_received_notif": 26,
+    "bank_reversal_credit": 24,
+    "card_payment_received_b": 23,
+    "wallet_topup_notif": 23,
+    "bank_netbanking_payment": 22,
+    "card_emi_billed": 21,
+    "bnpl_repayment_sms": 18,
+    "bank_interest_credit": 17,
+    "bank_fee_debit": 12,
+    "bank_nach_emi_debit": 12,
+    "card_refund_b": 5
+   },
+   "errors_by_format": {},
+   "still_missed_by_format": {
+    "bank_interest_credit": 11
+   },
+   "errors_added_ids": [],
+   "seconds": 341
+  }
+ },
+ "questions": {
+  "open_questions": 180,
+  "gated_questions": 40,
+  "gated_stopped_by_rules": 40,
+  "lite_chat_answered": 0,
+  "lite_screens_upper_bound": 72,
+  "chat_answered": 180,
+  "chat_correct": 100,
+  "chat_correct_rate": 0.5556,
+  "extra_vs_lite_chat": 100,
+  "extra_vs_lite_screens": 54,
+  "screen_only": 26,
+  "by_category": {
+   "total_picture": {
+    "n": 20,
+    "lite_screens": 2,
+    "chat_correct": 16
+   },
+   "owed": {
+    "n": 20,
+    "lite_screens": 20,
+    "chat_correct": 11
+   },
+   "explain_balance": {
+    "n": 20,
+    "lite_screens": 3,
+    "chat_correct": 3
+   },
+   "comparison": {
+    "n": 20,
+    "lite_screens": 0,
+    "chat_correct": 15
+   },
+   "fuzzy_concept": {
+    "n": 20,
+    "lite_screens": 0,
+    "chat_correct": 17
+   },
+   "affordability": {
+    "n": 20,
+    "lite_screens": 6,
+    "chat_correct": 7
+   },
+   "goal": {
+    "n": 20,
+    "lite_screens": 11,
+    "chat_correct": 12
+   },
+   "forgotten": {
+    "n": 20,
+    "lite_screens": 10,
+    "chat_correct": 11
+   },
+   "recurring": {
+    "n": 20,
+    "lite_screens": 20,
+    "chat_correct": 8
+   }
+  },
+  "seconds": null
+ }
+}

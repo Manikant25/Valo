@@ -115,6 +115,8 @@ def score_answer(question: dict, asked: dict, ids: dict[str, str]) -> dict:
         "tool_calls": len(runs),
         "wall_ms": asked.get("wall_ms"),
         "first_prompt_ms": (asked.get("turns") or [{}])[0].get("prompt_ms"),
+        "first_prefill_tokens": (asked.get("turns") or [{}])[0].get("prefill_tokens"),
+        "model_turns": len(asked.get("turns") or []),
         "answer": asked.get("answer"),
     }
 
@@ -169,16 +171,27 @@ def score_gate(question: dict, asked: dict) -> bool:
 
 
 def score_extraction(item: dict, extracted: dict) -> dict:
-    """One message of the extraction set through templates only."""
+    """One message through the pipeline (templates only, or templates then the model).
+
+    `correct` is an accepted transaction whose amount, direction, account and date are the truth's
+    (the fields a ledger row is matched and totalled by); `amount_ok` only the amount.
+    """
     truth = item["truth"]
     is_txn = bool(truth.get("is_txn"))
     accepted = extracted["result"] == "accepted"
     review = extracted["result"] == "needs_review"
-    amount_ok = None
+    amount_ok = correct = None
     if accepted and is_txn:
-        amount_ok = extracted["extraction"]["amount"]["minor"] == truth["amount"]
+        got = extracted["extraction"]
+        amount_ok = got["amount"]["minor"] == truth["amount"]
+        correct = (amount_ok and got.get("direction") == truth.get("direction")
+                   and got.get("account_last4") == truth.get("account_last4")
+                   and (truth.get("date") is None or got.get("date") == truth["date"]))
     return {"id": item["id"], "split": item.get("split"), "format_id": item.get("format_id"), "is_txn": is_txn,
-            "accepted": accepted, "needs_review": review, "amount_ok": amount_ok}
+            "accepted": accepted, "needs_review": review, "amount_ok": amount_ok, "correct": correct,
+            "parsed_by": (extracted.get("extraction") or {}).get("parsed_by") if accepted else None,
+            "model_asked": bool(extracted.get("model_asked")), "model_ms": extracted.get("model_ms"),
+            "reasons": extracted.get("reasons")}
 
 
 def rate(hits: int, total: int) -> float | None:

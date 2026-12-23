@@ -100,3 +100,17 @@ def test_targets_and_percentiles():
     assert scoring.meets("unbacked_answers", 0) and not scoring.meets("unbacked_answers", 1)
     assert scoring.meets("tool_selection", 0.92) and scoring.meets("covers_must_cover", 0.1) is None
     assert scoring.percentile([1, 2, 3, 4], 0.5) == 2.5
+
+
+def test_a_captured_transaction_needs_amount_direction_account_and_date():
+    truth = {"is_txn": True, "amount": 34700, "direction": "DEBIT", "account_last4": "2158", "date": "2026-02-10"}
+    item = {"id": "x", "format_id": "f", "truth": truth}
+    got = {"amount": {"minor": 34700, "currency": "INR"}, "direction": "DEBIT", "account_last4": "2158",
+           "date": "2026-02-10", "parsed_by": "LLM"}
+    row = scoring.score_extraction(item, {"result": "accepted", "extraction": got, "model_asked": True,
+                                          "model_ms": 410})
+    assert row["correct"] and row["parsed_by"] == "LLM" and row["model_asked"] and row["model_ms"] == 410
+    wrong_date = {**got, "date": "2026-02-11"}
+    row = scoring.score_extraction(item, {"result": "accepted", "extraction": wrong_date})
+    assert row["amount_ok"] and not row["correct"] and not row["model_asked"]
+    assert scoring.score_extraction(item, {"result": "needs_review"})["correct"] is None

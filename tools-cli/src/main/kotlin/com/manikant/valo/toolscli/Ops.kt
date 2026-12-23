@@ -19,6 +19,7 @@ import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.domain.ingest.IngestPipeline
 import com.manikant.valo.domain.ingest.IngestResult
 import com.manikant.valo.domain.ingest.MessageNotice
+import com.manikant.valo.domain.ledger.golden.PersonaFixture
 import com.manikant.valo.domain.tools.MoneySnapshot
 import com.manikant.valo.domain.tools.QuestionTerms
 import com.manikant.valo.domain.tools.TermResolver
@@ -41,6 +42,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import java.io.File
 import kotlin.time.Instant
 
 /** A request the CLI can't run: unknown op, missing field, bad value. Reported, the process goes on. */
@@ -57,10 +59,17 @@ class Ops(
     private val region: Region = Region(),
     /** The llama-server `ask` answers with; `VALO_LLM_URL` by default. Without one, `ask` is refused. */
     private val llmUrl: String? = System.getenv("VALO_LLM_URL"),
+    /** The S1 extraction prompt and schema the app packages, for `extract` with `model`. */
+    private val extractionPrompts: File = File(PersonaFixture.fixturesDir().parentFile, "spikes/prompts"),
 ) {
 
     private val asker by lazy {
         Ask(LlamaServerEngine(llmUrl ?: throw BadRequest("ask needs a model: set VALO_LLM_URL")), region)
+    }
+
+    private val extractor by lazy {
+        val url = llmUrl ?: throw BadRequest("extract with model needs a model: set VALO_LLM_URL")
+        ServerExtractor(LlamaServerEngine(url), extractionPrompts)
     }
 
     private val prompts = PromptBuilder()
@@ -219,8 +228,11 @@ class Ops(
     }
 
     /**
-     * One message through the real ingest pipeline with templates only (no model), as the app's
-     * first pass reads it: what the LLM-value report compares the model against.
+     * One message through the real ingest pipeline, on a pipeline of its own (no same-sender
+     * examples, no balance chain). Templates only by default, as the app's first pass reads it.
+     * With `model: true`, a message the templates leave waiting for the model then goes to the
+     * extractor on llama-server and the pipeline validates its answer, as the app's background
+     * model work does (`PipelineModelRunner`): the LLM-value report compares the two.
      */
     private suspend fun extract(request: JsonObject): JsonObject {
         val message = RawMessage(
@@ -234,36 +246,15 @@ class Ops(
             body = request.string("text"),
             receivedAt = parse("received_at", request.string("received_at"), Instant::parse),
         )
-        val result = IngestPipeline(region.ingest).process(message)
+        val withModel = request["model"]?.jsonPrimitive?.boolean ?: false
+        val pipeline = IngestPipeline(region.ingest, deferModel = withModel)
+        val first = pipeline.process(message)
+        val modelRequest = if (withModel) pipeline.modelRequest(message.id) else null
+        val result = modelRequest?.let { pipeline.applyModelAnswer(message.id, extractor.extract(it)) } ?: first
         return buildJsonObject {
-            put("result", result.kind)
-            when (result) {
-                is IngestResult.Accepted -> {
-                    put("class", result.classification.messageClass.name)
-                    put("rule", result.classification.rule)
-                    put("extraction", extraction(result.captured.extraction))
-                }
-
-                is IngestResult.Notice -> {
-                    put("class", result.classification.messageClass.name)
-                    put("rule", result.classification.rule)
-                    put("notice", notice(result.notice))
-                }
-
-                is IngestResult.NeedsReview -> {
-                    put("class", result.classification.messageClass.name)
-                    put("rule", result.classification.rule)
-                    putJsonArray("reasons") { result.item.reasons.forEach { add(it.name) } }
-                    result.item.proposal?.let { put("extraction", extraction(it)) }
-                }
-
-                is IngestResult.Dropped -> {
-                    put("class", result.classification.messageClass.name)
-                    put("rule", result.classification.rule)
-                }
-
-                is IngestResult.Duplicate -> Unit
-            }
+            put("model_asked", modelRequest != null)
+            if (modelRequest != null) put("model_ms", extractor.lastWallMs)
+            ingestResult(result).forEach { (key, value) -> put(key, value) }
         }
     }
 

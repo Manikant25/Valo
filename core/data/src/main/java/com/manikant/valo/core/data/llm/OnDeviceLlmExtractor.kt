@@ -4,8 +4,9 @@ import com.manikant.valo.ai.llm.GenerationOptions
 import com.manikant.valo.ai.llm.LlmEngine
 import com.manikant.valo.ai.llm.LlmSession
 import com.manikant.valo.ai.llm.SessionOptions
-import com.manikant.valo.core.model.SourceType
+import com.manikant.valo.domain.ingest.llm.ExtractionJson
 import com.manikant.valo.domain.ingest.llm.ExtractionRequest
+import com.manikant.valo.domain.ingest.llm.ExtractionTurn
 import com.manikant.valo.domain.ingest.llm.LlmExtraction
 import com.manikant.valo.domain.ingest.llm.LlmExtractor
 import kotlinx.coroutines.CoroutineDispatcher
@@ -50,7 +51,7 @@ class OnDeviceLlmExtractor(
             val options = GenerationOptions(maxOutputTokens = maxOutputTokens, jsonSchema = prompts.schema)
             val reply = withTimeoutOrNull(timeout) {
                 val text = StringBuilder()
-                fork.generate(turn(request), options).collect { text.append(it.text) }
+                fork.generate(ExtractionTurn.of(request), options).collect { text.append(it.text) }
                 text.toString()
             }
             reply?.let(ExtractionJson::parse)
@@ -84,22 +85,5 @@ class OnDeviceLlmExtractor(
          * running after this is stuck, not slow.
          */
         val DEFAULT_TIMEOUT = 45.seconds
-
-        /** The user turn: as in the S1 eval (`evals/spikes/extraction.py`), after any same-sender examples. */
-        fun turn(request: ExtractionRequest): String = buildString {
-            val message = request.message
-            val channel = if (message.sourceType == SourceType.NOTIFICATION) "notification" else "sms"
-            if (request.examples.isNotEmpty()) {
-                append("Earlier messages from this sender, with their correct answers:\n\n")
-                request.examples.forEach { example ->
-                    append("Message:\n").append(example.text).append('\n')
-                    append("Answer: ").append(ExtractionJson.print(example.answer)).append("\n\n")
-                }
-                append("Now the new message.\n")
-            }
-            append("Sender: ").append(message.sender).append('\n')
-            append("Channel: ").append(channel).append('\n')
-            append("Message:\n").append(message.body)
-        }
     }
 }
