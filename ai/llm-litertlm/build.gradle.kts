@@ -6,6 +6,10 @@ plugins {
 
 android {
     namespace = "com.manikant.valo.ai.llm.litertlm"
+    defaultConfig {
+        // LiteRT-LM's AAR ships no keep rules for its JNI classes; release builds shrink with R8.
+        consumerProguardFiles("consumer-rules.pro")
+    }
 }
 
 dependencies {

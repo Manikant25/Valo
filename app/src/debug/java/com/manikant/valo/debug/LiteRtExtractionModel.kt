@@ -24,8 +24,9 @@ import java.io.File
 /**
  * The pipeline's extraction model: Gemma 4 E2B on LiteRT-LM (Gate G1, #19), GPU with multi-token
  * prediction and CPU as the fallback. The same file and stores as the playground's
- * ([LiteRtPlaygroundRuntime]): pushed with adb into the app's external files dir, verified once
- * by size and SHA-256, and a backend that failed (or crashed the process) on this phone skipped.
+ * ([LiteRtPlaygroundRuntime]): pushed with adb into the app's external files dir, or else the one
+ * Settings → Valo's brain downloaded; verified once by size and SHA-256, and a backend that failed
+ * (or crashed the process) on this phone skipped.
  *
  * It runs in the `:llm` process ([com.manikant.valo.ai.llm.litertlm.process.LlmProcessService]),
  * so a native crash or an out-of-memory kill there leaves the app in lite mode instead of ending
@@ -39,16 +40,12 @@ internal class LiteRtExtractionModel(private val context: Context) :
     ExtractionModel,
     PerfModelOverride {
 
-    private val modelsDir: File by lazy {
-        File(context.getExternalFilesDir(null) ?: context.filesDir, LiteRtPlaygroundRuntime.MODELS_DIR)
-    }
-
     private val integrity = LiteRtPlaygroundRuntime.GEMMA_4_E2B
 
     @Volatile
     private var override: ModelOverride? = null
 
-    private val modelFile: File get() = File(modelsDir, modelFileName())
+    private val modelFile: File get() = LiteRtPlaygroundRuntime.debugModelFile(context, modelFileName())
 
     /** Another file than the app's isn't the catalogue's: no SHA-256 check, and its own version. */
     private val ownModel: Boolean get() = modelFileName() == LiteRtPlaygroundRuntime.MODEL_FILE
