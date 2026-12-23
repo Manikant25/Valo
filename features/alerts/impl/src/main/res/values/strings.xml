@@ -3,4 +3,75 @@
     <string name="alerts_title">Alerts</string>
     <string name="alerts_empty_title">No alerts yet</string>
     <string name="alerts_empty_body">Pace alerts, due-date reminders, refunds and scam warnings will collect here.</string>
+    <string name="alerts_filtered_empty">No alerts of this kind right now.</string>
+    <string name="alerts_settings">Alert settings</string>
+    <string name="alerts_mark_all_read">Mark all as read</string>
+    <string name="alerts_dismiss">Dismiss</string>
+    <string name="alerts_unread">Unread</string>
+    <string name="scam_warning_screen_title">Scam warning</string>
+    <string name="alert_settings_title">Alert settings</string>
+
+    <!-- N-01 filter chips. -->
+    <string name="alerts_filter_all">All</string>
+    <string name="alerts_filter_pace">Pace</string>
+    <string name="alerts_filter_dues">Dues</string>
+    <string name="alerts_filter_refunds">Refunds</string>
+    <string name="alerts_filter_scams">Scams</string>
+
+    <!-- Pace: %1$s is a category name. -->
+    <string name="alert_pace_title">%1$s is above its usual pace</string>
+    <string name="alert_pace_detail">More than usual by this day of the month</string>
+    <!-- %1$s is how much more than usual, as an amount. -->
+    <string name="alert_pace_body">%1$s more than usual by this day of the month.</string>
+
+    <!-- Dues: %1$s is the card, bill or payment's name. -->
+    <string name="alert_due_title_today">%1$s is due today</string>
+    <string name="alert_due_title_tomorrow">%1$s is due tomorrow</string>
+    <plurals name="alert_due_title_days">
+        <item quantity="one">%1$s is due in %2$d day</item>
+        <item quantity="other">%1$s is due in %2$d days</item>
+    </plurals>
+    <!-- %1$s is a date. -->
+    <string name="alert_due_detail">Left to pay by %1$s</string>
+
+    <!-- Refunds. -->
+    <string name="alert_refund_title">Refund not seen yet</string>
+    <!-- %1$s is who was paid, %2$s the date, %3$d the days since. -->
+    <plurals name="alert_refund_detail">
+        <item quantity="one">Failed payment to %1$s on %2$s, %3$d day ago</item>
+        <item quantity="other">Failed payment to %1$s on %2$s, %3$d days ago</item>
+    </plurals>
+    <!-- %1$s is the date, %2$d the days since. -->
+    <plurals name="alert_refund_detail_no_payee">
+        <item quantity="one">Failed payment on %1$s, %2$d day ago</item>
+        <item quantity="other">Failed payment on %1$s, %2$d days ago</item>
+    </plurals>
+
+    <!-- A notification's text: what happened (%1$s) and the amount (%2$s). -->
+    <string name="alert_body_with_amount">%1$s: %2$s</string>
+
+    <!-- Notification channels (APP_SPEC §9). -->
+    <string name="alert_channel_scams">Scam warnings</string>
+    <string name="alert_channel_dues">Bills and dues</string>
+    <string name="alert_channel_pace">Spending pace</string>
+    <string name="alert_channel_refunds">Money waiting</string>
+    <!-- The lock screen's version of every notification, without amounts. -->
+    <string name="alert_public_text">Valo has an update</string>
+
+    <!-- Alert settings. -->
+    <string name="alert_settings_intro">Valo works these out on your phone. Turn on the ones you want as notifications; every alert is in the Alerts inbox either way.</string>
+    <string name="alert_settings_scams">Scam warnings</string>
+    <string name="alert_settings_scams_body">When a new SMS or notification looks like a scam.</string>
+    <string name="alert_settings_dues">Due-date reminders</string>
+    <string name="alert_settings_dues_body">Three days before a bill or regular payment is due, in the morning.</string>
+    <string name="alert_settings_pace">Spending pace</string>
+    <string name="alert_settings_pace_body">When a new transaction puts a category above its usual pace. At most once a day per category.</string>
+    <string name="alert_settings_refunds">Refunds not seen</string>
+    <string name="alert_settings_refunds_body">When a failed payment still has no refund after five days.</string>
+    <string name="alert_settings_lock_screen">Show amounts on the lock screen</string>
+    <string name="alert_settings_lock_screen_body">Off: the lock screen only says \"Valo has an update\".</string>
+    <string name="alert_settings_limit">Apart from scam warnings, Valo sends at most three notifications a day. The rest wait in the inbox.</string>
+    <string name="alert_settings_blocked_title">Notifications are off</string>
+    <string name="alert_settings_blocked">Valo can\'t post notifications. Allow them in the system settings to get these alerts.</string>
+    <string name="alert_settings_open_system">Open settings</string>
 </resources>

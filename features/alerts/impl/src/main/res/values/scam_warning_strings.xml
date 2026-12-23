@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  HUMAN REVIEW REQUIRED (PROJECT §9). The fixed scam warning texts: N-02, the scam alert in the
+  inbox and its notification. The model never writes them. Any change needs a human reviewer in
+  code review, and ScamWarningTextsTest pins this file's hash so a change can't slip in unnoticed:
+  after the review, update the hash there in the same pull request.
+-->
+<resources>
+    <string name="scam_warning_title">This message looks like a scam.</string>
+    <!-- %1$s is who sent it: an SMS sender or an app. -->
+    <string name="scam_warning_from">From %1$s</string>
+    <string name="scam_warning_notification">Don\'t open its links or share an OTP or PIN.</string>
+
+    <!-- Why: the pattern the message matched. -->
+    <string name="scam_warning_why_title">Why Valo thinks so</string>
+    <string name="scam_reason_kyc">It threatens to block your account unless you update your KYC.</string>
+    <string name="scam_reason_prize">It says you won a prize, a lottery or a lucky draw.</string>
+    <string name="scam_reason_wrong_credit">It says money was sent to you by mistake and asks you to send it back.</string>
+    <string name="scam_reason_disconnection">It threatens to cut your electricity or another connection.</string>
+    <string name="scam_reason_parcel">It asks for a fee to release a parcel or courier.</string>
+    <string name="scam_reason_task_job">It offers money for simple online tasks or a part-time job.</string>
+    <string name="scam_reason_sim">It threatens to block or upgrade your SIM.</string>
+    <string name="scam_reason_pin_to_receive">It asks you to enter your PIN to receive money. A PIN only ever pays.</string>
+    <string name="scam_reason_reward_points">It says your reward points are expiring and sends a link.</string>
+    <string name="scam_reason_investment">It promises guaranteed or very high returns.</string>
+    <string name="scam_reason_refund_link">It asks you to verify a refund through a link.</string>
+    <string name="scam_reason_arrest">It threatens arrest or a police case.</string>
+    <string name="scam_reason_install">It asks you to install an app.</string>
+    <string name="scam_reason_remote_access">It asks you to install a screen-sharing or remote-access app.</string>
+    <string name="scam_reason_share_secret">It asks you to share an OTP, PIN or CVV.</string>
+    <string name="scam_reason_phone_sender">It talks about money and comes from a personal phone number. Banks send from registered names.</string>
+    <string name="scam_reason_other">It matches a pattern scam messages use.</string>
+
+    <!-- Do and don't. -->
+    <string name="scam_warning_do_title">What to do</string>
+    <string name="scam_warning_dont_share">Never share an OTP, PIN, CVV or password.</string>
+    <string name="scam_warning_dont_click">Don\'t open the link or install anything it asks for.</string>
+    <string name="scam_warning_bank_never">Your bank never asks for these by message or call.</string>
+
+    <!-- Helpline actions: the region pack's helpline and reporting site, each as %1$s. -->
+    <string name="scam_warning_call">Call %1$s</string>
+    <string name="scam_warning_call_body">The national cybercrime helpline</string>
+    <string name="scam_warning_report">Report at %1$s</string>
+    <!-- No pack names a helpline. -->
+    <string name="scam_warning_call_bank">Call your bank on the number on your card</string>
+    <string name="scam_warning_report_generic">Report it to your national police or consumer authority</string>
+
+    <string name="scam_warning_mark_safe">Mark as safe</string>
+    <string name="scam_warning_gone">This warning is no longer available.</string>
+</resources>

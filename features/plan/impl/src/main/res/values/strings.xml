@@ -1,6 +1,258 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="plan_empty_title">No goals or budgets yet</string>
-    <string name="plan_empty_body">Your goals, budgets, upcoming bills and subscriptions will live here, with how each one is pacing.</string>
-    <string name="plan_detail_empty">Pick a goal or budget to see how it\'s pacing.</string>
+    <!-- Shared -->
+    <string name="plan_detail_empty">Pick a goal to see how it\'s pacing.</string>
+    <string name="plan_save">Save</string>
+    <string name="plan_cancel">Cancel</string>
+    <string name="plan_ok">OK</string>
+    <string name="plan_amount_label">Amount (%1$s)</string>
+
+    <!-- P-01 overview -->
+    <string name="plan_goals_title">Goals</string>
+    <string name="plan_goals_empty_title">No goals yet</string>
+    <string name="plan_goals_empty_body">Pick something you\'re saving for. I\'ll work out what to put aside each month and when you\'ll get there.</string>
+    <string name="plan_goal_new">New goal</string>
+    <string name="plan_goal_new_body">Save for something new</string>
+    <string name="plan_budgets_title">Budgets</string>
+    <string name="plan_budgets_empty">Once a few months of spending are in, I can suggest budgets for you.</string>
+    <string name="plan_budgets_suggest">I have budget suggestions from your last 3 months.</string>
+    <string name="plan_budgets_summary">%1$s · %2$s</string>
+    <plurals name="plan_budgets_on_track">
+        <item quantity="one">%d on track</item>
+        <item quantity="other">%d on track</item>
+    </plurals>
+    <plurals name="plan_budgets_at_risk">
+        <item quantity="one">%d needs a look</item>
+        <item quantity="other">%d need a look</item>
+    </plurals>
+    <string name="plan_dues_next_title">Coming up</string>
+    <string name="plan_dues_none">Nothing due in the next two months that I know of.</string>
+    <string name="plan_due_line">%1$s · %2$s</string>
+    <string name="plan_due_line_overdue">%1$s · overdue since %2$s</string>
+    <string name="plan_subscriptions_title">Subscriptions</string>
+    <string name="plan_subscriptions_none">No subscriptions found yet.</string>
+    <plurals name="plan_subscriptions_monthly">
+        <item quantity="one">%d subscription, a month</item>
+        <item quantity="other">%d subscriptions, a month</item>
+    </plurals>
+    <string name="plan_afford_title">Can I afford it?</string>
+    <string name="plan_afford_teaser">Check a purchase against your money until payday</string>
+    <string name="plan_cooling_title">Cooling-off list</string>
+    <plurals name="plan_cooling_waiting">
+        <item quantity="one">%d item waiting</item>
+        <item quantity="other">%d items waiting</item>
+    </plurals>
+
+    <!-- P-02 goal create/edit -->
+    <string name="plan_goal_edit_title">Edit goal</string>
+    <string name="plan_goal_template">Start from</string>
+    <string name="plan_template_emergency">Emergency fund</string>
+    <string name="plan_template_trip">Trip</string>
+    <string name="plan_template_gadget">New phone or laptop</string>
+    <string name="plan_template_home">Home</string>
+    <string name="plan_template_education">Education</string>
+    <string name="plan_goal_name">Name</string>
+    <string name="plan_goal_date">Target date: %1$s</string>
+    <string name="plan_goal_tracking">How should I track it?</string>
+    <string name="plan_goal_tracking_envelope">Virtual envelope</string>
+    <string name="plan_goal_tracking_account">A savings account</string>
+    <string name="plan_goal_tracking_envelope_body">Money set aside on paper, in any account. You tell me when you put some in.</string>
+    <string name="plan_goal_tracking_account_body">I\'ll follow the account\'s balance and spot the transfers into it.</string>
+    <string name="plan_goal_no_accounts">I haven\'t found a bank account yet. A virtual envelope works meanwhile.</string>
+    <string name="plan_goal_priority">Priority</string>
+    <string name="plan_priority_high">High</string>
+    <string name="plan_priority_normal">Normal</string>
+    <string name="plan_priority_low">Low</string>
+    <string name="plan_feasibility_required">You\'d need a month</string>
+    <string name="plan_feasibility_surplus">Left over a month lately</string>
+    <string name="plan_feasibility_doable">That fits in what you\'ve had left over lately.</string>
+    <string name="plan_feasibility_cut">To close the gap, you could cut %1$s by %2$d%%. That frees about this much a month:</string>
+    <string name="plan_feasibility_hard">That\'s more than you\'ve had left over lately. A later date or a smaller amount would be easier.</string>
+
+    <!-- P-03 goal detail -->
+    <string name="plan_goal_by">By %1$s</string>
+    <string name="plan_goal_saved">Saved</string>
+    <string name="plan_goal_target">Target</string>
+    <string name="plan_goal_required">Needed each month</string>
+    <string name="plan_goal_pace">Going in each month lately</string>
+    <string name="plan_goal_tracked_account">Following %1$s</string>
+    <string name="plan_goal_status_done">Reached</string>
+    <string name="plan_goal_status_on_track">On track</string>
+    <string name="plan_goal_status_behind">Behind</string>
+    <string name="plan_goal_status_no_pace">Not started</string>
+    <string name="plan_goal_status_unknown">Balance unknown</string>
+    <string name="plan_goal_projection_done">You\'ve saved the whole amount. Well done.</string>
+    <string name="plan_goal_projection_unknown">I haven\'t seen this account\'s balance yet, so I can\'t show progress.</string>
+    <string name="plan_goal_projection_none">Nothing has gone in over the last 90 days, so I can\'t project a date yet.</string>
+    <string name="plan_goal_projection_on_time">At this pace you\'ll get there on %1$s, right on time.</string>
+    <plurals name="plan_goal_projection_early">
+        <item quantity="one">At this pace you\'ll get there on %1$s, %2$d day early.</item>
+        <item quantity="other">At this pace you\'ll get there on %1$s, %2$d days early.</item>
+    </plurals>
+    <plurals name="plan_goal_projection_late">
+        <item quantity="one">At this pace you\'ll get there on %1$s, %2$d day late.</item>
+        <item quantity="other">At this pace you\'ll get there on %1$s, %2$d days late.</item>
+    </plurals>
+    <string name="plan_envelope_title">Your envelope</string>
+    <string name="plan_envelope_body">Put money in when you set some aside, or take it out if you need it.</string>
+    <string name="plan_envelope_add">Put in</string>
+    <string name="plan_envelope_take_out">Take out</string>
+    <string name="plan_what_if_title">What if…</string>
+    <string name="plan_what_if_body">Pick a category to cut, and I\'ll put the saving towards this goal.</string>
+    <string name="plan_what_if_cut">Cut %1$s by %2$d%%</string>
+    <string name="plan_what_if_saving">Saves a month</string>
+    <string name="plan_what_if_date">You\'d get there on %1$s.</string>
+    <string name="plan_what_if_no_change">That wouldn\'t change the date.</string>
+    <string name="plan_timeline_title">Contributions</string>
+    <string name="plan_timeline_empty">Nothing has gone in yet.</string>
+    <string name="plan_timeline_in">In · %1$s</string>
+    <string name="plan_timeline_out">Out · %1$s</string>
+    <string name="plan_goal_afford">Can I afford…?</string>
+    <string name="plan_goal_edit">Edit</string>
+    <string name="plan_goal_delete">Delete</string>
+    <string name="plan_goal_delete_title">Delete %1$s?</string>
+    <string name="plan_goal_delete_body">The goal and what you logged in its envelope go. Your accounts and transactions stay as they are.</string>
+
+    <!-- P-04 budgets -->
+    <string name="plan_budgets_intro">Set a monthly amount for the categories you want to keep an eye on.</string>
+    <string name="plan_budgets_pace_hint">The tick shows how much of the month has gone.</string>
+    <string name="plan_pace_on_track">On track</string>
+    <string name="plan_pace_at_risk">Running ahead</string>
+    <string name="plan_pace_over">Over</string>
+    <string name="plan_budget_spent">Spent this month</string>
+    <string name="plan_budget_left">Left</string>
+    <string name="plan_budget_over">Over by</string>
+    <string name="plan_budget_rolled_over">Includes what was left last month.</string>
+    <string name="plan_suggestions_title">Suggested budgets</string>
+    <string name="plan_suggestions_body">From what you spent in each of the last 3 months, rounded up.</string>
+    <string name="plan_suggestion_add">Add</string>
+    <string name="plan_budget_amount">Each month (%1$s)</string>
+    <string name="plan_budget_rollover">Carry over what\'s left</string>
+    <string name="plan_budget_watch">Tell me when I\'m running ahead</string>
+    <string name="plan_budget_remove">Remove</string>
+
+    <!-- P-05 dues -->
+    <string name="plan_dues_title">Bills and dues</string>
+    <string name="plan_dues_previous">Previous</string>
+    <string name="plan_dues_next">Next</string>
+    <string name="plan_dues_month_empty">Nothing due this month that I know of.</string>
+    <string name="plan_due_kind_card">Card bill</string>
+    <string name="plan_due_kind_bnpl">Pay-later bill</string>
+    <string name="plan_due_kind_emi">EMI</string>
+    <string name="plan_due_kind_subscription">Subscription</string>
+    <string name="plan_due_kind_bill">Bill</string>
+    <string name="plan_due_kind_on">%1$s · %2$s</string>
+    <string name="plan_due_to_pay">To pay</string>
+    <string name="plan_due_total">Total due</string>
+    <string name="plan_due_minimum">Minimum due</string>
+    <string name="plan_due_interest_warning">Partly paid: interest usually applies to what\'s left. Paying the rest by the due date avoids it.</string>
+    <string name="plan_due_estimated">The amount varies, so this is an estimate.</string>
+    <string name="plan_due_status_overdue">Overdue</string>
+    <string name="plan_due_status_unpaid">Unpaid</string>
+    <string name="plan_due_status_partly_paid">Partly paid</string>
+    <string name="plan_due_status_paid">Paid in full</string>
+    <string name="plan_due_status_expected">Expected</string>
+    <string name="plan_shortfall_pill">May fall short</string>
+    <string name="plan_shortfall_body">What you hold may not cover the bills due before payday on %1$s.</string>
+    <string name="plan_shortfall_amount">Short by</string>
+
+    <!-- P-06 subscriptions -->
+    <string name="plan_subscriptions_month_total">Subscriptions a month</string>
+    <string name="plan_subscriptions_found_hint">Found from repeat payments. I can\'t cancel anything for you.</string>
+    <string name="plan_recurring_title">EMIs and regular bills</string>
+    <plurals name="plan_every_months">
+        <item quantity="one">Every month</item>
+        <item quantity="other">Every %d months</item>
+    </plurals>
+    <plurals name="plan_every_days">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %d days</item>
+    </plurals>
+    <string name="plan_series_amount">Each time</string>
+    <string name="plan_series_yearly">A year</string>
+    <string name="plan_series_last">Last charged %1$s</string>
+    <string name="plan_series_next">Next expected %1$s</string>
+    <string name="plan_series_varies">The amount varies; this is the usual one.</string>
+    <string name="plan_series_price_up">Price went up</string>
+    <string name="plan_series_price_change">Price changed on %1$s</string>
+    <string name="plan_series_price_from">From</string>
+    <string name="plan_series_price_to">To</string>
+    <string name="plan_cancel_how">How to cancel</string>
+    <string name="plan_cancel_hide">Hide</string>
+    <string name="plan_cancel_steps">Cancel in the service\'s own app or website, usually under Account or Subscription. If it was set up as a standing instruction or mandate, you can also stop it in your bank\'s or payment app. Cancel a day or two before the next charge.</string>
+
+    <!-- P-07 can I afford it -->
+    <string name="plan_afford_item">What is it? (optional)</string>
+    <string name="plan_afford_how">How would you pay?</string>
+    <string name="plan_pay_held">Bank transfer or debit card</string>
+    <string name="plan_pay_card">Credit card</string>
+    <string name="plan_pay_emi">EMI</string>
+    <plurals name="plan_afford_emi_months">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
+    <string name="plan_afford_goal">Weigh it against a goal</string>
+    <string name="plan_afford_no_goal">None</string>
+    <string name="plan_afford_fits">Fits</string>
+    <string name="plan_afford_short">Doesn\'t fit</string>
+    <string name="plan_afford_verdict_fits">Yes, this fits in what you have until payday.</string>
+    <string name="plan_afford_verdict_tight">It fits, but it would use up everything until payday.</string>
+    <string name="plan_afford_verdict_short">This would leave you short before payday.</string>
+    <string name="plan_afford_verdict_card_later">It would be on the bill due %1$s, after payday, so your money until payday stays the same.</string>
+    <string name="plan_afford_verdict_card_soon">It would be on the bill due %1$s, before payday, so it counts now.</string>
+    <string name="plan_afford_verdict_card_unknown">I don\'t know this card\'s bill dates yet, so I\'ve counted it now to be safe.</string>
+    <string name="plan_afford_in_home">In your currency</string>
+    <string name="plan_afford_emi_each">Each instalment</string>
+    <string name="plan_afford_per_day_now">Safe to spend a day now</string>
+    <string name="plan_afford_per_day_after">Safe to spend a day after</string>
+    <string name="plan_afford_left_after">Left until payday (%1$s)</string>
+    <string name="plan_afford_goal_unknown">I can\'t tell yet how this moves %1$s.</string>
+    <string name="plan_afford_goal_same">%1$s wouldn\'t move.</string>
+    <plurals name="plan_afford_goal_delay">
+        <item quantity="one">%1$s would move back by %2$d day.</item>
+        <item quantity="other">%1$s would move back by %2$d days.</item>
+    </plurals>
+    <string name="plan_afford_no_payday">I haven\'t found a regular payday yet, so I can\'t say what\'s safe to spend.</string>
+    <string name="plan_afford_no_balance">I haven\'t seen a bank balance yet, so I can\'t say what\'s safe to spend.</string>
+    <string name="plan_afford_no_rate">There\'s no exchange rate for that currency today.</string>
+    <string name="plan_afford_cool_off">Add to cooling-off list</string>
+    <string name="plan_afford_buy_anyway">Buy anyway</string>
+    <string name="plan_afford_cooled">Added to your cooling-off list. I\'ll ask again in 48 hours.</string>
+    <string name="plan_afford_bought">Noted as bought. Valo never pays for anything; this is just your record.</string>
+    <string name="plan_cooling_open">Open cooling-off list</string>
+
+    <!-- P-08 cooling-off -->
+    <string name="plan_cooling_empty_title">Nothing cooling off</string>
+    <string name="plan_cooling_empty_body">When you\'re not sure about a purchase, add it from \"Can I afford it?\" and sleep on it.</string>
+    <string name="plan_cooling_intro">Waiting 48 hours before buying helps tell wants from needs.</string>
+    <string name="plan_cooling_unnamed">Something</string>
+    <string name="plan_cooling_added">Added %1$s</string>
+    <string name="plan_cooling_ask_again">Still want it?</string>
+    <string name="plan_cooling_waiting_hint">I\'ll ask again once 48 hours have passed.</string>
+    <string name="plan_cooling_bought">Bought it</string>
+    <string name="plan_cooling_drop">Drop it</string>
+    <string name="plan_cooling_keep_waiting">Keep waiting</string>
+    <string name="plan_cooling_decided">Decided</string>
+    <string name="plan_cooling_was_bought">Bought</string>
+    <string name="plan_cooling_was_dropped">Dropped</string>
+    <string name="plan_cooling_remove">Remove</string>
+
+    <!-- Categories -->
+    <string name="plan_category_bills_utilities">Bills and utilities</string>
+    <string name="plan_category_dining_out">Dining out</string>
+    <string name="plan_category_education">Education</string>
+    <string name="plan_category_emi_loans">EMIs and loans</string>
+    <string name="plan_category_entertainment">Entertainment</string>
+    <string name="plan_category_family_p2p">Family and friends</string>
+    <string name="plan_category_fees_interest">Fees and interest</string>
+    <string name="plan_category_food_delivery">Food delivery</string>
+    <string name="plan_category_fuel">Fuel</string>
+    <string name="plan_category_groceries">Groceries</string>
+    <string name="plan_category_health">Health</string>
+    <string name="plan_category_rent">Rent</string>
+    <string name="plan_category_shopping">Shopping</string>
+    <string name="plan_category_subscriptions">Subscriptions</string>
+    <string name="plan_category_transport">Transport</string>
+    <string name="plan_category_travel">Travel</string>
+    <string name="plan_category_other">Other</string>
 </resources>

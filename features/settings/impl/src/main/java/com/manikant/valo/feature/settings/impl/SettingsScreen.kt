@@ -19,14 +19,16 @@ import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 
 /**
- * T-01 Settings (APP_SPEC §8.7), as a shell: what will be here, and no made-up data. Debug builds
- * pass [developerEntry], the card that opens T-11 Developer; release builds have neither the card
- * nor its text.
+ * T-01 Settings (APP_SPEC §8.7), as a shell: what will be here, and no made-up data. `:app`
+ * passes [securitySection] (T-04 Security, from the lock feature). Debug builds pass
+ * [developerEntry], the card that opens T-11 Developer; release builds have neither the card nor
+ * its text.
  */
 @Composable
 internal fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    securitySection: (@Composable () -> Unit)? = null,
     developerEntry: (@Composable () -> Unit)? = null,
 ) {
     ValoScaffold(
@@ -47,6 +49,9 @@ internal fun SettingsScreen(
                 body = stringResource(R.string.settings_empty_body),
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (securitySection != null) {
+                Box(Modifier.padding(horizontal = ValoTheme.spacing.gutter)) { securitySection() }
+            }
             if (developerEntry != null) {
                 Box(Modifier.padding(horizontal = ValoTheme.spacing.gutter)) { developerEntry() }
             }

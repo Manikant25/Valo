@@ -21,6 +21,7 @@ import com.manikant.valo.feature.settings.impl.settingsModule
 import com.manikant.valo.feature.widgets.impl.widgetsModule
 import com.manikant.valo.shell.ShellViewModel
 import com.manikant.valo.shortcuts.PublishShortcutsTask
+import com.manikant.valo.startup.LoadAppLockTask
 import com.manikant.valo.startup.LoadHomeSnapshotTask
 import com.manikant.valo.startup.StartWidgetUpdatesTask
 import com.manikant.valo.startup.StartupLogger
@@ -63,6 +64,7 @@ val appModule = module {
     factoryOf(::LoadHomeSnapshotTask) bind StartupTask::class
     factoryOf(::PublishShortcutsTask) bind StartupTask::class
     factoryOf(::StartWidgetUpdatesTask) bind StartupTask::class
+    factoryOf(::LoadAppLockTask) bind StartupTask::class
     viewModel {
         StartupViewModel(
             tasks = getAll<StartupTask>(),

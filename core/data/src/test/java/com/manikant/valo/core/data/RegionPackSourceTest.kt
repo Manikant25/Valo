@@ -49,6 +49,8 @@ class RegionPackSourceTest {
 
         override suspend fun setLockTimeout(timeout: LockTimeout) = error("read only")
 
+        override suspend fun setBlockScreenshots(enabled: Boolean) = error("read only")
+
         override suspend fun setPrivacyMode(enabled: Boolean) = error("read only")
 
         override suspend fun setNumberingStyle(style: NumberingStyle?) = error("read only")

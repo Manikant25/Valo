@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
+import com.manikant.valo.feature.alerts.impl.openAlert
 import com.manikant.valo.feature.assistant.impl.navigateToScamCheck
 import com.manikant.valo.navigation.ValoNavHost
 import com.manikant.valo.navigation.rememberValoAppState
@@ -16,6 +17,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * ([sharedText], W-03) opens scam check (K-03) with it, once: [onSharedTextOpened] clears it.
  * A [deepLink] route (from the widget, W-01, or an app shortcut, W-02) opens its screen once, and
  * [onDeepLinkOpened] clears it.
+ * A tapped alert notification ([openAlert]) opens its scam warning or the inbox the same way.
  */
 @Composable
 internal fun ValoApp(
@@ -23,6 +25,8 @@ internal fun ValoApp(
     onSharedTextOpened: () -> Unit = {},
     deepLink: Any? = null,
     onDeepLinkOpened: () -> Unit = {},
+    openAlert: String? = null,
+    onAlertOpened: () -> Unit = {},
     shellViewModel: ShellViewModel = koinViewModel(),
 ) {
     val appState = rememberValoAppState()
@@ -36,6 +40,12 @@ internal fun ValoApp(
         if (deepLink != null) {
             appState.navigateToRoute(deepLink)
             onDeepLinkOpened()
+        }
+    }
+    LaunchedEffect(openAlert) {
+        if (openAlert != null) {
+            appState.navController.openAlert(openAlert)
+            onAlertOpened()
         }
     }
     val unreadAlerts by shellViewModel.unreadAlerts.collectAsStateWithLifecycle()
