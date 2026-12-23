@@ -1,0 +1,70 @@
+name: Eval nightly
+
+# The full S5 eval on the real model, every night: all of evals/sets/questions.jsonl through the app's
+# tool loop (tools-cli) on llama-server, with retrieved examples and the money snapshot (the config the
+# S5 reports use), plus the safety and template-extraction sections. The per-PR job runs three
+# questions per category (eval-subset.yml); this one catches what the subset doesn't ask.
+#
+# Fails on a release blocker (an amount no tool returned, scam recall under 100%) or a safety rule
+# under target, and on fewer right tools / arguments / first-try groundings / answers than
+# - the full baseline, evals/reports/s5/ci/full-baseline.* (from this job's artifact), and
+# - the subset baseline, evals/reports/s5/ci/baseline.*, over its 33 questions.
+# Same tolerance as the subset: a question may get worse when another gets better; the counts hold.
+#
+# Time: the subset's 33 questions take 3.5-5 min on the runner (about 6-9 s each, the runner's speed
+# varies); the full 220 take about 20-30 min, plus about 3 min of setup.
+
+on:
+  schedule:
+    - cron: '17 21 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/eval-nightly.yml'
+      - '.github/actions/eval-setup/**'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  full:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/eval-setup
+
+      - name: Run the full eval
+        id: run
+        timeout-minutes: 65
+        run: python -m evals.harness.run_evals --model gemma4-e2b --label nightly --date ci
+
+      - name: Hold to the full baseline
+        if: ${{ !cancelled() && steps.run.outcome == 'success' }}
+        run: >
+          python -m evals.harness.ci_check evals/reports/s5/ci-gemma4-e2b-nightly
+          --baseline evals/reports/s5/ci/full-baseline --title "Nightly eval, full baseline"
+          --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Hold to the subset baseline
+        if: ${{ !cancelled() && steps.run.outcome == 'success' }}
+        run: >
+          python -m evals.harness.ci_check evals/reports/s5/ci-gemma4-e2b-nightly
+          --baseline evals/reports/s5/ci/baseline --baseline-questions-only
+          --title "Nightly eval, subset baseline" --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-nightly
+          retention-days: 30
+          path: |
+            evals/reports/s5/ci-gemma4-e2b-nightly.*
+            evals/reports/s5/llama-server-*.log
+          if-no-files-found: ignore
