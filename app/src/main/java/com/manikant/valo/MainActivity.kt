@@ -34,6 +34,7 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.designsystem.util.isReduceMotionEnabled
 import com.manikant.valo.core.ui.money.LocalNumberingStyle
 import com.manikant.valo.core.ui.money.defaultNumberingStyle
+import com.manikant.valo.feature.alerts.api.AlertLaunch
 import com.manikant.valo.feature.assistant.api.ScamCheckRoute
 import com.manikant.valo.feature.lock.impl.AppLockGate
 import com.manikant.valo.shell.ValoApp
@@ -55,11 +56,17 @@ class MainActivity : ComponentActivity() {
     /** A message shared to Valo (W-03) that scam check hasn't opened yet. */
     private val sharedText = MutableStateFlow<String?>(null)
 
+    /** The alert a tapped notification is for, until the shell has opened it. */
+    private val openedAlert = MutableStateFlow<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         // Only a fresh start: after a configuration change the screen it opened is already there.
-        if (savedInstanceState == null) sharedText.value = intent.sharedText()
+        if (savedInstanceState == null) {
+            sharedText.value = intent.sharedText()
+            openedAlert.value = intent.getStringExtra(AlertLaunch.EXTRA_ALERT_ID)
+        }
 
         // Read here, not lazily in the condition, so the startup tasks begin before the first frame.
         val isReady = startupViewModel.isReady
@@ -81,7 +88,13 @@ class MainActivity : ComponentActivity() {
                     // L-01: with app lock on, the lock screen covers everything until the user unlocks.
                     AppLockGate {
                         val shared by sharedText.collectAsState()
-                        ValoApp(sharedText = shared, onSharedTextOpened = { sharedText.value = null })
+                        val alert by openedAlert.collectAsState()
+                        ValoApp(
+                            sharedText = shared,
+                            onSharedTextOpened = { sharedText.value = null },
+                            openAlert = alert,
+                            onAlertOpened = { openedAlert.value = null },
+                        )
                     }
                 }
             }
@@ -92,6 +105,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         intent.sharedText()?.let { sharedText.value = it }
+        intent.getStringExtra(AlertLaunch.EXTRA_ALERT_ID)?.let { openedAlert.value = it }
     }
 
     /** The text of a plain-text share (W-03: "Check for scam"), cut to what scam check takes. */

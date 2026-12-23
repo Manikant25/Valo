@@ -1,0 +1,126 @@
+package com.manikant.valo.domain.engines
+
+import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.model.Budget
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+
+/** A monthly budget the last three months suggest for one category. */
+data class BudgetSuggestion(
+    val categoryId: String,
+    /** The average spent a month over the last three full months, in the home currency. */
+    val monthlyAverage: Money,
+    /** [monthlyAverage] rounded up to a tidy amount. */
+    val suggested: Money,
+)
+
+/** How a budget is pacing this month. */
+enum class PaceStatus {
+    /** Spending is in line with the share of the month gone. */
+    ON_TRACK,
+
+    /** Spending is running ahead of the month: at this pace it ends over. */
+    AT_RISK,
+
+    /** Already over the budget. */
+    OVER,
+}
+
+/** One budget this month. */
+data class BudgetPace(
+    val budget: Budget,
+    val month: DateRange,
+    /** Spent in the category this month so far, in the home currency. */
+    val spent: Money,
+    /** This month's budget: the monthly amount, plus last month's unspent amount with rollover on. */
+    val limit: Money,
+    /** [limit] minus [spent]; negative when over. */
+    val left: Money,
+    /** Share of the month gone, today included, 0 to 1. */
+    val elapsed: Float,
+    val status: PaceStatus,
+) {
+    /** Share of [limit] spent, from 0 (can go past 1). */
+    val spentFraction: Float get() = if (limit.minor <= 0L) 1f else spent.minor.toFloat() / limit.minor
+}
+
+/**
+ * Budgets (APP_SPEC P-04): suggested amounts from the last three full months, and each budget's
+ * pace this month: spent against the share of the month gone. A budget runs on calendar months.
+ * Spending is what [SpendEngine] counts, by category, in the home currency; a budget in another
+ * currency is converted at today's rate and left out when there is none.
+ */
+class BudgetEngine(private val snapshot: LedgerSnapshot) {
+
+    /** A suggestion for every category with spending in the three full months before [today]'s, largest first. */
+    fun suggestions(today: LocalDate): List<BudgetSuggestion> {
+        val thisMonth = LocalDate(today.year, today.month, 1)
+        val range =
+            DateRange(thisMonth.minus(SUGGESTION_MONTHS, DateTimeUnit.MONTH), thisMonth.minus(1, DateTimeUnit.DAY))
+        return SpendEngine(snapshot).spent(range).byCategory
+            .filterValues { it.minor > 0L }
+            .map { (category, total) ->
+                val average = roundUpToWhole(Money(ceilDiv(total.minor, SUGGESTION_MONTHS.toLong()), total.currency))
+                BudgetSuggestion(category, average, tidy(average))
+            }
+            .sortedWith(compareByDescending<BudgetSuggestion> { it.monthlyAverage }.thenBy { it.categoryId })
+    }
+
+    /** [budget]'s pace in [today]'s month; `null` when its amount can't be converted to the home currency. */
+    fun pace(budget: Budget, today: LocalDate): BudgetPace? {
+        val monthly = snapshot.toHome(budget.monthly, today) ?: return null
+        val month = DateRange.month(today.year, today.month)
+        val spent = spentIn(budget.categoryId, DateRange(month.start, today))
+        val carried = if (budget.rollover) {
+            val last = month.start.minus(1, DateTimeUnit.MONTH)
+            val lastSpent = spentIn(budget.categoryId, DateRange.month(last.year, last.month))
+            maxOf(monthly - lastSpent, snapshot.zero())
+        } else {
+            snapshot.zero()
+        }
+        val limit = monthly + carried
+        val elapsed = today.day.toFloat() / month.days
+        val share = if (limit.minor <= 0L) Float.MAX_VALUE else spent.minor.toFloat() / limit.minor
+        val status = when {
+            spent > limit -> PaceStatus.OVER
+            share > elapsed + AHEAD_TOLERANCE -> PaceStatus.AT_RISK
+            else -> PaceStatus.ON_TRACK
+        }
+        return BudgetPace(budget, month, spent, limit, limit - spent, elapsed, status)
+    }
+
+    private fun spentIn(categoryId: String, range: DateRange): Money =
+        maxOf(SpendEngine(snapshot).spent(range).byCategory[categoryId] ?: snapshot.zero(), snapshot.zero())
+
+    companion object {
+        const val SUGGESTION_MONTHS = 3
+
+        /** How far spending may run ahead of the month (as a share of the budget) before it is at risk. */
+        const val AHEAD_TOLERANCE = 0.1f
+
+        private const val TIDY_DIGITS = 2
+        private const val TEN = 10L
+
+        /**
+         * [amount] rounded up to two significant whole-unit digits: 4,380 → 4,400; 12,345 → 13,000;
+         * 87 → 87. Budgets read better as round numbers, and rounding up never squeezes one.
+         */
+        fun tidy(amount: Money): Money {
+            val perMajor = amount.currency.minorPerMajor
+            val major = ceilDiv(amount.minor, perMajor)
+            var step = 1L
+            while (major / step >= pow(TIDY_DIGITS)) step *= TEN
+            return Money(ceilDiv(major, step) * step * perMajor, amount.currency)
+        }
+
+        private fun roundUpToWhole(amount: Money): Money {
+            val perMajor = amount.currency.minorPerMajor
+            return Money(ceilDiv(amount.minor, perMajor) * perMajor, amount.currency)
+        }
+
+        private fun pow(digits: Int): Long = (1..digits).fold(1L) { total, _ -> total * TEN }
+
+        private fun ceilDiv(a: Long, b: Long): Long = -Math.floorDiv(-a, b)
+    }
+}

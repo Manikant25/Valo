@@ -26,9 +26,12 @@ import com.manikant.valo.feature.widgets.impl.widgetsScreen
  *
  * - The five main sections ([TopLevelDestination]) draw inside the shell's top bar and
  *   navigation.
- * - Alerts and Settings open from the top bar as full screens with a back arrow, as do
+ * - Alerts and Settings open from the top bar as full screens with a back arrow (Alerts with
+ *   its scam warning N-02 and alert settings), as do
  *   Home's coverage screen (H-03) from its meter, and "What Valo knows" (K-04) and scam check
- *   (K-03) from the chat. Scam check also opens for a message shared to Valo (W-03).
+ *   (K-03) from the chat. Scam check also opens for a message shared to Valo (W-03). Plan's
+ *   goal editor, budgets, dues calendar, subscriptions, "Can I afford it?" and cooling-off list
+ *   (P-02, P-04 to P-08) open from P-01 the same way.
  * - Onboarding and the widget's options are registered but not linked from any screen yet: setup
  *   (O-01) and the widget (W-01) will open them. App lock (L-01) is no destination: `MainActivity`
  *   draws it over this whole NavHost, so no route or deep link gets past it.
@@ -55,10 +58,10 @@ internal fun ValoNavHost(appState: ValoAppState, modifier: Modifier = Modifier) 
             onOpenScamCheck = { navController.navigateToScamCheck() },
             onBack = appState::navigateBack,
         )
-        planSection()
+        planSection(navController = navController, onBack = appState::navigateBack)
         accountsSection(onBack = appState::navigateBack)
 
-        alertsScreen(onBack = appState::navigateBack)
+        alertsScreen(navController = navController, onBack = appState::navigateBack)
         settingsScreen(
             onBack = appState::navigateBack,
             securitySection = { SecuritySettingsSection() },

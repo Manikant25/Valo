@@ -57,5 +57,35 @@ internal object ValoMigrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+    /**
+     * Plan (S3 #30): goals gain a savings account, a priority and a start day; budgets gain
+     * rollover and watch; envelope contributions and the cooling-off list get their own tables.
+     * Existing goals keep normal priority and no start day; existing budgets are watched without
+     * rollover.
+     */
+    val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `goals` ADD COLUMN `instrument_id` TEXT")
+            db.execSQL("ALTER TABLE `goals` ADD COLUMN `priority` TEXT NOT NULL DEFAULT 'NORMAL'")
+            db.execSQL("ALTER TABLE `goals` ADD COLUMN `created_on` INTEGER")
+            db.execSQL("ALTER TABLE `budgets` ADD COLUMN `rollover` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE `budgets` ADD COLUMN `watch` INTEGER NOT NULL DEFAULT 1")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `goal_contributions` (`id` TEXT NOT NULL, `goal_id` TEXT NOT NULL, " +
+                    "`date` INTEGER NOT NULL, `amount_minor` INTEGER NOT NULL, `currency` TEXT NOT NULL, " +
+                    "PRIMARY KEY(`id`))",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_goal_contributions_goal_id` ON `goal_contributions` (`goal_id`)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `cooling_off_items` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, " +
+                    "`price_minor` INTEGER NOT NULL, `currency` TEXT NOT NULL, `added_at` INTEGER NOT NULL, " +
+                    "`status` TEXT NOT NULL, `goal_id` TEXT, `decided_at` INTEGER, PRIMARY KEY(`id`))",
+            )
+        }
+    }
+
+    val ALL: Array<Migration> =
+        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 }

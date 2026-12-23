@@ -4,11 +4,14 @@ import android.content.Context
 import com.manikant.valo.debug.DeveloperScreens
 import com.manikant.valo.domain.regions.ActiveRegions
 import com.manikant.valo.startup.StartupTask
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
 import org.koin.test.verify.verify
+import kotlin.time.Clock
 
 /**
  * Fails when a definition asks for a type nothing in the graph provides, so a missing binding
@@ -59,6 +62,15 @@ class KoinGraphTest {
          * the registry's pack list, the personas' `ActiveRegions` and the app allow-list's package set.
          * The app lock's clock (`elapsedRealtime`, a `() -> Long`) is set in `lockModule`.
          */
-        val CONSTANT_ARGUMENTS = listOf(Collection::class, ActiveRegions::class, Set::class, Function0::class)
+        val CONSTANT_ARGUMENTS = listOf(
+            Collection::class,
+            ActiveRegions::class,
+            Set::class,
+            Function0::class,
+            // The alerts module passes its clock, dispatcher and the watcher's own scope itself.
+            Clock::class,
+            CoroutineDispatcher::class,
+            CoroutineScope::class,
+        )
     }
 }

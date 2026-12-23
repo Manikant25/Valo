@@ -28,6 +28,8 @@ import com.manikant.valo.core.data.money.HomeCurrencySource
 import com.manikant.valo.core.data.money.PreferencesHomeCurrency
 import com.manikant.valo.core.data.pipeline.DefaultPipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineRepository
+import com.manikant.valo.core.data.plan.DefaultPlanRepository
+import com.manikant.valo.core.data.plan.PlanRepository
 import com.manikant.valo.core.data.regions.DeviceRegionSignals
 import com.manikant.valo.core.data.regions.FixtureRegions
 import com.manikant.valo.core.data.regions.PreferencesRegionPacks
@@ -40,6 +42,7 @@ import com.manikant.valo.core.database.RoomChatStore
 import com.manikant.valo.core.database.RoomLedgerStore
 import com.manikant.valo.core.database.RoomModelAnswerStore
 import com.manikant.valo.core.database.RoomNoteStore
+import com.manikant.valo.core.database.RoomPlanStore
 import com.manikant.valo.core.database.ValoDatabaseProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -122,6 +125,16 @@ val dataModule = module {
     }
     single<SafeToSpendSource> {
         EngineSafeToSpendSource(pipeline = get(), clock = Clock.System, workDispatcher = Dispatchers.Default)
+    }
+    single<PlanRepository> {
+        val provider = get<ValoDatabaseProvider>()
+        DefaultPlanRepository(
+            pipeline = get(),
+            store = RoomPlanStore(database = { provider.database }, ioDispatcher = Dispatchers.IO),
+            clock = Clock.System,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            workDispatcher = Dispatchers.Default,
+        )
     }
     // One gate for the chat and K-03 scam check, made again only when the packs change.
     single<SafetySource> { PackSafety(regions = get()) }
