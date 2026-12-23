@@ -129,8 +129,42 @@ data class ValoColors(
         val cash: Color,
     )
 
+    /**
+     * Chart marks (APP_SPEC §10.7). Every mark colour reaches 3:1 on `surface.card` and
+     * `background.canvas` in both themes (`ColorContrastTest`), and every chart labels its marks in
+     * words too, so colour is never the only key.
+     */
     @Immutable
-    data class Chart(val grid: Color, val axis: Color)
+    data class Chart(
+        val grid: Color,
+        val axis: Color,
+        /**
+         * Six categorical series, in the order to use them: sky, bronze, teal, plum, olive, rose.
+         * Ranked charts colour the top five and draw the rest as [others].
+         */
+        val series: List<Color>,
+        /** The "N others" bucket and items past the top five: a neutral, never a series colour. */
+        val others: Color,
+        /** Money that came in (cash flow, waterfall). */
+        val moneyIn: Color,
+        /** Money that went out (cash flow, waterfall). Not red: spending isn't an error. */
+        val moneyOut: Color,
+        /** Card and BNPL dues: bill unpaid, card dues on a timeline. */
+        val owedFill: Color,
+        /** Things worth a look: "not logged", refunds waiting two weeks or more. */
+        val cautionFill: Color,
+    ) {
+        init {
+            require(series.size == SERIES_COUNT) { "A chart palette has $SERIES_COUNT series colours" }
+        }
+
+        /** Series colour for the [index]th item, wrapping past the sixth. */
+        fun seriesAt(index: Int): Color = series[Math.floorMod(index, series.size)]
+
+        companion object {
+            const val SERIES_COUNT = 6
+        }
+    }
 
     /**
      * Valo the coin: its rim lit from the top left ([coinLight] → [coin] → [coinShade]), the
@@ -217,7 +251,17 @@ val LightValoColors: ValoColors = with(ValoPalette) {
             bnpl = RoseLight,
             cash = OliveLight,
         ),
-        chart = ValoColors.Chart(grid = SandBorderSubtle, axis = contentTertiary),
+        chart = ValoColors.Chart(
+            grid = SandBorderSubtle,
+            axis = contentTertiary,
+            series = listOf(Sky500, Bronze500, TealLight, PlumLight, OliveLight, RoseLight),
+            // Sand.500 is only 2.63:1 on the canvas; border.strong's step reaches 3.59:1.
+            others = SandBorderStrong,
+            moneyIn = Moss500,
+            moneyOut = Ink500,
+            owedFill = Amber600,
+            cautionFill = Amber600,
+        ),
         character = ValoColors.CharacterColors(
             coinLight = CoinLight,
             coin = Coin,
@@ -291,7 +335,16 @@ val DarkValoColors: ValoColors = with(ValoPalette) {
             bnpl = RoseDark,
             cash = OliveDark,
         ),
-        chart = ValoColors.Chart(grid = NightBorderSubtle, axis = contentTertiary),
+        chart = ValoColors.Chart(
+            grid = NightBorderSubtle,
+            axis = contentTertiary,
+            series = listOf(ChartSkyDark, ChartBronzeDark, ChartTealDark, ChartPlumDark, ChartOliveDark, ChartRoseDark),
+            others = NightBorderStrong,
+            moneyIn = Moss300,
+            moneyOut = Ink300,
+            owedFill = Amber300,
+            cautionFill = Amber300,
+        ),
         character = ValoColors.CharacterColors(
             coinLight = NightCoinLight,
             coin = NightCoin,

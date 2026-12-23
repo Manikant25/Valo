@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- The working name lives only here, so renaming before launch is a one-line change. -->
     <string name="app_name" translatable="false">Valo</string>
     <!-- Privacy mode: what a screen reader hears instead of a masked amount, and its reveal action. -->
@@ -21,4 +21,8 @@
     <!-- Banners, sheets and placeholders. -->
     <string name="valo_dismiss">Dismiss</string>
     <string name="valo_loading">Loading</string>
+
+    <!-- Charts: the action that shows a mark's value, and how a mark and its value are read out. -->
+    <string name="chart_show_value" tools:ignore="MissingTranslation">Show value</string>
+    <string name="chart_mark" tools:ignore="MissingTranslation">%1$s: %2$s</string>
 </resources>
