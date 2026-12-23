@@ -5,6 +5,7 @@ import com.manikant.valo.ai.assistant.FailureReason
 import com.manikant.valo.ai.assistant.GateVerdict
 import com.manikant.valo.ai.assistant.Grounding
 import com.manikant.valo.ai.assistant.ScamText
+import com.manikant.valo.core.data.assistant.BubbleWords
 import com.manikant.valo.core.model.ChatRecord
 import com.manikant.valo.domain.tools.ArgProblem
 import com.manikant.valo.domain.tools.InvalidCall
@@ -30,7 +31,19 @@ import kotlinx.serialization.json.put
 @Suppress("TooManyFunctions") // One reader and one writer per part of a bubble.
 internal object ChatRecords {
 
-    fun of(message: ChatMessage): ChatRecord = ChatRecord(message.id, encode(message).toString())
+    fun of(message: ChatMessage): ChatRecord = ChatRecord(message.id, encode(message).toString(), words(message).text)
+
+    /** [record]'s words for the history's search and preview, or null when it can't be read. */
+    fun words(record: ChatRecord): BubbleWords? = read(record)?.let(::words)
+
+    /**
+     * A question's words, or an answer's (a saved note's text). A guarded answer shows fixed text
+     * the screen supplies, so it has no words of its own here.
+     */
+    private fun words(message: ChatMessage): BubbleWords = when (message) {
+        is ChatMessage.FromUser -> BubbleWords(message.text, asked = true)
+        is ChatMessage.FromValo -> BubbleWords(message.savedNote ?: message.text, asked = false)
+    }
 
     fun read(record: ChatRecord): ChatMessage? =
         runCatching { decode(record.id, Json.parseToJsonElement(record.body).jsonObject) }.getOrNull()

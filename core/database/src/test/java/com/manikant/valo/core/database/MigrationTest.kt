@@ -11,6 +11,7 @@ import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.database.mapper.toEntity
 import com.manikant.valo.core.database.mapper.toModel
 import com.manikant.valo.core.model.Budget
+import com.manikant.valo.core.model.ChatConversation
 import com.manikant.valo.core.model.ChatRecord
 import com.manikant.valo.core.model.Goal
 import com.manikant.valo.core.model.GoalPriority
@@ -168,9 +169,10 @@ class MigrationTest {
         ).addMigrations(*ValoMigrations.ALL).build().also(opened::add)
 
         val chat = RoomChatStore({ database }, Dispatchers.IO)
-        assertEquals(emptyList<ChatRecord>(), chat.all())
-        chat.save(ChatRecord(0, "{}"))
-        assertEquals(listOf(ChatRecord(0, "{}")), chat.all())
+        assertEquals(null, chat.latest())
+        val conversation = chat.create("Hi", Instant.fromEpochMilliseconds(1_000))
+        chat.save(conversation.id, ChatRecord(0, "{}"), Instant.fromEpochMilliseconds(1_000), keepMessages = 10)
+        assertEquals(listOf(ChatRecord(0, "{}")), chat.records(conversation.id))
         assertEquals(listOf("n1"), RoomNoteStore({ database }, Dispatchers.IO).all().map { it.id })
     }
 
@@ -238,7 +240,55 @@ class MigrationTest {
         assertEquals(listOf("g1"), database.goalDao().getAll().map { it.id })
     }
 
+    /**
+     * Version 7 kept one chat: it becomes conversation 1, used at the upgrade (so the chat reopens
+     * it), with a blank title and no plain text yet. New conversations follow it.
+     */
+    @Test
+    fun version7ChatBecomesTheFirstConversation() = runTest {
+        helper.createDatabase(TEST_DB, 7).apply {
+            execSQL("""INSERT INTO chat_messages (id, body) VALUES (0, '{"from":"user"}')""")
+            execSQL("""INSERT INTO chat_messages (id, body) VALUES (1, '{"from":"valo"}')""")
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB, 8, true, ValoMigrations.migration7To8 { UPGRADED_AT }).close()
+
+        val database = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            ValoDatabase::class.java,
+            TEST_DB,
+        ).addMigrations(*ValoMigrations.ALL).build().also(opened::add)
+
+        val chat = RoomChatStore({ database }, Dispatchers.IO)
+        val upgraded = Instant.fromEpochMilliseconds(UPGRADED_AT)
+        assertEquals(ChatConversation(1, "", upgraded, upgraded), chat.latest())
+        assertEquals(
+            listOf(ChatRecord(0, """{"from":"user"}"""), ChatRecord(1, """{"from":"valo"}""")),
+            chat.records(1),
+        )
+        assertEquals(listOf(1L to ChatRecord(0, """{"from":"user"}""")), chat.recordsWithoutText().take(1))
+        assertEquals(2, chat.conversations().single().messageCount)
+        assertEquals(2L, chat.nextRecordId())
+        assertEquals(2L, chat.create("Next", upgraded).id)
+    }
+
+    /** An empty version 7 chat makes no conversation. */
+    @Test
+    fun version7WithoutAChatHasNoConversations() = runTest {
+        helper.createDatabase(TEST_DB, 7).close()
+        helper.runMigrationsAndValidate(TEST_DB, 8, true, ValoMigrations.migration7To8 { UPGRADED_AT }).close()
+
+        val database = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            ValoDatabase::class.java,
+            TEST_DB,
+        ).addMigrations(*ValoMigrations.ALL).build().also(opened::add)
+
+        assertEquals(emptyList<Any>(), RoomChatStore({ database }, Dispatchers.IO).conversations())
+    }
+
     private companion object {
         const val TEST_DB = "migration-test.db"
+        const val UPGRADED_AT = 1_766_000_000_000L
     }
 }

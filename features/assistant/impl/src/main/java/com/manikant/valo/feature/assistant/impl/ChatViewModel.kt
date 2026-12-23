@@ -12,9 +12,13 @@ import com.manikant.valo.ai.assistant.ChatTurn
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.assistant.AssistantRuntime
 import com.manikant.valo.core.data.assistant.ChatHistory
+import com.manikant.valo.core.data.assistant.ChatThread
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,8 +28,10 @@ import kotlinx.coroutines.withContext
 
 /**
  * K-01 Chat (APP_SPEC §8.3): sends questions to the [AssistantRuntime] one at a time and turns its
- * events into bubbles and Valo's state. The chat is kept on the phone ([history]): it is read back
- * when the screen opens, each bubble is saved once it's complete, and "Clear chat" deletes it.
+ * events into bubbles and Valo's state. The chat is kept on the phone ([history]) as
+ * conversations: the screen opens on the last one if it is recent, or on a new chat, which is
+ * saved with its first question; each bubble is saved once it's complete. "New chat" starts
+ * another, a conversation can be opened from the history, and "Clear chat" deletes the open one.
  * Only this visit's exchanges go back to the model as history: an old answer's figures may be out
  * of date, and the grounding checker accepts numbers from the chat so far.
  */
@@ -42,6 +48,9 @@ internal class ChatViewModel(
 
     private var question: Job? = null
     private var nextId = 0L
+
+    /** The open conversation's id, once it has been saved; null for a new chat not asked anything yet. */
+    private var conversation: Deferred<Long?>? = null
 
     /** The first id of this visit; bubbles below it were read back from [history]. */
     private var sessionStart = 0L
@@ -67,10 +76,63 @@ internal class ChatViewModel(
     }
 
     private suspend fun restore() {
-        val restored = runCatching { history.load() }.getOrDefault(emptyList()).mapNotNull(ChatRecords::read)
-        nextId = (restored.maxOfOrNull { it.id } ?: -1L) + 1
+        val thread = runCatching {
+            // Bubbles kept before conversations get their words, for the history's search.
+            history.fillMissingText(ChatRecords::words)
+            history.resume()
+        }.getOrNull()
+        nextId = runCatching { history.nextRecordId() }.getOrDefault(0L)
+        show(thread)
+    }
+
+    /** Shows [thread] (null: a new chat), ready for the next question. */
+    private fun show(thread: ChatThread?) {
+        val restored = thread?.records.orEmpty().mapNotNull(ChatRecords::read)
+        nextId = maxOf(nextId, (restored.maxOfOrNull { it.id } ?: -1L) + 1)
         sessionStart = nextId
-        mutableState.update { it.copy(messages = restored, ready = true) }
+        conversation = thread?.let { CompletableDeferred(it.conversation.id) }
+        mutableState.update {
+            it.copy(
+                messages = restored,
+                phase = ChatPhase.Idle,
+                ready = true,
+                conversationId = thread?.conversation?.id,
+            )
+        }
+    }
+
+    /** "New chat": the open conversation stays in the history; the chat starts empty. */
+    fun newChat() {
+        leave()
+        show(null)
+    }
+
+    /** Stops the answer running, if any, keeping it in its conversation as stopped. */
+    private fun leave() {
+        question?.cancel()
+        val running = (state.value.messages.lastOrNull() as? ChatMessage.FromValo)?.takeIf { it.streaming }
+        val into = conversation
+        if (running != null && into != null) {
+            val stopped = running.copy(streaming = false, stopped = true)
+            viewModelScope.launch { into.await()?.let { runCatching { history.save(it, ChatRecords.of(stopped)) } } }
+        }
+    }
+
+    /** Opens conversation [id] from the history to continue it. */
+    fun open(id: Long) {
+        if (id == state.value.conversationId) return
+        leave()
+        mutableState.update { it.copy(ready = false) }
+        viewModelScope.launch {
+            val thread = runCatching { history.open(id) }.getOrNull()
+            show(thread)
+        }
+    }
+
+    /** Conversations deleted from the history: if the open one is among them ([all] of them, or [ids]), start new. */
+    fun onDeleted(ids: Set<Long>, all: Boolean = false) {
+        val open = state.value.conversationId ?: return
+        if (all || open in ids) newChat()
     }
 
     override fun onCleared() {
@@ -92,6 +154,15 @@ internal class ChatViewModel(
         val earlier = turns(current.messages)
         val asked = ChatMessage.FromUser(nextId, text)
         val answerId = nextId + 1
+        if (conversation == null) {
+            // A new chat is saved with its first question, titled from it.
+            val started = viewModelScope.async { runCatching { history.start(text).id }.getOrNull() }
+            conversation = started
+            viewModelScope.launch {
+                val id = started.await()
+                mutableState.update { it.copy(conversationId = id) }
+            }
+        }
         save(asked)
         mutableState.update {
             it.copy(
@@ -122,6 +193,7 @@ internal class ChatViewModel(
     }
 
     private fun run(answerId: Long, request: AssistantRequest, numbering: NumberingStyle) {
+        val into = conversation
         question = viewModelScope.launch {
             try {
                 runtime.ask(request, numbering).collect { onEvent(answerId, it) }
@@ -129,7 +201,7 @@ internal class ChatViewModel(
                 // Stopped (or the screen went away) before the end: keep what arrived.
                 finishIfOpen(answerId)
                 // The finished answer replaces any earlier version of it (a filter edit).
-                withContext(NonCancellable) { saveAnswer(answerId) }
+                withContext(NonCancellable) { saveAnswer(into, answerId) }
             }
         }
     }
@@ -139,20 +211,24 @@ internal class ChatViewModel(
         question?.cancel()
     }
 
-    /** "Clear chat": the bubbles go, on screen and on the phone. */
+    /** "Clear chat": the open conversation goes, on screen and on the phone; the chat starts new. */
     fun clear() {
         question?.cancel()
-        mutableState.update { it.copy(messages = emptyList(), phase = ChatPhase.Idle) }
-        viewModelScope.launch { runCatching { history.clear() } }
+        val open = conversation
+        show(null)
+        if (open != null) viewModelScope.launch { open.await()?.let { runCatching { history.delete(it) } } }
     }
 
     private fun save(message: ChatMessage) {
-        viewModelScope.launch { runCatching { history.save(ChatRecords.of(message)) } }
+        val into = conversation ?: return
+        viewModelScope.launch { into.await()?.let { runCatching { history.save(it, ChatRecords.of(message)) } } }
     }
 
-    private suspend fun saveAnswer(id: Long) {
+    /** Saves answer [id] into conversation [into], if the screen still shows it complete. */
+    private suspend fun saveAnswer(into: Deferred<Long?>?, id: Long) {
         val answer = state.value.messages.firstOrNull { it.id == id } as? ChatMessage.FromValo ?: return
-        if (!answer.streaming) runCatching { history.save(ChatRecords.of(answer)) }
+        val conversationId = into?.await() ?: return
+        if (!answer.streaming) runCatching { history.save(conversationId, ChatRecords.of(answer)) }
     }
 
     private fun onEvent(id: Long, event: AssistantEvent) {

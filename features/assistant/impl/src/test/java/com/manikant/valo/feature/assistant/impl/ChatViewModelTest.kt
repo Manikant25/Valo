@@ -254,48 +254,163 @@ class ChatViewModelTest {
         assertEquals(emptyList<Any>(), runtime.requests.last().history)
     }
 
-    @Test
-    fun `the chat is kept on the phone, comes back, and only this visit goes back to the model`() =
-        runTest(dispatcher) {
-            val history = ChatHistory.inMemory()
-            runtime.script = {
-                flow {
-                    emit(
-                        AssistantEvent.Answered(
-                            AssistantAnswer("You've spent ₹21,300.", emptyList(), TurnContext(TODAY)),
-                        ),
-                    )
-                }
-            }
-            val first = ChatViewModel(runtime, app.lifecycle, history).also { testScheduler.advanceUntilIdle() }
-            first.ask("How much did I spend?", NumberingStyle.Indian)
-            testScheduler.advanceUntilIdle()
-            assertEquals(2, history.load().size)
-
-            val second = ChatViewModel(runtime, app.lifecycle, history).also { testScheduler.advanceUntilIdle() }
-            val restored = second.state.value.messages
-            assertEquals("How much did I spend?", (restored[0] as ChatMessage.FromUser).text)
-            assertEquals("You've spent ₹21,300.", (restored[1] as ChatMessage.FromValo).text)
-
-            second.ask("And last month?", NumberingStyle.Indian)
-            testScheduler.advanceUntilIdle()
-            assertEquals(emptyList<Any>(), runtime.requests.last().history)
-            assertEquals(listOf(0L, 1L, 2L, 3L), history.load().map { it.id })
-        }
-
-    @Test
-    fun `clear chat deletes the stored chat too`() = runTest(dispatcher) {
-        val history = ChatHistory.inMemory()
+    private fun answering(text: String = "You've spent ₹21,300.") {
         runtime.script = {
-            flow { emit(AssistantEvent.Answered(AssistantAnswer("Hello.", emptyList(), TurnContext(TODAY)))) }
+            flow { emit(AssistantEvent.Answered(AssistantAnswer(text, emptyList(), TurnContext(TODAY)))) }
         }
-        val vm = ChatViewModel(runtime, app.lifecycle, history).also { testScheduler.advanceUntilIdle() }
+    }
+
+    private fun TestScope.chat(history: ChatHistory): ChatViewModel =
+        ChatViewModel(runtime, app.lifecycle, history).also { testScheduler.advanceUntilIdle() }
+
+    private suspend fun ChatHistory.texts(id: Long): List<String?> = open(id)?.records.orEmpty().map { it.text }
+
+    @Test
+    fun `the chat is kept on the phone as a conversation titled from its first question`() = runTest(dispatcher) {
+        val history = ChatHistory.inMemory()
+        answering()
+        val vm = chat(history)
+        assertEquals(null, vm.state.value.conversationId)
+        vm.ask("How much did I spend?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+
+        val saved = history.conversations().single()
+        assertEquals("How much did I spend?", saved.conversation.title)
+        assertEquals(saved.conversation.id, vm.state.value.conversationId)
+        assertEquals(listOf("How much did I spend?", "You've spent ₹21,300."), history.texts(saved.conversation.id))
+    }
+
+    @Test
+    fun `a recent conversation comes back, and only this visit goes back to the model`() = runTest(dispatcher) {
+        val history = ChatHistory.inMemory()
+        answering()
+        chat(history).ask("How much did I spend?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+
+        val second = chat(history)
+        val restored = second.state.value.messages
+        assertEquals("How much did I spend?", (restored[0] as ChatMessage.FromUser).text)
+        assertEquals("You've spent ₹21,300.", (restored[1] as ChatMessage.FromValo).text)
+
+        second.ask("And last month?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptyList<Any>(), runtime.requests.last().history)
+        val id = history.conversations().single().conversation.id
+        assertEquals(listOf(0L, 1L, 2L, 3L), history.open(id)?.records?.map { it.id })
+    }
+
+    @Test
+    fun `new chat starts another conversation and keeps the first`() = runTest(dispatcher) {
+        val history = ChatHistory.inMemory()
+        answering()
+        val vm = chat(history)
+        vm.ask("Rent?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+
+        vm.newChat()
+        assertEquals(emptyList<Any>(), vm.state.value.messages)
+        assertEquals(null, vm.state.value.conversationId)
+        vm.ask("Fuel?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf("Fuel?", "Rent?"), history.conversations().map { it.conversation.title })
+        // Ids stay unique across conversations.
+        assertEquals(listOf(2L, 3L), vm.state.value.messages.map { it.id })
+    }
+
+    @Test
+    fun `a conversation opened from the history continues`() = runTest(dispatcher) {
+        val history = ChatHistory.inMemory()
+        answering()
+        val vm = chat(history)
+        vm.ask("Rent?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        val rent = checkNotNull(vm.state.value.conversationId)
+        vm.newChat()
+        vm.ask("Fuel?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+
+        vm.open(rent)
+        testScheduler.advanceUntilIdle()
+        assertEquals(rent, vm.state.value.conversationId)
+        assertEquals("Rent?", (vm.state.value.messages.first() as ChatMessage.FromUser).text)
+        vm.ask("And last month?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(4, history.open(rent)?.records?.size)
+        assertEquals(rent, history.conversations().first().conversation.id)
+    }
+
+    @Test
+    fun `clear chat deletes the open conversation only`() = runTest(dispatcher) {
+        val history = ChatHistory.inMemory()
+        answering("Hello.")
+        val vm = chat(history)
         vm.ask("Hi?", NumberingStyle.Indian)
         testScheduler.advanceUntilIdle()
+        vm.newChat()
+        vm.ask("Rent?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+
         vm.clear()
         testScheduler.advanceUntilIdle()
-        assertEquals(emptyList<Any>(), history.load())
+        assertEquals(listOf("Hi?"), history.conversations().map { it.conversation.title })
         assertEquals(emptyList<Any>(), vm.state.value.messages)
+        assertEquals(null, vm.state.value.conversationId)
+    }
+
+    @Test
+    fun `deleting the open conversation from the history starts a new chat`() = runTest(dispatcher) {
+        val history = ChatHistory.inMemory()
+        answering()
+        val vm = chat(history)
+        vm.ask("Rent?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        val open = checkNotNull(vm.state.value.conversationId)
+
+        vm.onDeleted(setOf(open + 1))
+        assertEquals(open, vm.state.value.conversationId)
+        vm.onDeleted(setOf(open))
+        assertEquals(null, vm.state.value.conversationId)
+        assertEquals(emptyList<Any>(), vm.state.value.messages)
+    }
+
+    @Test
+    fun `leaving a running answer keeps it, stopped, in its conversation`() = runTest(dispatcher) {
+        val history = ChatHistory.inMemory()
+        runtime.script = {
+            flow {
+                emit(AssistantEvent.AnswerDelta("You've spent"))
+                awaitCancellation()
+            }
+        }
+        val vm = chat(history)
+        vm.ask("How much?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        val open = checkNotNull(vm.state.value.conversationId)
+
+        vm.newChat()
+        testScheduler.advanceUntilIdle()
+
+        val kept = history.open(open)?.records.orEmpty().mapNotNull(ChatRecords::read)
+        val answer = kept.last() as ChatMessage.FromValo
+        assertEquals("You've spent", answer.text)
+        assertTrue(answer.stopped)
+    }
+
+    @Test
+    fun `a chat kept before conversations gets its words and title when the chat opens`() = runTest(dispatcher) {
+        val history = ChatHistory.inMemory()
+        val old = history.start("")
+        history.save(old.id, ChatRecords.of(ChatMessage.FromUser(0, "Did rent go out?")).copy(text = null))
+        history.save(old.id, ChatRecords.of(ChatMessage.FromValo(1, "Yes.", streaming = false)).copy(text = null))
+
+        val vm = chat(history)
+
+        assertEquals(2, vm.state.value.messages.size)
+        assertEquals("Did rent go out?", history.conversations().single().conversation.title)
+        assertEquals("Yes.", history.conversations().single().preview)
+        assertEquals(listOf(old.id), history.search("rent").map { it.conversation.id })
     }
 
     private class FakeRuntime : AssistantRuntime {
