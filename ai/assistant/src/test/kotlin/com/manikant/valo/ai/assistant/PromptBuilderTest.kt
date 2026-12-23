@@ -178,4 +178,30 @@ class PromptBuilderTest {
         val rejected = ToolOutcome.Rejected(ToolCall("get_owed"), InvalidCall("get_owed", emptyList()))
         assertTrue(builder.toolResult(rejected, callsLeft = 2).contains("arguments fixed"))
     }
+
+    @Test
+    fun `an answer is asked for the figures its card leads with, when the result has them`() {
+        val owed = ToolOutcome.Done(ToolCall("get_owed"), buildJsonObject { put("total_owed", "₹17,559") })
+        assertTrue(builder.toolResult(owed, callsLeft = 2).contains("giving total_owed in words"))
+
+        val fits = buildJsonObject {
+            put("price", "₹8,000")
+            put("affordable", true)
+            put("available_until_payday_before", "₹20,000")
+            put("available_until_payday_after", "₹12,000")
+        }
+        val afford = builder.toolResult(ToolOutcome.Done(ToolCall("check_affordability"), fits), callsLeft = 2)
+        assertTrue(afford.contains("giving affordable and available_until_payday_after in words"))
+
+        val noPayday = buildJsonObject {
+            put("unavailable", "no_payday")
+            put("message", "No regular payday has been found yet.")
+        }
+        val unavailable = builder.toolResult(ToolOutcome.Done(ToolCall("check_affordability"), noPayday), 2)
+        val plain = "Answer the question from this result, or call one more tool if you need it."
+        assertTrue(unavailable.endsWith("\n$plain"))
+
+        val spend = ToolOutcome.Done(ToolCall("get_total_spend"), buildJsonObject { put("total", "₹4,120") })
+        assertFalse(builder.toolResult(spend, callsLeft = 2).contains("giving"))
+    }
 }
