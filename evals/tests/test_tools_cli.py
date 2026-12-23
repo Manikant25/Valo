@@ -71,8 +71,8 @@ def _key(name: str) -> str:
 ])
 def test_by_merchant_is_the_truth_as_of_today(cli, persona, today):
     """Each merchant the tool lists, and the rest together, equal views.spent_by_merchant: refunds
-    netted, only what reached the phone by `today`. Shown names come from descriptors ("Quickbasket",
-    "Campus Bookstor"), so a name matches the truth merchant it or that is a prefix of."""
+    netted, only what reached the phone by `today`. A name matches the truth merchant it or that is
+    a prefix of; tools-cli's MerchantNamesTruthTest holds the names themselves (#142)."""
     d = FIXTURES_V1 / persona
     ledger = json.loads((d / "ledger.json").read_text())
     statements = json.loads((d / "statements.json").read_text())["statements"]

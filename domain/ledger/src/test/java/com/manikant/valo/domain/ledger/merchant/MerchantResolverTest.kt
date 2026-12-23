@@ -157,6 +157,60 @@ class MerchantResolverTest {
     }
 
     @Test
+    fun `every transaction of a merchant gets its one best name, whichever it printed`() {
+        val ledger = ledger(
+            txn("t1", listOf("UDUPITIFFINHOU*JPR"), at = "2026-01-02 12:00:00"),
+            txn("t2", listOf("UDUPITIFFINHOU*JPR"), at = "2026-01-03 12:00:00"),
+            txn("t3", listOf("udupitiffin@paykite", "UDUPI TIFFIN HOUSE"), at = "2026-03-01 12:00:00"),
+            txn("t4", listOf("HIGHWAYFUELS*BLR")),
+            txn("t5", listOf("HIGHWAYFUELS*BLR")),
+            txn("t6", listOf("QUICKBASKET*BLR")),
+            txn("t7", listOf("QuickBasket")),
+            txn("t8", listOf("SWIGGY*BLR")),
+        )
+        val names = resolver.resolveAll(ledger).mapValues { it.value.displayName }
+        // The full name, not the cut-short printing seen more often.
+        assertEquals(setOf("Udupi Tiffin House"), setOf(names["t1"], names["t2"], names["t3"]))
+        // Only ever printed squashed: shown squashed, never guessed apart.
+        assertEquals(setOf("Highwayfuels"), setOf(names["t4"], names["t5"]))
+        // The merchant's own mixed case beats a descriptor's upper case.
+        assertEquals(setOf("QuickBasket"), setOf(names["t6"], names["t7"]))
+        // The dictionary names the merchants it knows.
+        assertEquals("Swiggy", names["t8"])
+    }
+
+    @Test
+    fun `the name settles once the best printing has been seen, whatever came before or after`() {
+        val early =
+            ledger(txn("t1", listOf("MOBITELRECHARG*BLR")), txn("t2", listOf("MOBITELRECHARG*BLR", "mobitel@amber")))
+        val later = ledger(
+            txn("t1", listOf("MOBITELRECHARG*BLR")),
+            txn("t2", listOf("MOBITELRECHARG*BLR", "mobitel@amber")),
+            txn("t3", listOf("MobiTel Recharge")),
+            txn("t4", listOf("MOBITELRECHARG*BLR")),
+        )
+        assertEquals("Mobitelrecharg", resolver.resolveAll(early).getValue("t1").displayName)
+        assertEquals(
+            setOf("MobiTel Recharge"),
+            resolver.resolveAll(later).values.map { it.displayName }.toSet(),
+        )
+    }
+
+    @Test
+    fun `a user's rule names the merchants it matches when it reads better than the printings`() {
+        val rule = MerchantResolver.ruleFromCorrection(
+            "r1",
+            "AutoCare Service Centre",
+            Categories.TRANSPORT,
+            aliases = INDIA_ALIASES,
+        )
+        val withRule = MerchantResolver(dictionary = MerchantDictionary.of(INDIA), rules = listOf(rule))
+        val resolutions = withRule.resolveAll(ledger(txn("t1", listOf("AUTOCARESERVIC*BLR"))))
+        assertEquals("AutoCare Service Centre", resolutions.getValue("t1").displayName)
+        assertEquals("k-autocareservicecentre", resolutions.getValue("t1").merchantId)
+    }
+
+    @Test
     fun `unknown merchants and payees become label requests, and an accepted label becomes a rule`() = runBlocking {
         val ledger = ledger(
             txn("t1", listOf("Ravi Kumar", "ravikumar.rent@zenora"), paise = 24_000_00, at = "2026-01-05 09:00:00"),

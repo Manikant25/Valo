@@ -73,6 +73,26 @@ class GoldenMerchantTest(private val persona: String) {
         assertEquals("different merchants merged", emptyMap<String?, List<String>>(), merged)
     }
 
+    /**
+     * #142: what a user without rules sees. Every merchant has one name on all its transactions,
+     * and it is the generator's name up to casing (a statement's `AUTOCARE SERVICE CENTRE` can't say
+     * "AutoCare") and without legal suffixes: never a cut-short or squashed descriptor when a
+     * better printing exists anywhere in the ledger.
+     */
+    @Test
+    fun `without rules, every merchant has one name, the generator's up to case`() {
+        val resolutions = MerchantResolver(MerchantDictionary.of(INDIA)).resolveAll(reconciled.ledger)
+        val namesByMerchant = pairs.filter { (_, t) -> t.merchantKey != null && t.kind in MERCHANT_KINDS }
+            .groupBy({ it.second.merchant!! }, { resolutions.getValue(it.first).displayName })
+            .mapValues { it.value.toSet() }
+        val wrong = namesByMerchant.filter { (merchant, names) ->
+            names.size != 1 || !names.single().equals(merchant.replace(LEGAL_SUFFIX, ""), ignoreCase = true)
+        }
+        val exact = namesByMerchant.count { (merchant, names) -> names.single() == merchant.replace(LEGAL_SUFFIX, "") }
+        println("Merchant names v1/$persona: $exact/${namesByMerchant.size} exactly the generator's, $wrong wrong")
+        assertEquals(emptyMap<String, Set<String?>>(), wrong)
+    }
+
     @Test
     fun `people are told apart from businesses for P2P labels`() {
         val resolutions = MerchantResolver(MerchantDictionary.of(INDIA)).resolveAll(reconciled.ledger)
@@ -106,6 +126,7 @@ class GoldenMerchantTest(private val persona: String) {
     companion object {
         private val MERCHANT_KINDS = FixtureCorrections.MERCHANT_KINDS
         private val PERSON_CATEGORIES = setOf(Categories.FAMILY_P2P, Categories.RENT)
+        private val LEGAL_SUFFIX = Regex("""\s+(Pvt Ltd|LLP)$""")
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")

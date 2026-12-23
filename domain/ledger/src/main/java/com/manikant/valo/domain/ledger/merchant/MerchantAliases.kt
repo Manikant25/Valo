@@ -9,7 +9,11 @@ import com.manikant.valo.domain.regions.ActiveRegions
 data class PrintedName(
     /** Lower-case letters and digits, without gateway prefixes, handles, references or legal suffixes. */
     val key: String,
-    /** Title-cased words, e.g. "Udupi Tiffin House"; for a UPI ID, its cleaned local part. */
+    /**
+     * Words as people read them: "Udupi Tiffin House" from `UDUPI TIFFIN HOUSE`. A word printed in
+     * mixed case keeps it ("QuickBasket", "FASTag"): that is the merchant's own spelling. Words
+     * printed all in one case are title-cased. For a UPI ID, its cleaned local part.
+     */
     val display: String,
     /** Printed as a UPI ID (`udupitiffin@paykite`). */
     val isVpa: Boolean,
@@ -27,7 +31,7 @@ data class PrintedName(
  *   and the active packs' rail names) and trailing digits (`nehaverma02` → `nehaverma`).
  * - **References** (`Ref 1234`, `#1234`, `ORDER 1234`, long digit runs), instalment prefixes
  *   (`EMI 6/12`) and **legal suffixes** (`PVT LTD`, `LLP`, `INDIA`) are dropped.
- * - **Casing** never matters for the key.
+ * - **Casing** never matters for the key; the display keeps a word's mixed case (`QuickBasket`).
  *
  * The active region packs add their rails' handle noise and reference words.
  */
@@ -79,7 +83,7 @@ class MerchantAliases(regions: ActiveRegions = ActiveRegions.NONE) {
         while (words.size > 1 && compact(words.last()) in LEGAL_SUFFIXES) words.removeAt(words.lastIndex)
         val key = compact(words.joinToString(""))
         if (key.isEmpty()) return null
-        return PrintedName(key = key, display = words.joinToString(" ") { it.titleCase() }, isVpa = false)
+        return PrintedName(key = key, display = words.joinToString(" ") { it.readable() }, isVpa = false)
     }
 
     companion object {
@@ -134,5 +138,9 @@ class MerchantAliases(regions: ActiveRegions = ActiveRegions.NONE) {
             dropWhile(predicate).ifEmpty { this }
 
         private fun String.titleCase(): String = lowercase().replaceFirstChar { it.titlecase() }
+
+        /** Mixed case is the merchant's own spelling and stays; one case throughout is title-cased. */
+        private fun String.readable(): String =
+            if (any { it.isUpperCase() } && any { it.isLowerCase() }) this else titleCase()
     }
 }

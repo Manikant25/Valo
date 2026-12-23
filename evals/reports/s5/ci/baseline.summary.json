@@ -4,11 +4,12 @@
   "model": "gemma4-e2b",
   "label": "ci",
   "questions": 33,
+  "question_set": "questions.jsonl",
   "per_category": 3,
   "examples": "retrieved",
   "snapshot": true,
   "llama_server": "version: 1.1.1-dev (build 12977, commit 1579b0254)",
-  "commit": "6e06a2a",
+  "commit": "dbbfcde",
   "machine": "Linux x86_64"
  },
  "targets": {
@@ -117,18 +118,18 @@
   "assistant": {
    "title": "Assistant (the app's tool loop on the model)",
    "metrics": {
-    "tool_selection": 0.8519,
-    "argument_accuracy": 1.0,
+    "tool_selection": 0.9259,
+    "argument_accuracy": 0.96,
     "grounding_first_try": 1.0,
     "unbacked_answers": 0,
     "answered": 1.0,
-    "covers_must_cover": 0.7407,
-    "covers_in_text": 0.6667,
-    "answer_p50_ms": 5350.0,
-    "answer_p90_ms": 7057.2,
-    "ttft_p50_ms": 1696.6,
-    "ttft_p90_ms": 1924.8,
-    "first_prefill_tokens_mean": 488.8,
+    "covers_must_cover": 0.7778,
+    "covers_in_text": 0.6296,
+    "answer_p50_ms": 5279.0,
+    "answer_p90_ms": 6641.6,
+    "ttft_p50_ms": 1721.2,
+    "ttft_p90_ms": 2009.5,
+    "first_prefill_tokens_mean": 486.4,
     "tool_calls_per_question": 1.04,
     "model_turns_per_question": 2.04
    },
@@ -149,9 +150,9 @@
       "n": 3
      },
      "explain_balance": {
-      "tool_selection": 0.0,
-      "argument_accuracy": null,
-      "covers_must_cover": 0.0,
+      "tool_selection": 0.6667,
+      "argument_accuracy": 0.5,
+      "covers_must_cover": 0.3333,
       "covers_in_text": 0.0,
       "n": 3
      },
@@ -187,7 +188,7 @@
       "tool_selection": 0.6667,
       "argument_accuracy": 1.0,
       "covers_must_cover": 0.6667,
-      "covers_in_text": 0.3333,
+      "covers_in_text": 0.0,
       "n": 3
      },
      "total_picture": {
@@ -200,21 +201,20 @@
     },
     "by language": {
      "en": {
-      "tool_selection": 0.8519,
-      "argument_accuracy": 1.0,
-      "covers_must_cover": 0.7407,
-      "covers_in_text": 0.6667,
+      "tool_selection": 0.9259,
+      "argument_accuracy": 0.96,
+      "covers_must_cover": 0.7778,
+      "covers_in_text": 0.6296,
       "n": 27
      }
     }
    },
    "notes": [
-    "27 questions in 157 s; grounding: {'first_try': 27}; failures: none",
+    "27 questions in 151 s; grounding: {'first_try': 27}; failures: none",
     "Speed is this desktop's (llama-server), not the phone's.",
     "Covers must cover: the answer gives each headline figure, and each list is in the words or on the result card under the answer; covers in text: the words alone."
    ],
    "misses": [
-    "q-balance-01",
     "q-balance-02",
     "q-balance-03",
     "q-recur-02"

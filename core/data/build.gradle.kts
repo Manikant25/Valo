@@ -46,6 +46,10 @@ tasks.withType<Test>().configureEach {
     val evalQuestions = rootProject.layout.projectDirectory.file("evals/seeds/questions.jsonl")
     inputs.file(evalQuestions).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("evalQuestions")
     systemProperty("valo.evalQuestions", evalQuestions.asFile.absolutePath)
+    // And against the S5 question set and the held-out balance set, which the model is scored on.
+    val evalSets = rootProject.layout.projectDirectory.dir("evals/sets")
+    inputs.dir(evalSets).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("evalSets")
+    systemProperty("valo.evalSets", evalSets.asFile.absolutePath)
 }
 
 /**

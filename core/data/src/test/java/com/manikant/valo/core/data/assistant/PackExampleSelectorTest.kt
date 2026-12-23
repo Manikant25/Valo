@@ -54,6 +54,29 @@ class PackExampleSelectorTest {
         assertEquals(emptyList<String>(), leaks)
     }
 
+    /**
+     * The same for the S5 question set and the held-out balance set (#141), where `expected` names
+     * the generator's instrument ids: no example may be a question of either reworded with the same
+     * call, or the same question. [KNOWN_S5_LEAKS] were in the bank before this check.
+     */
+    @Test
+    fun `no example gives away an S5 or held-out answer`() {
+        val dir = File(checkNotNull(System.getProperty("valo.evalSets")) { "valo.evalSets isn't set" })
+        val evals = S5_SETS.flatMap { name ->
+            File(dir, name).readLines().filter { it.isNotBlank() }.map { Json.parseToJsonElement(it).jsonObject }
+        }
+        check(evals.size > S5_SETS.size) { "no questions in $dir" }
+        val leaks = indiaBank.flatMap { example ->
+            val reply = Json.parseToJsonElement(example.reply)
+            evals.filter { eval ->
+                val question = eval.getValue("question").jsonPrimitive.content
+                val sameWords = similarity(words(question), words(example.question)) >= NEAR_DUPLICATE
+                (sameWords && eval.getValue("expected") == reply) || key(question) == key(example.question)
+            }.map { example.question }
+        }.distinct()
+        assertEquals(KNOWN_S5_LEAKS.sorted(), leaks.sorted())
+    }
+
     @Test
     fun `a Hinglish question gets Hinglish examples once the India pack is on`() = runTest {
         val question = "Is hafte kitna kharcha hua?"
@@ -114,5 +137,17 @@ class PackExampleSelectorTest {
 
         /** Word-set overlap (Jaccard) at which two questions count as the same one reworded. */
         const val NEAR_DUPLICATE = 0.7
+
+        val S5_SETS = listOf("questions.jsonl", "balance_heldout.jsonl")
+
+        /** In the bank before the S5 set was checked; each scores its eval question. To be reworded. */
+        val KNOWN_S5_LEAKS = listOf(
+            "How much did I spend today?",
+            "How much have I spent since my salary came in?",
+            "How much did I spend on groceries this month?",
+            "What's my credit card balance?",
+            "How are my savings goals going?",
+            "Is mahine grocery pe kitna gaya?",
+        )
     }
 }
