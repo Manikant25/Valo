@@ -4,13 +4,12 @@ import com.manikant.valo.domain.regions.ChatExample
 
 /**
  * The India pack's chat examples for the assistant's few-shot bank (PLAN S4): Hinglish
- * (`hi-Latn`, Hindi in Latin letters, how most people type it) and a few in Devanagari. They show
+ * (`hi-Latn`, Hindi in Latin letters, how most people type it); no Devanagari for now. They show
  * the Indian words for the core tools' ideas (kharcha, baaki, kiraya, UPI Lite). Checked against
  * the tool schemas and kept apart from the eval questions by `:core:data`'s tests.
  */
 internal object IndiaChatExamples {
     private const val HINGLISH = "hi-Latn"
-    private const val HINDI = "hi-IN"
 
     val ALL: List<ChatExample> = listOf(
         ChatExample(
@@ -223,19 +222,19 @@ internal object IndiaChatExamples {
             HINGLISH,
         ),
         ChatExample(
-            "इस महीने मैंने कितना खर्च किया?",
+            "Is mahine total kitna kharch ho chuka?",
             """{"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent"}}""",
-            HINDI,
+            HINGLISH,
         ),
         ChatExample(
-            "मेरे कार्ड पर कितना बकाया है?",
+            "Mere credit card ka total due kitna bana?",
             """{"tool": "get_owed", "args": {}}""",
-            HINDI,
+            HINGLISH,
         ),
         ChatExample(
-            "आज मैं कितना खर्च कर सकता हूँ?",
+            "Aaj ke din aur kitna kharch karna safe hai?",
             """{"tool": "get_safe_to_spend", "args": {}}""",
-            HINDI,
+            HINGLISH,
         ),
     )
 }
