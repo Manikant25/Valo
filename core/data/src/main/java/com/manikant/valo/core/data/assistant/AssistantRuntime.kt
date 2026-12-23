@@ -103,6 +103,8 @@ internal class OnDeviceAssistantRuntime(
     private val noteCommands: NoteCommandSource = NoteCommandSource.CORE,
     /** Stops scams and advice questions before anything else (PROJECT §9). */
     private val safety: SafetySource = SafetySource.CORE,
+    /** The goals set up in Plan, which `get_goal_status` and the money snapshot read. */
+    private val goals: GoalSource = GoalSource.NONE,
 ) : AssistantRuntime {
 
     override val status: Flow<AssistantStatus> = host.status.map { it.toAssistantStatus() }.distinctUntilChanged()
@@ -117,7 +119,10 @@ internal class OnDeviceAssistantRuntime(
 
     private val ledgers = ToolLedgerSource { pipelineLedger() }
 
-    /** Kept across engines, so a reloaded model reuses the snapshot until the ledger changes. */
+    /**
+     * Kept across engines, so a reloaded model reuses the snapshot until the ledger changes. Goals
+     * are part of the ledger, so adding, changing or removing one rebuilds it too.
+     */
     private val contexts = run {
         val noteTexts = notes?.let { store -> NoteSource { store.all().map { it.text } } } ?: NoteSource.NONE
         examples?.let { SnapshotContextSource(it, terms, noteTexts) }
@@ -184,7 +189,7 @@ internal class OnDeviceAssistantRuntime(
         }
     }
 
-    private fun pipelineLedger(): ToolLedger {
+    private suspend fun pipelineLedger(): ToolLedger {
         val state = pipeline.value
         val snapshot = state.ledger.snapshot
         // Built as the evals build it (AssistantLedger), so they measure what the phone runs.
@@ -195,6 +200,7 @@ internal class OnDeviceAssistantRuntime(
             payeeNames = state.ledger.payeeNames(),
             balanceAnchors = state.fixtureGapAnchors(),
             owedAnchors = state.owedAnchors,
+            goals = goals.goals(),
         )
     }
 }
