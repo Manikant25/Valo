@@ -32,7 +32,9 @@ import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.plan.DefaultPlanRepository
 import com.manikant.valo.core.data.plan.PlanRepository
 import com.manikant.valo.core.data.portability.BackupRepository
+import com.manikant.valo.core.data.portability.CsvSpreadsheetExport
 import com.manikant.valo.core.data.portability.DefaultBackupRepository
+import com.manikant.valo.core.data.portability.SpreadsheetExportRepository
 import com.manikant.valo.core.data.profile.DefaultUserProfileRepository
 import com.manikant.valo.core.data.profile.UserProfileRepository
 import com.manikant.valo.core.data.regions.DeviceRegionSignals
@@ -52,12 +54,14 @@ import com.manikant.valo.core.database.RoomPlanStore
 import com.manikant.valo.core.database.RoomProfileStore
 import com.manikant.valo.core.database.ValoDatabaseProvider
 import com.manikant.valo.core.database.archive.ArchiveTableStore
+import com.manikant.valo.core.database.export.RoomExportSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 import java.io.File
+import java.time.ZoneId
 import kotlin.time.Clock
 
 /**
@@ -71,7 +75,8 @@ import kotlin.time.Clock
  * The assistant shares the extraction model through `ExtractionModelHost`, and picks its examples
  * with the `ExampleEmbedderSource` `:app` binds (`ExampleEmbedderSource.NONE` for word overlap).
  * The user's notes (`NoteRepository`) are saved from the chat and edited in "What Valo knows".
- * The backup file (`BackupRepository`, APP_SPEC D-03) reads and replaces the database's tables.
+ * The backup file (`BackupRepository`, APP_SPEC D-03) reads and replaces the database's tables;
+ * the spreadsheet export (`SpreadsheetExportRepository`, D-04) pages through them.
  */
 val dataModule = module {
     single<LedgerStore> {
@@ -105,6 +110,15 @@ val dataModule = module {
             tables = ArchiveTableStore(database = { provider.database }, ioDispatcher = Dispatchers.IO),
             preferences = get(),
             clock = Clock.System,
+            workDispatcher = Dispatchers.IO,
+        )
+    }
+    single<SpreadsheetExportRepository> {
+        val provider = get<ValoDatabaseProvider>()
+        CsvSpreadsheetExport(
+            source = RoomExportSource(database = { provider.database }, ioDispatcher = Dispatchers.IO),
+            clock = Clock.System,
+            zone = ZoneId::systemDefault,
             workDispatcher = Dispatchers.IO,
         )
     }
