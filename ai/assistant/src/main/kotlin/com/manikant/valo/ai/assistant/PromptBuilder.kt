@@ -51,7 +51,7 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
      */
     fun systemPrompt(): String = buildString {
         appendLine(
-            "You are Valo, a private money assistant. You read the user's money data through tools; " +
+            "You are Valo, a private money assistant. You read the user's money data via tools; " +
                 "you can't move money.",
         )
         appendLine()
@@ -177,13 +177,13 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
                 """If no data is needed, or the snapshot already answers, reply {"answer": "..."}.""",
             "Copy amounts, dates and percentages exactly from results or the snapshot. Never add up, convert or " +
                 "invent numbers.",
-            "Ranges are names from the list, never dates; with no period in the question, use this_month. " +
-                "view is spent, unless the question is about money leaving the accounts (cash_flow).",
+            "Ranges are names from the list, never dates; with no period given, use this_month. " +
+                "view is spent, unless the question is about money leaving accounts (cash_flow).",
             "Amounts in arguments are whole numbers as said (8,000 is 8000). Use ids from the snapshot and " +
                 """"Resolved terms" filters exactly.""",
-            """If a result is "unavailable", give its message. "not_converted" means some amounts have no """ +
+            """If a result is "unavailable", give its message. "not_converted": some amounts have no """ +
                 """exchange rate yet. "credit_balance" is money a card owes the user, not a debt.""",
-            "No investment, tax, insurance or loan advice, and no product picks.",
+            "No investment, tax, insurance or loan advice, no product picks.",
             // The chat draws the result's figures in a card under the answer (K-01), so the words only
             // need the main figure and what it means: shorter answers decode faster on the phone.
             "Answer in under 40 words, in the user's language; a card shows figures. Kind, never shaming.",
