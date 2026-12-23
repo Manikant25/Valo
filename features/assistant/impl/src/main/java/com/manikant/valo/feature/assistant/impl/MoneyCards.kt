@@ -97,6 +97,7 @@ internal object MoneyCards {
             leftAfter = Shown(after, currency),
             perDayAfter = Shown(perDay, currency),
             daysLeft = json.cardInt("days_left"),
+            availableBefore = json.cardText("available_until_payday_before")?.let { Shown(it, currency) },
         )
     }
 }
