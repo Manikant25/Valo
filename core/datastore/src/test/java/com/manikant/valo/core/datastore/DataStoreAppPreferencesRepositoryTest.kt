@@ -32,6 +32,24 @@ class DataStoreAppPreferencesRepositoryTest {
     }
 
     @Test
+    fun aDebugBuildKeepsItsOwnLockSettingAndStartsOff() = runTest {
+        val release = repository()
+        release.setAppLockEnabled(true)
+        val debug = DataStoreAppPreferencesRepository(
+            createAppPreferencesDataStore(backgroundScope) { File(tmp.root, "debug.preferences_pb") }
+                .also { store -> store.edit { it[DataStoreAppPreferencesRepository.Keys.APP_LOCK_ENABLED] = true } },
+            appLockKey = DEBUG_APP_LOCK_KEY,
+        )
+
+        assertEquals(false, debug.preferences.first().appLock.enabled)
+        debug.setAppLockEnabled(true)
+        assertEquals(true, debug.preferences.first().appLock.enabled)
+        debug.setAppLockEnabled(false)
+        assertEquals(false, debug.preferences.first().appLock.enabled)
+        assertEquals(true, release.preferences.first().appLock.enabled)
+    }
+
+    @Test
     fun everySetterIsReadBack() = runTest {
         val repo = repository()
 

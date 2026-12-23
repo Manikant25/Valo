@@ -21,13 +21,19 @@ import kotlinx.coroutines.flow.map
 import java.io.File
 import java.io.IOException
 
-internal class DataStoreAppPreferencesRepository(private val dataStore: DataStore<Preferences>) :
-    AppPreferencesRepository {
+/**
+ * [appLockKey] is where the app lock's on/off is kept: [Keys.APP_LOCK_ENABLED], or
+ * [DEBUG_APP_LOCK_KEY] in debug builds (see `dataStoreModule`).
+ */
+internal class DataStoreAppPreferencesRepository(
+    private val dataStore: DataStore<Preferences>,
+    private val appLockKey: Preferences.Key<Boolean> = Keys.APP_LOCK_ENABLED,
+) : AppPreferencesRepository {
 
     override val preferences: Flow<AppPreferences> = dataStore.data
         // A read error must not crash startup: fall back to defaults and let the user re-choose.
         .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
-        .map { it.toAppPreferences() }
+        .map { it.toAppPreferences(appLockKey) }
         .distinctUntilChanged()
 
     override suspend fun setTheme(theme: ThemePreference) {
@@ -35,7 +41,7 @@ internal class DataStoreAppPreferencesRepository(private val dataStore: DataStor
     }
 
     override suspend fun setAppLockEnabled(enabled: Boolean) {
-        dataStore.edit { it[Keys.APP_LOCK_ENABLED] = enabled }
+        dataStore.edit { it[appLockKey] = enabled }
     }
 
     override suspend fun setLockTimeout(timeout: LockTimeout) {
@@ -99,13 +105,13 @@ internal class DataStoreAppPreferencesRepository(private val dataStore: DataStor
 }
 
 /** Unknown stored values (from a newer or older build) fall back to the defaults. */
-private fun Preferences.toAppPreferences(): AppPreferences {
+private fun Preferences.toAppPreferences(appLockKey: Preferences.Key<Boolean>): AppPreferences {
     val defaults = AppPreferences()
     val keys = DataStoreAppPreferencesRepository.Keys
     return AppPreferences(
         theme = ThemePreference.entries.byKey(this[keys.THEME]) { it.storageKey } ?: defaults.theme,
         appLock = AppLockSettings(
-            enabled = this[keys.APP_LOCK_ENABLED] ?: defaults.appLock.enabled,
+            enabled = this[appLockKey] ?: defaults.appLock.enabled,
             timeout = LockTimeout.entries.byKey(this[keys.LOCK_TIMEOUT]) { it.storageKey }
                 ?: defaults.appLock.timeout,
             blockScreenshots = this[keys.BLOCK_SCREENSHOTS] ?: defaults.appLock.blockScreenshots,
@@ -149,3 +155,6 @@ internal fun createAppPreferencesDataStore(
 )
 
 internal const val APP_PREFERENCES_FILE = "app_preferences"
+
+/** The app lock's on/off in debug builds; absent means off. An on-disk name: never rename it. */
+internal val DEBUG_APP_LOCK_KEY = booleanPreferencesKey("app_lock_enabled_debug")
