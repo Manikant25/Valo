@@ -1,0 +1,35 @@
+# Dependency updates (APP_SPEC §11: dependency scanning). Security updates come as soon as an
+# advisory is published, when Dependabot alerts and security updates are on for the repository.
+# Version updates are weekly and grouped, so each ecosystem opens at most one minor/patch pull
+# request a week; major versions come one by one.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      gradle-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # Pinned on purpose (decisions log, S1 Spike C): a new runtime is taken by hand, after the
+      # evals and on-device checks run on it.
+      - dependency-name: "com.google.ai.edge.litertlm:*"
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      pip:
+        patterns: ["*"]

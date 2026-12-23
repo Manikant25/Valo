@@ -7,6 +7,7 @@ import com.manikant.valo.buildlogic.configureSpotless
 import com.manikant.valo.buildlogic.configureValoLintChecks
 import com.manikant.valo.buildlogic.libs
 import com.manikant.valo.buildlogic.modulegraph.configureModuleGraphCheck
+import com.manikant.valo.buildlogic.networkcheck.configureNetworkAccessCheck
 import com.manikant.valo.buildlogic.regexcheck.configureIcuRegexCheck
 import com.manikant.valo.buildlogic.smscheck.configureSmsManifestCheck
 import com.manikant.valo.buildlogic.version
@@ -27,6 +28,10 @@ import org.gradle.kotlin.dsl.configure
  * `checkSmsPermissions` (part of `check`) reads each variant's merged manifest and fails if a
  * play variant has any SMS permission or receiver, or a full variant has more than READ_SMS and
  * RECEIVE_SMS.
+ *
+ * `checkNetworkAccess` (not part of `check`: it builds the release APKs) is the network audit: no
+ * cleartext, the strict network security config, no permission APP_SPEC §5 never asks for, and only
+ * allowed hosts named in the release dex files.
  */
 class AndroidApplicationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
@@ -74,6 +79,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         configureIcuRegexCheck()
         configureValoLintChecks()
         configureSmsManifestCheck(dimension = DISTRIBUTION, fullFlavor = FULL)
+        configureNetworkAccessCheck()
         configureReleaseSigning(flavors = listOf(PLAY, FULL))
     }
 

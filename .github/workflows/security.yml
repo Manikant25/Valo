@@ -1,0 +1,82 @@
+name: Security
+
+# Dependency scanning and the SBOM (APP_SPEC §11). Separate from the Android build so it never
+# slows it down: both run side by side.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Sends the resolved Gradle dependencies to GitHub's dependency graph, so Dependabot alerts and
+  # dependency review see Gradle dependencies (Python and Actions are read from their files). On a
+  # pull request from this repository, dependency review then fails on a new dependency with a
+  # known high or critical vulnerability.
+  #
+  # Needs the repository's dependency graph (Settings → Advanced Security), which submission and
+  # review refuse to work without. Off until the repository variable DEPENDENCY_GRAPH is "true", so
+  # the job doesn't fail while the graph is disabled.
+  dependencies:
+    if: >-
+      vars.DEPENDENCY_GRAPH == 'true' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Install Android platform 37.1
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null
+
+      - name: Submit the dependency graph
+        uses: gradle/actions/dependency-submission@v4
+
+      - name: Dependency review
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+          retry-on-snapshot-warnings: true
+
+  # A CycloneDX SBOM of what ships (the release runtime classpaths of :app), kept as an artifact
+  # of every main build and release tag.
+  sbom:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android platform 37.1
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null
+
+      - name: Generate the SBOM
+        run: ./gradlew :app:cyclonedxDirectBom --init-script .github/sbom/cyclonedx.init.gradle.kts --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom-${{ github.sha }}
+          path: app/build/reports/cyclonedx-direct/

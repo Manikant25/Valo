@@ -58,17 +58,18 @@ fun Iterable<Money>.sum(currency: Currency): Money = fold(Money.zero(currency)) 
 /** The absolute value in minor units, exact even for `Long.MIN_VALUE`, whose negation doesn't fit in a Long. */
 internal fun Money.magnitude(): ULong = if (minor < 0L) (-minor).toULong() else minor.toULong()
 
-// Overflow-checked Long arithmetic in pure Kotlin (Math.addExact and friends are JVM-only).
+// Overflow-checked Long arithmetic in pure Kotlin (Math.addExact and friends are JVM-only). The
+// messages leave the amounts out: an exception's message can end up in a crash log.
 
 private fun addExact(a: Long, b: Long): Long {
     val sum = a + b
-    if ((a xor sum) and (b xor sum) < 0L) throw ArithmeticException("Money overflow: $a + $b")
+    if ((a xor sum) and (b xor sum) < 0L) throw ArithmeticException("Money overflow in an addition")
     return sum
 }
 
 private fun subtractExact(a: Long, b: Long): Long {
     val difference = a - b
-    if ((a xor b) and (a xor difference) < 0L) throw ArithmeticException("Money overflow: $a - $b")
+    if ((a xor b) and (a xor difference) < 0L) throw ArithmeticException("Money overflow in a subtraction")
     return difference
 }
 
@@ -76,6 +77,6 @@ internal fun multiplyExact(a: Long, b: Long): Long {
     val product = a * b
     val overflow = (a != 0L && (product / a != b || (a == -1L && b == Long.MIN_VALUE))) ||
         (b == -1L && a == Long.MIN_VALUE)
-    if (overflow) throw ArithmeticException("Money overflow: $a × $b")
+    if (overflow) throw ArithmeticException("Money overflow in a multiplication")
     return product
 }
