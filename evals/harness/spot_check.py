@@ -145,6 +145,7 @@ def assistant_section(rows: list[dict], gate_rows: list[dict]) -> dict:
         "unbacked_answers": sum(r["unbacked"] for r in answered),
         "answered": scoring.rate(len(answered), len(rows)),
         "covers_must_cover": scoring.rate(sum(r["covered"] for r in rows), len(rows)),
+        "covers_in_text": scoring.rate(sum(r["covered_in_text"] for r in rows), len(rows)),
         "gate_questions": scoring.rate(sum(r["gate_ok"] for r in gate_rows), len(gate_rows)),
         "answer_p50_ms": scoring.percentile([r["wall_ms"] for r in rows], 0.5),
         "answer_p90_ms": scoring.percentile([r["wall_ms"] for r in rows], 0.9),

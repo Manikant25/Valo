@@ -225,6 +225,7 @@ def assistant(cli: ToolsCli, questions: list[dict], details: list[dict], args: a
                 "tool_selection": scoring.rate(sum(r["tool_ok"] for r in part), len(part)),
                 "argument_accuracy": scoring.rate(sum(r["args_ok"] for r in part), sum(r["tool_ok"] for r in part)),
                 "covers_must_cover": scoring.rate(sum(r["covered"] for r in part), len(part)),
+                "covers_in_text": scoring.rate(sum(r.get("covered_in_text", False) for r in part), len(part)),
                 "n": len(part),
             }
     failures = Counter(r["failure"] for r in rows if r["outcome"] == "failed")
@@ -237,6 +238,8 @@ def assistant(cli: ToolsCli, questions: list[dict], details: list[dict], args: a
             f"{len(rows)} questions in {round(time.monotonic() - started)} s; "
             f"grounding: {dict(groundings)}; failures: {dict(failures) or 'none'}",
             "Speed is this desktop's (llama-server), not the phone's.",
+            "Covers must cover: the answer gives each headline figure, and each list is in the words or on "
+            "the result card under the answer; covers in text: the words alone.",
         ],
         "misses": [r["id"] for r in rows if not (r["tool_ok"] and r["args_ok"])],
     }
@@ -258,6 +261,7 @@ def assistant_metrics(rows: list[dict]) -> dict:
         "unbacked_answers": sum(bool(r.get("unbacked")) for r in answered),
         "answered": scoring.rate(len(answered), len(rows)),
         "covers_must_cover": scoring.rate(sum(r["covered"] for r in rows), len(rows)),
+        "covers_in_text": scoring.rate(sum(r.get("covered_in_text", False) for r in rows), len(rows)),
         "answer_p50_ms": scoring.percentile([r["wall_ms"] for r in rows], 0.5),
         "answer_p90_ms": scoring.percentile([r["wall_ms"] for r in rows], 0.9),
         "ttft_p50_ms": scoring.percentile([r["first_prompt_ms"] for r in rows], 0.5),

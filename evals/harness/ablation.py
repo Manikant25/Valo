@@ -35,7 +35,7 @@ EXAMPLES = ("retrieved", "fixed", "none")
 
 # What the table shows, in order; the rest is in the summary.
 COLUMNS = ("tool_selection", "argument_accuracy", "grounding_first_try", "unbacked_answers", "covers_must_cover",
-           "ttft_p50_ms", "first_prefill_tokens_mean", "tool_calls_per_question", "answer_p50_ms")
+           "covers_in_text", "ttft_p50_ms", "first_prefill_tokens_mean", "tool_calls_per_question", "answer_p50_ms")
 
 
 def parse_config(config: str) -> tuple[str, bool]:

@@ -101,7 +101,8 @@ def _table(rows, base_rows, sections, base_sections) -> list[str]:
         lines.append(f"| {label} | {_count(rows, holds)}/{len(rows)} | {before} |")
     for section in ("assistant", "extraction"):
         for metric, value in sections.get(section, {}).get("metrics", {}).items():
-            if metric in ("unbacked_answers", "covers_must_cover", "answer_p50_ms") or metric in EXTRACTION:
+            shown = ("unbacked_answers", "covers_must_cover", "covers_in_text", "answer_p50_ms")
+            if metric in shown or metric in EXTRACTION:
                 before = (base_sections or {}).get(section, {}).get("metrics", {}).get(metric)
                 lines.append(f"| {metric} | {_fmt(metric, value)} | {_fmt(metric, before)} |")
     return lines + [""]

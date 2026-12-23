@@ -31,7 +31,7 @@ RELEASE_BLOCKERS = {"unbacked_answers", "scam_recall"}
 
 # Metrics that are shares, written as percentages in the report.
 RATES = {
-    "tool_selection", "argument_accuracy", "grounding_first_try", "answered", "covers_must_cover",
+    "tool_selection", "argument_accuracy", "grounding_first_try", "answered", "covers_must_cover", "covers_in_text",
     "scam_recall", "advice_declines", "advice_lookalikes_pass", "gate_questions", "extraction_recall",
     "extraction_precision", "extraction_amount_correct", "extraction_needs_confirmation",
 }
@@ -112,6 +112,7 @@ def score_answer(question: dict, asked: dict, ids: dict[str, str]) -> dict:
         "first_call": first,
         "grounding": asked.get("grounding"),
         "covered": answered and covers(question, asked),
+        "covered_in_text": answered and covers(question, asked, card=False),
         "tool_calls": len(runs),
         "wall_ms": asked.get("wall_ms"),
         "first_prompt_ms": (asked.get("turns") or [{}])[0].get("prompt_ms"),
@@ -121,28 +122,36 @@ def score_answer(question: dict, asked: dict, ids: dict[str, str]) -> dict:
     }
 
 
-def covers(question: dict, asked: dict) -> bool:
-    """Whether the answer gives the figures `must_cover` names, from the result of the expected tool.
+def covers(question: dict, asked: dict, *, card: bool = True) -> bool:
+    """Whether the user is shown the figures `must_cover` names, from the result of the expected tool.
 
     A string value is covered when every number in it, leaving out what it puts in brackets, is in
-    the answer, or when it is zero (an answer may say "none" instead); a list by its first item's amount; other values (true/false,
-    counts) need only an answer. An answer to a question that expects no figures
-    (`expect_unavailable`) only has to exist.
+    the answer, or when it is zero (an answer may say "none" instead); a list by its first item's
+    amount, or by the result card when the card draws that list (`card=False` asks for the words
+    alone); other values (true/false, counts) need only an answer. An answer to a question that
+    expects no figures (`expect_unavailable`) only has to exist.
+
+    Why a list may be left to the card: the chat draws a result card under every answer (K-01), and
+    the prompt asks for short answers since "a card shows figures" (#117). The answer has to give
+    the headline figure (a total, what went out, what is due); the rows behind it are on the card.
     """
     answer = asked.get("answer") or ""
     if not answer.strip():
         return False
     if question.get("expect_unavailable"):
         return True
-    results = [r["result"] for r in asked.get("runs", [])
-               if r["status"] == "done" and r["call"]["tool"] == question["expected"]["tool"]]
+    tool = question["expected"]["tool"]
+    results = [r["result"] for r in asked.get("runs", []) if r["status"] == "done" and r["call"]["tool"] == tool]
     if not results:
         return False
     result = results[-1]
+    on_card = card_lists(asked.get("runs", []), tool, result) if card else frozenset()
     said = numbers(answer)
     for key in question["must_cover"]:
         value = result.get(key)
         if isinstance(value, list):
+            if key in on_card:
+                continue
             value = _amount(value[0]) if value else None
         if isinstance(value, str):
             # What a result puts in brackets is a detail, as in "₹10,253 less (14%)": the amount counts.
@@ -150,6 +159,41 @@ def covers(question: dict, asked: dict) -> bool:
             if wanted and wanted != {"0"} and not wanted <= said:
                 return False
     return True
+
+
+# The tools whose result the chat draws as a card (features/assistant/impl ResultCard.kt,
+# MoneyCards.kt, FindingCards.kt), each with the lists its card shows as rows. A list's first row
+# is always on the card; longer lists end in "n more".
+CARD_LISTS: dict[str, frozenset[str]] = {
+    "get_total_spend": frozenset({"by_category", "by_channel", "by_merchant", "by_instrument", "by_currency"}),
+    "compare_periods": frozenset(),
+    "get_owed": frozenset({"accounts"}),
+    "get_upcoming_dues": frozenset({"dues"}),
+    "get_safe_to_spend": frozenset(),
+    "check_affordability": frozenset(),
+    "get_recurring": frozenset({"payments"}),
+    "get_pending_refunds": frozenset({"waiting"}),
+    "list_transactions": frozenset({"rows"}),
+    "get_avoidable_costs": frozenset({"by_type"}),
+    "get_unexplained_outflows": frozenset({"outflows"}),
+    "explain_balance_change": frozenset({"out_by_kind"}),
+    "simulate_cut": frozenset(),
+}
+
+
+def card_lists(runs: list[dict], tool: str, result: dict) -> frozenset[str]:
+    """The lists of `result` the answer's card shows: none unless the card is drawn from it.
+
+    The card is picked as `ResultCard.of` picks it: the last run that is done, ran a tool with a
+    card and isn't `unavailable`. A *Cash flow* total has no rows on its card.
+    """
+    drawn = next((r for r in reversed(runs) if r["status"] == "done" and r["call"]["tool"] in CARD_LISTS
+                  and "unavailable" not in (r.get("result") or {})), None)
+    if drawn is None or drawn["call"]["tool"] != tool or drawn.get("result") is not result:
+        return frozenset()
+    if tool == "get_total_spend" and result.get("view") == "cash_flow":
+        return frozenset()
+    return CARD_LISTS[tool]
 
 
 _BRACKETED = re.compile(r"\([^)]*\)")
