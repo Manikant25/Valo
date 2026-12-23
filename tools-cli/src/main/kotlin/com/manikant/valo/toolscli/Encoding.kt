@@ -89,3 +89,35 @@ internal val IngestResult.kind: String
     }
 
 internal fun String?.json(): JsonElement = this?.let(::JsonPrimitive) ?: JsonNull
+
+/** What the pipeline made of one message: its result, class and rule, and the reading or notice. */
+internal fun ingestResult(result: IngestResult): JsonObject = buildJsonObject {
+    put("result", result.kind)
+    when (result) {
+        is IngestResult.Accepted -> {
+            put("class", result.classification.messageClass.name)
+            put("rule", result.classification.rule)
+            put("extraction", extraction(result.captured.extraction))
+        }
+
+        is IngestResult.Notice -> {
+            put("class", result.classification.messageClass.name)
+            put("rule", result.classification.rule)
+            put("notice", notice(result.notice))
+        }
+
+        is IngestResult.NeedsReview -> {
+            put("class", result.classification.messageClass.name)
+            put("rule", result.classification.rule)
+            putJsonArray("reasons") { result.item.reasons.forEach { add(it.name) } }
+            result.item.proposal?.let { put("extraction", extraction(it)) }
+        }
+
+        is IngestResult.Dropped -> {
+            put("class", result.classification.messageClass.name)
+            put("rule", result.classification.rule)
+        }
+
+        is IngestResult.Duplicate -> Unit
+    }
+}
