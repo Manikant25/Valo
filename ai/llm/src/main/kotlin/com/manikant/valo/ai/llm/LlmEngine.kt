@@ -59,6 +59,11 @@ interface LlmEngine : AutoCloseable {
  * 3. If a turn on a fork is cancelled ([isUsable] is false), close that fork and fork the parent
  *    again. The parent, its other forks and other sessions are not affected. To keep earlier
  *    turns, replay the recent ones on the new fork.
+
+ * Forks are not free on LiteRT-LM 0.20.1 (#161): making one takes seconds, and
+ * every fork of a parent shares its KV cache, so after a few forks have run, the first turn on a
+ * new fork waits seconds before its first token. Where the first token matters (the chat), open a
+ * fresh session per question instead, ahead of time; see `LocalModelEngine`.
  *
  * One operation runs at a time: a [generate], [fork] or [tokenCount] while another is running
  * throws [IllegalStateException]. Calls on a closed session throw [IllegalStateException] too.
