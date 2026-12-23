@@ -7,7 +7,7 @@ import com.android.tools.lint.detector.api.Issue
 
 /** Registers Valo's custom lint checks (found through META-INF/services). */
 class ValoIssueRegistry : IssueRegistry() {
-    override val issues: List<Issue> = listOf(HardcodedColorDetector.ISSUE)
+    override val issues: List<Issue> = listOf(HardcodedColorDetector.ISSUE, LogPrivateDataDetector.ISSUE)
 
     override val api: Int = CURRENT_API
 

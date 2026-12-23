@@ -1,5 +1,6 @@
 package com.manikant.valo.spikes.llmbench
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.os.Bundle
 import android.util.Log
@@ -179,6 +180,8 @@ class BenchActivity : Activity() {
         log("BENCH_DONE $name error=${envelope.error != null}")
     }
 
+    // Bench progress for the host script (file names, timings, synthetic prompts), never user data.
+    @SuppressLint("ValoLogPrivateData")
     private fun log(message: String) {
         Log.i(TAG, message)
         runOnUiThread { status.append(message + "\n") }
