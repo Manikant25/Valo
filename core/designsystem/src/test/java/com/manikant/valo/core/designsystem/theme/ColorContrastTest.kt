@@ -1,6 +1,7 @@
 package com.manikant.valo.core.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.max
@@ -28,6 +29,51 @@ class ColorContrastTest {
             "Contrast below WCAG AA:\n" + failures.joinToString("\n") { it.describe() },
             failures.isEmpty(),
         )
+    }
+
+    /**
+     * Chart marks are graphical objects (WCAG 1.4.11): 3:1 against the card they sit on and the
+     * canvas around it, in both themes. Gridlines are decorative and exempt.
+     */
+    @Test
+    fun chartMarksReachThreeToOneOnCardAndCanvas() {
+        val results = chartPairs(LightValoColors, "light") + chartPairs(DarkValoColors, "dark")
+        val failures = results.filter { !it.passes }
+
+        assertTrue(
+            "Chart marks below 3:1:\n" + failures.joinToString("\n") { it.describe() },
+            failures.isEmpty(),
+        )
+    }
+
+    @Test
+    fun chartPaletteHasSixDistinctSeriesInBothThemes() {
+        for (c in listOf(LightValoColors, DarkValoColors)) {
+            assertEquals(ValoColors.Chart.SERIES_COUNT, c.chart.series.size)
+            assertEquals(c.chart.series.size, c.chart.series.toSet().size)
+            assertTrue("others is a neutral, not a series colour", c.chart.others !in c.chart.series)
+            assertEquals(c.chart.series[0], c.chart.seriesAt(ValoColors.Chart.SERIES_COUNT))
+        }
+    }
+
+    private fun chartPairs(c: ValoColors, theme: String): List<Check> {
+        val grounds = mapOf(
+            "surface.card" to c.surface.card,
+            "background.canvas" to c.background.canvas,
+        )
+        val marks = c.chart.series.mapIndexed { i, color -> "chart.series[$i]" to color } + listOf(
+            "chart.others" to c.chart.others,
+            "chart.axis" to c.chart.axis,
+            "chart.moneyIn" to c.chart.moneyIn,
+            "chart.moneyOut" to c.chart.moneyOut,
+            "chart.owedFill" to c.chart.owedFill,
+            "chart.cautionFill" to c.chart.cautionFill,
+        )
+        return buildList {
+            for ((g, gc) in grounds) {
+                for ((f, fc) in marks) add(Check("$theme $f on $g", contrast(fc, gc), NON_TEXT))
+            }
+        }
     }
 
     private data class Check(val id: String, val ratio: Double, val minimum: Double) {
