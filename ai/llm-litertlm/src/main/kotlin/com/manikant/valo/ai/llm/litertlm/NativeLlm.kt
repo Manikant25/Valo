@@ -71,6 +71,7 @@ internal class LiteRtNativeEngineFactory(private val config: LiteRtLlmConfig) : 
             backend = when (candidate.backend) {
                 LiteRtBackend.Cpu -> Backend.CPU(threadCount = config.cpuThreads)
                 LiteRtBackend.Gpu -> Backend.GPU()
+                LiteRtBackend.Npu -> config.nativeLibraryDir?.let { Backend.NPU(it) } ?: Backend.NPU()
             },
             maxNumTokens = config.maxNumTokens,
             cacheDir = config.cacheDir,

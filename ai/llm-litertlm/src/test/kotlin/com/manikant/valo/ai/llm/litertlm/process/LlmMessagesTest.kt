@@ -103,6 +103,13 @@ class LlmMessagesTest {
         )
         assertEquals(config, liteRtLlmConfig(config.toParams()))
 
+        val npu = LiteRtLlmConfig(
+            modelPath = "/models/test.litertlm",
+            backends = listOf(LiteRtBackend.Npu, LiteRtBackend.Cpu),
+            nativeLibraryDir = "/data/app/lib/arm64",
+        )
+        assertEquals(npu, liteRtLlmConfig(npu.toParams()))
+
         val plain = LiteRtLlmConfig(modelPath = "/models/test.litertlm")
         assertEquals(plain, liteRtLlmConfig(plain.toParams()))
     }
