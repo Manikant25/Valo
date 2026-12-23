@@ -1,5 +1,13 @@
 package com.manikant.valo.feature.onboarding.impl
 
+import com.manikant.valo.ai.modelstore.CatalogModel
+import com.manikant.valo.ai.modelstore.DeviceCheck
+import com.manikant.valo.ai.modelstore.DeviceTier
+import com.manikant.valo.ai.modelstore.LiteCause
+import com.manikant.valo.ai.modelstore.ModelCatalog
+import com.manikant.valo.ai.modelstore.ModelSettings
+import com.manikant.valo.ai.modelstore.ModelState
+import com.manikant.valo.ai.modelstore.ModelStore
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.pipeline.CaptureSourceStatus
@@ -7,8 +15,6 @@ import com.manikant.valo.core.data.profile.UserProfileRepository
 import com.manikant.valo.core.datastore.AppPreferences
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.datastore.LockTimeout
-import com.manikant.valo.core.datastore.ModelSetup
-import com.manikant.valo.core.datastore.ModelSetupPreferences
 import com.manikant.valo.core.datastore.OnboardingStep
 import com.manikant.valo.core.datastore.ThemePreference
 import com.manikant.valo.core.model.SourceType
@@ -16,6 +22,7 @@ import com.manikant.valo.core.model.UserProfile
 import com.manikant.valo.feature.onboarding.impl.steps.BankingRegions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import java.io.File
 
 /** Preferences in memory; the onboarding, region and currency setters are recorded. */
 internal class FakePreferences(initial: AppPreferences = AppPreferences()) : AppPreferencesRepository {
@@ -58,12 +65,34 @@ internal class FakeProfile(initial: UserProfile = UserProfile.EMPTY) : UserProfi
     }
 }
 
-internal class FakeModelSetup : ModelSetupPreferences {
-    override val setup = MutableStateFlow<ModelSetup?>(null)
+/** Valo's brain's store in memory: records what onboarding asked of it. */
+internal class FakeModelStore(private val tier: DeviceTier = DeviceTier.Supported) : ModelStore {
+    override val model: CatalogModel = ModelCatalog.brain
+    override val state = MutableStateFlow<ModelState>(ModelState.NotDownloaded())
+    override val settings = MutableStateFlow(ModelSettings())
+    var downloads = 0
 
-    override suspend fun setSetup(setup: ModelSetup) {
-        this.setup.value = setup
+    override fun deviceCheck() = DeviceCheck(tier, memoryGb = 8, freeBytes = 1L shl 34)
+
+    override fun download() {
+        downloads++
+        state.value = ModelState.Waiting(wifiOnly = !settings.value.allowMobileData, downloadedBytes = 0)
     }
+
+    override fun cancel() = Unit
+
+    override fun delete() = Unit
+
+    override fun setAllowMobileData(allow: Boolean) = settings.update { it.copy(allowMobileData = allow) }
+
+    override fun setUseLite(useLite: Boolean) {
+        settings.update { it.copy(useLite = useLite) }
+        if (useLite) state.value = ModelState.Lite(LiteCause.UserChoice)
+    }
+
+    override fun liteCause(): LiteCause? = null
+
+    override fun readyFile(): File? = null
 }
 
 /** Capture sources whose access a test can flip, as the user would in system settings. */

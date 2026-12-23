@@ -9,7 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.manikant.valo.core.datastore.ModelSetupChoice
+import com.manikant.valo.ai.modelstore.ModelState
 import com.manikant.valo.core.designsystem.character.ValoCharacter
 import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.character.ValoMood
@@ -28,7 +28,7 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun DoneStep(movingPhones: Boolean, onFinish: () -> Unit) {
     val viewModel: MoneyFoundViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    DoneContent(state = state, showBrain = !movingPhones || state.brain != null, onFinish = onFinish)
+    DoneContent(state = state, showBrain = !movingPhones, onFinish = onFinish)
 }
 
 @Composable
@@ -53,13 +53,7 @@ internal fun DoneContent(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(R.string.onboarding_done_brain), style = ValoTheme.typography.bodyLg)
                     Text(
-                        stringResource(
-                            when (state.brain?.choice) {
-                                ModelSetupChoice.DownloadNow -> R.string.onboarding_done_brain_downloading
-                                ModelSetupChoice.UseLite -> R.string.onboarding_done_brain_lite
-                                ModelSetupChoice.Later, null -> R.string.onboarding_done_brain_later
-                            },
-                        ),
+                        stringResource(brainStatus(state.brain)),
                         style = ValoTheme.typography.bodyMd,
                         color = ValoTheme.colors.content.secondary,
                     )
@@ -67,6 +61,14 @@ internal fun DoneContent(
             }
         }
     }
+}
+
+/** One line on where Valo's brain is. */
+private fun brainStatus(model: ModelState?): Int = when (model) {
+    is ModelState.Waiting, is ModelState.Downloading, ModelState.Verifying -> R.string.onboarding_done_brain_downloading
+    ModelState.Ready -> R.string.onboarding_done_brain_ready
+    is ModelState.Lite -> R.string.onboarding_done_brain_lite
+    is ModelState.NotDownloaded, is ModelState.Failed, null -> R.string.onboarding_done_brain_later
 }
 
 @Suppress("MagicNumber") // Sample data.

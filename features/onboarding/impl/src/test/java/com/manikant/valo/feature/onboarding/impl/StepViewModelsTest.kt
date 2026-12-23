@@ -1,11 +1,12 @@
 package com.manikant.valo.feature.onboarding.impl
 
+import com.manikant.valo.ai.modelstore.DeviceTier
+import com.manikant.valo.ai.modelstore.ModelSettings
+import com.manikant.valo.ai.modelstore.ModelState
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.plan.PlanRepository
 import com.manikant.valo.core.data.plan.PlanState
-import com.manikant.valo.core.datastore.ModelSetup
-import com.manikant.valo.core.datastore.ModelSetupChoice
 import com.manikant.valo.core.model.Budget
 import com.manikant.valo.core.model.CommitmentKind
 import com.manikant.valo.core.model.ConfirmedCommitment
@@ -23,6 +24,7 @@ import com.manikant.valo.feature.onboarding.impl.flow.TourStep
 import com.manikant.valo.feature.onboarding.impl.flow.TourViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.AboutYouQuestion
 import com.manikant.valo.feature.onboarding.impl.steps.AboutYouViewModel
+import com.manikant.valo.feature.onboarding.impl.steps.BrainChoice
 import com.manikant.valo.feature.onboarding.impl.steps.BrainViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.FactAnswer
 import com.manikant.valo.feature.onboarding.impl.steps.NoticedFact
@@ -148,15 +150,38 @@ class StepViewModelsTest {
     // O-05
 
     @Test
-    fun theBrainChoiceIsRecordedForTheDownloader() {
-        val setup = FakeModelSetup()
-        val vm = BrainViewModel({ true }, setup)
-        vm.setWifiOnly(false)
-        var moved = false
-        vm.choose(ModelSetupChoice.DownloadNow) { moved = true }
-        assertTrue(moved)
-        assertEquals(ModelSetup(ModelSetupChoice.DownloadNow, wifiOnly = false), setup.setup.value)
-        assertFalse(BrainViewModel({ false }, setup).state.value.capable)
+    fun downloadStartsTheStoreOnMobileDataOnlyWhenAllowed() {
+        val store = FakeModelStore()
+        val vm = BrainViewModel(store, UnconfinedTestDispatcher())
+        assertEquals(DeviceTier.Supported, vm.state.value.tier)
+        assertTrue(vm.state.value.capable)
+        var moved = 0
+        vm.choose(BrainChoice.Download) { moved++ }
+        assertEquals(1, store.downloads)
+        assertFalse(store.settings.value.allowMobileData)
+        assertEquals(ModelState.Waiting(wifiOnly = true, downloadedBytes = 0), vm.state.value.model)
+
+        val mobile = FakeModelStore()
+        BrainViewModel(mobile, UnconfinedTestDispatcher()).apply {
+            setWifiOnly(false)
+            choose(BrainChoice.Download) { moved++ }
+        }
+        assertTrue(mobile.settings.value.allowMobileData)
+        assertEquals(2, moved)
+    }
+
+    @Test
+    fun laterChangesNothingAndLiteSwitchesToLiteMode() {
+        val store = FakeModelStore()
+        val vm = BrainViewModel(store, UnconfinedTestDispatcher())
+        vm.choose(BrainChoice.Later) {}
+        assertEquals(0, store.downloads)
+        assertEquals(ModelSettings(), store.settings.value)
+        vm.choose(BrainChoice.UseLite) {}
+        assertTrue(store.settings.value.useLite)
+        assertFalse(
+            BrainViewModel(FakeModelStore(DeviceTier.Unsupported), UnconfinedTestDispatcher()).state.value.capable,
+        )
     }
 
     // O-10

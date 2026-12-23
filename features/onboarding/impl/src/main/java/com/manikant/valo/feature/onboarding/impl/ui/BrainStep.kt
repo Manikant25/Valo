@@ -1,21 +1,25 @@
 package com.manikant.valo.feature.onboarding.impl.ui
 
+import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.manikant.valo.core.datastore.ModelSetupChoice
+import com.manikant.valo.ai.modelstore.DeviceTier
+import com.manikant.valo.ai.modelstore.ModelState
 import com.manikant.valo.core.designsystem.character.ValoCharacter
 import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.character.ValoMood
@@ -24,14 +28,16 @@ import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.feature.onboarding.impl.R
+import com.manikant.valo.feature.onboarding.impl.steps.BrainChoice
 import com.manikant.valo.feature.onboarding.impl.steps.BrainUiState
 import com.manikant.valo.feature.onboarding.impl.steps.BrainViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * O-05 Meet Valo's brain: three swipeable cards on how the offline AI works, then the download
- * choice. The copy says "Valo's brain", never "model". Only the choice is saved here; the model
- * downloader acts on it.
+ * choice, picked by the device check. The copy says "Valo's brain", never "model". "Download"
+ * starts the store's background download, "Use Valo Lite" switches to lite mode, "Later" changes
+ * nothing; Settings → Valo's brain (T-05) offers the same later.
  */
 @Composable
 internal fun BrainStep(onDone: () -> Unit) {
@@ -48,40 +54,60 @@ internal fun BrainStep(onDone: () -> Unit) {
 internal fun BrainContent(
     state: BrainUiState,
     onWifiOnly: (Boolean) -> Unit,
-    onChoose: (ModelSetupChoice) -> Unit,
+    onChoose: (BrainChoice) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val primary = if (state.capable) ModelSetupChoice.DownloadNow else ModelSetupChoice.UseLite
+    val capable = state.capable
     StepLayout(
         title = stringResource(R.string.onboarding_brain_title),
         primaryLabel = stringResource(
-            if (state.capable) R.string.onboarding_brain_download else R.string.onboarding_brain_use_lite,
+            if (capable) R.string.onboarding_brain_download else R.string.onboarding_brain_use_lite,
         ),
-        onPrimary = { onChoose(primary) },
-        secondaryLabel = stringResource(
-            if (state.capable) R.string.onboarding_brain_later else R.string.onboarding_brain_download_anyway,
-        ),
-        onSecondary = { onChoose(if (state.capable) ModelSetupChoice.Later else ModelSetupChoice.DownloadNow) },
+        onPrimary = { onChoose(if (capable) BrainChoice.Download else BrainChoice.UseLite) },
+        primaryEnabled = state.tier != null,
+        secondaryLabel = stringResource(R.string.onboarding_brain_later),
+        onSecondary = { onChoose(BrainChoice.Later) },
         modifier = modifier,
     ) {
         BrainCards()
         Note(stringResource(R.string.onboarding_brain_tradeoffs))
-        if (state.capable) {
-            SwitchRow(
-                title = stringResource(R.string.onboarding_brain_wifi_only),
-                body = stringResource(R.string.onboarding_brain_size_note),
-                checked = state.wifiOnly,
-                onCheckedChange = onWifiOnly,
-            )
-            Note(stringResource(R.string.onboarding_brain_while))
+        if (capable) {
+            DownloadChoice(state, onWifiOnly)
         } else {
             ValoCard {
                 SectionHeading(stringResource(R.string.onboarding_brain_lite_title))
                 Text(stringResource(R.string.onboarding_brain_lite_body), style = ValoTheme.typography.bodyLg)
             }
         }
-        Note(stringResource(R.string.onboarding_brain_licence))
+        if (state.licence.isNotEmpty()) Note(stringResource(R.string.onboarding_brain_licence, state.licence))
+        Note(stringResource(R.string.onboarding_brain_settings))
         Note(stringResource(R.string.onboarding_brain_tip))
+    }
+}
+
+/** The capable phone's choice: size, Wi-Fi only, a borderline-phone warning, and any download under way. */
+@Composable
+private fun DownloadChoice(state: BrainUiState, onWifiOnly: (Boolean) -> Unit) {
+    val size = if (state.sizeBytes > 0) Formatter.formatShortFileSize(LocalContext.current, state.sizeBytes) else null
+    SwitchRow(
+        title = stringResource(R.string.onboarding_brain_wifi_only),
+        body = size?.let { stringResource(R.string.onboarding_brain_size, it) },
+        checked = state.wifiOnly,
+        onCheckedChange = onWifiOnly,
+    )
+    if (state.tier == DeviceTier.Warn) Note(stringResource(R.string.onboarding_brain_warn))
+    Note(stringResource(R.string.onboarding_brain_while))
+    when (val model = state.model) {
+        is ModelState.Downloading -> {
+            Note(stringResource(R.string.onboarding_brain_downloading))
+            LinearProgressIndicator(progress = { model.fraction }, modifier = Modifier.fillMaxWidth())
+        }
+
+        is ModelState.Waiting, ModelState.Verifying -> Note(stringResource(R.string.onboarding_brain_downloading))
+
+        ModelState.Ready -> Note(stringResource(R.string.onboarding_brain_ready))
+
+        else -> Unit
     }
 }
 
@@ -132,11 +158,16 @@ private val CARD_MIN_HEIGHT = 240.dp
 @ValoPreviews
 @Composable
 private fun BrainCapablePreview() {
-    ValoPreviewTheme { BrainContent(state = BrainUiState(capable = true), onWifiOnly = {}, onChoose = {}) }
+    ValoPreviewTheme {
+        BrainContent(state = BrainUiState(tier = DeviceTier.Supported, licence = "Apache 2.0"), onWifiOnly = {
+        }, onChoose = {})
+    }
 }
 
 @ValoPreviews
 @Composable
 private fun BrainLitePreview() {
-    ValoPreviewTheme { BrainContent(state = BrainUiState(capable = false), onWifiOnly = {}, onChoose = {}) }
+    ValoPreviewTheme {
+        BrainContent(state = BrainUiState(tier = DeviceTier.Unsupported), onWifiOnly = {}, onChoose = {})
+    }
 }

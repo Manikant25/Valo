@@ -2,14 +2,14 @@ package com.manikant.valo.feature.onboarding.impl.steps
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.manikant.valo.ai.modelstore.ModelState
+import com.manikant.valo.ai.modelstore.ModelStore
 import com.manikant.valo.core.data.pipeline.ImportProblem
 import com.manikant.valo.core.data.pipeline.PickedFile
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.data.pipeline.StatementImportOutcome
 import com.manikant.valo.core.data.pipeline.StatementTarget
-import com.manikant.valo.core.datastore.ModelSetup
-import com.manikant.valo.core.datastore.ModelSetupPreferences
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.feature.onboarding.impl.flow.DataSource
@@ -56,7 +56,8 @@ internal data class MoneyFoundUiState(
     val smsReadable: Boolean = false,
     val statementsChosen: Boolean = true,
     val importStatus: ImportStatus = ImportStatus.Idle,
-    val brain: ModelSetup? = null,
+    /** Where Valo's brain is, for O-14's summary. */
+    val brain: ModelState? = null,
 )
 
 /**
@@ -69,21 +70,21 @@ internal class MoneyFoundViewModel(
     private val pipeline: PipelineRepository,
     private val access: SourceAccess,
     private val store: OnboardingStateStore,
-    brain: ModelSetupPreferences,
+    brain: ModelStore,
 ) : ViewModel() {
 
     private val importStatus = MutableStateFlow<ImportStatus>(ImportStatus.Idle)
     private var readStarted = false
 
     val state: StateFlow<MoneyFoundUiState> =
-        combine(pipeline.state, store.extras, importStatus, brain.setup) { pipelineState, extras, import, setup ->
+        combine(pipeline.state, store.extras, importStatus, brain.state) { pipelineState, extras, import, model ->
             val chosen = access.chosen(extras)
             MoneyFoundUiState(
                 found = pipelineState.toFound(),
                 smsReadable = DataSource.Sms in chosen && access.status(DataSource.Sms)?.hasAccess == true,
                 statementsChosen = DataSource.Statements in chosen,
                 importStatus = import,
-                brain = setup,
+                brain = model,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, MoneyFoundUiState())
 

@@ -79,15 +79,18 @@
     <string name="onboarding_brain_tradeoffs">It needs a one-time download and a little battery when you ask questions. On phones with less memory, Valo Lite gives the same money picture and alerts, with simpler answers.</string>
     <string name="onboarding_brain_card_position">Card %1$d of %2$d</string>
     <string name="onboarding_brain_wifi_only">Download on Wi-Fi only</string>
-    <string name="onboarding_brain_size_note">You\'ll see the download size before it starts.</string>
+    <string name="onboarding_brain_size">About %1$s, downloaded once. Off: mobile data may be used too.</string>
+    <string name="onboarding_brain_warn">This phone has just enough memory for my brain: answers may be slower, and Valo Lite stays available.</string>
+    <string name="onboarding_brain_downloading">My brain is downloading in the background.</string>
+    <string name="onboarding_brain_ready">My brain is ready.</string>
+    <string name="onboarding_brain_settings">You can change this any time in Settings → Valo\'s brain.</string>
     <string name="onboarding_brain_while">Everything else works while it downloads. Valo Lite answers until my brain is ready.</string>
     <string name="onboarding_brain_download">Download in background</string>
     <string name="onboarding_brain_later">Later</string>
     <string name="onboarding_brain_lite_title">Valo Lite suits this phone</string>
     <string name="onboarding_brain_lite_body">This phone has less memory than my full brain needs. Valo Lite gives you the same money picture, totals and alerts, with simpler answers.</string>
     <string name="onboarding_brain_use_lite">Use Valo Lite</string>
-    <string name="onboarding_brain_download_anyway">Try the full brain anyway</string>
-    <string name="onboarding_brain_licence">My brain is built on an openly licensed model. Its licence is shown with the download.</string>
+    <string name="onboarding_brain_licence">My brain is built on an openly licensed model (%1$s). The full notice is in Settings → Valo\'s brain.</string>
     <string name="onboarding_brain_tip">When I\'m ready, try me in airplane mode.</string>
 
     <!-- O-06 Data sources -->
@@ -279,6 +282,7 @@
     <string name="onboarding_done_brain_downloading">Downloads in the background</string>
     <string name="onboarding_done_brain_later">Not downloaded yet: Valo Lite answers for now</string>
     <string name="onboarding_done_brain_lite">Valo Lite</string>
+    <string name="onboarding_done_brain_ready">Ready</string>
     <string name="onboarding_done_go">Show me my money</string>
 
     <!-- Tour -->

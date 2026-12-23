@@ -15,11 +15,9 @@ import com.manikant.valo.feature.onboarding.impl.flow.SourceAccess
 import com.manikant.valo.feature.onboarding.impl.flow.TourViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.AboutYouViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.BankingRegions
-import com.manikant.valo.feature.onboarding.impl.steps.BrainDeviceCheck
 import com.manikant.valo.feature.onboarding.impl.steps.BrainViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.DeviceBankingRegions
 import com.manikant.valo.feature.onboarding.impl.steps.GoalViewModel
-import com.manikant.valo.feature.onboarding.impl.steps.MemoryBrainDeviceCheck
 import com.manikant.valo.feature.onboarding.impl.steps.MoneyFoundViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.NoticedViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.RegionViewModel
@@ -56,12 +54,11 @@ val onboardingModule: Module = module {
     }
     factory { SourceAccess { get<PipelineRepository>().captureSources() } }
     factory<BankingRegions> { DeviceBankingRegions(androidContext(), registry = get()) }
-    factory<BrainDeviceCheck> { MemoryBrainDeviceCheck(androidContext()) }
 
     viewModelOf(::OnboardingViewModel)
     viewModelOf(::TourViewModel)
     viewModelOf(::RegionViewModel)
-    viewModelOf(::BrainViewModel)
+    viewModel { BrainViewModel(store = get(), ioDispatcher = Dispatchers.IO) }
     viewModelOf(::SourcesViewModel)
     viewModelOf(::MoneyFoundViewModel)
     viewModel { NoticedViewModel(pipeline = get(), profile = get(), clock = Clock.System) }

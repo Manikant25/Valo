@@ -16,6 +16,8 @@ dependencies {
     implementation(projects.core.data)
     implementation(projects.core.datastore)
     implementation(projects.core.ui)
+    // O-05 starts the download or Valo Lite through Valo's brain's store (#46).
+    implementation(projects.ai.modelstore)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(platform(libs.koin.bom))
