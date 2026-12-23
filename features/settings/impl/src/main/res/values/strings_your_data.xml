@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- T-07 Your data (APP_SPEC §8.9). English only for now. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="your_data_title">Your data</string>
+    <string name="your_data_entry_body">Back up, restore, export or delete. Nothing leaves your phone unless you save it somewhere.</string>
+    <string name="your_data_intro">Valo has no cloud. Everything here works on your phone, and files go only where you save them.</string>
+
+    <string name="your_data_move">Move to a new phone</string>
+    <string name="your_data_move_body">Coming soon: a direct, encrypted transfer between phones. For now, use a backup file.</string>
+    <string name="your_data_backup">Back up to a file</string>
+    <string name="your_data_backup_body">An encrypted copy of your data, protected by a passphrase you choose</string>
+    <string name="your_data_restore">Restore from a backup</string>
+    <string name="your_data_restore_body">Replace what\'s on this phone with a backup file</string>
+
+    <string name="backup_title">Backup file</string>
+    <string name="backup_intro">The file holds your transactions, accounts, categories and rules, goals, notes and settings. Valo\'s brain isn\'t included; download it again on the new phone.</string>
+    <string name="backup_passphrase">Passphrase</string>
+    <string name="backup_passphrase_again">Passphrase again</string>
+    <string name="backup_passphrase_hint" tools:ignore="PluralsCandidate">At least %1$d characters. A few unrelated words are easy to remember and hard to guess.</string>
+    <string name="backup_passphrase_mismatch">The passphrases don\'t match</string>
+    <string name="backup_include_chat">Include chat history</string>
+    <string name="backup_include_chat_body">Your conversations with Valo</string>
+    <string name="backup_warning_title">The passphrase can\'t be recovered</string>
+    <string name="backup_warning">Without it, nobody can open this file, not even Valo. Write it down somewhere safe.</string>
+    <string name="backup_save">Save backup file</string>
+    <string name="backup_saving">Encrypting and saving…</string>
+    <string name="backup_saved_title">Backup saved</string>
+    <string name="backup_saved">%1$s transactions, %2$s accounts and %3$s goals are in the file.</string>
+    <string name="backup_failed">Couldn\'t save the backup there. Try another location.</string>
+    <string name="backup_file_name">valo-backup-%1$s.valo</string>
+
+    <string name="restore_title">Restore from a backup</string>
+    <string name="restore_intro">Choose a Valo backup file (.valo), then enter its passphrase.</string>
+    <string name="restore_choose_file">Choose backup file</string>
+    <string name="restore_passphrase">Backup passphrase</string>
+    <string name="restore_check">Open backup</string>
+    <string name="restore_checking">Checking the passphrase…</string>
+    <string name="restore_other_file">Choose another file</string>
+    <string name="restore_summary_title">Backup from %1$s</string>
+    <string name="restore_summary">%1$s transactions, %2$s accounts, %3$s goals and %4$s notes.</string>
+    <string name="restore_summary_chat">Chat history is included.</string>
+    <string name="restore_summary_no_chat">Chat history isn\'t included.</string>
+    <string name="restore_replace_warning">Restoring replaces everything on this phone with the backup. This can\'t be undone.</string>
+    <string name="restore_confirm">Replace and restore</string>
+    <string name="restore_restoring">Restoring… Keep Valo open.</string>
+    <string name="restore_done_title">Restored</string>
+    <string name="restore_done">Valo will restart to finish. App lock and permissions such as SMS and notifications are set up again on this phone.</string>
+    <string name="restore_restart">Restart Valo</string>
+    <string name="restore_failed_title">Nothing was changed</string>
+    <string name="restore_start_over">Start again</string>
+
+    <string name="restore_error_wrong_passphrase">That passphrase doesn\'t open this backup.</string>
+    <string name="restore_error_damaged">This backup file is damaged or incomplete.</string>
+    <string name="restore_error_newer">This backup was made by a newer version of Valo. Update Valo, then try again.</string>
+    <string name="restore_error_not_backup">This isn\'t a Valo backup file.</string>
+    <string name="restore_error_unreadable">Couldn\'t read that file.</string>
+</resources>
