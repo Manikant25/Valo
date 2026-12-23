@@ -48,7 +48,8 @@ internal fun UserBubble(message: ChatMessage.FromUser, modifier: Modifier = Modi
 /**
  * Valo's answer, on the left beside the avatar: the text (growing while it streams), a filter chip
  * for each fuzzy word it turned into a filter, then what it is based on and "How Valo got this"
- * when tools were used; below the bubble, the result card with the figures it used. [onEditFilter]
+ * when tools were used; below the bubble, the result card with the figures it used (charts grow in
+ * only when [animateCard], for answers given while the chat is open). [onEditFilter]
  * is null when the answer can't be worked out again. A saved note is confirmed instead, with a way
  * to "What Valo knows" ([onOpenNotes]).
  */
@@ -59,6 +60,7 @@ internal fun ValoBubble(
     modifier: Modifier = Modifier,
     onEditFilter: ((ResolvedTerm) -> Unit)? = null,
     onOpenNotes: () -> Unit = {},
+    animateCard: Boolean = false,
 ) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
         ValoCharacter(
@@ -116,7 +118,7 @@ internal fun ValoBubble(
                     }
                 }
             }
-            message.card?.let { ResultCardView(it) }
+            message.card?.let { ResultCardView(it, onHowValoGotThis = onHowValoGotThis, animate = animateCard) }
         }
     }
 }
@@ -173,7 +175,7 @@ private fun guardedText(verdict: GateVerdict, help: ScamText): String = when (ve
 @Composable
 private fun AnswerFooter(message: ChatMessage.FromValo, onHowValoGotThis: () -> Unit) {
     if (message.streaming || message.toolRuns.isEmpty()) return
-    // The result card shows the payments and the coverage itself.
+    // The result card shows the payments, the coverage and "How Valo got this" itself.
     val basis = if (message.card != null) AnswerBasis(null, null) else message.basis
     val parts = listOfNotNull(
         basis.transactions?.let { pluralStringResource(R.plurals.assistant_based_on, it, it) },
@@ -186,8 +188,11 @@ private fun AnswerFooter(message: ChatMessage.FromValo, onHowValoGotThis: () -> 
             color = ValoTheme.colors.content.secondary,
         )
     }
-    TextButton(onClick = onHowValoGotThis) {
-        Text(stringResource(R.string.assistant_how), style = ValoTheme.typography.labelLg)
+    // With a card, "How Valo got this" sits in the card's footer.
+    if (message.card == null) {
+        TextButton(onClick = onHowValoGotThis) {
+            Text(stringResource(R.string.assistant_how), style = ValoTheme.typography.labelLg)
+        }
     }
 }
 

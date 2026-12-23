@@ -62,10 +62,6 @@
     <string name="assistant_card_compare_filtered">Spent on this, compared</string>
     <string name="assistant_card_compare_out">Out of your accounts, compared</string>
     <string name="assistant_card_days">%1$d days against %2$d days</string>
-    <plurals name="assistant_card_payments">
-        <item quantity="one">%d payment</item>
-        <item quantity="other">%d payments</item>
-    </plurals>
     <string name="assistant_card_owed">Owed on cards</string>
     <string name="assistant_card_credit_balance">In credit</string>
     <string name="assistant_card_bill_unpaid">Bill %1$s unpaid</string>
@@ -109,6 +105,35 @@
     <string name="assistant_card_cut">Saved a month</string>
     <string name="assistant_card_cut_by">Cut by %1$d%%, saved a month</string>
     <string name="assistant_card_cut_from">From %1$s spent in the last 90 days</string>
+    <!-- Chart cards: the chart/list switch, the words beside each hero figure, and the marks' names. -->
+    <string name="assistant_card_afford_title">Can you afford it?</string>
+    <string name="assistant_card_show_list">Show as a list</string>
+    <string name="assistant_card_show_chart">Show as a chart</string>
+    <string name="assistant_card_hero_spent">spent</string>
+    <string name="assistant_card_hero_in_all">in all</string>
+    <string name="assistant_card_hero_difference">difference</string>
+    <string name="assistant_card_hero_owed">owed in all</string>
+    <string name="assistant_card_hero_unexplained">not accounted for</string>
+    <string name="assistant_card_hero_per_day_after">a day, after this</string>
+    <string name="assistant_card_hero_saved">saved a month</string>
+    <string name="assistant_card_hero_waiting">waiting to come back</string>
+    <string name="assistant_card_hero_went_out">went out</string>
+    <string name="assistant_card_a_day_until">a day until %1$s</string>
+    <string name="assistant_card_free">Free to spend</string>
+    <string name="assistant_card_card_bills_short">Card bills</string>
+    <string name="assistant_card_other_bills_short">Other bills</string>
+    <string name="assistant_card_bill_part">Bill unpaid</string>
+    <string name="assistant_card_not_billed">Not billed yet</string>
+    <string name="assistant_card_logged">Logged</string>
+    <string name="assistant_card_not_logged">Not logged</string>
+    <string name="assistant_card_put_in">Put in</string>
+    <string name="assistant_card_cut_part">The part you\'d cut</string>
+    <string name="assistant_card_spent_90">Spent on this, last 90 days</string>
+    <string name="assistant_card_cut_percent">Cut by</string>
+    <string name="assistant_card_percent">%1$d%%</string>
+    <string name="assistant_card_two_weeks">Two weeks or more</string>
+    <string name="assistant_card_week_lines">Lines every 7 days</string>
+    <string name="assistant_card_label_detail">%1$s · %2$s</string>
     <plurals name="assistant_card_until_payday">
         <item quantity="one">Until payday, %1$s · %2$d day</item>
         <item quantity="other">Until payday, %1$s · %2$d days</item>

@@ -1,10 +1,13 @@
 package com.manikant.valo.feature.assistant.impl
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.manikant.valo.ai.assistant.AdviceTopic
 import com.manikant.valo.ai.assistant.GateVerdict
@@ -155,11 +158,11 @@ class AssistantScreenTest {
         show(AssistantPreviewData.answered)
         rule.onNodeWithText("Spent").assertExists()
         rule.onNodeWithText("₹21,300").assertExists()
-        rule.onNodeWithText("42 payments").assertExists()
-        rule.onNodeWithText("Travel").assertExists()
-        rule.onNodeWithText("₹8,500").assertExists()
-        rule.onNodeWithText("92% of spending accounted for").assertExists()
-        rule.onNodeWithText("Based on", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Based on 42 transactions · 92% of spending accounted for").assertExists()
+        rule.onNodeWithText("Travel", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("₹8,500", useUnmergedTree = true).assertExists()
+        // The bubble's own footer leaves the basis and "How Valo got this" to the card.
+        rule.onAllNodesWithText("How Valo got this").assertCountEquals(1)
     }
 
     @Test
@@ -180,8 +183,8 @@ class AssistantScreenTest {
         )
         show(ChatUiState(messages = listOf(ChatMessage.FromUser(0, "More than last month?"), answer)))
         rule.onNodeWithText("₹10,253 less (14%)").assertExists()
-        rule.onNodeWithText("1 Nov – 30 Nov").assertExists()
-        rule.onNodeWithText("₹74,708.67").assertExists()
+        rule.onNodeWithText("1 Nov – 30 Nov", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("₹74,708.67", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("31 days against 30 days").assertExists()
     }
 
@@ -189,13 +192,13 @@ class AssistantScreenTest {
     fun `no card while an answer streams`() {
         val streaming = ChatMessage.FromValo(1, "You spent", toolRuns = listOf(AssistantPreviewData.spendRun))
         show(ChatUiState(messages = listOf(ChatMessage.FromUser(0, "How much?"), streaming)))
-        rule.onNodeWithText("42 payments").assertDoesNotExist()
+        rule.onNodeWithText("Based on 42 transactions", substring = true).assertDoesNotExist()
     }
 
     @Test
     fun `an answer opens how Valo got it`() {
         show(AssistantPreviewData.answered)
-        rule.onNodeWithText("How Valo got this").performClick()
+        rule.onNodeWithText("How Valo got this").performScrollTo().performClick()
         rule.onNodeWithText("1. Looked up your spending").assertExists()
         rule.onNodeWithText("For 1 Dec – 19 Dec").assertExists()
         rule.onNodeWithText("Grouped by category").assertExists()
