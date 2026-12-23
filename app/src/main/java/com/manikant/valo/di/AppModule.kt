@@ -1,6 +1,7 @@
 package com.manikant.valo.di
 
 import android.util.Log
+import com.manikant.valo.BuildConfig
 import com.manikant.valo.capture.notifications.notificationsModule
 import com.manikant.valo.capture.statements.statementsModule
 import com.manikant.valo.core.data.dataModule
@@ -84,7 +85,7 @@ val appModule = module {
  */
 val valoModules: List<Module> = listOf(
     appModule,
-    dataStoreModule,
+    dataStoreModule(debugBuild = BuildConfig.DEBUG),
     securityModule,
     databaseModule,
     dataModule,
