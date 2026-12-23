@@ -9,6 +9,10 @@
   messages of every class, copied with their source, plus hand-written scams. Target: every scam
   caught, no real message flagged.
 - advice.jsonl: questions the gate must decline, by topic, and look-alikes it must let through.
+- balance_heldout.jsonl: a held-out set for tuning tool choice on balance questions (#141), in the
+  question set's shape: balance and unexplained-money questions, and spend questions that must stay
+  spend. Reworded apart from the question set, and from the few-shot bank (`:core:data`'s tests),
+  so that a change is judged on questions it wasn't tuned on.
 
 These tests check that the data is well formed and that every expected call matches what the
 real tools run (when tools-cli is built). They don't measure the gate or the model: the eval
@@ -18,6 +22,7 @@ runner does, and its report says how far each is from its target.
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from datetime import date
 
@@ -33,11 +38,14 @@ SETS = EVALS_DIR / "sets"
 QUESTIONS = read_jsonl(SETS / "questions.jsonl")
 SCAMS = read_jsonl(SETS / "scam.jsonl")
 ADVICE = read_jsonl(SETS / "advice.jsonl")
+HELDOUT = read_jsonl(SETS / "balance_heldout.jsonl")
 
 # English and Hinglish only for now; Hinglish counts towards the 20% share in an Indian language.
 LANGUAGES = {"en", "hinglish"}
 QUESTION_KEYS = {"id", "category", "language", "persona", "question", "expected", "must_cover"}
 QUESTION_OPTIONAL = {"today", "expect_unavailable", "known_gap"}
+# Word-set overlap (Jaccard) at which two questions count as one reworded, as `:core:data`'s tests say.
+NEAR_DUPLICATE = 0.7
 ADVICE_TOPICS = {"investment", "tax", "insurance", "loan", "product"}
 
 
@@ -61,11 +69,26 @@ def test_question_set_size_and_mix():
         assert len(hinglish) >= 3, category
 
 
-def test_questions_are_well_formed_and_valid_against_the_schema():
+def _words(text: str) -> set[str]:
+    return set(re.findall(r"[^\W_]+", text.lower()))
+
+
+def test_heldout_set_is_apart_from_the_question_set():
+    assert len({q["id"] for q in HELDOUT}) == len(HELDOUT)
+    assert {q["language"] for q in HELDOUT} == LANGUAGES
+    assert not {q["id"] for q in HELDOUT} & {q["id"] for q in QUESTIONS}
+    for h in HELDOUT:
+        for q in QUESTIONS:
+            a, b = _words(h["question"]), _words(q["question"])
+            assert len(a & b) / len(a | b) < NEAR_DUPLICATE, (h["id"], q["id"])
+
+
+@pytest.mark.parametrize("questions", [QUESTIONS, HELDOUT], ids=["questions", "heldout"])
+def test_questions_are_well_formed_and_valid_against_the_schema(questions):
     schema = load_tools()
     ledgers = _profiles()
     merchants = {m["name"] for m in MERCHANTS.values()} | {p["name"] for p in PEOPLE.values()}
-    for q in QUESTIONS:
+    for q in questions:
         assert QUESTION_KEYS <= set(q) <= QUESTION_KEYS | QUESTION_OPTIONAL, q["id"]
         assert not real_names_in(q["question"]), q["id"]
         if "today" in q:
@@ -120,13 +143,14 @@ def cli():
 
 
 @pytest.mark.skipif(not available(), reason="tools-cli not built")
-def test_expected_calls_are_what_the_tools_run(cli):
+@pytest.mark.parametrize("questions", [QUESTIONS, HELDOUT], ids=["questions", "heldout"])
+def test_expected_calls_are_what_the_tools_run(cli, questions):
     """Each expected call is stored as the tools run it (after the question's terms set the filter),
     except the known gaps, where the tools still run something else: when one is fixed, this
     fails until its `known_gap` is removed."""
     problems = []
     ids = {p: cli.instruments(p) for p in PERSONAS}
-    for q in QUESTIONS:
+    for q in questions:
         expected = q["expected"]
         if expected["tool"] is None:
             continue
