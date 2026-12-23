@@ -142,11 +142,6 @@ class PackExampleSelectorTest {
 
         /** In the bank before the S5 set was checked; each scores its eval question. To be reworded. */
         val KNOWN_S5_LEAKS = listOf(
-            "How much did I spend today?",
-            "How much have I spent since my salary came in?",
-            "How much did I spend on groceries this month?",
-            "What's my credit card balance?",
-            "How are my savings goals going?",
             "Is mahine grocery pe kitna gaya?",
         )
     }
