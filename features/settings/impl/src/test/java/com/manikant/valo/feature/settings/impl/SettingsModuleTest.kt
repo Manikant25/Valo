@@ -3,6 +3,7 @@ package com.manikant.valo.feature.settings.impl
 import android.content.Context
 import com.manikant.valo.ai.modelstore.ModelStore
 import com.manikant.valo.core.data.portability.BackupRepository
+import com.manikant.valo.core.data.portability.DeleteEverything
 import com.manikant.valo.core.data.portability.SpreadsheetExportRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Test
@@ -22,6 +23,7 @@ class SettingsModuleTest {
             extraTypes = listOf(
                 BackupRepository::class,
                 SpreadsheetExportRepository::class,
+                DeleteEverything::class,
                 ModelStore::class,
                 Context::class,
                 CoroutineDispatcher::class,

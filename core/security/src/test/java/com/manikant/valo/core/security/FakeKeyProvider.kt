@@ -19,6 +19,10 @@ class FakeKeyProvider : WrappingKeyProvider {
         created++
     }
 
+    override fun deleteKey() {
+        key = null
+    }
+
     /** What a restore onto another phone or a wiped Keystore looks like. */
     fun loseKey() {
         key = null

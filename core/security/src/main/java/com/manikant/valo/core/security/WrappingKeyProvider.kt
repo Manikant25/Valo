@@ -12,4 +12,7 @@ interface WrappingKeyProvider {
 
     /** Creates the key, replacing any existing one under the same name. */
     fun createKey(): SecretKey
+
+    /** Destroys the key, so nothing it wrapped can be read again. Does nothing when there is none. */
+    fun deleteKey()
 }
