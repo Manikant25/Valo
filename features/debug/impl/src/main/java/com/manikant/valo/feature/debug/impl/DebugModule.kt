@@ -15,6 +15,12 @@ import com.manikant.valo.feature.debug.impl.hub.HubViewModel
 import com.manikant.valo.feature.debug.impl.messages.MessageDetailViewModel
 import com.manikant.valo.feature.debug.impl.messages.MessagesViewModel
 import com.manikant.valo.feature.debug.impl.month.MonthViewModel
+import com.manikant.valo.feature.debug.impl.perf.AndroidThermalProbe
+import com.manikant.valo.feature.debug.impl.perf.ExternalPerfFiles
+import com.manikant.valo.feature.debug.impl.perf.PerfFiles
+import com.manikant.valo.feature.debug.impl.perf.PerfModelOverride
+import com.manikant.valo.feature.debug.impl.perf.PerfRunViewModel
+import com.manikant.valo.feature.debug.impl.perf.ThermalProbe
 import com.manikant.valo.feature.debug.impl.playground.AssetPlaygroundAssets
 import com.manikant.valo.feature.debug.impl.playground.ChatViewModel
 import com.manikant.valo.feature.debug.impl.playground.ExtractViewModel
@@ -98,6 +104,25 @@ val debugModule = module {
             device = { DeviceInfo.of(context) },
             modelVersion = { host.version },
             repository = get(),
+            ioDispatcher = Dispatchers.IO,
+        )
+    }
+
+    // #41 perf runs (PerfRunActivity): the spot check's runner on the model `:app` lets them
+    // override (PerfModelOverride; none bound means the run reports that and stops).
+    single<ThermalProbe> { AndroidThermalProbe(get()) }
+    single<PerfFiles> { ExternalPerfFiles(get()) }
+    viewModel { (extras: Map<String, String>) ->
+        val context = get<Context>()
+        PerfRunViewModel(
+            extras = extras,
+            runners = get(),
+            assets = get(),
+            host = get(),
+            override = getOrNull<PerfModelOverride>(),
+            probe = get(),
+            files = get(),
+            device = { DeviceInfo.of(context) },
             ioDispatcher = Dispatchers.IO,
         )
     }

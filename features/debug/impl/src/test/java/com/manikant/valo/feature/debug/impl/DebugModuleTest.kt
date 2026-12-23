@@ -7,6 +7,7 @@ import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.ExtractionPromptSource
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.regions.FixtureRegions
+import com.manikant.valo.feature.debug.impl.perf.PerfModelOverride
 import com.manikant.valo.feature.debug.impl.playground.PlaygroundRuntime
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +42,10 @@ class DebugModuleTest {
                 ExampleEmbedderSource::class,
                 FixtureRegions::class,
                 Function0::class,
+                // The perf run's: its intent extras as a parameter, and the model override `:app`
+                // binds in debug builds (optional: without one the run says so).
+                Map::class,
+                PerfModelOverride::class,
             ),
         )
     }
