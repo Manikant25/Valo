@@ -51,7 +51,8 @@ class LlmProcessDiedException(message: String = "The model's process stopped") :
 class LlmUnavailableException(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)
 
 /** A load in the model's process failed: [error] says why (missing, unverified, no backend). */
-class LlmLoadException(val error: RemoteError, message: String) : IllegalStateException(message)
+class LlmLoadException(val error: RemoteError, message: String, cause: Throwable? = null) :
+    IllegalStateException(message, cause)
 
 /** The runtime in the model's process failed a call with an error of no other kind. */
 class LlmRuntimeException(message: String) : RuntimeException(message)

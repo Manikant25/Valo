@@ -27,6 +27,9 @@ class ValoApplication :
 
     override fun onCreate() {
         super.onCreate()
+        // The model's `:llm` process (debug builds) runs only its service: no Koin graph, alerts
+        // or fonts there, which would cost memory next to the model and start work twice.
+        if (getProcessName() != packageName) return
         if (BuildConfig.DEBUG) enableStrictMode()
         warmUpFontsInBackground()
         startDependencyInjection()
