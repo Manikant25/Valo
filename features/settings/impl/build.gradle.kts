@@ -8,4 +8,8 @@ android {
 
 dependencies {
     implementation(projects.features.settings.api)
+    // T-05 Valo's brain: the model download and device gate (#46).
+    implementation(projects.ai.modelstore)
+
+    testImplementation(libs.kotlinx.coroutines.test)
 }

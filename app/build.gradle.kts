@@ -136,8 +136,8 @@ androidComponents.onVariants { variant ->
     if (variant.buildType != "debug") variant.sources.kotlin?.addStaticSourceDirectory("src/nonDebug/java")
 }
 
-// checkReleaseContents: the release APKs carry no developer screens, LLM playground, LiteRT-LM
-// runtime, fixtures or prompts.
+// checkReleaseContents: the release APKs carry no developer screens, LLM playground, fixtures or
+// playground prompts. The LiteRT-LM runtime ships since #46 (release loads the downloaded model).
 configureReleaseContentCheck()
 
 // Baseline + Startup Profiles from :benchmarks (see BaselineProfileGenerator). Both flavors share
@@ -190,8 +190,10 @@ dependencies {
     // The developer screens (T-11) and the data layer they run on: debug builds only.
     debugImplementation(projects.features.debug.api)
     debugImplementation(projects.features.debug.impl)
-    // The LLM playground's runtime (LiteRT-LM, with its native library): debug builds only.
-    debugImplementation(projects.ai.llmLitertlm)
+    // The on-device model's runtime (LiteRT-LM, with its native library) and Valo's brain download
+    // (#46): release builds load the downloaded file, debug builds also an adb-pushed one.
+    implementation(projects.ai.llmLitertlm)
+    implementation(projects.ai.modelstore)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

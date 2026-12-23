@@ -165,6 +165,7 @@ class ExtractionModelHost(
             texts == null -> LiteReason.NoPrompts
             availability == ModelAvailability.NoRuntime -> LiteReason.NoRuntime
             availability is ModelAvailability.Missing -> LiteReason.Missing(availability.path)
+            availability == ModelAvailability.Off -> LiteReason.Off
             else -> null
         }
     }

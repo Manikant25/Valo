@@ -123,6 +123,7 @@ private fun liteText(reason: LiteReason): String = when (reason) {
     LiteReason.NoRuntime -> stringResource(R.string.debug_model_lite_no_runtime)
     LiteReason.NoPrompts -> stringResource(R.string.debug_model_lite_no_prompts)
     is LiteReason.Missing -> stringResource(R.string.debug_model_lite_missing, reason.path)
+    LiteReason.Off -> stringResource(R.string.debug_model_lite_off)
     is LiteReason.Unverified -> stringResource(R.string.debug_model_lite_unverified, reason.detail)
     is LiteReason.LoadFailed -> stringResource(R.string.debug_model_lite_failed, reason.detail)
 }

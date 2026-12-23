@@ -62,7 +62,7 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
 fun Project.configureReleaseContentCheck() {
     val aggregate = tasks.register("checkReleaseContents") {
         group = "verification"
-        description = "Checks that release APKs contain no developer screens, playground, runtime or fixtures."
+        description = "Checks that release APKs contain no developer screens, playground or fixtures."
     }
     val components = extensions.getByType<ApplicationAndroidComponentsExtension>()
     components.onVariants(components.selector().withBuildType("release")) { variant ->

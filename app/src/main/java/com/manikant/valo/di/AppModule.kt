@@ -2,6 +2,7 @@ package com.manikant.valo.di
 
 import android.util.Log
 import com.manikant.valo.BuildConfig
+import com.manikant.valo.ai.modelstore.modelStoreModule
 import com.manikant.valo.capture.notifications.notificationsModule
 import com.manikant.valo.capture.statements.statementsModule
 import com.manikant.valo.core.data.dataModule
@@ -102,4 +103,5 @@ val valoModules: List<Module> = listOf(
     lockModule,
     onboardingModule,
     widgetsModule,
+    modelStoreModule,
 ) + flavorModules + ModelRuntime.modules + DeveloperScreens.modules

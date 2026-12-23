@@ -1,7 +1,6 @@
 package com.manikant.valo.debug
 
 import android.content.Context
-import com.manikant.valo.ai.llm.ModelIntegrity
 import com.manikant.valo.ai.llm.VerifiedModelStore
 import com.manikant.valo.ai.llm.litertlm.BackendAttempt
 import com.manikant.valo.ai.llm.litertlm.LiteRtBackend
@@ -11,6 +10,8 @@ import com.manikant.valo.ai.llm.litertlm.NoBackendLoadedException
 import com.manikant.valo.ai.llm.litertlm.SharedPreferencesBackendStore
 import com.manikant.valo.ai.llm.litertlm.SharedPreferencesVerifiedModelStore
 import com.manikant.valo.ai.llm.litertlm.liteRtCacheDir
+import com.manikant.valo.ai.modelstore.ModelCatalog
+import com.manikant.valo.ai.modelstore.ModelStorage
 import com.manikant.valo.feature.debug.impl.playground.AttemptOutcome
 import com.manikant.valo.feature.debug.impl.playground.AttemptReport
 import com.manikant.valo.feature.debug.impl.playground.BackendMode
@@ -25,15 +26,13 @@ import java.io.File
 
 /**
  * The LLM playground's model on LiteRT-LM (debug builds only). The file is pushed with adb into the
- * app's external files dir, never bundled. Loads use the app's backend and verified-file stores,
+ * app's external files dir, never bundled; without one there, the file Settings → Valo's brain
+ * downloaded (`filesDir/models/`) is used. Loads use the app's backend and verified-file stores,
  * so a GPU that failed once is skipped and a checked file isn't hashed again.
  */
 internal class LiteRtPlaygroundRuntime(private val context: Context) : PlaygroundRuntime {
 
-    override val modelFile: File by lazy {
-        val root = context.getExternalFilesDir(null) ?: context.filesDir
-        File(File(root, MODELS_DIR), MODEL_FILE)
-    }
+    override val modelFile: File by lazy { debugModelFile(context, MODEL_FILE) }
 
     override val integrity = GEMMA_4_E2B
 
@@ -83,16 +82,24 @@ internal class LiteRtPlaygroundRuntime(private val context: Context) : Playgroun
     )
 
     companion object {
-        const val MODELS_DIR = "models"
-        const val MODEL_FILE = "gemma-4-E2B-it.litertlm"
+        const val MODELS_DIR = ModelStorage.MODELS_DIR
+        val MODEL_FILE = ModelCatalog.brain.fileName
 
         /**
-         * litert-community/gemma-4-E2B-it-litert-lm: Hugging Face's LFS hash and size, the file the
-         * S1 bench measured on the Fold4 (#62, #81). One file for GPU and CPU.
+         * litert-community/gemma-4-E2B-it-litert-lm, from the catalogue: Hugging Face's LFS hash
+         * and size, the file the S1 bench measured on the Fold4 (#62, #81). One file for GPU and CPU.
          */
-        val GEMMA_4_E2B = ModelIntegrity(
-            sha256 = "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
-            sizeBytes = 2_588_147_712,
-        )
+        val GEMMA_4_E2B = ModelCatalog.brain.integrity
+
+        /**
+         * Debug builds read [fileName] from the external files dir's `models/` when it was pushed
+         * there with adb, else from the release location (`filesDir/models/`, the download) when
+         * it is there; with neither, the adb path, so the developer screens say where to push it.
+         */
+        fun debugModelFile(context: Context, fileName: String): File {
+            val pushed = File(File(context.getExternalFilesDir(null) ?: context.filesDir, MODELS_DIR), fileName)
+            val downloaded = File(ModelStorage.modelsDir(context), fileName)
+            return if (!pushed.isFile && downloaded.isFile) downloaded else pushed
+        }
     }
 }

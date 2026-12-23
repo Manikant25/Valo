@@ -27,16 +27,20 @@ class ReleaseContentRulesTest {
     }
 
     @Test
-    fun theLlmRuntimesNativeLibraryIsCaught() {
-        val problems = ReleaseContentRules.check(cleanEntries + "lib/arm64-v8a/liblitertlm_jni.so", emptyMap())
-        assertEquals(1, problems.size)
-        assertTrue(problems.single().contains("liblitertlm_jni.so"))
+    fun theLlmRuntimeShipsInRelease() {
+        // #46: release builds load the downloaded model, so LiteRT-LM's library and classes are allowed.
+        val entries = cleanEntries + "lib/arm64-v8a/liblitertlm_jni.so"
+        val dex = mapOf(
+            "classes.dex" to "Lcom/google/ai/edge/litertlm/Engine;".toByteArray(),
+            "classes2.dex" to "Lcom/manikant/valo/ai/llm/litertlm/LiteRtLlmEngine;".toByteArray(),
+        )
+        assertTrue(ReleaseContentRules.check(entries, dex).isEmpty())
     }
 
     @Test
     fun debugOnlyCodeInTheDexIsCaught() {
         val playground = "Lcom/manikant/valo/feature/debug/impl/playground/ChatViewModel;".toByteArray()
-        val runtime = "Lcom/google/ai/edge/litertlm/Engine;".toByteArray()
+        val runtime = "Lcom/manikant/valo/debug/LiteRtPlaygroundRuntime;".toByteArray()
         val problems = ReleaseContentRules.check(
             cleanEntries,
             mapOf("classes.dex" to playground, "classes2.dex" to runtime),
