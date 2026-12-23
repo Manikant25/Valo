@@ -377,6 +377,64 @@ class PipelineRepositoryTest {
     }
 
     @Test
+    fun `after a restart real capture catches up from the inbox and every live message updates the ledger`() = runTest {
+        repository(FakeSource(SourceType.SMS, history = inbox.dropLast(1))).backfill(SourceType.SMS)
+        val before = store.ledger.sources.map { it.rawRef }.toSet()
+        val later = salaried.messages.sortedBy { it.receivedAt }.drop(INBOX_SIZE).take(LIVE_BATCH)
+        val sms = FakeSource(SourceType.SMS, history = inbox)
+
+        val restarted = repository(sms)
+        runCurrent()
+
+        // The message that came while the app wasn't running is read from the inbox.
+        assertFalse(restarted.state.value.restored)
+        assertTrue(store.ledger.sources.map { it.rawRef }.toSet().containsAll(before))
+        assertEquals(inbox.size, restarted.state.value.messages.size)
+
+        later.forEach { sms.liveFeed.emit(it) }
+        runCurrent()
+        val refs = store.ledger.sources.map { it.rawRef }.toSet()
+        assertTrue("a live message reaches the stored ledger", later.any { it.id in refs })
+        assertEquals(refs, restarted.state.value.ledger.sources.map { it.rawRef }.toSet())
+    }
+
+    @Test
+    fun `a notification captured before a restart stays in the ledger, without its text`() = runTest {
+        val notification = salaried.messages.first { it.sourceType == SourceType.NOTIFICATION }
+        val notifications = FakeSource(SourceType.NOTIFICATION)
+        val first = repository(FakeSource(SourceType.SMS, history = inbox), notifications)
+        first.backfill(SourceType.SMS)
+        notifications.liveFeed.emit(notification)
+        runCurrent()
+        assertTrue(store.ledger.sources.any { it.rawRef == notification.id })
+        val kept = store.inputs.getValue(notification.id).body
+        assertFalse(kept, kept.contains(notification.body))
+
+        // With the SMS inbox, and without it (a Play build has notifications only).
+        for (sources in listOf(listOf(FakeSource(SourceType.SMS, history = inbox)), emptyList())) {
+            val restarted = repository(*(sources + FakeSource(SourceType.NOTIFICATION)).toTypedArray())
+            runCurrent()
+            assertFalse(restarted.state.value.restored)
+            assertTrue(restarted.state.value.ledger.sources.any { it.rawRef == notification.id })
+        }
+    }
+
+    @Test
+    fun `an imported statement stays in the ledger after a restart`() = runTest {
+        repository(FakeSource(SourceType.SMS, history = salaried.messages)).backfill(SourceType.SMS)
+        val january = salaried.statements.first { it.name == "sal-zen-sav-2026-01" }
+        reader.returns(january.statement)
+        val first = repository(FakeSource(SourceType.SMS, history = salaried.messages))
+        runCurrent()
+        val imported = (first.importStatement(PDF, null, january.target) as StatementImportOutcome.Imported).statement
+
+        val restarted = repository(FakeSource(SourceType.SMS, history = salaried.messages))
+        runCurrent()
+
+        assertEquals(listOf(imported), restarted.state.value.statements)
+    }
+
+    @Test
     fun `capture sources report their access and permissions`() = runTest {
         val sms = FakeSource(SourceType.SMS, requiredPermissions = listOf("p.READ", "p.RECEIVE"))
         val repository = repository(sms, FakeSource(SourceType.NOTIFICATION))
@@ -405,6 +463,7 @@ class PipelineRepositoryTest {
 
     private companion object {
         const val INBOX_SIZE = 40
+        const val LIVE_BATCH = 5
         const val IMPS_DEBIT = "sal-m00002"
         const val IMPS_CREDIT = "sal-m00001"
         const val NEXT_IMPS_CREDIT = "sal-m00096"

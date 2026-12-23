@@ -10,6 +10,7 @@ import com.manikant.valo.core.database.dao.GoalDao
 import com.manikant.valo.core.database.dao.InstrumentChoiceDao
 import com.manikant.valo.core.database.dao.InstrumentDao
 import com.manikant.valo.core.database.dao.LearnedTemplateDao
+import com.manikant.valo.core.database.dao.LedgerInputDao
 import com.manikant.valo.core.database.dao.MerchantDao
 import com.manikant.valo.core.database.dao.ModelAnswerDao
 import com.manikant.valo.core.database.dao.RuleDao
@@ -24,6 +25,7 @@ import com.manikant.valo.core.database.entity.GoalEntity
 import com.manikant.valo.core.database.entity.InstrumentChoiceEntity
 import com.manikant.valo.core.database.entity.InstrumentEntity
 import com.manikant.valo.core.database.entity.LearnedTemplateEntity
+import com.manikant.valo.core.database.entity.LedgerInputEntity
 import com.manikant.valo.core.database.entity.MerchantEntity
 import com.manikant.valo.core.database.entity.ModelAnswerEntity
 import com.manikant.valo.core.database.entity.RuleEntity
@@ -57,6 +59,7 @@ import com.manikant.valo.core.database.entity.UserNoteEntity
 
         ModelAnswerEntity::class,
         ChatMessageEntity::class,
+        LedgerInputEntity::class,
     ],
 )
 @Suppress("TooManyFunctions") // One DAO accessor per table group, as Room needs.
@@ -87,8 +90,10 @@ abstract class ValoDatabase : RoomDatabase() {
 
     abstract fun chatMessageDao(): ChatMessageDao
 
+    abstract fun ledgerInputDao(): LedgerInputDao
+
     companion object {
-        const val VERSION = 6
+        const val VERSION = 7
         const val FILE_NAME = "valo.db"
     }
 }

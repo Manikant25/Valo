@@ -86,6 +86,19 @@ internal object ValoMigrations {
         }
     }
 
+    /**
+     * Adds `ledger_inputs`: the captured notifications and imported statements a rebuild after a
+     * restart needs, since the phone can't read them again.
+     */
+    val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `ledger_inputs` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+                    "`body` TEXT NOT NULL, PRIMARY KEY(`id`))",
+            )
+        }
+    }
+
     val ALL: Array<Migration> =
-        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 }

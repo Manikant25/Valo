@@ -46,13 +46,17 @@ import kotlin.time.Duration.Companion.seconds
  * [com.manikant.valo.domain.ledger.Reconciler] → [com.manikant.valo.domain.ledger.merchant.MerchantResolver],
  * stored through [LedgerStore] and read by the engines.
  *
- * - **In memory:** the messages and their traces. Raw text is never stored (PROJECT §6), so after a
- *   restart the stored ledger is shown as it was ([PipelineState.restored]) until a load or a
- *   backfill rebuilds it.
- * - **Stored:** the ledger (rewritten whole after every rebuild), learned templates and rules.
+ * - **In memory:** the messages and their traces. Raw text is never stored (PROJECT §6).
+ * - **Stored:** the ledger (rewritten whole after every rebuild), learned templates, rules, and
+ *   the inputs the phone can't read again: captured notifications, without their text, and
+ *   imported statements ([LedgerInputJson]).
+ * - **After a restart** the stored ledger is shown as it was ([PipelineState.restored]), then
+ *   caught up: the SMS inbox is read again where there is access, the stored inputs are added,
+ *   and the ledger is rebuilt, so what arrived meanwhile is in it and every new message updates
+ *   it. A stored generator persona stays as it is.
  * - **Live capture** starts with the repository: notifications (and SMS in the full build) are
- *   collected from the start and processed, after the restore, as they arrive, unless a generator
- *   persona is loaded.
+ *   collected from the start and processed, after the catch-up, as they arrive, unless a
+ *   generator persona is loaded.
  *
  * Every change runs under one lock, on [workDispatcher]. Nothing is logged.
  */
@@ -81,6 +85,9 @@ internal class DefaultPipelineRepository(
     private var session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), ActiveRegions.NONE)
     private val holder = PipelineStateHolder(store, homeCurrency)
 
+    /** Whether the restored ledger is a generator persona's, which a restart leaves alone. */
+    private var restoredFixture = false
+
     private val modelRunner =
         PipelineModelRunner(lock, holder, model, answers, workDispatcher, nanoTime) { session }
 
@@ -103,6 +110,7 @@ internal class DefaultPipelineRepository(
             restore()
             ready.complete(Unit)
             model.refresh()
+            catchUp()
             for (message in arrived) onLive(message)
         }
     }
@@ -125,6 +133,7 @@ internal class DefaultPipelineRepository(
                     val stored = store.loadLedger()
                     val kind = if (stored.transactions.isEmpty()) SessionKind.EMPTY else SessionKind.RESTORED
                     val choices = store.instrumentChoices()
+                    restoredFixture = store.ledgerInputs().any { it.kind == LedgerInputJson.FIXTURE }
                     session = PipelineSession(
                         kind,
                         store.learnedTemplates(),
@@ -157,6 +166,32 @@ internal class DefaultPipelineRepository(
         }
     }
 
+    /**
+     * Brings a restored ledger up to date: reads the SMS inbox again where there is access (which
+     * adds the stored inputs and rebuilds), else rebuilds from the stored inputs alone. With
+     * neither, or for a generator persona, the stored ledger stays as it is. A failure leaves the
+     * stored ledger shown and live capture running.
+     */
+    @Suppress("TooGenericExceptionCaught") // Whatever fails, live messages must still be processed.
+    private suspend fun catchUp() {
+        val restored = lock.withLock { session.kind == SessionKind.RESTORED && !restoredFixture }
+        if (!restored) return
+        try {
+            if (sources.any { it.sourceType == SourceType.SMS && it.hasAccess() }) {
+                backfill(SourceType.SMS, limit = null)
+            } else if (store.ledgerInputs().isNotEmpty()) {
+                change(ActivityKind.REBUILDING) {
+                    startRealSession()
+                    holder.rebuild(session)
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // The stored ledger stays shown; the next restart, backfill or import tries again.
+        }
+    }
+
     override fun captureSources(): List<CaptureSourceStatus> = sources.map {
         CaptureSourceStatus(it.sourceType, it.hasAccess(), it.requiredPermissions)
     }
@@ -167,6 +202,8 @@ internal class DefaultPipelineRepository(
             modelWorkScheduler.cancel()
             val fixture = fixtures.read(persona)
             store.clearAll()
+            store.saveLedgerInputs(listOf(LedgerInputJson.fixtureMarker))
+            restoredFixture = false
             val rules = if (withMerchantCorrections) fixture.merchantRules else emptyList()
             store.replaceRules(rules)
             session = PipelineSession(SessionKind.FIXTURE, emptyList(), rules, fixtureRegions, fixture.truth)
@@ -294,6 +331,7 @@ internal class DefaultPipelineRepository(
         modelWorkScheduler.cancel()
         store.clearAll()
         session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), regions.activeRegions())
+        restoredFixture = false
         holder.reset(PipelineState(ledger = LedgerView.empty(homeCurrency.homeCurrency())))
     }
 
@@ -350,10 +388,15 @@ internal class DefaultPipelineRepository(
         if (!readNow && !model.status.value.isLite) modelWorkScheduler.schedule(ModelWorkRequest(), replace = false)
     }
 
-    /** Leaves a persona or a restored ledger for real capture, keeping what the user taught. */
+    /**
+     * Leaves a persona or a restored ledger for real capture, keeping what the user taught and the
+     * stored notifications and statements.
+     */
     private suspend fun startRealSession() {
         if (session.kind == SessionKind.REAL) return
-        if (session.kind == SessionKind.FIXTURE) store.clearAll()
+        val leavingFixture = session.kind == SessionKind.FIXTURE || restoredFixture
+        if (leavingFixture) store.clearAll()
+        restoredFixture = false
         session = PipelineSession(
             SessionKind.REAL,
             store.learnedTemplates(),
@@ -361,6 +404,10 @@ internal class DefaultPipelineRepository(
             regions.activeRegions(),
             choices = store.instrumentChoices(),
         )
+        if (!leavingFixture) {
+            val stored = LedgerInputJson.decode(store.ledgerInputs())
+            session.restore(stored.captures, stored.statements)
+        }
     }
 
     private companion object {

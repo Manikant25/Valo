@@ -1,6 +1,7 @@
 package com.manikant.valo.core.database
 
 import androidx.room.withTransaction
+import com.manikant.valo.core.database.entity.LedgerInputEntity
 import com.manikant.valo.core.database.mapper.toEntity
 import com.manikant.valo.core.database.mapper.toModel
 import com.manikant.valo.core.model.CardCycle
@@ -33,6 +34,7 @@ data class StoredLedger(
  * see half of it. Learned templates, rules and the user's instrument choices are kept across
  * rebuilds.
  */
+@Suppress("TooManyFunctions") // One read and one write per group of what the ledger keeps.
 interface LedgerStore {
 
     /**
@@ -64,17 +66,30 @@ interface LedgerStore {
     /** Forgets what the user decided about [instrumentId]: it is a discovered instrument again. */
     suspend fun deleteInstrumentChoice(instrumentId: String)
 
+    /** The stored inputs a rebuild needs that the phone can't read again (see [StoredInput]). */
+    suspend fun ledgerInputs(): List<StoredInput>
+
+    /** Saves [inputs], replacing any stored under the same id. */
+    suspend fun saveLedgerInputs(inputs: List<StoredInput>)
+
     /**
-     * Deletes everything in the database: the ledger, learned templates, rules, instrument
-     * choices, goals, budgets and notes.
+     * Deletes everything in the database: the ledger and its stored inputs, learned templates,
+     * rules, instrument choices, goals, budgets and notes.
      */
     suspend fun clearAll()
 }
 
 /**
+ * One input the ledger is rebuilt from that the phone can't read again after a restart: a
+ * captured notification or an imported statement ([kind]), as JSON ([body]). Never message text.
+ */
+data class StoredInput(val id: String, val kind: String, val body: String)
+
+/**
  * [LedgerStore] on the encrypted Room database. [database] is asked for only on [ioDispatcher],
  * so the first use never opens the database (or reads the Keystore) on the main thread.
  */
+@Suppress("TooManyFunctions") // Implements LedgerStore, one method each.
 class RoomLedgerStore(private val database: () -> ValoDatabase, private val ioDispatcher: CoroutineDispatcher) :
     LedgerStore {
 
@@ -142,6 +157,16 @@ class RoomLedgerStore(private val database: () -> ValoDatabase, private val ioDi
 
     override suspend fun deleteInstrumentChoice(instrumentId: String) = withContext(ioDispatcher) {
         database().instrumentChoiceDao().delete(instrumentId)
+    }
+
+    override suspend fun ledgerInputs(): List<StoredInput> = withContext(ioDispatcher) {
+        database().ledgerInputDao().getAll().map { StoredInput(it.id, it.kind, it.body) }
+    }
+
+    override suspend fun saveLedgerInputs(inputs: List<StoredInput>) = withContext(ioDispatcher) {
+        if (inputs.isNotEmpty()) {
+            database().ledgerInputDao().upsertAll(inputs.map { LedgerInputEntity(it.id, it.kind, it.body) })
+        }
     }
 
     override suspend fun clearAll() = withContext(ioDispatcher) { database().clearAllTables() }

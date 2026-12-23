@@ -213,6 +213,31 @@ class MigrationTest {
         assertEquals(emptyList<Any>(), database.coolingOffDao().getAll())
     }
 
+    /** Version 6 gains an empty table of stored ledger inputs; the goals stay. */
+    @Test
+    fun version6GainsEmptyLedgerInputs() = runTest {
+        helper.createDatabase(TEST_DB, 6).apply {
+            execSQL(
+                "INSERT INTO goals (id, name, target_minor, currency, target_date, tracking, priority) " +
+                    "VALUES ('g1', 'Trip', 5000000, 'INR', 20819, 'VIRTUAL_ENVELOPE', 'NORMAL')",
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB, 7, true, ValoMigrations.MIGRATION_6_7).close()
+
+        val database = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            ValoDatabase::class.java,
+            TEST_DB,
+        ).addMigrations(*ValoMigrations.ALL).build().also(opened::add)
+
+        val store = RoomLedgerStore({ database }, Dispatchers.IO)
+        assertEquals(emptyList<StoredInput>(), store.ledgerInputs())
+        store.saveLedgerInputs(listOf(StoredInput("m1", "notification", "{}")))
+        assertEquals(listOf(StoredInput("m1", "notification", "{}")), store.ledgerInputs())
+        assertEquals(listOf("g1"), database.goalDao().getAll().map { it.id })
+    }
+
     private companion object {
         const val TEST_DB = "migration-test.db"
     }
