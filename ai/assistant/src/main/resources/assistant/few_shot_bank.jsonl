@@ -130,3 +130,11 @@
 {"id": "en-recurring-130", "language": "en", "question": "Which subscriptions do I have right now?", "reply": {"tool": "get_recurring", "args": {}}}
 {"id": "en-refund-131", "language": "en", "question": "Has the refund for my cancelled order arrived?", "reply": {"tool": "get_pending_refunds", "args": {}}}
 {"id": "en-goal-132", "language": "en", "question": "How much longer until my savings goal is done?", "reply": {"tool": "get_goal_status", "args": {}}}
+{"id": "en-balance-133", "language": "en", "question": "Spending looks normal, so why is there so little left in the bank?", "reply": {"tool": "explain_balance_change", "args": {"range": "this_month"}}}
+{"id": "en-balance-134", "language": "en", "question": "Which big payments drained the account last month?", "reply": {"tool": "explain_balance_change", "args": {"range": "last_month"}}}
+{"id": "en-balance-135", "language": "en", "question": "Over the past 90 days, what made my balance fall?", "reply": {"tool": "explain_balance_change", "args": {"range": "last_90_days"}}}
+{"id": "en-balance-136", "language": "en", "question": "Why is there so little left in my account?", "reply": {"tool": "explain_balance_change", "args": {"range": "this_month"}}}
+{"id": "en-balance-137", "language": "en", "question": "Account breakdown please: why is it lower than 30 days ago?", "reply": {"tool": "explain_balance_change", "args": {"range": "last_30_days"}}}
+{"id": "en-balance-138", "language": "en", "question": "My balance went down this year. What's behind it?", "reply": {"tool": "explain_balance_change", "args": {"range": "this_year"}}}
+{"id": "en-balance-139", "language": "en", "question": "Walk me through how my balance changed since payday.", "reply": {"tool": "explain_balance_change", "args": {"range": "since_payday"}}}
+{"id": "en-unexplained-140", "language": "en", "question": "How much money is missing from my records this week?", "reply": {"tool": "get_unexplained_outflows", "args": {"range": "this_week"}}}

@@ -172,6 +172,36 @@ internal object IndiaChatExamples {
             HINGLISH,
         ),
         ChatExample(
+            "Pichle mahine saare paise kidhar chale gaye?",
+            """{"tool": "explain_balance_change", "args": {"range": "last_month"}}""",
+            HINGLISH,
+        ),
+        ChatExample(
+            "Salary ke baad account khaali kaise ho gaya?",
+            """{"tool": "explain_balance_change", "args": {"range": "since_payday"}}""",
+            HINGLISH,
+        ),
+        ChatExample(
+            "Is saal balance mein itni girawat kyun aayi?",
+            """{"tool": "explain_balance_change", "args": {"range": "this_year"}}""",
+            HINGLISH,
+        ),
+        ChatExample(
+            "Pichle 90 din mein account se paisa kaise nikla, samjha do",
+            """{"tool": "explain_balance_change", "args": {"range": "last_90_days"}}""",
+            HINGLISH,
+        ),
+        ChatExample(
+            "Mere bank mein itne kam paise kyun bache hain?",
+            """{"tool": "explain_balance_change", "args": {"range": "this_month"}}""",
+            HINGLISH,
+        ),
+        ChatExample(
+            "Kitna kharcha record mein nahi aaya is mahine?",
+            """{"tool": "get_unexplained_outflows", "args": {"range": "this_month"}}""",
+            HINGLISH,
+        ),
+        ChatExample(
             "Is mahine shopping pichle mahine se zyada hui kya?",
             """{"tool": "compare_periods", "args": {"range_a": "this_month", "range_b": "last_month", """ +
                 """"view": "spent", "filter": {"categories": ["shopping"]}}}""",
