@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- W-01. Redrawn when the ledger changes while Valo runs; the system also refreshes it every
+     3 hours, so the days to payday roll over without keeping anything awake. Home screen and lock
+     screen (where amounts hide by default). Android 12+ sizes it by cells; older launchers use the
+     minimum sizes. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:configure="com.manikant.valo.feature.widgets.impl.WidgetSettingsActivity"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:minWidth="180dp"
+    android:minHeight="80dp"
+    android:minResizeWidth="150dp"
+    android:minResizeHeight="60dp"
+    android:previewImage="@drawable/widget_valo_happy"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="3"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="10800000"
+    android:widgetCategory="home_screen|keyguard"
+    android:widgetFeatures="reconfigurable|configuration_optional"
+    tools:ignore="UnusedAttribute" />

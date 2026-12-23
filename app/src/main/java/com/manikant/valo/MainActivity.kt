@@ -37,6 +37,7 @@ import com.manikant.valo.core.ui.money.defaultNumberingStyle
 import com.manikant.valo.feature.alerts.api.AlertLaunch
 import com.manikant.valo.feature.assistant.api.ScamCheckRoute
 import com.manikant.valo.feature.lock.impl.AppLockGate
+import com.manikant.valo.navigation.ValoDeepLinks
 import com.manikant.valo.shell.ValoApp
 import com.manikant.valo.startup.StartupViewModel
 import com.manikant.valo.startup.splashFlight
@@ -56,6 +57,9 @@ class MainActivity : ComponentActivity() {
     /** A message shared to Valo (W-03) that scam check hasn't opened yet. */
     private val sharedText = MutableStateFlow<String?>(null)
 
+    /** The screen a `valo://` address asked for (the widget, W-01; app shortcuts, W-02), not opened yet. */
+    private val deepLink = MutableStateFlow<Any?>(null)
+
     /** The alert a tapped notification is for, until the shell has opened it. */
     private val openedAlert = MutableStateFlow<String?>(null)
 
@@ -65,6 +69,7 @@ class MainActivity : ComponentActivity() {
         // Only a fresh start: after a configuration change the screen it opened is already there.
         if (savedInstanceState == null) {
             sharedText.value = intent.sharedText()
+            deepLink.value = intent.deepLinkRoute()
             openedAlert.value = intent.getStringExtra(AlertLaunch.EXTRA_ALERT_ID)
         }
 
@@ -89,11 +94,14 @@ class MainActivity : ComponentActivity() {
                     AppLockGate {
                         val shared by sharedText.collectAsState()
                         val alert by openedAlert.collectAsState()
+                        val link by deepLink.collectAsState()
                         ValoApp(
                             sharedText = shared,
                             onSharedTextOpened = { sharedText.value = null },
                             openAlert = alert,
                             onAlertOpened = { openedAlert.value = null },
+                            deepLink = link,
+                            onDeepLinkOpened = { deepLink.value = null },
                         )
                     }
                 }
@@ -105,8 +113,13 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         intent.sharedText()?.let { sharedText.value = it }
+        intent.deepLinkRoute()?.let { deepLink.value = it }
         intent.getStringExtra(AlertLaunch.EXTRA_ALERT_ID)?.let { openedAlert.value = it }
     }
+
+    /** The route of a `valo://` address in the deep-link table (W-01, W-02), or `null`. */
+    private fun Intent.deepLinkRoute(): Any? =
+        takeIf { it.action == Intent.ACTION_VIEW }?.let { ValoDeepLinks.resolve(it.dataString) }
 
     /** The text of a plain-text share (W-03: "Check for scam"), cut to what scam check takes. */
     private fun Intent.sharedText(): String? = takeIf { it.action == Intent.ACTION_SEND && it.type == "text/plain" }

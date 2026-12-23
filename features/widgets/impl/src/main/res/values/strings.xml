@@ -1,6 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widgets_title">Home-screen widget</string>
-    <string name="widgets_empty_title">The widget is on its way</string>
-    <string name="widgets_empty_body">You\'ll be able to add Valo to your home screen and see today\'s safe-to-spend at a glance, hidden while the phone is locked.</string>
+    <string name="widgets_intro">Add Valo to your home screen to see today\'s safe-to-spend and the days to payday at a glance. Tap it to open Home.</string>
+    <string name="widgets_hide_title">Hide the amount</string>
+    <string name="widgets_hide_when_locked">On the lock screen only</string>
+    <string name="widgets_hide_always">Always</string>
+    <string name="widgets_hide_never">Never</string>
+    <string name="widgets_hide_privacy_note">While privacy mode is on, the widget always hides the amount.</string>
+
+    <string name="widget_name">Safe to spend</string>
+    <string name="widget_description">Today\'s safe-to-spend and the days to payday, from the ledger on this phone.</string>
+    <string name="widget_safe_title">Safe to spend today</string>
+    <string name="widget_unavailable">Not worked out yet</string>
+    <string name="widget_unavailable_body">Open Valo to see why</string>
+    <string name="widget_payday_today">Payday today</string>
+    <plurals name="widget_payday_in">
+        <item quantity="one">Payday in %d day</item>
+        <item quantity="other">Payday in %d days</item>
+    </plurals>
+    <string name="widget_amount_hidden">Amount hidden</string>
+    <string name="widget_mood_idle">Valo</string>
+    <string name="widget_mood_happy">Valo, smiling</string>
+    <string name="widget_mood_concerned">Valo, a little concerned</string>
 </resources>

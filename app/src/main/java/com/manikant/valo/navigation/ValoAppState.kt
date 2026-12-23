@@ -46,6 +46,19 @@ internal class ValoAppState(val navController: NavHostController) {
         }
     }
 
+    /**
+     * Opens [route] from outside the app (a deep link): a main section as the bottom bar would
+     * switch to it, any other screen as a full screen on top.
+     */
+    fun navigateToRoute(route: Any) {
+        val section = TopLevelDestination.entries.firstOrNull { it.route == route }
+        if (section != null) {
+            navigateToTopLevel(section)
+        } else {
+            navController.navigate(route) { launchSingleTop = true }
+        }
+    }
+
     /** N-01, from the bell. */
     fun navigateToAlerts() = navController.navigate(AlertsRoute) { launchSingleTop = true }
 

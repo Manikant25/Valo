@@ -33,7 +33,8 @@ import com.manikant.valo.feature.widgets.impl.widgetsScreen
  *   goal editor, budgets, dues calendar, subscriptions, "Can I afford it?" and cooling-off list
  *   (P-02, P-04 to P-08) open from P-01 the same way.
  * - Onboarding and the widget's options are registered but not linked from any screen yet: setup
- *   (O-01) and the widget (W-01) will open them. App lock (L-01) is no destination: `MainActivity`
+ *   (O-01) will open the first, and Settings the widget's options (the launcher already opens them
+ *   through the widget's own settings activity). App lock (L-01) is no destination: `MainActivity`
  *   draws it over this whole NavHost, so no route or deep link gets past it.
  * - Settings shows the lock feature's Security section (T-04).
  * - Debug builds add the developer screens and their entry on Home and in Settings ([DeveloperScreens]).
