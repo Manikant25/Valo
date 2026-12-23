@@ -9,6 +9,9 @@ interface WrappedKeyStorage {
     fun read(): ByteArray?
 
     fun write(blob: ByteArray)
+
+    /** Removes the blob; does nothing when there is none. */
+    fun delete()
 }
 
 /**
@@ -18,6 +21,11 @@ interface WrappedKeyStorage {
 class FileWrappedKeyStorage(private val file: () -> File) : WrappedKeyStorage {
 
     override fun read(): ByteArray? = file().takeIf { it.exists() }?.readBytes()
+
+    override fun delete() {
+        val target = file()
+        if (target.exists() && !target.delete()) throw IOException("Couldn't delete the wrapped key")
+    }
 
     override fun write(blob: ByteArray) {
         val target = file()

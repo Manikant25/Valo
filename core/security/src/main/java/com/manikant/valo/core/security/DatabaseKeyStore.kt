@@ -18,7 +18,8 @@ class DatabaseKeyStore(
     private val storage: WrappedKeyStorage,
     private val wrapper: AesGcmKeyWrapper,
     private val random: SecureRandom,
-) : DatabaseKeySource {
+) : DatabaseKeySource,
+    DatabaseKeyEraser {
 
     @Synchronized
     override fun passphrase(createIfMissing: Boolean): ByteArray {
@@ -28,6 +29,13 @@ class DatabaseKeyStore(
             createIfMissing -> create()
             else -> throw DatabaseKeyException(Reason.NO_STORED_KEY)
         }
+    }
+
+    /** The Keystore key first (the real shredding: it never leaves the hardware), then the blob it wrapped. */
+    @Synchronized
+    override fun erase() {
+        wrapper.deleteKey()
+        storage.delete()
     }
 
     private fun create(): ByteArray {
