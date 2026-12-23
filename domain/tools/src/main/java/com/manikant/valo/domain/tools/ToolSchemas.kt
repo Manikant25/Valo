@@ -105,8 +105,17 @@ data class ArgSpec(
     }
 }
 
-/** One tool: its name, what it returns (for the prompt) and its arguments. */
-data class ToolSpec(val name: String, val returns: String, val args: List<ArgSpec> = emptyList()) {
+/**
+ * One tool: its name, what it returns and its arguments. [hint] says, in the prompt's tool list,
+ * which questions it answers; only tools the model confuses with another have one, since every
+ * word of the list is read before each question.
+ */
+data class ToolSpec(
+    val name: String,
+    val returns: String,
+    val args: List<ArgSpec> = emptyList(),
+    val hint: String? = null,
+) {
     fun arg(name: String): ArgSpec? = args.firstOrNull { it.name == name }
 }
 
@@ -159,6 +168,13 @@ object ToolSchemas {
     const val GET_UNEXPLAINED_OUTFLOWS = "get_unexplained_outflows"
     const val LIST_TRANSACTIONS = "list_transactions"
 
+    /**
+     * "Why is my balance low", "where did the money go": the model read these as spend questions
+     * (#141). A balance falls by more than spending (card bills, EMIs, transfers), and only this
+     * tool reconciles it. Short, since every question reads it: the filter line was cut to pay for it.
+     */
+    private const val BALANCE_HINT = "why balance fell, where money went"
+
     /** `list_transactions` returns at most this many rows. */
     const val MAX_LIST_LIMIT = 20L
 
@@ -185,6 +201,7 @@ object ToolSchemas {
             EXPLAIN_BALANCE_CHANGE,
             "Largest outflows by kind (bill payments, EMIs, failed debits, purchases)",
             listOf(ArgSpec("instrument", ArgType.INSTRUMENT), range),
+            hint = BALANCE_HINT,
         ),
         ToolSpec(
             CHECK_AFFORDABILITY,
@@ -238,13 +255,12 @@ object ToolSchemas {
         appendLine("Tools:")
         tools.forEach { tool ->
             val args = tool.args.joinToString(", ") { if (it.required) it.name else "${it.name}?" }
-            appendLine("- ${tool.name}($args)")
+            appendLine("- ${tool.name}($args)" + tool.hint?.let { ": $it" }.orEmpty())
         }
         appendLine("Values:")
         ToolEnum.entries.forEach { appendLine("- ${it.wire}: ${it.values.joinToString("|")}") }
-        append("- filter: keys ")
+        append("""- filter: {"categories": ["emi_loans"]}; keys """)
         append(FilterKey.entries.joinToString(", ") { it.wire })
-        append(""", each a list. Example: "filter": {"categories": ["emi_loans"]}""")
     }
 
     /**
@@ -353,6 +369,7 @@ object ToolSchemas {
                     addJsonObject {
                         put("name", tool.name)
                         put("returns", tool.returns)
+                        tool.hint?.let { put("hint", it) }
                         putJsonObject("args") { tool.args.forEach { put(it.name, seedArg(it)) } }
                     }
                 }

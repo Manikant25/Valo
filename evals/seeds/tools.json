@@ -151,6 +151,7 @@
     {
       "name": "explain_balance_change",
       "returns": "Largest outflows by kind (bill payments, EMIs, failed debits, purchases)",
+      "hint": "why balance fell, where money went",
       "args": {
         "instrument": {
           "type": "instrument"
