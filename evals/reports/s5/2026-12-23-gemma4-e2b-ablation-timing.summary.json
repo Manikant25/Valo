@@ -1,0 +1,629 @@
+{
+ "meta": {
+  "date": "2026-12-23",
+  "model": "gemma4-e2b",
+  "label": "timing",
+  "questions": 33,
+  "asked": 27,
+  "per_category": 3,
+  "configs": [
+   "retrieved+snapshot",
+   "fixed+snapshot",
+   "none+snapshot",
+   "retrieved+no-snapshot",
+   "fixed+no-snapshot",
+   "none+no-snapshot"
+  ],
+  "llama_server": "version: 1.1.1 (build 12977, commit 1579b0254)",
+  "commit": "55afca7",
+  "seconds": 163
+ },
+ "configs": {
+  "retrieved+snapshot": {
+   "metrics": {
+    "tool_selection": 0.8519,
+    "argument_accuracy": 1.0,
+    "grounding_first_try": 1.0,
+    "unbacked_answers": 0,
+    "answered": 1.0,
+    "covers_must_cover": 0.6296,
+    "answer_p50_ms": 873.0,
+    "answer_p90_ms": 1156.4,
+    "ttft_p50_ms": 151.5,
+    "ttft_p90_ms": 169.9,
+    "first_prefill_tokens_mean": 488.1,
+    "tool_calls_per_question": 1.04,
+    "model_turns_per_question": 2.04
+   },
+   "breakdown": {
+    "by category": {
+     "affordability": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.0,
+      "n": 3
+     },
+     "comparison": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "explain_balance": {
+      "tool_selection": 0.0,
+      "argument_accuracy": null,
+      "covers_must_cover": 0.0,
+      "n": 3
+     },
+     "forgotten": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.6667,
+      "n": 3
+     },
+     "fuzzy_concept": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "goal": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "owed": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "recurring": {
+      "tool_selection": 0.6667,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.0,
+      "n": 3
+     },
+     "total_picture": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     }
+    },
+    "by language": {
+     "en": {
+      "tool_selection": 0.8519,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.6296,
+      "n": 27
+     }
+    }
+   },
+   "misses": [
+    "q-balance-01",
+    "q-balance-02",
+    "q-balance-03",
+    "q-recur-02"
+   ],
+   "seconds": 27
+  },
+  "fixed+snapshot": {
+   "metrics": {
+    "tool_selection": 0.8519,
+    "argument_accuracy": 1.0,
+    "grounding_first_try": 1.0,
+    "unbacked_answers": 0,
+    "answered": 1.0,
+    "covers_must_cover": 0.5926,
+    "answer_p50_ms": 854.0,
+    "answer_p90_ms": 1125.8,
+    "ttft_p50_ms": 151.4,
+    "ttft_p90_ms": 173.2,
+    "first_prefill_tokens_mean": 469.3,
+    "tool_calls_per_question": 1.04,
+    "model_turns_per_question": 2.04
+   },
+   "breakdown": {
+    "by category": {
+     "affordability": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.0,
+      "n": 3
+     },
+     "comparison": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "explain_balance": {
+      "tool_selection": 0.0,
+      "argument_accuracy": null,
+      "covers_must_cover": 0.0,
+      "n": 3
+     },
+     "forgotten": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.6667,
+      "n": 3
+     },
+     "fuzzy_concept": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "goal": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "owed": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.6667,
+      "n": 3
+     },
+     "recurring": {
+      "tool_selection": 0.6667,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.0,
+      "n": 3
+     },
+     "total_picture": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     }
+    },
+    "by language": {
+     "en": {
+      "tool_selection": 0.8519,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.5926,
+      "n": 27
+     }
+    }
+   },
+   "misses": [
+    "q-balance-01",
+    "q-balance-02",
+    "q-balance-03",
+    "q-recur-01"
+   ],
+   "seconds": 26
+  },
+  "none+snapshot": {
+   "metrics": {
+    "tool_selection": 0.8519,
+    "argument_accuracy": 0.913,
+    "grounding_first_try": 1.0,
+    "unbacked_answers": 0,
+    "answered": 1.0,
+    "covers_must_cover": 0.5926,
+    "answer_p50_ms": 935.0,
+    "answer_p90_ms": 1380.0,
+    "ttft_p50_ms": 116.7,
+    "ttft_p90_ms": 125.0,
+    "first_prefill_tokens_mean": 324.4,
+    "tool_calls_per_question": 1.07,
+    "model_turns_per_question": 2.07
+   },
+   "breakdown": {
+    "by category": {
+     "affordability": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 0.3333,
+      "covers_must_cover": 0.0,
+      "n": 3
+     },
+     "comparison": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "explain_balance": {
+      "tool_selection": 0.0,
+      "argument_accuracy": null,
+      "covers_must_cover": 0.0,
+      "n": 3
+     },
+     "forgotten": {
+      "tool_selection": 0.6667,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.6667,
+      "n": 3
+     },
+     "fuzzy_concept": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "goal": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "owed": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.6667,
+      "n": 3
+     },
+     "recurring": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.0,
+      "n": 3
+     },
+     "total_picture": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     }
+    },
+    "by language": {
+     "en": {
+      "tool_selection": 0.8519,
+      "argument_accuracy": 0.913,
+      "covers_must_cover": 0.5926,
+      "n": 27
+     }
+    }
+   },
+   "misses": [
+    "q-balance-01",
+    "q-balance-02",
+    "q-balance-03",
+    "q-afford-02",
+    "q-afford-03",
+    "q-forgot-02"
+   ],
+   "seconds": 29
+  },
+  "retrieved+no-snapshot": {
+   "metrics": {
+    "tool_selection": 0.8519,
+    "argument_accuracy": 0.913,
+    "grounding_first_try": 1.0,
+    "unbacked_answers": 0,
+    "answered": 1.0,
+    "covers_must_cover": 0.6296,
+    "answer_p50_ms": 788.0,
+    "answer_p90_ms": 1051.8,
+    "ttft_p50_ms": 80.2,
+    "ttft_p90_ms": 92.1,
+    "first_prefill_tokens_mean": 167.7,
+    "tool_calls_per_question": 1.07,
+    "model_turns_per_question": 2.07
+   },
+   "breakdown": {
+    "by category": {
+     "affordability": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.0,
+      "n": 3
+     },
+     "comparison": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "explain_balance": {
+      "tool_selection": 0.3333,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.0,
+      "n": 3
+     },
+     "forgotten": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "fuzzy_concept": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "goal": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 0.3333,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "owed": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.6667,
+      "n": 3
+     },
+     "recurring": {
+      "tool_selection": 0.3333,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.0,
+      "n": 3
+     },
+     "total_picture": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     }
+    },
+    "by language": {
+     "en": {
+      "tool_selection": 0.8519,
+      "argument_accuracy": 0.913,
+      "covers_must_cover": 0.6296,
+      "n": 27
+     }
+    }
+   },
+   "misses": [
+    "q-balance-02",
+    "q-balance-03",
+    "q-goal-01",
+    "q-goal-03",
+    "q-recur-01",
+    "q-recur-02"
+   ],
+   "seconds": 24
+  },
+  "fixed+no-snapshot": {
+   "metrics": {
+    "tool_selection": 0.8148,
+    "argument_accuracy": 0.9091,
+    "grounding_first_try": 1.0,
+    "unbacked_answers": 0,
+    "answered": 0.963,
+    "covers_must_cover": 0.6667,
+    "answer_p50_ms": 855.0,
+    "answer_p90_ms": 1417.4,
+    "ttft_p50_ms": 79.2,
+    "ttft_p90_ms": 89.0,
+    "first_prefill_tokens_mean": 150.5,
+    "tool_calls_per_question": 1.11,
+    "model_turns_per_question": 2.07
+   },
+   "breakdown": {
+    "by category": {
+     "affordability": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.3333,
+      "n": 3
+     },
+     "comparison": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "explain_balance": {
+      "tool_selection": 0.0,
+      "argument_accuracy": null,
+      "covers_must_cover": 0.0,
+      "n": 3
+     },
+     "forgotten": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "fuzzy_concept": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "goal": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 0.3333,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "owed": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.6667,
+      "n": 3
+     },
+     "recurring": {
+      "tool_selection": 0.3333,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.0,
+      "n": 3
+     },
+     "total_picture": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     }
+    },
+    "by language": {
+     "en": {
+      "tool_selection": 0.8148,
+      "argument_accuracy": 0.9091,
+      "covers_must_cover": 0.6667,
+      "n": 27
+     }
+    }
+   },
+   "misses": [
+    "q-balance-01",
+    "q-balance-02",
+    "q-balance-03",
+    "q-goal-01",
+    "q-goal-03",
+    "q-recur-01",
+    "q-recur-02"
+   ],
+   "seconds": 25
+  },
+  "none+no-snapshot": {
+   "metrics": {
+    "tool_selection": 0.7778,
+    "argument_accuracy": 1.0,
+    "grounding_first_try": 1.0,
+    "unbacked_answers": 0,
+    "answered": 1.0,
+    "covers_must_cover": 0.6296,
+    "answer_p50_ms": 969.0,
+    "answer_p90_ms": 1688.0,
+    "ttft_p50_ms": 46.8,
+    "ttft_p90_ms": 56.0,
+    "first_prefill_tokens_mean": 27.7,
+    "tool_calls_per_question": 1.22,
+    "model_turns_per_question": 2.22
+   },
+   "breakdown": {
+    "by category": {
+     "affordability": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.3333,
+      "n": 3
+     },
+     "comparison": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "explain_balance": {
+      "tool_selection": 0.0,
+      "argument_accuracy": null,
+      "covers_must_cover": 0.0,
+      "n": 3
+     },
+     "forgotten": {
+      "tool_selection": 0.6667,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.6667,
+      "n": 3
+     },
+     "fuzzy_concept": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "goal": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     },
+     "owed": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.6667,
+      "n": 3
+     },
+     "recurring": {
+      "tool_selection": 0.3333,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.0,
+      "n": 3
+     },
+     "total_picture": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "n": 3
+     }
+    },
+    "by language": {
+     "en": {
+      "tool_selection": 0.7778,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.6296,
+      "n": 27
+     }
+    }
+   },
+   "misses": [
+    "q-balance-01",
+    "q-balance-02",
+    "q-balance-03",
+    "q-forgot-02",
+    "q-recur-01",
+    "q-recur-02"
+   ],
+   "seconds": 30
+  }
+ },
+ "vs_retrieved_snapshot": {
+  "fixed+snapshot": {
+   "tool_selection": 0.0,
+   "argument_accuracy": 0.0,
+   "grounding_first_try": 0.0,
+   "unbacked_answers": 0,
+   "covers_must_cover": -3.7,
+   "ttft_p50_ms": -0.1,
+   "first_prefill_tokens_mean": -18.8,
+   "tool_calls_per_question": 0.0,
+   "answer_p50_ms": -19.0
+  },
+  "none+snapshot": {
+   "tool_selection": 0.0,
+   "argument_accuracy": -8.7,
+   "grounding_first_try": 0.0,
+   "unbacked_answers": 0,
+   "covers_must_cover": -3.7,
+   "ttft_p50_ms": -34.8,
+   "first_prefill_tokens_mean": -163.7,
+   "tool_calls_per_question": 0.0,
+   "answer_p50_ms": 62.0
+  },
+  "retrieved+no-snapshot": {
+   "tool_selection": 0.0,
+   "argument_accuracy": -8.7,
+   "grounding_first_try": 0.0,
+   "unbacked_answers": 0,
+   "covers_must_cover": 0.0,
+   "ttft_p50_ms": -71.3,
+   "first_prefill_tokens_mean": -320.4,
+   "tool_calls_per_question": 0.0,
+   "answer_p50_ms": -85.0
+  },
+  "fixed+no-snapshot": {
+   "tool_selection": -3.7,
+   "argument_accuracy": -9.1,
+   "grounding_first_try": 0.0,
+   "unbacked_answers": 0,
+   "covers_must_cover": 3.7,
+   "ttft_p50_ms": -72.3,
+   "first_prefill_tokens_mean": -337.6,
+   "tool_calls_per_question": 0.1,
+   "answer_p50_ms": -18.0
+  },
+  "none+no-snapshot": {
+   "tool_selection": -7.4,
+   "argument_accuracy": 0.0,
+   "grounding_first_try": 0.0,
+   "unbacked_answers": 0,
+   "covers_must_cover": 0.0,
+   "ttft_p50_ms": -104.7,
+   "first_prefill_tokens_mean": -460.4,
+   "tool_calls_per_question": 0.2,
+   "answer_p50_ms": 96.0
+  }
+ }
+}
