@@ -15,6 +15,8 @@ import com.manikant.valo.core.data.llm.LiteReason
 import com.manikant.valo.core.data.llm.LoadedExtractionModel
 import com.manikant.valo.core.data.llm.ModelAvailability
 import com.manikant.valo.core.data.llm.ModelUnavailableException
+import com.manikant.valo.feature.debug.impl.perf.ModelOverride
+import com.manikant.valo.feature.debug.impl.perf.PerfModelOverride
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -29,20 +31,42 @@ import java.io.File
  * so a native crash or an out-of-memory kill there leaves the app in lite mode instead of ending
  * it. One [RemoteLlmEngine] for the app's life: it counts the process's deaths, so a model that
  * keeps crashing isn't started again until the user retries ([resetFailures]).
+ *
+ * The #41 perf runs may load another file, backend or MTP setting ([apply]) and then put the
+ * app's own setup back. The runtime's counters are on only for them.
  */
-internal class LiteRtExtractionModel(private val context: Context) : ExtractionModel {
+internal class LiteRtExtractionModel(private val context: Context) :
+    ExtractionModel,
+    PerfModelOverride {
 
-    private val modelFile: File by lazy {
-        val root = context.getExternalFilesDir(null) ?: context.filesDir
-        File(File(root, LiteRtPlaygroundRuntime.MODELS_DIR), LiteRtPlaygroundRuntime.MODEL_FILE)
+    private val modelsDir: File by lazy {
+        File(context.getExternalFilesDir(null) ?: context.filesDir, LiteRtPlaygroundRuntime.MODELS_DIR)
     }
 
     private val integrity = LiteRtPlaygroundRuntime.GEMMA_4_E2B
 
-    override val version: String = integrity.sha256
+    @Volatile
+    private var override: ModelOverride? = null
+
+    private val modelFile: File get() = File(modelsDir, modelFileName())
+
+    /** Another file than the app's isn't the catalogue's: no SHA-256 check, and its own version. */
+    private val ownModel: Boolean get() = modelFileName() == LiteRtPlaygroundRuntime.MODEL_FILE
+
+    override val version: String
+        get() = override?.let { "perf/" + modelFileName() + "/" + it.backends.orEmpty().joinToString("+") }
+            ?: integrity.sha256
 
     @Volatile
     private var engine: RemoteLlmEngine? = null
+
+    override fun modelFileName(): String = override?.modelFile ?: LiteRtPlaygroundRuntime.MODEL_FILE
+
+    /** From the next load on; the host has unloaded the model before. */
+    override fun apply(override: ModelOverride?) {
+        this.override = override
+        engine = null
+    }
 
     override fun availability(): ModelAvailability =
         if (modelFile.isFile) ModelAvailability.Present else ModelAvailability.Missing(modelFile.absolutePath)
@@ -62,19 +86,31 @@ internal class LiteRtExtractionModel(private val context: Context) : ExtractionM
     }
 
     private suspend fun engine(): RemoteLlmEngine = engine ?: run {
+        val perf = override
+        val backends = perf?.backends?.map(::backend) ?: listOf(LiteRtBackend.Gpu, LiteRtBackend.Cpu)
+        val file = modelFile
         val config = LiteRtLlmConfig(
-            modelPath = modelFile.absolutePath,
-            backends = listOf(LiteRtBackend.Gpu, LiteRtBackend.Cpu),
-            modelIntegrity = integrity,
-            modelVersion = integrity.sha256,
+            modelPath = file.absolutePath,
+            backends = backends,
+            modelIntegrity = integrity.takeIf { ownModel },
+            modelVersion = if (ownModel) integrity.sha256 else file.name + ":" + file.length(),
             cacheDir = withContext(Dispatchers.IO) { liteRtCacheDir(context).absolutePath },
-            speculativeDecoding = true,
+            collectStats = perf?.collectStats ?: false,
+            speculativeDecoding = perf?.speculativeDecoding ?: true,
+            nativeLibraryDir = context.applicationInfo.nativeLibraryDir.takeIf { LiteRtBackend.Npu in backends },
         )
         RemoteLlmEngine(
             MessengerLlmTransport(context),
             LlmCapabilities(constrainedJson = true, forkReusesCache = true, reportsStats = config.collectStats),
             config.toParams(),
         ).also { engine = it }
+    }
+
+    private fun backend(name: String): LiteRtBackend = when (name.lowercase()) {
+        "cpu" -> LiteRtBackend.Cpu
+        "gpu" -> LiteRtBackend.Gpu
+        "npu" -> LiteRtBackend.Npu
+        else -> throw IllegalArgumentException("Unknown backend $name")
     }
 
     private fun reason(error: LlmLoadException): LiteReason = when (error.error) {

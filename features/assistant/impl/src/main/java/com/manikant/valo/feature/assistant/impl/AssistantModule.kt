@@ -11,7 +11,7 @@ import org.koin.dsl.module
 val assistantModule: Module = module {
     // The history screen tells the chat what it opened or deleted.
     single { ChatSwitch() }
-    viewModel { ChatViewModel(runtime = get(), history = get(), switch = get()) }
+    viewModel { ChatViewModel(runtime = get(), history = get(), switch = get(), trace = SystemChatTrace) }
     viewModel { ChatHistoryViewModel(history = get(), switch = get()) }
     viewModel { WhatValoKnowsViewModel(repository = get()) }
     // The shared message (W-03), if any, comes from the route.

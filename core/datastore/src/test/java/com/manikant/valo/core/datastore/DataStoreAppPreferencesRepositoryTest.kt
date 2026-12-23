@@ -32,6 +32,27 @@ class DataStoreAppPreferencesRepositoryTest {
     }
 
     @Test
+    fun aDebugBuildStartsWithLockAndScreenshotBlockingOffAndKeepsItsOwnChoice() = runTest {
+        // One file, as on a phone where a debug build is installed over data a release build wrote.
+        val store = createAppPreferencesDataStore(backgroundScope) { file }
+        val release = DataStoreAppPreferencesRepository(store)
+        val debug = DataStoreAppPreferencesRepository(store, debugBuild = true)
+        release.setAppLockEnabled(true)
+        release.setBlockScreenshots(true)
+
+        assertEquals(AppLockSettings(enabled = false, blockScreenshots = false), debug.preferences.first().appLock)
+
+        debug.setAppLockEnabled(true)
+        debug.setBlockScreenshots(true)
+        assertEquals(AppLockSettings(enabled = true, blockScreenshots = true), debug.preferences.first().appLock)
+
+        debug.setAppLockEnabled(false)
+        debug.setBlockScreenshots(false)
+        assertEquals(AppLockSettings(enabled = false, blockScreenshots = false), debug.preferences.first().appLock)
+        assertEquals(AppLockSettings(enabled = true, blockScreenshots = true), release.preferences.first().appLock)
+    }
+
+    @Test
     fun everySetterIsReadBack() = runTest {
         val repo = repository()
 

@@ -23,6 +23,7 @@ fun LiteRtLlmConfig.toParams(): Map<String, String> = buildMap {
     put(COLLECT_STATS, collectStats.toString())
     put(SPECULATIVE_DECODING, speculativeDecoding.toString())
     put(CANCEL_TIMEOUT_MILLIS, cancelTimeoutMillis.toString())
+    nativeLibraryDir?.let { put(NATIVE_LIBRARY_DIR, it) }
 }
 
 /** The config [toParams] wrote. Throws [IllegalArgumentException] for params it can't read. */
@@ -40,6 +41,7 @@ fun liteRtLlmConfig(params: Map<String, String>): LiteRtLlmConfig {
         collectStats = required(COLLECT_STATS).toBooleanStrict(),
         speculativeDecoding = required(SPECULATIVE_DECODING).toBooleanStrict(),
         cancelTimeoutMillis = required(CANCEL_TIMEOUT_MILLIS).toLong(),
+        nativeLibraryDir = params[NATIVE_LIBRARY_DIR],
     )
 }
 
@@ -54,3 +56,4 @@ private const val CPU_THREADS = "cpuThreads"
 private const val COLLECT_STATS = "collectStats"
 private const val SPECULATIVE_DECODING = "speculativeDecoding"
 private const val CANCEL_TIMEOUT_MILLIS = "cancelTimeoutMillis"
+private const val NATIVE_LIBRARY_DIR = "nativeLibraryDir"

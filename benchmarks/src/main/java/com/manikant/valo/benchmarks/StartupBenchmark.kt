@@ -21,6 +21,9 @@ import org.junit.runner.RunWith
  * ```
  *
  * Run on a real phone for numbers that mean anything; emulator results are indicative only.
+ * `python -m evals.harness.device_perf startup` runs it and checks the PROJECT §11 targets on
+ * `timeToInitialDisplayMs` (median, Baseline Profile): under 1.5 s, or 2.5 s on a phone with
+ * 4 GB of RAM or less.
  */
 @RunWith(AndroidJUnit4::class)
 class StartupBenchmark {

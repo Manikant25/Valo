@@ -2,6 +2,7 @@ package com.manikant.valo.debug
 
 import com.manikant.valo.core.data.assistant.ExampleEmbedderSource
 import com.manikant.valo.core.data.llm.ExtractionModel
+import com.manikant.valo.feature.debug.impl.perf.PerfModelOverride
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -15,7 +16,10 @@ import org.koin.dsl.module
 internal object ModelRuntime {
     val modules: List<Module> = listOf(
         module {
-            single<ExtractionModel> { LiteRtExtractionModel(androidContext()) }
+            single { LiteRtExtractionModel(androidContext()) }
+            single<ExtractionModel> { get<LiteRtExtractionModel>() }
+            // The #41 perf runs load other files and backends through the same model.
+            single<PerfModelOverride> { get<LiteRtExtractionModel>() }
             single<ExampleEmbedderSource> { LiteRtExampleEmbedder(androidContext()) }
         },
     )

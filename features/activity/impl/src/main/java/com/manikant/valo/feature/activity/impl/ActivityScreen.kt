@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.manikant.valo.core.designsystem.component.EmptyState
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
@@ -21,7 +23,8 @@ internal fun ActivityScreen(modifier: Modifier = Modifier) {
     // Nothing to list yet, so nothing opens a detail: on a wide screen the detail pane says what
     // will appear there.
     ValoListDetail(
-        modifier = modifier.testTag(ACTIVITY_TEST_TAG),
+        // Tags as resource ids: the scroll Macrobenchmark finds the screen with UI Automator.
+        modifier = modifier.semantics { testTagsAsResourceId = true }.testTag(ACTIVITY_TEST_TAG),
         list = {
             EmptyState(
                 title = stringResource(R.string.activity_empty_title),

@@ -1,0 +1,103 @@
+"""The #41 device-run driver's pure parts: targets, the sweep plan, Macrobenchmark's JSON, the tables."""
+
+from __future__ import annotations
+
+from evals.harness import device_perf as dp
+
+
+def test_cold_start_target_depends_on_ram():
+    assert dp.meminfo_total_mb("MemTotal:       11522132 kB\nMemFree: 1 kB\n") == 11252
+    assert dp.meminfo_total_mb("nothing") is None
+    assert dp.cold_start_target_ms(11252) == 1500
+    assert dp.cold_start_target_ms(3700) == 2500  # A "4 GB" phone.
+    assert dp.cold_start_target_ms(None) == 1500
+
+
+def test_packages_per_flavor():
+    assert dp.package("play") == "com.manikant.valo"
+    assert dp.package("full") == "com.manikant.valo.full"
+
+
+def test_perf_config_becomes_string_extras():
+    extras = dp.PerfConfig(name="t1", backend="gpu", model="m.litertlm", mtp="off", cool_s=60).extras()
+    pairs = dict(zip(extras[1::3], extras[2::3]))
+    assert set(extras[0::3]) == {"--es"}
+    assert pairs == {"out": "t1", "count": "20", "backend": "gpu", "mtp": "off", "delayS": "0", "coolS": "60",
+                     "gapMs": "0", "model": "m.litertlm"}
+    assert "model" not in dp.PerfConfig(name="t2").extras()
+
+
+def test_sweep_varies_mtp_only_on_gpu():
+    plan = dp.sweep_plan(["cpu", "gpu", "npu"], [None, "other q4.litertlm"], ["on", "off"], count=20, cool_s=120,
+                         stamp="s")
+    names = [c.name for c in plan]
+    assert names == [
+        "sweep-s-cpu-default-model", "sweep-s-gpu-default-model-mtpon", "sweep-s-gpu-default-model-mtpoff",
+        "sweep-s-npu-default-model",
+        "sweep-s-cpu-other_q4", "sweep-s-gpu-other_q4-mtpon", "sweep-s-gpu-other_q4-mtpoff", "sweep-s-npu-other_q4",
+    ]
+    assert {c.cool_s for c in plan} == {120}
+    assert plan[4].model == "other q4.litertlm"
+    assert [c.mtp for c in dp.sweep_plan(["gpu"], [None], ["default"], count=1, cool_s=0, stamp="s")] == ["default"]
+
+
+MACRO = {
+    "benchmarks": [
+        {"name": "startupBaselineProfile", "className": "com.manikant.valo.benchmarks.StartupBenchmark",
+         "metrics": {"timeToInitialDisplayMs": {"minimum": 400, "maximum": 600, "median": 480.5},
+                     "timeToFullDisplayMs": {"median": 900.0}}},
+        {"name": "startupNoCompilation", "className": "com.manikant.valo.benchmarks.StartupBenchmark",
+         "metrics": {"timeToInitialDisplayMs": {"median": 1900.0}}},
+        {"name": "homeScroll", "className": "com.manikant.valo.benchmarks.ScrollBenchmark",
+         "sampledMetrics": {"frameDurationCpuMs": {"P50": 4.1, "P90": 7.9, "P95": 9.0, "P99": 14.2},
+                            "frameOverrunMs": {"P50": -10.0, "P90": -4.5, "P99": 3.0}}},
+        {"name": "firstToken", "className": "com.manikant.valo.benchmarks.ChatFirstTokenBenchmark",
+         "metrics": {"ValoChatFirstTokenFirstMs": {"median": 1234.0}, "ValoChatAnswerFirstMs": {"median": 9000.0}}},
+    ],
+}
+
+
+def test_macrobenchmark_json_becomes_rows_and_tables():
+    rows = dp.benchmark_results(MACRO)
+    assert rows[0] == {"test": "startupBaselineProfile", "class": "StartupBenchmark", "timeToInitialDisplayMs": 480.5,
+                       "timeToFullDisplayMs": 900.0}
+    assert rows[2]["frameDurationCpuMs_p90"] == 7.9
+    assert "frameDurationCpuMs_p95" not in rows[2]
+
+    headers, startup = dp.startup_table(rows, 1500)
+    assert headers[-1] == "target < 1500 ms"
+    assert startup == [["startupBaselineProfile", "480", "900", "met"], ["startupNoCompilation", "1,900", "-", "-"]]
+    assert dp.startup_table(rows, 400)[1][0][-1] == "MISSED"
+
+    assert dp.scroll_table(rows)[1] == [["homeScroll", "4.1", "7.9", "14.2", "-10.0", "-4.5", "3.0"]]
+    assert dp.first_token_table(rows)[1] == [["firstToken", "1,234", "9,000"]]
+
+
+def test_perf_summary_row_and_render():
+    summary = {
+        "name": "thermal-auto", "backend": "GPU", "model_file": "m.litertlm", "load_ms": 6768,
+        "metrics": {"questions": 20, "tool_selection": 0.95, "argument_accuracy": 1.0, "ttft_p50_ms": 4639,
+                    "ttft_p90_ms": 5302, "total_p50_ms": 10025, "decode_tok_s_p50": 34.7, "decode_tok_s_min": 21.5,
+                    "slowdown": {"decode_tok_s_last5_over_first5": 1.1},
+                    "thermal": {"status_max": 0, "headroom_max": 0.91, "battery_temp_max_c": 35.6,
+                                "plugged_any": True}},
+    }
+    row = dp.perf_row(summary)
+    assert row[:7] == ["thermal-auto", "GPU", "m.litertlm", "6,768", 20, "95%", "100%"]
+    assert row[-2:] == ["yes", ""]
+    failed = dp.perf_row({"name": "sweep-npu", "error": "Model didn't load", "config": {"backend": "npu"}})
+    assert failed[1] == "npu" and failed[-1] == "Model didn't load" and failed[5] == "-"
+
+    table = dp.render(["a", "bb"], [["x", 1], ["yyy", 22]]).splitlines()
+    assert table == ["a   | bb", "----+---", "x   | 1 ", "yyy | 22"]
+
+
+def test_summary_reads_a_folder(tmp_path, capsys):
+    import json
+
+    (tmp_path / "x-benchmarkData.json").write_text(json.dumps(MACRO))
+    (tmp_path / "check.json").write_text(json.dumps({"ram_mb": 3700}))
+    (tmp_path / "run.summary.json").write_text(json.dumps({"name": "run", "metrics": {"questions": 3}}))
+    dp.cmd_summary(tmp_path)
+    out = capsys.readouterr().out
+    assert "target < 2500 ms" in out and "homeScroll" in out and "firstToken" in out and "run" in out

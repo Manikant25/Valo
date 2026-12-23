@@ -17,8 +17,12 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Which processor runs the model. */
-enum class LiteRtBackend { Cpu, Gpu }
+/**
+ * Which processor runs the model. [Npu] needs a model file compiled for the phone's NPU and the
+ * vendor's dispatch library; neither exists for the Fold4's SM8475, so there it fails to load. It
+ * is never in the app's default order, only asked for by the debug perf runs (#41).
+ */
+enum class LiteRtBackend { Cpu, Gpu, Npu }
 
 /**
  * @property modelPath absolute path of a `.litertlm` file, loaded on every backend that has no
@@ -50,6 +54,8 @@ enum class LiteRtBackend { Cpu, Gpu }
  *   after several forks (#72). On by default; the runtime's own default is off.
  * @property cancelTimeoutMillis how long a cancel or close waits for the runtime to confirm that a
  *   turn has stopped before going ahead anyway.
+ * @property nativeLibraryDir where the NPU backend looks for the vendor's dispatch library: the
+ *   app's `ApplicationInfo.nativeLibraryDir`. Only read for [LiteRtBackend.Npu]; null: the runtime's default.
  */
 data class LiteRtLlmConfig(
     val modelPath: String,
@@ -63,6 +69,7 @@ data class LiteRtLlmConfig(
     val collectStats: Boolean = false,
     val speculativeDecoding: Boolean = true,
     val cancelTimeoutMillis: Long = DEFAULT_CANCEL_TIMEOUT_MILLIS,
+    val nativeLibraryDir: String? = null,
 ) {
     init {
         require(backends.isNotEmpty()) { "backends must not be empty" }
@@ -101,9 +108,10 @@ data class LiteRtLlmConfig(
  * a warm load doesn't hash the file again. The app passes a [SharedPreferencesVerifiedModelStore];
  * the default forgets when the process ends.
  *
- * [unload] cancels running turns and closes every open session before it closes the engine, so
- * no conversation outlives the engine it runs on. Native init and close, and the file check, run
- * on [ioDispatcher].
+ * [unload] cancels running turns and closes every open session before it closes the engine, and
+ * waits for closes already in progress on other threads, so no conversation outlives the engine
+ * it runs on (#162). Unloading twice, or closing after an unload, does nothing. Native init and
+ * close, and the file check, run on [ioDispatcher].
  */
 class LiteRtLlmEngine internal constructor(
     private val config: LiteRtLlmConfig,

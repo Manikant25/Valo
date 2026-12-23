@@ -85,6 +85,13 @@ internal class FakeConversation(val id: String, private val engine: FakeEngine, 
     @Volatile
     var holdCancelConfirm = false
 
+    /**
+     * Hold [close] inside the runtime until the test calls [releaseClose], so it can check what
+     * happens while a conversation is being freed on another thread (#162).
+     */
+    @Volatile
+    var holdClose = false
+
     private val lock = Any()
 
     @Volatile
@@ -108,6 +115,8 @@ internal class FakeConversation(val id: String, private val engine: FakeEngine, 
     private val started = CountDownLatch(1)
     private val cancelRequested = CountDownLatch(1)
     private val cancelConfirmAllowed = CountDownLatch(1)
+    private val closeStarted = CountDownLatch(1)
+    private val closeAllowed = CountDownLatch(1)
 
     override fun send(prompt: String, options: GenerationOptions, callback: NativeTurnCallback) {
         val (alreadyCancelled, reply) = synchronized(lock) {
@@ -137,6 +146,12 @@ internal class FakeConversation(val id: String, private val engine: FakeEngine, 
 
     /** Lets a cancel held by [holdCancelConfirm] be confirmed. */
     fun confirmCancel() = cancelConfirmAllowed.countDown()
+
+    /** Waits until [close] has been called (and, with [holdClose], is held). */
+    fun awaitCloseStarted() = check(closeStarted.await(AWAIT_SECONDS, TimeUnit.SECONDS)) { "no close started" }
+
+    /** Lets a close held by [holdClose] go on. */
+    fun releaseClose() = closeAllowed.countDown()
 
     fun emit(text: String) = checkNotNull(synchronized(lock) { callback }).onText(text)
 
@@ -188,7 +203,13 @@ internal class FakeConversation(val id: String, private val engine: FakeEngine, 
 
     override fun stats(): GenerationStats? = null
 
-    override fun close() = synchronized(lock) {
+    override fun close() {
+        closeStarted.countDown()
+        if (holdClose) check(closeAllowed.await(AWAIT_SECONDS, TimeUnit.SECONDS)) { "close never released" }
+        closeNow()
+    }
+
+    private fun closeNow() = synchronized(lock) {
         check(!closed) { "Conversation is closed already." }
         check(!engine.closed) { "conversation closed after its engine" }
         closed = true

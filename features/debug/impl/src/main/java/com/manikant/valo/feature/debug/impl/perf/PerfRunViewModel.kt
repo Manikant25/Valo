@@ -1,0 +1,215 @@
+package com.manikant.valo.feature.debug.impl.perf
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.manikant.valo.core.data.llm.ExtractionModelHost
+import com.manikant.valo.core.data.llm.ModelStatus
+import com.manikant.valo.feature.debug.impl.playground.PlaygroundAssets
+import com.manikant.valo.feature.debug.impl.spotcheck.DeviceInfo
+import com.manikant.valo.feature.debug.impl.spotcheck.SpotCheckRunners
+import com.manikant.valo.feature.debug.impl.spotcheck.SpotCheckSubset
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+internal enum class PerfPhase { Waiting, Loading, Cooling, Running, Done, Failed }
+
+internal data class PerfRunUiState(
+    val name: String? = null,
+    val phase: PerfPhase = PerfPhase.Waiting,
+    val done: Int = 0,
+    val total: Int = 0,
+    val last: PerfRow? = null,
+    val error: String? = null,
+    /** Where the files are, once written. */
+    val directory: String? = null,
+)
+
+/**
+ * A perf run (#41), started by [PerfRunActivity] with the run's extras ([PerfRunConfig]): load the
+ * model as asked ([PerfModelOverride]), then ask N of the spot check's questions back to back
+ * through its runner, logging time to first token, decode speed, total time, tool selection and
+ * the phone's thermal state per question. When it ends, the app's own model setup is restored and
+ * `<name>.done` is written, also when the run failed (the summary says why).
+ */
+@Suppress("LongParameterList") // The run's inputs, its model, its probe and where its results go.
+internal class PerfRunViewModel(
+    private val extras: Map<String, String>,
+    runners: SpotCheckRunners,
+    private val assets: PlaygroundAssets,
+    private val host: ExtractionModelHost,
+    private val override: PerfModelOverride?,
+    private val probe: ThermalProbe,
+    private val files: PerfFiles,
+    private val device: () -> DeviceInfo,
+    private val ioDispatcher: CoroutineDispatcher,
+    private val clock: Clock = Clock.System,
+    private val nanoTime: () -> Long = System::nanoTime,
+) : ViewModel() {
+
+    private val mutableState = MutableStateFlow(PerfRunUiState())
+    val state: StateFlow<PerfRunUiState> = mutableState.asStateFlow()
+
+    private val runner = runners.create()
+
+    init {
+        viewModelScope.launch { run() }
+    }
+
+    @Suppress("TooGenericExceptionCaught") // Any failure is written to the summary, never thrown.
+    private suspend fun run() {
+        val started = clock.now()
+        val config = try {
+            PerfRunConfig.parse(extras)
+        } catch (e: IllegalArgumentException) {
+            fail(FALLBACK_NAME, started, null, describe(e))
+            return
+        }
+        mutableState.update { it.copy(name = config.out, total = config.count) }
+        val facts = RunFacts(config, started)
+        try {
+            execute(config, facts)
+        } catch (e: CancellationException) {
+            facts.error = "cancelled"
+            throw e
+        } catch (e: Exception) {
+            facts.error = describe(e)
+        } finally {
+            withContext(NonCancellable) { finish(facts) }
+        }
+    }
+
+    private suspend fun execute(config: PerfRunConfig, facts: RunFacts) {
+        val subset = withContext(ioDispatcher) { assets.read(SpotCheckSubset.FILE)?.let(SpotCheckSubset::parse) }
+        val questions = PerfQuestions.pick(subset?.questions.orEmpty(), config.count)
+        check(questions.isNotEmpty()) { "No spot-check questions packaged: a debug build carries them" }
+        val modelOverride = checkNotNull(override) { "This build has no model override" }
+
+        if (config.delaySeconds > 0) delay(config.delaySeconds * MILLIS_PER_SECOND)
+        phase(PerfPhase.Loading)
+        host.unload()
+        modelOverride.apply(config.override)
+        facts.overridden = true
+        host.retry()
+        facts.modelFile = modelOverride.modelFileName()
+        val loadStarted = nanoTime()
+        host.engine()
+        facts.loadMs = (nanoTime() - loadStarted) / NANOS_PER_MILLI
+        facts.modelVersion = host.version
+        val status = host.status.value
+        facts.backend = (status as? ModelStatus.Ready)?.backend
+        checkNotNull(facts.backend) { "Model didn't load: $status" }
+
+        phase(PerfPhase.Cooling)
+        val perf = PerfRun(runner::ask, probe)
+        val start = perf.coolDown(config.coolSeconds)
+        facts.start = start
+
+        phase(PerfPhase.Running)
+        perf.questions(questions, start, config.gapMillis) { row ->
+            facts.rows += row
+            withContext(ioDispatcher) { files.rows(config.out, facts.rows) }
+            mutableState.update { it.copy(done = row.index, last = row) }
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught") // Restoring is best effort; the run's result is written anyway.
+    private suspend fun finish(facts: RunFacts) {
+        try {
+            runner.close()
+            if (facts.overridden) {
+                host.unload()
+                override?.apply(null)
+                host.retry()
+            }
+        } catch (e: Exception) {
+            facts.error = facts.error ?: ("restore: " + describe(e))
+        }
+        val summary = summary(facts)
+        val directory = withContext(ioDispatcher) { files.finish(facts.config.out, summary) }
+        mutableState.update {
+            it.copy(
+                phase = if (facts.error == null) PerfPhase.Done else PerfPhase.Failed,
+                error = facts.error,
+                directory = directory,
+            )
+        }
+    }
+
+    private suspend fun fail(name: String, started: Instant, config: PerfRunConfig?, error: String) {
+        val facts = RunFacts(config ?: PerfRunConfig(out = name), started).also { it.error = error }
+        mutableState.update { it.copy(name = name) }
+        withContext(NonCancellable) {
+            val directory = withContext(ioDispatcher) { files.finish(name, summary(facts)) }
+            mutableState.update { it.copy(phase = PerfPhase.Failed, error = error, directory = directory) }
+        }
+    }
+
+    private fun summary(facts: RunFacts): JsonObject {
+        val info = device()
+        val config = facts.config
+        return buildJsonObject {
+            put("name", config.out)
+            put("started_at", facts.started.toString())
+            put("finished_at", clock.now().toString())
+            put("complete", facts.error == null && facts.rows.size == config.count)
+            put("error", facts.error)
+            putJsonObject("config") {
+                put("backend", config.backendLabel)
+                put("model", config.modelFile)
+                put("mtp", config.speculativeDecoding?.let { if (it) "on" else "off" } ?: "default")
+                put("count", config.count)
+                put("delay_s", config.delaySeconds)
+                put("cool_s", config.coolSeconds)
+                put("gap_ms", config.gapMillis)
+            }
+            put("backend", facts.backend)
+            put("model_file", facts.modelFile)
+            put("model_version", facts.modelVersion)
+            put("load_ms", facts.loadMs)
+            put("device", "${info.manufacturer} ${info.model}")
+            put("soc", info.soc)
+            put("android", info.android)
+            put("app_version", info.appVersion)
+            putJsonObject("metrics") {
+                PerfSummary(facts.rows, facts.start).toJson().forEach { (key, value) -> put(key, value) }
+            }
+        }
+    }
+
+    private fun phase(phase: PerfPhase) = mutableState.update { it.copy(phase = phase) }
+
+    /** What a run learnt on its way, for the summary. */
+    private class RunFacts(val config: PerfRunConfig, val started: Instant) {
+        val rows = mutableListOf<PerfRow>()
+        var start: ThermalSample? = null
+        var backend: String? = null
+        var modelFile: String? = null
+        var modelVersion: String? = null
+        var loadMs: Long? = null
+        var overridden = false
+        var error: String? = null
+    }
+
+    private companion object {
+        const val FALLBACK_NAME = "perf-invalid"
+        const val MILLIS_PER_SECOND = 1_000L
+        const val NANOS_PER_MILLI = 1_000_000L
+
+        fun describe(error: Throwable): String =
+            listOfNotNull(error::class.simpleName, error.message).joinToString(": ")
+    }
+}
