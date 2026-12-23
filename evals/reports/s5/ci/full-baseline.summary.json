@@ -10,7 +10,7 @@
   "snapshot": true,
   "llama_server": "version: 1.1.1-dev (build 12977, commit 1579b0254)",
   "model_file": "gemma-4-E2B-it-Q4_K_M.gguf",
-  "commit": "f6abe45",
+  "commit": "afb6b33",
   "machine": "Linux x86_64"
  },
  "targets": {
@@ -124,13 +124,13 @@
     "grounding_first_try": 0.9889,
     "unbacked_answers": 0,
     "answered": 1.0,
-    "covers_must_cover": 0.7889,
-    "covers_in_text": 0.6778,
-    "answer_p50_ms": 10512.0,
-    "answer_p90_ms": 13294.5,
-    "ttft_p50_ms": 4338.2,
-    "ttft_p90_ms": 4903.4,
-    "first_prefill_tokens_mean": 485.1,
+    "covers_must_cover": 0.8944,
+    "covers_in_text": 0.7556,
+    "answer_p50_ms": 6728.5,
+    "answer_p90_ms": 8399.0,
+    "ttft_p50_ms": 2873.0,
+    "ttft_p90_ms": 3216.4,
+    "first_prefill_tokens_mean": 485.3,
     "tool_calls_per_question": 1.01,
     "model_turns_per_question": 2.02
    },
@@ -139,8 +139,8 @@
      "affordability": {
       "tool_selection": 0.9,
       "argument_accuracy": 1.0,
-      "covers_must_cover": 0.35,
-      "covers_in_text": 0.35,
+      "covers_must_cover": 0.95,
+      "covers_in_text": 0.95,
       "n": 20
      },
      "comparison": {
@@ -181,8 +181,8 @@
      "owed": {
       "tool_selection": 1.0,
       "argument_accuracy": 1.0,
-      "covers_must_cover": 0.65,
-      "covers_in_text": 0.5,
+      "covers_must_cover": 1.0,
+      "covers_in_text": 0.6,
       "n": 20
      },
      "recurring": {
@@ -204,21 +204,21 @@
      "en": {
       "tool_selection": 0.9127,
       "argument_accuracy": 0.8783,
-      "covers_must_cover": 0.7619,
-      "covers_in_text": 0.6508,
+      "covers_must_cover": 0.8889,
+      "covers_in_text": 0.7381,
       "n": 126
      },
      "hinglish": {
       "tool_selection": 0.9074,
       "argument_accuracy": 0.8367,
-      "covers_must_cover": 0.8519,
-      "covers_in_text": 0.7407,
+      "covers_must_cover": 0.9074,
+      "covers_in_text": 0.7963,
       "n": 54
      }
     }
    },
    "notes": [
-    "180 questions in 1978 s; grounding: {'first_try': 178, 'template': 1, 'retried': 1}; failures: none",
+    "180 questions in 1256 s; grounding: {'first_try': 178, 'template': 1, 'retried': 1}; failures: none",
     "Speed is this desktop's (llama-server), not the phone's.",
     "Covers must cover: the answer gives each headline figure, and each list is in the words or on the result card under the answer; covers in text: the words alone."
    ],

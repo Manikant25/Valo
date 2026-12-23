@@ -10,7 +10,7 @@
   "snapshot": true,
   "llama_server": "version: 1.1.1-dev (build 12977, commit 1579b0254)",
   "model_file": "gemma-4-E2B-it-Q4_K_M.gguf",
-  "commit": "309ea75",
+  "commit": "f9d2a63",
   "machine": "Linux x86_64"
  },
  "targets": {
@@ -124,12 +124,12 @@
     "grounding_first_try": 0.963,
     "unbacked_answers": 0,
     "answered": 1.0,
-    "covers_must_cover": 0.8889,
-    "covers_in_text": 0.6296,
-    "answer_p50_ms": 11335.0,
-    "answer_p90_ms": 15696.2,
-    "ttft_p50_ms": 3701.6,
-    "ttft_p90_ms": 4307.8,
+    "covers_must_cover": 1.0,
+    "covers_in_text": 0.7407,
+    "answer_p50_ms": 10012.0,
+    "answer_p90_ms": 14209.0,
+    "ttft_p50_ms": 4098.2,
+    "ttft_p90_ms": 4838.7,
     "first_prefill_tokens_mean": 488.3,
     "tool_calls_per_question": 1.0,
     "model_turns_per_question": 2.04
@@ -139,8 +139,8 @@
      "affordability": {
       "tool_selection": 1.0,
       "argument_accuracy": 1.0,
-      "covers_must_cover": 0.0,
-      "covers_in_text": 0.0,
+      "covers_must_cover": 1.0,
+      "covers_in_text": 1.0,
       "n": 3
      },
      "comparison": {
@@ -204,14 +204,14 @@
      "en": {
       "tool_selection": 1.0,
       "argument_accuracy": 1.0,
-      "covers_must_cover": 0.8889,
-      "covers_in_text": 0.6296,
+      "covers_must_cover": 1.0,
+      "covers_in_text": 0.7407,
       "n": 27
      }
     }
    },
    "notes": [
-    "27 questions in 336 s; grounding: {'first_try': 26, 'template': 1}; failures: none",
+    "27 questions in 300 s; grounding: {'first_try': 26, 'template': 1}; failures: none",
     "Speed is this desktop's (llama-server), not the phone's.",
     "Covers must cover: the answer gives each headline figure, and each list is in the words or on the result card under the answer; covers in text: the words alone."
    ],
