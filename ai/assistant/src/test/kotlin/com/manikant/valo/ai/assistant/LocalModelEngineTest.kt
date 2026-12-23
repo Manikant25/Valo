@@ -73,7 +73,13 @@ class LocalModelEngineTest {
     private val badCall = """{"tool": "get_total_spend", "args": {"range": "december", "view": "spent"}}"""
 
     private fun engine(llm: ScriptedLlm, maxToolCalls: Int = LocalModelEngine.MAX_TOOL_CALLS): LocalModelEngine =
-        LocalModelEngine(llm, { ledger }, maxToolCalls = maxToolCalls, toolDispatcher = UnconfinedTestDispatcher())
+        LocalModelEngine(
+            llm,
+            { ledger },
+            maxToolCalls = maxToolCalls,
+            toolDispatcher = UnconfinedTestDispatcher(),
+            prepareDispatcher = UnconfinedTestDispatcher(),
+        )
 
     private suspend fun LocalModelEngine.events(question: String): List<AssistantEvent> =
         ask(AssistantRequest(question)).toList()
@@ -140,7 +146,7 @@ class LocalModelEngineTest {
         val llm = ScriptedLlm(spendCall, "You've spent ₹2,500.", constrained = true)
         val events = engine(llm).events("Spent?")
 
-        assertTrue(llm.parents.single().options.constrainedOutput)
+        assertTrue(llm.parents.all { it.options.constrainedOutput })
         assertEquals(listOf(true, false), llm.schemas.map { it != null })
         assertTrue(llm.schemas.first()!!.contains("\"answer\""))
         assertTrue(events.filterIsInstance<AssistantEvent.AnswerDelta>().size > 1)
@@ -156,21 +162,41 @@ class LocalModelEngineTest {
     }
 
     @Test
-    fun `the model loads once and every question forks the same prefilled parent`() = runTest {
+    fun `the model loads once and every question gets its own prefilled session, opened ahead`() = runTest {
         val llm = ScriptedLlm("First answer.", "Second answer.")
         val engine = engine(llm)
         engine.events("One?")
+        // The next question's session is open before it's asked.
+        assertEquals(2, llm.parents.size)
         val second = engine.events("Two?")
 
         assertFalse(second.contains(AssistantEvent.PreparingModel))
         assertEquals(1, llm.loads)
-        assertEquals(1, llm.parents.size)
-        val options = llm.parents.single().options
-        assertTrue(options.prefillSystemPrompt)
-        assertEquals(PromptBuilder().systemPrompt(), options.systemPrompt)
-        assertEquals(2, llm.forks.size)
-        assertTrue("each question's fork is closed", llm.forks.all { it.state == SessionState.Closed })
-        assertEquals(SessionState.Ready, llm.parents.single().state)
+        assertTrue("no forks: each fork shares the parent's KV cache (#161)", llm.forks.isEmpty())
+        assertEquals(3, llm.parents.size)
+        llm.parents.forEach {
+            assertTrue(it.options.prefillSystemPrompt)
+            assertEquals(PromptBuilder().systemPrompt(), it.options.systemPrompt)
+        }
+        assertEquals(listOf(SessionState.Closed, SessionState.Closed, SessionState.Ready), llm.parents.map { it.state })
+        // Each question's turns ran on its own session.
+        assertEquals(listOf(1, 1, 0), llm.parents.map { it.turns })
+    }
+
+    @Test
+    fun `a prepared session the model lost meanwhile is replaced, loading the model again`() = runTest {
+        val llm = ScriptedLlm("One.", "Two.")
+        val engine = engine(llm)
+        engine.events("One?")
+        llm.unload() // e.g. the model failed for extraction and was unloaded
+
+        val again = engine.events("Two?")
+
+        assertEquals(AssistantEvent.PreparingModel, again.first())
+        assertTrue(again.last() is AssistantEvent.Answered)
+        assertEquals(2, llm.loads)
+        assertEquals(SessionState.Closed, llm.parents[1].state)
+        assertEquals(1, llm.parents[2].turns)
     }
 
     @Test
@@ -277,7 +303,7 @@ class LocalModelEngineTest {
     }
 
     @Test
-    fun `stopping a question closes its fork only, and the next question works`() = runTest {
+    fun `stopping a question closes its session only, and the next question works`() = runTest {
         val llm = ScriptedLlm(ScriptedLlm.HANG, "Second answer.")
         val engine = engine(llm)
         val started = CompletableDeferred<Unit>()
@@ -289,11 +315,12 @@ class LocalModelEngineTest {
         job.cancel()
         testScheduler.advanceUntilIdle()
 
-        assertEquals(SessionState.Closed, llm.forks.single().state)
-        assertEquals(SessionState.Ready, llm.parents.single().state)
+        assertEquals(SessionState.Closed, llm.parents.first().state)
+        assertEquals(SessionState.Ready, llm.parents.last().state)
         val next = engine.events("Next?")
         assertTrue(next.last() is AssistantEvent.Answered)
         assertEquals(1, llm.loads)
+        assertEquals(1, llm.parents[1].turns)
     }
 
     @Test
@@ -304,25 +331,30 @@ class LocalModelEngineTest {
         engine.release()
 
         assertFalse(llm.isLoaded)
-        assertEquals(SessionState.Closed, llm.parents.single().state)
+        assertTrue(llm.parents.all { it.state == SessionState.Closed })
         val again = engine.events("Two?")
         assertEquals(AssistantEvent.PreparingModel, again.first())
         assertEquals(2, llm.loads)
-        assertEquals(2, llm.parents.size)
+        assertEquals(1, llm.parents[2].turns)
     }
 
     @Test
-    fun `a shared model stays loaded on release, and the next question opens a new parent`() = runTest {
+    fun `a shared model stays loaded on release, which closes the prepared session`() = runTest {
         val llm = ScriptedLlm("One.", "Two.")
-        val engine =
-            LocalModelEngine(llm, { ledger }, toolDispatcher = UnconfinedTestDispatcher(), unloadOnRelease = false)
+        val engine = LocalModelEngine(
+            llm,
+            { ledger },
+            toolDispatcher = UnconfinedTestDispatcher(),
+            unloadOnRelease = false,
+            prepareDispatcher = UnconfinedTestDispatcher(),
+        )
         engine.events("One?")
         engine.release()
 
         assertTrue(llm.isLoaded)
-        assertEquals(SessionState.Closed, llm.parents.single().state)
+        assertTrue(llm.parents.all { it.state == SessionState.Closed })
         assertTrue(engine.events("Two?").last() is AssistantEvent.Answered)
-        assertEquals(2, llm.parents.size)
+        assertEquals(1, llm.parents[2].turns)
         assertEquals(1, llm.loads)
     }
 
@@ -362,9 +394,13 @@ class LocalModelEngineTest {
         inner class ScriptedSession(val options: SessionOptions) : LlmSession {
             override var state: SessionState = SessionState.Ready
 
+            /** Turns sent on this session. */
+            var turns = 0
+
             override fun generate(prompt: String, options: GenerationOptions): Flow<Token> = flow {
                 check(state == SessionState.Ready) { "session is $state" }
                 prompts += prompt
+                turns++
                 schemas += options.jsonSchema
                 val reply = queue.removeFirst()
                 try {

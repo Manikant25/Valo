@@ -8,8 +8,14 @@ import com.manikant.valo.domain.tools.ToolExecutor
 import com.manikant.valo.domain.tools.ToolLedger
 import com.manikant.valo.domain.tools.ToolOutcome
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
@@ -21,8 +27,8 @@ import kotlinx.coroutines.withContext
 /**
  * The assistant on the local model (PROJECT §8 job 2): its own tool loop over [LlmEngine].
  *
- * For each question: fork the long-lived parent session (which holds the fixed system prompt, read
- * once), send the question's message, and read the reply with [ToolCallParser]. Where the
+ * For each question: take a session that already holds the fixed system prompt, send the
+ * question's message, and read the reply with [ToolCallParser]. Where the
  * runtime supports it, a reply that picks a tool is grammar-constrained to [ReplySchema] (a tool
  * call, or `{"answer": …}` when no data is needed), as Gate G1 measured tool calling; the answer
  * after a tool result is free text, streamed.
@@ -37,8 +43,16 @@ import kotlinx.coroutines.withContext
  *   more, with the numbers named; a second miss shows [TemplateAnswer] (the last result's
  *   figures), or fails as [FailureReason.UNGROUNDED] when no result ran.
  *
- * Cancelling a question cancels its fork only (`LlmSession`'s cancel rules); the parent and the
- * loaded model stay. [release] closes everything and unloads the model (see [unloadOnRelease]).
+ * Every question gets its own session, opened with the system prompt already read: the first one
+ * when it's asked, each later one in the background (on [prepareDispatcher]) as soon as the
+ * previous question ends, so it's ready by the time the user asks again. Not forks of one parent:
+ * on LiteRT-LM every fork of a parent shares its KV cache, earlier questions leave their tokens
+ * in it, and the first turn on each new fork then waited 2-8 s before its first token, growing
+ * over the first questions; a fork also takes 2-3 s to make (#161). A fresh session's first turn
+ * only reads the question.
+ *
+ * Cancelling a question cancels its session only (`LlmSession`'s cancel rules); the loaded model
+ * stays. [release] closes everything and unloads the model (see [unloadOnRelease]).
  */
 class LocalModelEngine(
     private val llm: LlmEngine,
@@ -53,6 +67,8 @@ class LocalModelEngine(
      * and closes this engine's sessions, and the owner decides when to unload.
      */
     private val unloadOnRelease: Boolean = true,
+    /** Where the next question's session is opened in the background. */
+    prepareDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : AssistantEngine {
 
     init {
@@ -63,7 +79,12 @@ class LocalModelEngine(
     private val constrained = llm.capabilities.constrainedJson
 
     private val lock = Mutex()
-    private var parent: LlmSession? = null
+
+    /** Opens the next question's session while nobody is asking. */
+    private val background = CoroutineScope(SupervisorJob() + prepareDispatcher)
+
+    /** The next question's session, opening or open; guarded by [lock]. */
+    private var prepared: Deferred<LlmSession>? = null
 
     @Volatile
     private var running: Job? = null
@@ -82,8 +103,7 @@ class LocalModelEngine(
     override suspend fun release() {
         running?.cancel()
         lock.withLock {
-            parent?.close()
-            parent = null
+            discardPrepared()
             if (unloadOnRelease && llm.isLoaded) llm.unload()
         }
     }
@@ -92,29 +112,65 @@ class LocalModelEngine(
         val ledger = ledgers.current()
         val found = contexts.contextFor(request.question, ledger)
         val context = found.copy(history = request.history, terms = found.terms.edited(request.termEdits))
-        fork().use { session -> Loop(session, ledger, context, this).run(request.question) }
+        try {
+            session().use { session -> Loop(session, ledger, context, this).run(request.question) }
+        } finally {
+            // Also after a cancelled or failed question: the next one shouldn't wait either.
+            prepareNext()
+        }
     }
 
-    /** A fork of the parent session; loads the model and opens the parent first when needed. */
-    private suspend fun FlowCollector<AssistantEvent>.fork(): LlmSession {
+    /**
+     * This question's session: the one prepared in the background, or a new one (loading the
+     * model first if needed).
+     */
+    private suspend fun FlowCollector<AssistantEvent>.session(): LlmSession {
+        val ready = prepared?.let { next ->
+            prepared = null
+            // A failed open (the model went away meanwhile) is opened again below.
+            runCatching { next.await() }.getOrNull()?.takeIf { it.isUsable }
+                ?: run {
+                    next.closeWhenDone()
+                    null
+                }
+        }
+        if (ready != null && llm.isLoaded) return ready
+        ready?.close()
         if (!llm.isLoaded) {
             emit(AssistantEvent.PreparingModel)
             llm.load()
         }
-        val current = parent?.takeIf { it.isUsable } ?: llm.openSession(
-            SessionOptions(
-                systemPrompt = prompts.systemPrompt(),
-                prefillSystemPrompt = true,
-                constrainedOutput = constrained,
-            ),
-        ).also {
-            parent?.close()
-            parent = it
-        }
-        return current.fork()
+        return open()
     }
 
-    /** One question's turns on its own fork. */
+    /** Starts opening the next question's session, if the model is loaded and none is on its way. */
+    private fun prepareNext() {
+        if (prepared != null || !llm.isLoaded) return
+        prepared = background.async { open() }
+    }
+
+    /** Stops the next question's session from opening, or closes it. */
+    private suspend fun discardPrepared() {
+        val next = prepared ?: return
+        prepared = null
+        next.cancelAndJoin()
+        next.closeWhenDone()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun Deferred<LlmSession>.closeWhenDone() {
+        if (isCompleted && !isCancelled) runCatching { getCompleted() }.getOrNull()?.close()
+    }
+
+    private suspend fun open(): LlmSession = llm.openSession(
+        SessionOptions(
+            systemPrompt = prompts.systemPrompt(),
+            prefillSystemPrompt = true,
+            constrainedOutput = constrained,
+        ),
+    )
+
+    /** One question's turns on its own session. */
     private inner class Loop(
         private val session: LlmSession,
         private val ledger: ToolLedger,
