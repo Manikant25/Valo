@@ -24,7 +24,7 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
 
-// Valo's face, its lock badge, sparkles, thought dots and sleep particles; the coin is in ValoCoinDrawing.kt.
+// Valo's face, lock badge, padlock, sparkles, thought dots and sleep particles; the coin is in ValoCoinDrawing.kt.
 
 internal fun DrawScope.drawFace(pose: ValoPose, colors: ValoColors.CharacterColors) {
     drawEyes(pose, colors)
@@ -84,6 +84,33 @@ internal fun DrawScope.drawLock(glint: Float, colors: ValoColors.CharacterColors
     )
     drawRoundRect(colors.eyeHighlight, Offset(at.x - 3.8f, at.y - 1.2f), Size(7.6f, 5.6f), CornerRadius(1.2f, 1.2f))
     if (glint > 0f) drawSparkle(Offset(at.x + 6f, at.y - 7f), 3f * glint, colors.coinLight)
+}
+
+/**
+ * The app lock's padlock (Locked), held in front of the lower coin below the smile: a steel
+ * shackle, an ink body with a soft top highlight, and a gold keyhole. [glint] sparkles at its corner.
+ */
+internal fun DrawScope.drawPadlock(glint: Float, colors: ValoColors.CharacterColors) {
+    val shackle = Path().apply {
+        moveTo(43.5f, 70f)
+        lineTo(43.5f, 66.5f)
+        cubicTo(43.5f, 59.5f, 56.5f, 59.5f, 56.5f, 66.5f)
+        lineTo(56.5f, 70f)
+    }
+    drawPath(shackle, colors.thought, style = Stroke(width = 3.4f, cap = StrokeCap.Round))
+    val body = Offset(39.5f, 67.5f)
+    val size = Size(21f, 16.5f)
+    drawRoundRect(colors.badge, body, size, CornerRadius(3.6f, 3.6f))
+    drawRoundRect(
+        colors.eyeHighlight,
+        body + Offset(2.6f, 1.8f),
+        Size(size.width - 5.2f, 1.6f),
+        CornerRadius(0.8f, 0.8f),
+        alpha = 0.3f,
+    )
+    drawCircle(colors.coin, 2.3f, Offset(50f, 74.2f))
+    drawRoundRect(colors.coin, Offset(49f, 74.5f), Size(2f, 4.8f), CornerRadius(1f, 1f))
+    if (glint > 0f) drawSparkle(Offset(61.5f, 64.5f), 3.4f * glint, colors.coinLight)
 }
 
 /** Three dots bobbing up from the coin while a tool runs. */

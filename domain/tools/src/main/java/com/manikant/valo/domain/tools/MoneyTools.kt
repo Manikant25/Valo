@@ -6,6 +6,8 @@ import com.manikant.valo.core.common.money.sum
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.engines.Affordability
+import com.manikant.valo.domain.engines.AffordabilityEngine
 import com.manikant.valo.domain.engines.DateRange
 import com.manikant.valo.domain.engines.Due
 import com.manikant.valo.domain.engines.DueStatus
@@ -143,36 +145,23 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
         val currency = call.stringOrNull("currency")?.let { checkNotNull(Currency.forCode(it)) }
             ?: snapshot.homeCurrency
         val price = Money.ofMajor(checkNotNull(call.long("amount")), currency)
-        val inHome = snapshot.toHome(price, today)
         return when (val safe = safe()) {
             is SafeToSpend.Unavailable -> safeUnavailable(safe)
 
-            is SafeToSpend.Available -> if (inHome == null) {
-                unavailable("no_rate", "There's no exchange rate for ${currency.code} today.")
-            } else {
-                affordability(price, inHome, safe, goal = call.has("goal_id"))
-            }
+            is SafeToSpend.Available -> AffordabilityEngine(snapshot).check(price, safe)
+                ?.let { affordability(it, goal = call.has("goal_id")) }
+                ?: unavailable("no_rate", "There's no exchange rate for ${currency.code} today.")
         }
     }
 
-    private fun affordability(price: Money, inHome: Money, safe: SafeToSpend.Available, goal: Boolean): JsonObject {
-        val left = safe.available - inHome
-        return buildJsonObject {
-            put("price", text.money(price))
-            if (price.currency != snapshot.homeCurrency) put("price_in_home_currency", text.money(inHome))
-            put("affordable", !left.isNegative)
-            put("available_until_payday_before", text.money(safe.available))
-            put("available_until_payday_after", text.money(left))
-            put("per_day_after", text.money(perDay(left, safe.daysLeft)))
-            put("days_left", safe.daysLeft)
-            if (goal) put("goal", "Goal dates aren't tracked yet.")
-        }
-    }
-
-    /** [left] over [days], rounded down to whole units like the engine's per day; zero when nothing is left. */
-    private fun perDay(left: Money, days: Int): Money {
-        if (left.isNegative || left.isZero || days <= 0) return Money.zero(left.currency)
-        val perMajor = left.currency.minorPerMajor
-        return Money(left.minor / days / perMajor * perMajor, left.currency)
+    private fun affordability(check: Affordability, goal: Boolean): JsonObject = buildJsonObject {
+        put("price", text.money(check.price))
+        if (check.price.currency != snapshot.homeCurrency) put("price_in_home_currency", text.money(check.priceInHome))
+        put("affordable", check.affordable)
+        put("available_until_payday_before", text.money(check.availableBefore))
+        put("available_until_payday_after", text.money(check.availableAfter))
+        put("per_day_after", text.money(check.perDayAfter))
+        put("days_left", check.daysLeft)
+        if (goal) put("goal", "Goal dates aren't tracked yet.")
     }
 }

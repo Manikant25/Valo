@@ -41,6 +41,9 @@ class DisplayPreferencesTest {
         override suspend fun setLockTimeout(timeout: LockTimeout) {
             writes += "timeout=$timeout"
         }
+        override suspend fun setBlockScreenshots(enabled: Boolean) {
+            writes += "blockScreenshots=$enabled"
+        }
         override suspend fun setPrivacyMode(enabled: Boolean) {
             writes += "privacy=$enabled"
             stored.update { it?.copy(privacyMode = enabled) }

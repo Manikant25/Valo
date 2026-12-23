@@ -6,6 +6,7 @@ import com.manikant.valo.core.common.money.sum
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.domain.engines.CoverageEngine
+import com.manikant.valo.domain.engines.CutSimulator
 import com.manikant.valo.domain.engines.DateRange
 import com.manikant.valo.domain.engines.LedgerSnapshot
 import com.manikant.valo.domain.engines.NamedRange
@@ -16,8 +17,6 @@ import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import java.math.BigDecimal
-import java.math.RoundingMode
 
 /** `get_total_spend`, `compare_periods` and `simulate_cut`: the *Spent* and *Cash flow* views. */
 internal class SpendTools(private val ledger: ToolLedger, private val scope: ToolScope, private val text: ResultText) {
@@ -148,35 +147,23 @@ internal class SpendTools(private val ledger: ToolLedger, private val scope: Too
     }
 
     /**
-     * What cutting the filtered spending by `percent` saves a month, from the last 90 days' average
-     * (rounded down to whole units, so it never overstates). Goal dates need goal tracking, which
-     * isn't built yet.
+     * What cutting the filtered spending by `percent` saves a month, from the last 90 days
+     * ([CutSimulator], which the goal screens use too). Goal dates need the user's goals, which
+     * the tools don't read yet.
      */
     fun simulateCut(call: ValidCall): JsonObject {
         val range = checkNotNull(scope.resolve(NamedRange.LAST_90_DAYS))
-        val spent = SpendEngine(scope.filtered(call.filter())).spent(range).total
-        val percent = checkNotNull(call.long("percent"))
-        val monthly = wholeUnits(
-            BigDecimal.valueOf(spent.minor).multiply(BigDecimal.valueOf(percent))
-                .divide(BigDecimal.valueOf(PERCENT * MONTHS_IN_90_DAYS), 0, RoundingMode.DOWN),
-        )
+        val cut = CutSimulator(scope.filtered(call.filter())).simulate(range, checkNotNull(call.long("percent")))
         return buildJsonObject {
             put("based_on", "the last 90 days")
-            put("spent_in_90_days", text.money(spent))
-            put("cut_percent", percent)
-            put("monthly_saving", text.money(monthly))
+            put("spent_in_90_days", text.money(cut.spent))
+            put("cut_percent", cut.percent)
+            put("monthly_saving", text.money(cut.monthlySaving))
             if (call.has("goal_id")) put("goal", "Goal dates aren't tracked yet.")
         }
     }
 
-    private fun wholeUnits(minor: BigDecimal): Money {
-        val perMajor = BigDecimal.valueOf(home.minorPerMajor)
-        return Money(minor.divide(perMajor, 0, RoundingMode.DOWN).multiply(perMajor).toLong(), home)
-    }
-
     private companion object {
         const val UNKNOWN = "unknown"
-        const val PERCENT = 100L
-        const val MONTHS_IN_90_DAYS = 3L
     }
 }

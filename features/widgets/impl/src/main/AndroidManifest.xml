@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- W-01: the safe-to-spend widget. Only the system's widget host sends it updates. -->
+        <receiver
+            android:name=".glance.SafeToSpendWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/safe_to_spend_widget_info" />
+        </receiver>
+
+        <!-- The widget's options, opened by the launcher (placing the widget, or its settings). -->
+        <activity
+            android:name=".WidgetSettingsActivity"
+            android:exported="true"
+            android:label="@string/widgets_title"
+            android:theme="@style/Theme.Valo.WidgetOptions">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

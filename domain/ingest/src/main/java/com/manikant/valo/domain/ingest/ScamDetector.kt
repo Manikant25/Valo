@@ -82,8 +82,12 @@ class ScamDetector(regions: ActiveRegions = ActiveRegions.NONE) {
 /** [pattern] as whole words in any script, without case. */
 internal fun words(pattern: String) = Regex("""(?<![\p{L}\d])(?:$pattern)(?![\p{L}\d])""", RegexOption.IGNORE_CASE)
 
-/** Matches when the text has both patterns, in any order. */
+/**
+ * Matches when the text has both patterns, in any order. Anchored at the start (`\A`) so a search
+ * checks the two lookaheads once, not again at every position: unanchored, each rule scanned the
+ * rest of the message from every character, and chained rules nested that.
+ */
 internal fun Regex.and(other: Regex): Regex {
     val first = this
-    return Regex("""(?=[\s\S]*(?:${first.pattern}))(?=[\s\S]*(?:${other.pattern}))""", RegexOption.IGNORE_CASE)
+    return Regex("""\A(?=[\s\S]*(?:${first.pattern}))(?=[\s\S]*(?:${other.pattern}))""", RegexOption.IGNORE_CASE)
 }

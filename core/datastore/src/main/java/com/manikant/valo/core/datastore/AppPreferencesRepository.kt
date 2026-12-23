@@ -21,6 +21,8 @@ interface AppPreferencesRepository {
 
     suspend fun setLockTimeout(timeout: LockTimeout)
 
+    suspend fun setBlockScreenshots(enabled: Boolean)
+
     suspend fun setPrivacyMode(enabled: Boolean)
 
     /** `null` clears the choice, so the app follows the device region again. */

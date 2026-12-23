@@ -42,8 +42,16 @@ enum class ThemePreference(internal val storageKey: String) {
     Dark("dark"),
 }
 
-/** App lock (L-01, T-04). The lock itself uses `BiometricPrompt`; there is no PIN to store. */
-data class AppLockSettings(val enabled: Boolean = false, val timeout: LockTimeout = LockTimeout.Immediately)
+/**
+ * App lock and screen privacy (L-01, T-04). The lock itself uses `BiometricPrompt`; there is no PIN
+ * to store. [blockScreenshots] (on by default) blanks screenshots, screen recordings and Valo's
+ * preview in recent apps.
+ */
+data class AppLockSettings(
+    val enabled: Boolean = false,
+    val timeout: LockTimeout = LockTimeout.Immediately,
+    val blockScreenshots: Boolean = true,
+)
 
 /** How long Valo may stay in the background before it locks again (APP_SPEC §3). */
 enum class LockTimeout(internal val storageKey: String, val millis: Long) {

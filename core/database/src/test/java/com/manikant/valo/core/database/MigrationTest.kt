@@ -6,13 +6,20 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.database.mapper.toEntity
 import com.manikant.valo.core.database.mapper.toModel
+import com.manikant.valo.core.model.Budget
 import com.manikant.valo.core.model.ChatRecord
+import com.manikant.valo.core.model.Goal
+import com.manikant.valo.core.model.GoalPriority
+import com.manikant.valo.core.model.GoalTracking
 import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.UserNote
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -165,6 +172,45 @@ class MigrationTest {
         chat.save(ChatRecord(0, "{}"))
         assertEquals(listOf(ChatRecord(0, "{}")), chat.all())
         assertEquals(listOf("n1"), RoomNoteStore({ database }, Dispatchers.IO).all().map { it.id })
+    }
+
+    /** Version 5 goals and budgets keep their values and gain the Plan defaults; the new tables start empty. */
+    @Test
+    fun version5GoalsAndBudgetsGainPlanFields() = runTest {
+        helper.createDatabase(TEST_DB, 5).apply {
+            execSQL(
+                "INSERT INTO goals (id, name, target_minor, currency, target_date, tracking) " +
+                    "VALUES ('g1', 'Trip', 5000000, 'INR', 20819, 'VIRTUAL_ENVELOPE')",
+            )
+            execSQL("INSERT INTO budgets (category_id, monthly_minor, currency) VALUES ('groceries', 800000, 'INR')")
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB, 6, true, ValoMigrations.MIGRATION_5_6).close()
+
+        val database = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            ValoDatabase::class.java,
+            TEST_DB,
+        ).addMigrations(*ValoMigrations.ALL).build().also(opened::add)
+
+        val goal = database.goalDao().getAll().single().toModel()
+        assertEquals(
+            Goal(
+                "g1",
+                "Trip",
+                Money(5_000_000, Currency.INR),
+                LocalDate.fromEpochDays(20_819),
+                GoalTracking.VIRTUAL_ENVELOPE,
+            ),
+            goal,
+        )
+        assertEquals(GoalPriority.NORMAL, goal.priority)
+        assertEquals(
+            Budget("groceries", Money(800_000, Currency.INR), rollover = false, watch = true),
+            database.budgetDao().getAll().single().toModel(),
+        )
+        assertEquals(emptyList<Any>(), database.goalDao().getContributions())
+        assertEquals(emptyList<Any>(), database.coolingOffDao().getAll())
     }
 
     private companion object {
