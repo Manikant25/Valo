@@ -8,7 +8,7 @@ lint = "32.5.3"
 ksp = "2.3.14"
 
 # Static analysis
-detekt = "2.0.0-alpha.7"
+detekt = "2.0.0-alpha.8"
 ktlint = "1.8.0"
 spotless = "8.12.0"
 
