@@ -19,6 +19,7 @@ import com.manikant.valo.feature.lock.impl.SecuritySettingsSection
 import com.manikant.valo.feature.onboarding.impl.onboardingScreen
 import com.manikant.valo.feature.plan.impl.planSection
 import com.manikant.valo.feature.settings.api.BrainRoute
+import com.manikant.valo.feature.settings.impl.navigateToSendFeedback
 import com.manikant.valo.feature.settings.impl.settingsScreen
 import com.manikant.valo.feature.widgets.impl.widgetsScreen
 
@@ -38,7 +39,7 @@ import com.manikant.valo.feature.widgets.impl.widgetsScreen
  *   (O-01) will open the first, and Settings the widget's options (the launcher already opens them
  *   through the widget's own settings activity). App lock (L-01) is no destination: `MainActivity`
  *   draws it over this whole NavHost, so no route or deep link gets past it.
- * - Settings shows the lock feature's Security section (T-04).
+ * - Settings shows the lock feature's Security section (T-04) and opens Send feedback (beta).
  * - Debug builds add the developer screens and their entry on Home and in Settings ([DeveloperScreens]).
  */
 @Composable
@@ -70,6 +71,7 @@ internal fun ValoNavHost(appState: ValoAppState, modifier: Modifier = Modifier) 
             onBack = appState::navigateBack,
             onOpenBrain = { navController.navigate(BrainRoute) { launchSingleTop = true } },
             securitySection = { SecuritySettingsSection() },
+            onOpenFeedback = navController::navigateToSendFeedback,
             developerEntry = developerEntry,
         )
         onboardingScreen(onBack = appState::navigateBack)

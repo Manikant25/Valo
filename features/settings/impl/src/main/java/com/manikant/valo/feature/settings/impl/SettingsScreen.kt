@@ -22,8 +22,8 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
 
 /**
  * T-01 Settings (APP_SPEC §8.7), as a shell: what will be here, and no made-up data. `:app`
- * passes [onOpenBrain] (T-05 Valo's brain) and [securitySection] (T-04 Security, from the lock
- * feature). Debug builds pass
+ * passes [onOpenBrain] (T-05 Valo's brain), [securitySection] (T-04 Security, from the lock
+ * feature) and [onOpenFeedback] (beta Send feedback). Debug builds pass
  * [developerEntry], the card that opens T-11 Developer; release builds have neither the card nor
  * its text.
  */
@@ -33,6 +33,7 @@ internal fun SettingsScreen(
     modifier: Modifier = Modifier,
     onOpenBrain: (() -> Unit)? = null,
     securitySection: (@Composable () -> Unit)? = null,
+    onOpenFeedback: (() -> Unit)? = null,
     developerEntry: (@Composable () -> Unit)? = null,
 ) {
     ValoScaffold(
@@ -67,6 +68,9 @@ internal fun SettingsScreen(
             if (securitySection != null) {
                 Box(Modifier.padding(horizontal = ValoTheme.spacing.gutter)) { securitySection() }
             }
+            if (onOpenFeedback != null) {
+                FeedbackEntry(onOpenFeedback, Modifier.padding(horizontal = ValoTheme.spacing.gutter))
+            }
             if (developerEntry != null) {
                 Box(Modifier.padding(horizontal = ValoTheme.spacing.gutter)) { developerEntry() }
             }
@@ -74,8 +78,27 @@ internal fun SettingsScreen(
     }
 }
 
+/** Opens Send feedback: the beta's "looks wrong" reports, shared without amounts. */
+@Composable
+private fun FeedbackEntry(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    ValoCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(SETTINGS_FEEDBACK_TAG),
+        onClick = onOpen,
+    ) {
+        Text(stringResource(R.string.feedback_title), style = ValoTheme.typography.titleMd)
+        Text(
+            text = stringResource(R.string.feedback_entry_body),
+            style = ValoTheme.typography.bodyMd,
+            color = ValoTheme.colors.content.secondary,
+        )
+    }
+}
+
 /** Lets UI tests find the screen. */
 const val SETTINGS_TEST_TAG = "settings"
+internal const val SETTINGS_FEEDBACK_TAG = "settings-feedback"
 
 /** The entry that opens T-05 Valo's brain. */
 const val SETTINGS_BRAIN_TAG = "settings_brain"
@@ -83,5 +106,5 @@ const val SETTINGS_BRAIN_TAG = "settings_brain"
 @ValoPreviews
 @Composable
 private fun SettingsScreenPreview() {
-    ValoPreviewTheme { SettingsScreen(onBack = {}) }
+    ValoPreviewTheme { SettingsScreen(onBack = {}, onOpenFeedback = {}) }
 }
