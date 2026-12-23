@@ -4,6 +4,7 @@
     python -m evals.harness.run_evals --model gemma4-e2b             # full run
     python -m evals.harness.run_evals --model gemma4-e2b --per-category 3 --label pr   # subset
     python -m evals.harness.run_evals --no-llm                         # rules only, no model
+    python -m evals.harness.run_evals --questions evals/sets/balance_heldout.jsonl --label heldout
 
 Everything runs the app's own Kotlin code through tools-cli: the safety gate and scam check on
 the scam and advice sets, template extraction on the extraction set, and, with a model, every
@@ -46,7 +47,7 @@ GATED = {"scam", "out_of_scope"}
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    questions = subset(read_jsonl(SETS / "questions.jsonl"), args.per_category)
+    questions = subset(read_jsonl(args.questions), args.per_category)
     stem = f"{args.date}-{'rules' if args.no_llm else args.model}" + (f"-{args.label}" if args.label else "")
     REPORTS.mkdir(parents=True, exist_ok=True)
     details: list[dict] = []
@@ -64,7 +65,7 @@ def main(argv: list[str] | None = None) -> int:
             sections["assistant"] = assistant(cli, questions, details, args)
     meta = {
         "date": args.date, "model": None if args.no_llm else args.model, "label": args.label,
-        "questions": len(questions), "per_category": args.per_category, "examples": args.examples,
+        "questions": len(questions), "question_set": args.questions.name, "per_category": args.per_category, "examples": args.examples,
         "snapshot": not args.no_snapshot, "llama_server": None if args.no_llm else server_version(),
         "commit": git_commit(), "machine": f"{platform.system()} {platform.machine()}",
     }
@@ -89,6 +90,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--model", default="gemma4-e2b", choices=sorted(MODELS))
     p.add_argument("--llm-url", help="use a running llama-server instead of starting one")
     p.add_argument("--no-llm", action="store_true", help="rules only: safety and template extraction")
+    p.add_argument("--questions", type=Path, default=SETS / "questions.jsonl",
+                   help="the question set; another file (a held-out set) is scored the same way")
     p.add_argument("--per-category", type=int, help="the first N questions of each category (a subset run)")
     p.add_argument("--examples", default="retrieved", choices=["retrieved", "fixed", "none"])
     p.add_argument("--no-snapshot", action="store_true", help="leave the money snapshot out of every prompt")
