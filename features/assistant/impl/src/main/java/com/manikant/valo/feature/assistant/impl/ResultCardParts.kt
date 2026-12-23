@@ -33,36 +33,6 @@ import com.manikant.valo.core.ui.money.color
 // The pieces the result cards are built from: headers, bar lines, amounts and coverage.
 
 @Composable
-internal fun CardHeader(title: String, period: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            title,
-            modifier = Modifier.weight(1f).semantics { heading() },
-            style = ValoTheme.typography.labelLg,
-            color = ValoTheme.colors.content.secondary,
-        )
-        if (period.isNotEmpty()) Caption(period)
-    }
-}
-
-@Composable
-internal fun BarRow(label: String, amount: ResultCard.Shown, fraction: Float, color: Color, strong: Boolean = false) {
-    Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xxs)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                label,
-                modifier = Modifier.weight(1f).padding(end = ValoTheme.spacing.sm),
-                style = if (strong) ValoTheme.typography.titleSm else ValoTheme.typography.bodyMd,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            ShownAmount(amount, if (strong) ValoTheme.typography.amountMd else ValoTheme.typography.amountSm)
-        }
-        Meter(fraction, color = color)
-    }
-}
-
-@Composable
 internal fun AmountLine(label: String, amount: ResultCard.Shown, strong: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(

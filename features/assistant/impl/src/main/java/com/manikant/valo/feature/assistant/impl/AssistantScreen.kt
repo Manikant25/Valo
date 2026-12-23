@@ -214,6 +214,9 @@ private fun Conversation(
     LaunchedEffect(state.messages.size, (last as? ChatMessage.FromValo)?.text?.length) {
         if (state.messages.isNotEmpty()) list.animateScrollToItem(state.messages.size)
     }
+    // Answers seen while they were being written: only their charts grow in; a reopened chat's don't.
+    val live = remember { mutableSetOf<Long>() }
+    state.messages.forEach { if (it is ChatMessage.FromValo && it.streaming) live.add(it.id) }
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
         state = list,
@@ -234,6 +237,7 @@ private fun Conversation(
                         null
                     },
                     onOpenNotes = onOpenNotes,
+                    animateCard = message.id in live,
                 )
             }
         }

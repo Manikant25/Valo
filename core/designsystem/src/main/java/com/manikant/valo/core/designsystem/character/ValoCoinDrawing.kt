@@ -125,17 +125,7 @@ private fun DrawScope.drawCoinBody(
         RADIUS,
         CENTER,
     )
-    repeat(REEDS) { index ->
-        val angle = 2 * PI.toFloat() * index / REEDS
-        val direction = Offset(cos(angle), sin(angle))
-        drawLine(
-            colors.coinEdge,
-            CENTER + direction * (RADIUS - 2.2f),
-            CENTER + direction * RADIUS,
-            strokeWidth = 0.8f,
-            alpha = REED_ALPHA,
-        )
-    }
+    drawReeds(CENTER, RADIUS - 2.2f, RADIUS, REEDS, colors.coinEdge, strokeWidth = 0.8f, alpha = REED_ALPHA)
     if (!pose.showsShield) drawRing(ringColors, shares)
     drawCircle(
         Brush.radialGradient(
