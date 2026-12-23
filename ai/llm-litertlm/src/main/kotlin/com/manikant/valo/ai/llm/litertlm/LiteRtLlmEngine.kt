@@ -101,9 +101,10 @@ data class LiteRtLlmConfig(
  * a warm load doesn't hash the file again. The app passes a [SharedPreferencesVerifiedModelStore];
  * the default forgets when the process ends.
  *
- * [unload] cancels running turns and closes every open session before it closes the engine, so
- * no conversation outlives the engine it runs on. Native init and close, and the file check, run
- * on [ioDispatcher].
+ * [unload] cancels running turns and closes every open session before it closes the engine, and
+ * waits for closes already in progress on other threads, so no conversation outlives the engine
+ * it runs on (#162). Unloading twice, or closing after an unload, does nothing. Native init and
+ * close, and the file check, run on [ioDispatcher].
  */
 class LiteRtLlmEngine internal constructor(
     private val config: LiteRtLlmConfig,
