@@ -45,7 +45,8 @@ import com.manikant.valo.feature.widgets.impl.widgetsScreen
  *   (the launcher already opens them through the widget's own settings activity).
  * - App lock (L-01) is no destination: `MainActivity`
  *   draws it over this whole NavHost, so no route or deep link gets past it.
- * - Settings shows the lock feature's Security section (T-04).
+ * - Settings shows the lock feature's Security section (T-04) and opens Your data (T-07) with its
+ *   backup and restore screens.
  * - Debug builds add the developer screens and their entry on Home and in Settings ([DeveloperScreens]).
  */
 @Composable
@@ -75,6 +76,7 @@ internal fun ValoNavHost(appState: ValoAppState, startAtOnboarding: Boolean, mod
         alertsScreen(navController = navController, onBack = appState::navigateBack)
         settingsScreen(
             onBack = appState::navigateBack,
+            onNavigate = { navController.navigate(it) },
             onOpenBrain = { navController.navigate(BrainRoute) { launchSingleTop = true } },
             securitySection = { SecuritySettingsSection() },
             developerEntry = developerEntry,

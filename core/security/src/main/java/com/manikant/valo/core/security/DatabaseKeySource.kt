@@ -1,5 +1,13 @@
 package com.manikant.valo.core.security
 
+/**
+ * Destroys the database key for good (Settings → Delete everything, APP_SPEC T-10): once it is
+ * gone, the encrypted database can never be opened again, even if its file lingers on flash.
+ */
+fun interface DatabaseKeyEraser {
+    fun erase()
+}
+
 /** Where the database gets its passphrase; [DatabaseKeyStore] in the app. */
 fun interface DatabaseKeySource {
     /**

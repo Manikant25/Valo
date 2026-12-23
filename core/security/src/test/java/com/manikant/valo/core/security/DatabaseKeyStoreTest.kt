@@ -97,4 +97,29 @@ class DatabaseKeyStoreTest {
         val error = DatabaseKeyException(Reason.UNREADABLE)
         assertEquals("Database key unavailable: UNREADABLE", error.message)
     }
+
+    @Test
+    fun eraseDestroysTheKeystoreKeyAndTheBlob() {
+        val store = keyStore()
+        val before = store.passphrase(createIfMissing = true)
+        val blob = file.readBytes()
+
+        store.erase()
+
+        assertFalse(file.exists())
+        assertEquals(null, keys.existingKey())
+        // Even with the blob put back (a copy that lingered on flash), it can't be unwrapped.
+        file.writeBytes(blob)
+        val error = assertThrows(DatabaseKeyException::class.java) { keyStore().passphrase(createIfMissing = false) }
+        assertEquals(Reason.WRAPPING_KEY_MISSING, error.reason)
+        // A later first run makes a new, different key.
+        file.delete()
+        assertFalse(before.contentEquals(keyStore().passphrase(createIfMissing = true)))
+    }
+
+    @Test
+    fun eraseWithNothingStoredIsHarmless() {
+        keyStore().erase()
+        assertFalse(file.exists())
+    }
 }

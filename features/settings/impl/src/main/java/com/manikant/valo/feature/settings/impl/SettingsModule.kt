@@ -1,6 +1,13 @@
 package com.manikant.valo.feature.settings.impl
 
+import android.content.Context
 import com.manikant.valo.feature.settings.impl.brain.BrainViewModel
+import com.manikant.valo.feature.settings.impl.data.BackupViewModel
+import com.manikant.valo.feature.settings.impl.data.ContentResolverDocuments
+import com.manikant.valo.feature.settings.impl.data.DeleteEverythingViewModel
+import com.manikant.valo.feature.settings.impl.data.DocumentStreams
+import com.manikant.valo.feature.settings.impl.data.ExportViewModel
+import com.manikant.valo.feature.settings.impl.data.RestoreViewModel
 import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
@@ -8,9 +15,18 @@ import org.koin.dsl.module
 
 /**
  * Settings's Koin module, added to the graph by `:app`: T-05 Valo's brain's ViewModel over the
- * model store (`:ai:modelstore`'s module, also added by `:app`). The settings' own ViewModel
+ * model store (`:ai:modelstore`'s module, also added by `:app`), and Your data (T-07), which needs
+ * `dataModule`'s `BackupRepository`, `SpreadsheetExportRepository` and `DeleteEverything`; files
+ * the user picks are opened through the app's content resolver. The settings' own ViewModel
  * arrives with T-01.
  */
 val settingsModule: Module = module {
     viewModel { BrainViewModel(store = get(), ioDispatcher = Dispatchers.IO) }
+    single<DocumentStreams> { ContentResolverDocuments(get<Context>().contentResolver) }
+    viewModel { BackupViewModel(repository = get(), documents = get(), ioDispatcher = Dispatchers.IO) }
+    viewModel {
+        ExportViewModel(repository = get(), documents = get(), ioDispatcher = Dispatchers.IO)
+    }
+    viewModel { DeleteEverythingViewModel(wipe = get()) }
+    viewModel { RestoreViewModel(repository = get(), documents = get(), ioDispatcher = Dispatchers.IO) }
 }

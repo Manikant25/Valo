@@ -7,6 +7,7 @@ import com.manikant.valo.core.data.llm.ExtractionModel
 import com.manikant.valo.core.data.regions.FixtureRegions
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.model.TransactionSource
+import com.manikant.valo.core.security.DatabaseKeyEraser
 import com.manikant.valo.domain.regions.RegionPackRegistry
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +33,7 @@ class DataModuleTest {
                 ExtractionModel::class,
                 ExampleEmbedderSource::class,
                 AppPreferencesRepository::class,
+                DatabaseKeyEraser::class,
                 RegionPackRegistry::class,
                 FixtureRegions::class,
                 CoroutineScope::class,

@@ -1,0 +1,33 @@
+package com.manikant.valo.feature.settings.impl
+
+import android.content.Context
+import com.manikant.valo.ai.modelstore.ModelStore
+import com.manikant.valo.core.data.portability.BackupRepository
+import com.manikant.valo.core.data.portability.DeleteEverything
+import com.manikant.valo.core.data.portability.SpreadsheetExportRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import org.junit.Test
+import org.koin.core.annotation.KoinExperimentalAPI
+import org.koin.test.verify.verify
+
+@OptIn(KoinExperimentalAPI::class)
+class SettingsModuleTest {
+
+    /**
+     * The backup comes from `dataModule`, the model store from `:ai:modelstore`'s module and the
+     * context from Koin's Android setup, all added by `:app`.
+     */
+    @Test
+    fun settingsModuleNeedsOnlyTheRepositoriesAndContext() {
+        settingsModule.verify(
+            extraTypes = listOf(
+                BackupRepository::class,
+                SpreadsheetExportRepository::class,
+                DeleteEverything::class,
+                ModelStore::class,
+                Context::class,
+                CoroutineDispatcher::class,
+            ),
+        )
+    }
+}
