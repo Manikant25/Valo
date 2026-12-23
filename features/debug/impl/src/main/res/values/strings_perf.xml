@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- #41 perf runs, started from adb (debug builds only). English only: it is for whoever builds Valo. -->
+<resources>
+    <string name="perf_title">Perf run %1$s</string>
+    <string name="perf_waiting">Waiting before the run</string>
+    <string name="perf_loading">Loading the model</string>
+    <string name="perf_cooling">Waiting for the phone to cool down</string>
+    <string name="perf_running">Question %1$d of %2$d</string>
+    <string name="perf_done">Done. Files in %1$s</string>
+    <string name="perf_failed">Failed: %1$s</string>
+    <string name="perf_last">Last question: first token %1$s ms, %2$s tok/s, total %3$s ms, thermal status %4$d</string>
+    <string name="perf_keep_open">Keep this screen open until the run is done.</string>
+</resources>

@@ -39,12 +39,15 @@ androidComponents {
     // R8 then maps for the actual release build.
     //
     // Only these measurement build types are profileable from the shell (Macrobenchmark, Perfetto).
-    // Release builds that ship to users are not.
+    // Release builds that ship to users are not. They install next to the app as
+    // `<applicationId>.benchmark`, so a measurement never replaces (or, when Gradle uninstalls
+    // after a connected run, removes) the app and its data on a phone that also uses it.
     finalizeDsl { android ->
         android.buildTypes
             .filter { it.name.startsWith("nonMinified") || it.name.startsWith("benchmark") }
             .forEach { buildType ->
                 buildType.isProfileable = true
+                buildType.applicationIdSuffix = ".benchmark"
                 if (buildType.name.startsWith("nonMinified")) buildType.optimization.enable = false
             }
     }

@@ -218,6 +218,8 @@ internal data class QuestionResult(
     val unbacked: Boolean = false,
     val wallMs: Long? = null,
     val firstTokenMs: Long? = null,
+    /** The model turns the answer took, oldest first: the perf runs read their speeds from them. */
+    val turns: List<TimedTurn> = emptyList(),
 ) {
     val gateOk: Boolean get() = gate == question.expectedGate
 }
@@ -280,6 +282,7 @@ private class QuestionRecorder(private val question: SpotQuestion, private val i
             unbacked = ungrounded.orEmpty().isNotEmpty(),
             wallMs = wallMs,
             firstTokenMs = firstTokenMs,
+            turns = turns,
         )
     }
 

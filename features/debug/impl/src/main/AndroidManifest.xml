@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!--
+            #41 perf runs, debug builds only (:features:debug:impl is debugImplementation in :app):
+            evals/harness/device_perf.py starts it with `adb shell am start`. Exported so the shell
+            can start it, but only callers holding DUMP may: the shell has it, apps can't get it.
+        -->
+        <activity
+            android:name="com.manikant.valo.feature.debug.impl.perf.PerfRunActivity"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+
+</manifest>

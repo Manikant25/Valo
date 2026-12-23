@@ -71,6 +71,8 @@ class KoinGraphTest {
             Clock::class,
             CoroutineDispatcher::class,
             CoroutineScope::class,
+            // The debug perf run's intent extras, passed as a parameter by PerfRunActivity.
+            Map::class,
         )
     }
 }

@@ -57,6 +57,7 @@ class LiteRtEmbedder(private val config: LiteRtEmbedderConfig) : Embedder {
             val backend = when (config.backend) {
                 LiteRtBackend.Cpu -> Backend.CPU()
                 LiteRtBackend.Gpu -> Backend.GPU()
+                LiteRtBackend.Npu -> Backend.NPU()
             }
             EmbeddingEngine(
                 EmbeddingEngineConfig(modelPath = config.modelPath, backend = backend, cacheDir = config.cacheDir),

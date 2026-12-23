@@ -45,6 +45,8 @@ internal class ChatViewModel(
     private val history: ChatHistory = ChatHistory.inMemory(),
     /** The history screen's requests: open a conversation, or conversations deleted there. */
     private val switch: ChatSwitch = ChatSwitch(),
+    /** Trace sections for the first-token benchmark; the app passes [SystemChatTrace]. */
+    private val trace: ChatTrace = ChatTrace.NONE,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(ChatUiState(status = runtime.currentStatus, ready = false))
@@ -204,9 +206,14 @@ internal class ChatViewModel(
     private fun run(answerId: Long, request: AssistantRequest, numbering: NumberingStyle) {
         val into = conversation
         question = viewModelScope.launch {
+            val traced = trace.begin()
             try {
-                runtime.ask(request, numbering).collect { onEvent(answerId, it) }
+                runtime.ask(request, numbering).collect {
+                    traced.on(it)
+                    onEvent(answerId, it)
+                }
             } finally {
+                traced.end()
                 // Stopped (or the screen went away) before the end: keep what arrived.
                 finishIfOpen(answerId)
                 // The finished answer replaces any earlier version of it (a filter edit).

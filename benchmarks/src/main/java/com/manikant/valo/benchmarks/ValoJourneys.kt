@@ -1,5 +1,7 @@
 package com.manikant.valo.benchmarks
 
+import android.content.Intent
+import android.net.Uri
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -11,7 +13,8 @@ val TARGET_APP_ID: String
         ?: error("targetAppId instrumentation argument is missing")
 
 private const val HOME_TIMEOUT_MILLIS = 5_000L
-private const val HOME_TAG = "home"
+const val HOME_TAG = "home"
+private const val SCREEN_TIMEOUT_MILLIS = 10_000L
 
 /** Cold start from the launcher until Home's content is on screen. */
 fun MacrobenchmarkScope.startAndWaitForHome() {
@@ -20,5 +23,17 @@ fun MacrobenchmarkScope.startAndWaitForHome() {
     // Home's root has testTag "home", exposed as a resource ID (testTagsAsResourceId).
     check(device.wait(Until.hasObject(By.res(HOME_TAG)), HOME_TIMEOUT_MILLIS)) {
         "Home did not appear within $HOME_TIMEOUT_MILLIS ms"
+    }
+}
+
+/**
+ * Opens the screen at [link] (a `valo://` address, read only from intents naming MainActivity)
+ * and waits until [tag] is on screen.
+ */
+fun MacrobenchmarkScope.openScreen(link: String, tag: String) {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link)).setClassName(packageName, "com.manikant.valo.MainActivity")
+    startActivityAndWait(intent)
+    check(device.wait(Until.hasObject(By.res(tag)), SCREEN_TIMEOUT_MILLIS)) {
+        "$tag did not appear within $SCREEN_TIMEOUT_MILLIS ms"
     }
 }
