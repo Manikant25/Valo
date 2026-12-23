@@ -20,3 +20,7 @@ data object BackupRoute
  */
 @Serializable
 data object RestoreBackupRoute
+
+/** D-04, export to a spreadsheet: a zip of CSV files saved through the system file picker. */
+@Serializable
+data object ExportRoute

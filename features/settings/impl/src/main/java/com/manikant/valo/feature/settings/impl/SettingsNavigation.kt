@@ -5,22 +5,24 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.manikant.valo.feature.settings.api.BackupRoute
 import com.manikant.valo.feature.settings.api.BrainRoute
+import com.manikant.valo.feature.settings.api.ExportRoute
 import com.manikant.valo.feature.settings.api.RestoreBackupRoute
 import com.manikant.valo.feature.settings.api.SettingsRoute
 import com.manikant.valo.feature.settings.api.YourDataRoute
 import com.manikant.valo.feature.settings.impl.brain.BrainRouteScreen
-import com.manikant.valo.feature.settings.impl.data.BackupRoute
-import com.manikant.valo.feature.settings.impl.data.RestoreRoute
+import com.manikant.valo.feature.settings.impl.data.BackupScreenRoute
+import com.manikant.valo.feature.settings.impl.data.ExportScreenRoute
+import com.manikant.valo.feature.settings.impl.data.RestoreScreenRoute
 import com.manikant.valo.feature.settings.impl.data.YourDataAction
 import com.manikant.valo.feature.settings.impl.data.YourDataScreen
 
 /**
  * Adds Settings to the app's NavHost: a full screen with its own top bar and a back arrow, plus
  * T-05 Valo's brain ([BrainRoute], opened with [onOpenBrain]) and Your data (T-07) with its
- * backup and restore screens. [onNavigate] opens one of this feature's routes (`:app` passes the
- * NavController's `navigate`). `:app` passes [securitySection] (T-04, from the lock feature) and,
- * in debug builds only, [developerEntry] (the card that opens T-11 Developer). Onboarding can
- * open [RestoreBackupRoute] directly.
+ * backup, restore and export screens. [onNavigate] opens one of this feature's routes (`:app`
+ * passes the NavController's `navigate`). `:app` passes [securitySection] (T-04, from the lock
+ * feature) and, in debug builds only, [developerEntry] (the card that opens T-11 Developer).
+ * Onboarding can open [RestoreBackupRoute] directly.
  */
 fun NavGraphBuilder.settingsScreen(
     onBack: () -> Unit,
@@ -50,13 +52,18 @@ fun NavGraphBuilder.settingsScreen(
                 YourDataAction(R.string.your_data_restore, R.string.your_data_restore_body, YOUR_DATA_RESTORE_TAG) {
                     onNavigate(RestoreBackupRoute)
                 },
+                YourDataAction(R.string.your_data_export, R.string.your_data_export_body, YOUR_DATA_EXPORT_TAG) {
+                    onNavigate(ExportRoute)
+                },
             ),
         )
     }
-    composable<BackupRoute> { BackupRoute(onBack = onBack) }
-    composable<RestoreBackupRoute> { RestoreRoute(onBack = onBack) }
+    composable<BackupRoute> { BackupScreenRoute(onBack = onBack) }
+    composable<RestoreBackupRoute> { RestoreScreenRoute(onBack = onBack) }
+    composable<ExportRoute> { ExportScreenRoute(onBack = onBack) }
 }
 
 const val YOUR_DATA_MOVE_TAG = "your_data_move"
 const val YOUR_DATA_BACKUP_TAG = "your_data_backup"
 const val YOUR_DATA_RESTORE_TAG = "your_data_restore"
+const val YOUR_DATA_EXPORT_TAG = "your_data_export"

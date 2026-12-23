@@ -43,7 +43,7 @@ import java.time.LocalDate
 
 /** D-03, making a backup: passphrase twice, the chat optional, then the system's "save as". */
 @Composable
-internal fun BackupRoute(onBack: () -> Unit, viewModel: BackupViewModel = koinViewModel()) {
+internal fun BackupScreenRoute(onBack: () -> Unit, viewModel: BackupViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Held only while the system's "save as" is open; never in saved state, so never on disk.
     var passphrase by remember { mutableStateOf("") }
