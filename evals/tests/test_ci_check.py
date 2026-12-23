@@ -83,3 +83,23 @@ def test_main_reads_report_files_and_appends_the_summary(tmp_path):
                           "--summary", str(step_summary)])
     assert code == 0
     assert "Holds the baseline." in step_summary.read_text(encoding="utf-8")
+
+
+def test_main_takes_the_title(tmp_path):
+    for stem, rows in (("run", [_row("q1")]), ("baseline", [_row("q1")])):
+        summary, by_id = _report(rows)
+        (tmp_path / f"{stem}.summary.json").write_text(json.dumps(summary), encoding="utf-8")
+        (tmp_path / f"{stem}.jsonl").write_text("\n".join(json.dumps(r) for r in by_id.values()) + "\n",
+                                                encoding="utf-8")
+    step_summary = tmp_path / "step.md"
+    code = ci_check.main([str(tmp_path / "run"), "--baseline", str(tmp_path / "baseline"),
+                          "--title", "Nightly eval", "--summary", str(step_summary)])
+    assert code == 0
+    assert step_summary.read_text(encoding="utf-8").startswith("## Nightly eval: 1 questions")
+
+
+def test_no_baseline_yet_names_the_baseline_that_is_missing():
+    full = ci_check.BASELINE.with_name("full-baseline")
+    ok, markdown = ci_check.compare(_report([_row("q1")]), None, baseline_stem=full)
+    assert ok
+    assert "`evals/reports/s5/ci/full-baseline.*`" in markdown

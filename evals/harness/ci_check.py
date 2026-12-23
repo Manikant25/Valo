@@ -1,6 +1,7 @@
 """Hold a CI eval run to the committed CI baseline, and write what changed as Markdown.
 
     python -m evals.harness.ci_check RUN_STEM [--baseline evals/reports/s5/ci/baseline] [--summary FILE]
+                                     [--title TITLE]
 
 RUN_STEM names a run_evals report without its extension (`<stem>.summary.json` and `<stem>.jsonl`).
 The baseline is a run of the same subset on the same CI machine type: the CPU build of llama.cpp
@@ -16,6 +17,11 @@ A question may change for the worse when another improves: what is held is the c
 question that changed either way is listed. A change that moves the counts on purpose comes with a
 new baseline: from the job's `eval-subset` artifact, `ci-gemma4-e2b-ci.summary.json` and `.jsonl`
 copied to `evals/reports/s5/ci/baseline.summary.json` and `.jsonl`.
+
+The nightly full run is held to its own baseline, `evals/reports/s5/ci/full-baseline.*`, refreshed
+the same way from the `eval-nightly` artifact. A full run can't be held to the subset's baseline: a
+question doesn't always answer the same after the questions before it in a full run as after those in
+the subset (one question grounded on a retry in the full run and first try in the subset, same call).
 """
 
 from __future__ import annotations
@@ -50,12 +56,13 @@ def load(stem: Path) -> tuple[dict, dict[str, dict]]:
     return summary, rows
 
 
-def compare(run: tuple[dict, dict[str, dict]], baseline: tuple[dict, dict[str, dict]] | None) -> tuple[bool, str]:
+def compare(run: tuple[dict, dict[str, dict]], baseline: tuple[dict, dict[str, dict]] | None,
+            title: str = "Eval subset", baseline_stem: Path = BASELINE) -> tuple[bool, str]:
     """Whether the run holds, and the Markdown that says why."""
     summary, rows = run
     sections = summary["sections"]
     failures: list[str] = []
-    out = [f"## Eval subset: {len(rows)} questions through the model", ""]
+    out = [f"## {title}: {len(rows)} questions through the model", ""]
 
     unbacked = [qid for qid, r in rows.items() if r.get("unbacked")]
     if unbacked:
@@ -66,7 +73,7 @@ def compare(run: tuple[dict, dict[str, dict]], baseline: tuple[dict, dict[str, d
 
     if baseline is None:
         out += ["No CI baseline yet: this run's report files become it once committed to "
-                f"`{BASELINE.relative_to(BASELINE.parents[4])}.*`.", ""]
+                f"`{_shown(baseline_stem)}.*`.", ""]
         out += _table(rows, None, sections, None)
     else:
         base_summary, base_rows = baseline
@@ -88,6 +95,15 @@ def compare(run: tuple[dict, dict[str, dict]], baseline: tuple[dict, dict[str, d
     out += ["", "**Fails:**" if failures else "**Holds the baseline.**"]
     out += [f"- {f}" for f in failures]
     return not failures, "\n".join(out) + "\n"
+
+
+def _shown(stem: Path) -> str:
+    """The baseline's path from the repo root when it is in the repo, else as given."""
+    root = BASELINE.parents[4]
+    try:
+        return str(stem.resolve().relative_to(root))
+    except ValueError:
+        return str(stem)
 
 
 def _count(rows: dict[str, dict], holds) -> int:
@@ -145,9 +161,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("run", type=Path, help="the run's report stem, without .summary.json or .jsonl")
     p.add_argument("--baseline", type=Path, default=BASELINE)
     p.add_argument("--summary", type=Path, help="also append the Markdown here (e.g. $GITHUB_STEP_SUMMARY)")
+    p.add_argument("--title", default="Eval subset", help="the Markdown heading")
     args = p.parse_args(argv)
     has_baseline = args.baseline.with_name(args.baseline.name + ".summary.json").exists()
-    ok, markdown = compare(load(args.run), load(args.baseline) if has_baseline else None)
+    ok, markdown = compare(load(args.run), load(args.baseline) if has_baseline else None,
+                           title=args.title, baseline_stem=args.baseline)
     print(markdown)
     if args.summary:
         with open(args.summary, "a", encoding="utf-8") as fh:
