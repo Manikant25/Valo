@@ -31,6 +31,8 @@ import com.manikant.valo.core.data.pipeline.DefaultPipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.plan.DefaultPlanRepository
 import com.manikant.valo.core.data.plan.PlanRepository
+import com.manikant.valo.core.data.portability.BackupRepository
+import com.manikant.valo.core.data.portability.DefaultBackupRepository
 import com.manikant.valo.core.data.profile.DefaultUserProfileRepository
 import com.manikant.valo.core.data.profile.UserProfileRepository
 import com.manikant.valo.core.data.regions.DeviceRegionSignals
@@ -49,6 +51,7 @@ import com.manikant.valo.core.database.RoomNoteStore
 import com.manikant.valo.core.database.RoomPlanStore
 import com.manikant.valo.core.database.RoomProfileStore
 import com.manikant.valo.core.database.ValoDatabaseProvider
+import com.manikant.valo.core.database.archive.ArchiveTableStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -68,6 +71,7 @@ import kotlin.time.Clock
  * The assistant shares the extraction model through `ExtractionModelHost`, and picks its examples
  * with the `ExampleEmbedderSource` `:app` binds (`ExampleEmbedderSource.NONE` for word overlap).
  * The user's notes (`NoteRepository`) are saved from the chat and edited in "What Valo knows".
+ * The backup file (`BackupRepository`, APP_SPEC D-03) reads and replaces the database's tables.
  */
 val dataModule = module {
     single<LedgerStore> {
@@ -94,6 +98,15 @@ val dataModule = module {
     single<UserProfileRepository> {
         val provider = get<ValoDatabaseProvider>()
         DefaultUserProfileRepository(RoomProfileStore(database = { provider.database }, ioDispatcher = Dispatchers.IO))
+    }
+    single<BackupRepository> {
+        val provider = get<ValoDatabaseProvider>()
+        DefaultBackupRepository(
+            tables = ArchiveTableStore(database = { provider.database }, ioDispatcher = Dispatchers.IO),
+            preferences = get(),
+            clock = Clock.System,
+            workDispatcher = Dispatchers.IO,
+        )
     }
     single<ExtractionPromptSource> { AssetExtractionPrompts(androidContext().assets) }
     single { ExtractionModelHost(model = get(), prompts = get(), ioDispatcher = Dispatchers.IO) }

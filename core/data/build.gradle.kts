@@ -4,6 +4,11 @@ plugins {
 
 android {
     namespace = "com.manikant.valo.core.data"
+
+    testOptions {
+        // The backup round-trip tests run the real schema in memory under Robolectric.
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 // Repositories over the database and the capture sources (PROJECT §13). Features see only the
@@ -20,6 +25,8 @@ dependencies {
     // The home currency and region-pack settings.
     implementation(projects.core.datastore)
     implementation(projects.capture.statements)
+    // The backup file's envelope (SealedArchive: Argon2id + AES-GCM).
+    implementation(projects.core.security)
     implementation(libs.kotlinx.serialization.json)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)
@@ -31,6 +38,9 @@ dependencies {
     testImplementation(projects.packs.india)
     testImplementation(platform(libs.koin.bom))
     testImplementation(libs.koin.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.junit)
+    testImplementation(libs.androidx.room.runtime)
 }
 
 // The repository tests replay generator v1 personas (evals/fixtures/v1) through the real pipeline.
