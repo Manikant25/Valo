@@ -1,6 +1,294 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="onboarding_title">Welcome</string>
-    <string name="onboarding_empty_title">Setup is on its way</string>
-    <string name="onboarding_empty_body">I\'ll walk you through choosing a language, keeping your data private and finding your accounts.</string>
+    <!-- Frame -->
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_skip_rest">Skip the rest</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_progress">Step %1$d of %2$d</string>
+    <string name="onboarding_valo_waving">Valo, waving hello</string>
+
+    <!-- O-01 Language and region -->
+    <string name="onboarding_language_title">Language and region</string>
+    <string name="onboarding_language_heading">Language</string>
+    <string name="onboarding_language_english">English</string>
+    <string name="onboarding_language_note">More languages are on the way. Valo\'s screens, answers and alerts use this language.</string>
+    <string name="onboarding_region_heading">Where do you bank?</string>
+    <string name="onboarding_region_body">Pick every country you have an account or card in.</string>
+    <string name="onboarding_region_search">Search countries</string>
+    <string name="onboarding_region_has_pack">Valo knows banks here</string>
+    <string name="onboarding_region_no_pack">Valo will learn your bank\'s messages on this phone</string>
+    <string name="onboarding_currency_heading">Home currency</string>
+    <string name="onboarding_currency_body">Totals and Safe-to-spend are shown in this.</string>
+    <string name="onboarding_region_later">You can change all of this later in Settings.</string>
+
+    <!-- O-02 Welcome -->
+    <string name="onboarding_welcome_title">Every account. Every card. One clear picture.</string>
+    <string name="onboarding_welcome_on_phone">Stays on your phone</string>
+    <string name="onboarding_welcome_reads">Reads, never pays</string>
+    <string name="onboarding_welcome_plain">Explains in plain words</string>
+    <string name="onboarding_welcome_offline">Works even in airplane mode</string>
+    <string name="onboarding_welcome_start">Get started</string>
+    <string name="onboarding_welcome_moving">Moving from another phone?</string>
+
+    <!-- O-03 Privacy promise and terms -->
+    <string name="onboarding_privacy_title">My promise to you</string>
+    <string name="onboarding_privacy_does">Valo does</string>
+    <string name="onboarding_privacy_does_read">Reads the bank, card and wallet messages you allow</string>
+    <string name="onboarding_privacy_does_picture">Builds your money picture</string>
+    <string name="onboarding_privacy_does_answer">Answers your questions on your phone</string>
+    <string name="onboarding_privacy_never">Valo never does</string>
+    <string name="onboarding_privacy_never_move">Move money</string>
+    <string name="onboarding_privacy_never_passwords">Ask for bank passwords</string>
+    <string name="onboarding_privacy_never_upload">Upload your data</string>
+    <string name="onboarding_privacy_never_advice">Give investment, tax or loan advice</string>
+    <string name="onboarding_privacy_disclaimer">Valo is a budgeting tool, not a financial adviser or a bank.</string>
+    <string name="onboarding_privacy_consent">Agreeing here covers the terms only. I\'ll ask separately before reading any messages.</string>
+    <string name="onboarding_privacy_policy">Privacy policy</string>
+    <string name="onboarding_privacy_terms">Terms</string>
+    <string name="onboarding_privacy_policy_body">Your messages, transactions and questions stay on this phone. Valo has no account and no server that holds your data. It goes online only to download its brain and, if you turn them on, a daily exchange-rate file that is the same for everyone. The full policy, with the notices your region needs, is published before launch.</string>
+    <string name="onboarding_privacy_terms_body">Valo shows you your own money and explains it. It doesn\'t move money, hold money or give financial advice. The full terms are published before launch.</string>
+    <string name="onboarding_privacy_tip">Tip: try Valo in airplane mode. It still works.</string>
+    <string name="onboarding_privacy_agree">I agree</string>
+    <string name="onboarding_close">Close</string>
+
+    <!-- O-04 Protect Valo -->
+    <string name="onboarding_lock_title">Protect Valo</string>
+    <string name="onboarding_lock_body">Lock Valo with your fingerprint, face or screen lock. Recommended: your money stays private even if someone picks up your unlocked phone.</string>
+    <string name="onboarding_lock_skip_warning">Anyone with your unlocked phone could see your spending.</string>
+
+    <!-- D-01 placeholder -->
+    <string name="onboarding_transfer_title">Bring your data across</string>
+    <string name="onboarding_transfer_body">Moving everything straight from your old phone, or restoring a backup file, is coming soon. For now you can set Valo up fresh here: your messages are read again on this phone.</string>
+    <string name="onboarding_transfer_fresh">Set up fresh instead</string>
+
+    <!-- O-05 Meet Valo's brain -->
+    <string name="onboarding_brain_title">Meet Valo\'s brain</string>
+    <string name="onboarding_brain_card1_title">My brain lives on your phone.</string>
+    <string name="onboarding_brain_card1_body">I use a small AI that\'s downloaded once, then runs on your phone\'s own chip. After that it needs no internet. Your messages, transactions and questions are never sent to a server: not to us, not to anyone.</string>
+    <string name="onboarding_brain_card2_title">What my brain does, and what it doesn\'t.</string>
+    <string name="onboarding_brain_card2_does">Reads bank messages, even in formats it has never seen. Understands your questions. Explains your money in plain words.</string>
+    <string name="onboarding_brain_card2_maths">It doesn\'t do the maths. Every total, balance and due date comes from my calculator, which counts every transaction exactly, and I check every number before you see it.</string>
+    <string name="onboarding_brain_card2_never">It never moves money or gives investment advice.</string>
+    <string name="onboarding_brain_card3_title">Why on-device is better for your money.</string>
+    <string name="onboarding_brain_private">Private: nothing on a server to hack or leak, and nobody trains on your data</string>
+    <string name="onboarding_brain_offline">Works offline: airplane mode, weak network, travel</string>
+    <string name="onboarding_brain_fast">Fast: no waiting for a server</string>
+    <string name="onboarding_brain_no_account">No account: no sign-up and no bank login</string>
+    <string name="onboarding_brain_available">Always available: no server outages or usage limits</string>
+    <string name="onboarding_brain_tradeoffs">It needs a one-time download and a little battery when you ask questions. On phones with less memory, Valo Lite gives the same money picture and alerts, with simpler answers.</string>
+    <string name="onboarding_brain_card_position">Card %1$d of %2$d</string>
+    <string name="onboarding_brain_wifi_only">Download on Wi-Fi only</string>
+    <string name="onboarding_brain_size_note">You\'ll see the download size before it starts.</string>
+    <string name="onboarding_brain_while">Everything else works while it downloads. Valo Lite answers until my brain is ready.</string>
+    <string name="onboarding_brain_download">Download in background</string>
+    <string name="onboarding_brain_later">Later</string>
+    <string name="onboarding_brain_lite_title">Valo Lite suits this phone</string>
+    <string name="onboarding_brain_lite_body">This phone has less memory than my full brain needs. Valo Lite gives you the same money picture, totals and alerts, with simpler answers.</string>
+    <string name="onboarding_brain_use_lite">Use Valo Lite</string>
+    <string name="onboarding_brain_download_anyway">Try the full brain anyway</string>
+    <string name="onboarding_brain_licence">My brain is built on an openly licensed model. Its licence is shown with the download.</string>
+    <string name="onboarding_brain_tip">When I\'m ready, try me in airplane mode.</string>
+
+    <!-- O-06 Data sources -->
+    <string name="onboarding_sources_title">Where should Valo look?</string>
+    <string name="onboarding_sources_body">Turn on what you\'re happy for me to read. I\'ll ask for each permission next, with the reason first.</string>
+    <string name="onboarding_source_sms">Bank text messages</string>
+    <string name="onboarding_source_sms_line">Reads messages from banks, cards, wallets and pay-later only. Personal chats are ignored and never stored.</string>
+    <string name="onboarding_source_notifications">Bank and payment app notifications</string>
+    <string name="onboarding_source_notifications_line">Reads payment alerts from your bank and payment apps. In many countries this is the main source.</string>
+    <string name="onboarding_source_statements">Statements</string>
+    <string name="onboarding_source_statements_line">Import a PDF or CSV statement now or later. Best for past months.</string>
+    <string name="onboarding_source_emails">Bank emails</string>
+    <string name="onboarding_source_emails_line">Share an alert or statement email to Valo. Valo never reads your mailbox.</string>
+    <string name="onboarding_source_manual">Manual and voice</string>
+    <string name="onboarding_source_manual_line">Always on, for cash and anything I missed.</string>
+    <string name="onboarding_source_allowed">Allowed</string>
+
+    <!-- O-07 Permissions -->
+    <string name="onboarding_permissions_title">A quick permission</string>
+    <string name="onboarding_permission_sms_title">Let Valo read bank text messages</string>
+    <string name="onboarding_permission_sms_body">I read past and new messages from banks, cards and wallets to find your transactions. Messages from people are skipped and never stored. Nothing leaves your phone.</string>
+    <string name="onboarding_permission_sms_allow">Allow</string>
+    <string name="onboarding_permission_sms_denied">No problem. App notifications and statements can fill in instead, and you can allow messages later in Settings.</string>
+    <string name="onboarding_permission_notifications_title">Let Valo read payment alerts</string>
+    <string name="onboarding_permission_notifications_body">I read alerts from your bank and payment apps only, to catch new transactions as they happen. Other notifications are ignored and nothing leaves your phone.</string>
+    <string name="onboarding_permission_notifications_step1">1. Tap Open settings and find Valo in the list.</string>
+    <string name="onboarding_permission_notifications_step2">2. Turn on access, then come back here.</string>
+    <string name="onboarding_permission_restricted">This copy of Valo was installed from a file, so Android asks you to allow restricted settings first: open App info, tap the ⋮ menu, then Allow restricted settings.</string>
+    <string name="onboarding_permission_open_app_info">Open App info</string>
+    <string name="onboarding_permission_open_settings">Open settings</string>
+    <string name="onboarding_permission_notifications_denied">That\'s fine. Statements and manual entries still work, and you can turn this on later in Settings.</string>
+    <string name="onboarding_permission_not_now">Not now</string>
+    <string name="onboarding_permissions_done">You\'re all set with permissions.</string>
+    <string name="onboarding_permission_granted">Access is on. Thanks!</string>
+
+    <!-- O-08 Reading your money -->
+    <string name="onboarding_import_title">Reading your money</string>
+    <string name="onboarding_import_messages">Messages checked</string>
+    <string name="onboarding_import_transactions">Transactions found</string>
+    <string name="onboarding_import_accounts">Accounts found</string>
+    <string name="onboarding_import_cards">Cards found</string>
+    <string name="onboarding_import_reading">Reading…</string>
+    <plurals name="onboarding_import_waiting">
+        <item quantity="one">%d message in a new format. I\'ll read it once my brain is ready.</item>
+        <item quantity="other">%d messages in new formats. I\'ll read them once my brain is ready.</item>
+    </plurals>
+    <string name="onboarding_import_background">You can keep going, I\'ll finish in the background.</string>
+    <string name="onboarding_import_no_sms">Nothing to read automatically yet. Import a statement, or carry on: new payment alerts will show up as they arrive.</string>
+    <string name="onboarding_import_statement">Import a statement</string>
+    <string name="onboarding_import_bank_statement">Bank account statement</string>
+    <string name="onboarding_import_card_statement">Card statement</string>
+    <string name="onboarding_import_importing">Importing…</string>
+    <plurals name="onboarding_import_imported">
+        <item quantity="one">Imported %d line.</item>
+        <item quantity="other">Imported %d lines.</item>
+    </plurals>
+    <string name="onboarding_import_password">This file is locked. Enter its password; it\'s used once and never stored.</string>
+    <string name="onboarding_import_password_wrong">That password didn\'t open it. Try again.</string>
+    <string name="onboarding_import_password_label">Password</string>
+    <string name="onboarding_import_open">Open</string>
+    <string name="onboarding_import_failed">I couldn\'t read that statement. Try a CSV export, or another file.</string>
+
+    <!-- O-09 Confirm accounts -->
+    <string name="onboarding_accounts_title">Confirm your accounts and cards</string>
+    <string name="onboarding_accounts_body">Check the names, mark anything that isn\'t yours, and merge duplicates.</string>
+    <string name="onboarding_accounts_review">Review accounts and cards</string>
+    <string name="onboarding_accounts_none">I haven\'t found any accounts yet. They\'ll appear as messages and statements come in, and you can add one in Accounts.</string>
+
+    <!-- O-10 Valo noticed -->
+    <string name="onboarding_noticed_title">Valo noticed</string>
+    <string name="onboarding_noticed_body">One tap each. Your answers make my numbers fit you.</string>
+    <string name="onboarding_noticed_payday">Income of about %1$s arrives around day %2$d of the month from %3$s.</string>
+    <string name="onboarding_noticed_payday_month_end">Income of about %1$s arrives at the end of the month from %2$s.</string>
+    <string name="onboarding_noticed_emi">Loan payment: %1$s to %2$s every month.</string>
+    <string name="onboarding_noticed_subscription">Subscription: %2$s, %1$s each time.</string>
+    <string name="onboarding_noticed_bill">%1$s goes to %2$s regularly. What is it for?</string>
+    <string name="onboarding_noticed_none">Nothing to confirm yet. I\'ll ask when I notice something regular.</string>
+    <string name="onboarding_answer_yes">Yes</string>
+    <string name="onboarding_answer_no">No</string>
+    <string name="onboarding_answer_rent">Rent</string>
+    <string name="onboarding_answer_family">Family</string>
+    <string name="onboarding_answer_other">Other</string>
+
+    <!-- O-11 About you -->
+    <string name="onboarding_about_title">About you</string>
+    <string name="onboarding_about_position">Question %1$d of %2$d</string>
+    <string name="onboarding_about_why">Why Valo asks</string>
+    <string name="onboarding_about_next">Next</string>
+    <string name="onboarding_about_skip_question">Skip this one</string>
+    <string name="onboarding_q_name">What should I call you?</string>
+    <string name="onboarding_q_name_hint">Your name (optional)</string>
+    <string name="onboarding_q_name_why">Only to greet you. It never leaves your phone.</string>
+    <string name="onboarding_q_income">How do you earn?</string>
+    <string name="onboarding_q_income_why">So I can find your payday, or smooth out irregular income when I work out what\'s safe to spend.</string>
+    <string name="onboarding_income_salaried">Salaried</string>
+    <string name="onboarding_income_irregular">Freelance or irregular</string>
+    <string name="onboarding_income_business">Business</string>
+    <string name="onboarding_income_student">Student or allowance</string>
+    <string name="onboarding_income_retired">Retired or pension</string>
+    <string name="onboarding_income_other">Other</string>
+    <string name="onboarding_q_month">Your money month</string>
+    <string name="onboarding_q_month_why">Budgets and Safe-to-spend run over this period.</string>
+    <string name="onboarding_month_payday">Payday to payday</string>
+    <string name="onboarding_month_payday_note">Recommended if you\'re paid a salary</string>
+    <string name="onboarding_month_calendar">Calendar month</string>
+    <string name="onboarding_q_household">Who do you manage money for?</string>
+    <string name="onboarding_q_household_why">So payments to family get sensible labels, and my answers fit your situation.</string>
+    <string name="onboarding_household_me">Just me</string>
+    <string name="onboarding_household_partner">Me and a partner</string>
+    <string name="onboarding_household_kids">Family with kids</string>
+    <string name="onboarding_household_parents">I also support parents</string>
+    <string name="onboarding_q_home">Home</string>
+    <string name="onboarding_q_home_why">Rent or a home loan is a fixed cost I keep aside before showing what\'s safe to spend.</string>
+    <string name="onboarding_home_rent">Rent</string>
+    <string name="onboarding_home_loan">Home loan</string>
+    <string name="onboarding_home_family">Family home</string>
+    <string name="onboarding_home_other">Other</string>
+    <string name="onboarding_q_help">What should I help with?</string>
+    <string name="onboarding_q_help_why">Decides what Home shows first and which alerts are on.</string>
+    <string name="onboarding_help_where">See where money goes</string>
+    <string name="onboarding_help_overspending">Stop overspending</string>
+    <string name="onboarding_help_goal">Save for a goal</string>
+    <string name="onboarding_help_bills">Never miss a bill</string>
+    <string name="onboarding_help_cards">Control credit cards</string>
+    <string name="onboarding_help_scams">Avoid scams</string>
+    <string name="onboarding_q_watch">Spending you\'d like me to watch</string>
+    <string name="onboarding_q_watch_why">I\'ll tell you when these run ahead of their usual pace.</string>
+    <string name="onboarding_category_food_delivery">Food delivery</string>
+    <string name="onboarding_category_shopping">Shopping</string>
+    <string name="onboarding_category_dining_out">Dining out</string>
+    <string name="onboarding_category_travel">Travel</string>
+    <string name="onboarding_category_entertainment">Entertainment</string>
+    <string name="onboarding_category_subscriptions">Subscriptions</string>
+    <string name="onboarding_category_groceries">Groceries</string>
+    <string name="onboarding_category_transport">Transport</string>
+    <string name="onboarding_category_fuel">Fuel</string>
+    <string name="onboarding_q_buffer">Safety buffer</string>
+    <string name="onboarding_q_buffer_body">An amount I should never count as spendable.</string>
+    <string name="onboarding_q_buffer_why">Safe-to-spend keeps this aside, so a surprise bill never catches you short.</string>
+    <string name="onboarding_q_buffer_hint">Amount in %1$s</string>
+    <string name="onboarding_q_buffer_suggested">Suggested: one month of your regular payments, %1$s</string>
+    <string name="onboarding_q_buffer_use">Use this</string>
+    <string name="onboarding_q_nudges">How should I nudge you?</string>
+    <string name="onboarding_q_nudges_why">Sets the tone of my alerts and how often they come. Quiet hours are 10 pm to 8 am; change them in Settings.</string>
+    <string name="onboarding_nudge_gentle">Gentle</string>
+    <string name="onboarding_nudge_direct">Direct</string>
+    <string name="onboarding_nudge_live">As it happens</string>
+    <string name="onboarding_nudge_daily">Daily summary</string>
+    <string name="onboarding_nudge_weekly">Weekly only</string>
+    <string name="onboarding_nudge_how_often">How often</string>
+
+    <!-- O-12 First goal -->
+    <string name="onboarding_goal_title">A first goal?</string>
+    <string name="onboarding_goal_body">Optional. Pick one and I\'ll check right away whether it fits.</string>
+    <string name="onboarding_goal_emergency">Emergency fund</string>
+    <string name="onboarding_goal_trip">Trip</string>
+    <string name="onboarding_goal_gadget">Gadget</string>
+    <string name="onboarding_goal_festival">Festival</string>
+    <string name="onboarding_goal_wedding">Wedding</string>
+    <string name="onboarding_goal_education">Education</string>
+    <string name="onboarding_goal_custom">Custom</string>
+    <string name="onboarding_goal_name">Goal name</string>
+    <string name="onboarding_goal_amount">Amount in %1$s</string>
+    <string name="onboarding_goal_by">By when</string>
+    <plurals name="onboarding_goal_months">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
+    <string name="onboarding_goal_doable">You\'d need %1$s a month. Your usual surplus is %2$s, so this looks doable.</string>
+    <string name="onboarding_goal_stretch">You\'d need %1$s a month. Your usual surplus is %2$s, so this is a stretch: try a later date or a smaller amount.</string>
+    <string name="onboarding_goal_needed">You\'d need %1$s a month.</string>
+    <string name="onboarding_goal_save">Save goal</string>
+
+    <!-- O-13 Notifications -->
+    <string name="onboarding_notifications_title">Stay ahead with alerts</string>
+    <string name="onboarding_notifications_body">A few kinds of alert, only when they matter. You can turn each kind on or off in Alerts settings.</string>
+    <string name="onboarding_notifications_due">Your card bill is due in 3 days.</string>
+    <string name="onboarding_notifications_pace">Food delivery is ahead of its usual pace this month.</string>
+    <string name="onboarding_notifications_scam">This message looks like a scam. Don\'t share your code.</string>
+    <string name="onboarding_notifications_sample">Example</string>
+    <string name="onboarding_notifications_turn_on">Turn on alerts</string>
+    <string name="onboarding_notifications_on">Alerts are on.</string>
+    <string name="onboarding_notifications_denied">Alerts stay in Valo\'s Alerts inbox instead. You can turn notifications on later.</string>
+
+    <!-- O-14 You're set -->
+    <string name="onboarding_done_title">You\'re set</string>
+    <string name="onboarding_done_transactions">Transactions</string>
+    <string name="onboarding_done_brain">Valo\'s brain</string>
+    <string name="onboarding_done_brain_downloading">Downloads in the background</string>
+    <string name="onboarding_done_brain_later">Not downloaded yet: Valo Lite answers for now</string>
+    <string name="onboarding_done_brain_lite">Valo Lite</string>
+    <string name="onboarding_done_go">Show me my money</string>
+
+    <!-- Tour -->
+    <string name="onboarding_tour_safe_title">Safe-to-spend</string>
+    <string name="onboarding_tour_safe_body">At the top of Home: what you can spend today and still cover your bills, goals and buffer.</string>
+    <string name="onboarding_tour_owed_title">Owed</string>
+    <string name="onboarding_tour_owed_body">What your cards and pay-later accounts owe, and when each bill is due.</string>
+    <string name="onboarding_tour_ask_title">Ask Valo</string>
+    <string name="onboarding_tour_ask_body">Tap the coin in the middle of the bar and ask anything about your money, in your own words.</string>
+    <string name="onboarding_tour_next">Next</string>
+    <string name="onboarding_tour_done">Got it</string>
+    <string name="onboarding_tour_position">%1$d of %2$d</string>
 </resources>
