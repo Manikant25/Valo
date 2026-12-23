@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.ImeAction
 import com.manikant.valo.core.data.assistant.AssistantStatus
 import com.manikant.valo.core.data.assistant.RestReason
@@ -78,7 +79,10 @@ internal fun AssistantScreen(
 ) {
     var explained by remember { mutableStateOf<ChatMessage.FromValo?>(null) }
     var editing by remember { mutableStateOf<Pair<Long, ResolvedTerm>?>(null) }
-    Column(modifier.testTag(ASSISTANT_TEST_TAG).fillMaxSize().imePadding()) {
+    // Tags as resource ids: the first-token Macrobenchmark finds the input and buttons with UI Automator.
+    Column(
+        modifier.semantics { testTagsAsResourceId = true }.testTag(ASSISTANT_TEST_TAG).fillMaxSize().imePadding(),
+    ) {
         ChatHeader(state, HeaderActions(onClear, onOpenWhatValoKnows, onOpenScamCheck, onNewChat, onOpenHistory))
         if (state.resting) RestingBanner(state.status)
         Conversation(
@@ -269,7 +273,7 @@ private fun ChatInput(state: ChatUiState, onInputChange: (String) -> Unit, onSen
         OutlinedTextField(
             value = state.input,
             onValueChange = onInputChange,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).testTag(CHAT_INPUT_TEST_TAG),
             enabled = !state.resting,
             placeholder = { Text(stringResource(R.string.assistant_input_hint)) },
             maxLines = INPUT_MAX_LINES,
@@ -277,11 +281,15 @@ private fun ChatInput(state: ChatUiState, onInputChange: (String) -> Unit, onSen
             keyboardActions = KeyboardActions(onSend = { onSend() }),
         )
         if (state.phase.busy) {
-            FilledIconButton(onClick = onStop) {
+            FilledIconButton(onClick = onStop, modifier = Modifier.testTag(CHAT_STOP_TEST_TAG)) {
                 Icon(painterResource(R.drawable.ic_valo_stop), stringResource(R.string.assistant_stop))
             }
         } else {
-            FilledIconButton(onClick = onSend, enabled = state.canSend) {
+            FilledIconButton(
+                onClick = onSend,
+                enabled = state.canSend,
+                modifier = Modifier.testTag(CHAT_SEND_TEST_TAG),
+            ) {
                 Icon(painterResource(R.drawable.ic_valo_send), stringResource(R.string.assistant_send))
             }
         }
@@ -290,5 +298,10 @@ private fun ChatInput(state: ChatUiState, onInputChange: (String) -> Unit, onSen
 
 /** Lets UI tests find the screen. */
 const val ASSISTANT_TEST_TAG = "assistant"
+
+/** The question field, send and stop buttons, for UI tests and the first-token Macrobenchmark. */
+const val CHAT_INPUT_TEST_TAG = "chat_input"
+const val CHAT_SEND_TEST_TAG = "chat_send"
+const val CHAT_STOP_TEST_TAG = "chat_stop"
 
 private const val INPUT_MAX_LINES = 4
