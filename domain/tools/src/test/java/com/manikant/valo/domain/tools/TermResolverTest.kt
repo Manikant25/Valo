@@ -1,6 +1,9 @@
 package com.manikant.valo.domain.tools
 
 import com.manikant.valo.core.common.money.NumberingStyle
+import com.manikant.valo.core.model.Goal
+import com.manikant.valo.core.model.GoalTracking
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -9,6 +12,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -154,5 +158,46 @@ class TermResolverTest {
         // 800 food delivery + 2,500 groceries.
         assertEquals("₹3,300", outcome.json.getValue("total").jsonPrimitive.content)
         assertEquals(3, (outcome.call.args.getValue("filter").jsonObject.getValue("categories")).jsonArray.size)
+    }
+
+    private fun goal(id: String, name: String) =
+        Goal(id, name, DecemberLedger.rupees(50_000), LocalDate(2027, 6, 30), GoalTracking.VIRTUAL_ENVELOPE)
+
+    private val goals = listOf(
+        goal("g-trip", "Goa trip"),
+        goal("g-repairs", "Home repairs"),
+        goal("g-laptop", "New laptop"),
+        goal("g-emergency", "Emergency fund"),
+    )
+    private val withGoals = ledger.copy(goals = goals)
+
+    @Test
+    fun `a question names a goal by the words of its name, leaving out new, fund and the like`() {
+        fun named(question: String) = GoalMention.find(question, goals)?.id
+        assertEquals("g-trip", named("If I halve taxis, how much faster is the Goa trip?"))
+        assertEquals("g-repairs", named("When is the home repair money ready?"))
+        assertEquals("g-laptop", named("Cutting shopping by half, when would I get the laptop?"))
+        assertEquals("g-emergency", named("What happens to the emergency fund?"))
+        assertNull(named("How much would I save cutting shopping by 30%?"))
+        assertNull(named("Will a trip hurt the laptop or the Goa trip?"))
+        assertNull(named("How are my goals going?"))
+    }
+
+    @Test
+    fun `a call that takes a goal and names none gets the goal the question names`() {
+        val terms = resolver.resolve("If I cut dining out by 20%, what happens to the emergency fund?", withGoals)
+        assertEquals("g-emergency", terms.goal?.id)
+        val cut = terms.apply(
+            call("""{"tool": "simulate_cut", "args": {"filter": {"categories": ["dining_out"]}, "percent": 20}}"""),
+        )
+        assertEquals("g-emergency", cut.args.getValue("goal_id").jsonPrimitive.content)
+        assertEquals(listOf("dining_out"), cut.filterValues("categories"))
+        // A goal the model named is its own, and a tool without a goal is left alone.
+        val named = call("""{"tool": "get_goal_status", "args": {"goal_id": "g-trip"}}""")
+        assertEquals(named, terms.apply(named))
+        val owed = call("""{"tool": "get_owed", "args": {}}""")
+        assertEquals(owed, terms.apply(owed))
+        val status = call("""{"tool": "get_goal_status", "args": {}}""")
+        assertEquals(status, resolver.resolve("How are my goals going?", withGoals).apply(status))
     }
 }
