@@ -4,6 +4,7 @@ import com.manikant.valo.ai.assistant.FileExampleVectorStore
 import com.manikant.valo.core.data.assistant.AssistantRuntime
 import com.manikant.valo.core.data.assistant.ChatHistory
 import com.manikant.valo.core.data.assistant.DefaultNoteRepository
+import com.manikant.valo.core.data.assistant.GoalSource
 import com.manikant.valo.core.data.assistant.NoteRepository
 import com.manikant.valo.core.data.assistant.OnDeviceAssistantRuntime
 import com.manikant.valo.core.data.assistant.PackExampleSelector
@@ -38,6 +39,7 @@ import com.manikant.valo.core.data.statement.ImporterStatementReader
 import com.manikant.valo.core.data.statement.StatementReader
 import com.manikant.valo.core.database.LedgerStore
 import com.manikant.valo.core.database.ModelAnswerStore
+import com.manikant.valo.core.database.PlanStore
 import com.manikant.valo.core.database.RoomChatStore
 import com.manikant.valo.core.database.RoomLedgerStore
 import com.manikant.valo.core.database.RoomModelAnswerStore
@@ -126,11 +128,15 @@ val dataModule = module {
     single<SafeToSpendSource> {
         EngineSafeToSpendSource(pipeline = get(), clock = Clock.System, workDispatcher = Dispatchers.Default)
     }
-    single<PlanRepository> {
+    // One store for Plan and the chat's goals.
+    single<PlanStore> {
         val provider = get<ValoDatabaseProvider>()
+        RoomPlanStore(database = { provider.database }, ioDispatcher = Dispatchers.IO)
+    }
+    single<PlanRepository> {
         DefaultPlanRepository(
             pipeline = get(),
-            store = RoomPlanStore(database = { provider.database }, ioDispatcher = Dispatchers.IO),
+            store = get(),
             clock = Clock.System,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
             workDispatcher = Dispatchers.Default,
@@ -157,6 +163,7 @@ val dataModule = module {
             notes = get(),
             noteCommands = PackNoteCommands(regions = get()),
             safety = get(),
+            goals = GoalSource.of(get()),
         )
     }
 }
