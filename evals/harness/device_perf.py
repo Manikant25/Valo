@@ -304,7 +304,7 @@ def install_benchmarks(phone: Phone, flavor: str, *, build: bool, with_app: bool
 
 def instrument(phone: Phone, test_class: str, target: str, out: Path, extra: dict[str, str] | None = None) -> list[dict]:
     media = f"/sdcard/Android/media/{BENCH_PACKAGE}"
-    phone.shell(f"rm -rf {media}/*", check=False)
+    phone.shell(f"rm -rf {media}/*", check=False)  # Last run's JSON and Perfetto traces.
     args = {"class": f"com.manikant.valo.benchmarks.{test_class}", "targetAppId": target,
             "androidx.benchmark.output.enable": "true", **(extra or {})}
     cmd = ["am", "instrument", "-w", "-r", *USER]
@@ -318,7 +318,8 @@ def instrument(phone: Phone, test_class: str, target: str, out: Path, extra: dic
     names = [n for n in phone.shell(f"ls {media}", check=False).split() if n.endswith("benchmarkData.json")]
     rows = []
     for name in names:
-        local = out / name
+        # Every test class writes the same file name: keep one per class.
+        local = out / f"{test_class}-{name}"
         phone.adb("pull", f"{media}/{name}", str(local))
         if local.exists():
             rows += benchmark_results(json.loads(local.read_text()))

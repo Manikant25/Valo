@@ -14,8 +14,6 @@ val TARGET_APP_ID: String
 
 private const val HOME_TIMEOUT_MILLIS = 5_000L
 const val HOME_TAG = "home"
-const val ACTIVITY_TAG = "activity"
-const val ACTIVITY_LINK = "valo://activity"
 private const val SCREEN_TIMEOUT_MILLIS = 10_000L
 
 /** Cold start from the launcher until Home's content is on screen. */
