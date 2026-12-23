@@ -86,7 +86,7 @@ internal object ValoMigrations {
         }
     }
 
-        /**
+    /**
      * Adds `ledger_inputs`: the captured notifications and imported statements a rebuild after a
      * restart needs, since the phone can't read them again.
      */
@@ -99,6 +99,6 @@ internal object ValoMigrations {
         }
     }
 
-val ALL: Array<Migration> =
+    val ALL: Array<Migration> =
         arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 }
