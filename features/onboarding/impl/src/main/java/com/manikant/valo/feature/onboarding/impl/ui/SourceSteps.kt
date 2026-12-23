@@ -1,0 +1,238 @@
+package com.manikant.valo.feature.onboarding.impl.ui
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.manikant.valo.core.designsystem.component.Banner
+import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
+import com.manikant.valo.core.designsystem.preview.ValoPreviews
+import com.manikant.valo.feature.onboarding.impl.R
+import com.manikant.valo.feature.onboarding.impl.flow.DataSource
+import com.manikant.valo.feature.onboarding.impl.steps.PermissionAsk
+import com.manikant.valo.feature.onboarding.impl.steps.SourceRow
+import com.manikant.valo.feature.onboarding.impl.steps.SourcesUiState
+import com.manikant.valo.feature.onboarding.impl.steps.SourcesViewModel
+import org.koin.compose.viewmodel.koinViewModel
+
+/** O-06 Where should Valo look? */
+@Composable
+internal fun DataSourcesStep(onContinue: () -> Unit) {
+    val viewModel: SourcesViewModel = koinViewModel()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh()
+        onPauseOrDispose {}
+    }
+    DataSourcesContent(
+        rows = state.rows,
+        onToggle = viewModel::setEnabled,
+        onContinue = {
+            viewModel.confirmChoice()
+            onContinue()
+        },
+    )
+}
+
+@Composable
+internal fun DataSourcesContent(
+    rows: List<SourceRow>,
+    onToggle: (DataSource, Boolean) -> Unit,
+    onContinue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    StepLayout(
+        title = stringResource(R.string.onboarding_sources_title),
+        body = stringResource(R.string.onboarding_sources_body),
+        primaryLabel = stringResource(R.string.onboarding_continue),
+        onPrimary = onContinue,
+        modifier = modifier,
+    ) {
+        rows.forEach { row ->
+            ValoCard {
+                SwitchRow(
+                    title = stringResource(row.source.title),
+                    body = stringResource(row.source.line),
+                    checked = row.enabled,
+                    onCheckedChange = { onToggle(row.source, it) },
+                )
+                if (row.enabled && row.hasAccess && row.source != DataSource.Statements) {
+                    Note(stringResource(R.string.onboarding_source_allowed))
+                }
+            }
+        }
+        // Always available, nothing to turn on.
+        ValoCard {
+            SectionHeading(stringResource(R.string.onboarding_source_emails))
+            Note(stringResource(R.string.onboarding_source_emails_line))
+        }
+        ValoCard {
+            SectionHeading(stringResource(R.string.onboarding_source_manual))
+            Note(stringResource(R.string.onboarding_source_manual_line))
+        }
+    }
+}
+
+/**
+ * O-07 Permissions: one rationale per chosen source, then the system's dialog or settings screen.
+ * Access is re-read whenever the screen comes back, so returning from system settings confirms it.
+ */
+@Composable
+internal fun PermissionsStep(onContinue: () -> Unit) {
+    val viewModel: SourcesViewModel = koinViewModel()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh()
+        onPauseOrDispose {}
+    }
+    val runtime = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+        val asking = state.asking as? PermissionAsk.Runtime ?: return@rememberLauncherForActivityResult
+        viewModel.onRuntimeResult(asking.source, granted = results.isNotEmpty() && results.values.all { it })
+    }
+    PermissionsContent(
+        state = state,
+        onAllow = { ask ->
+            when (ask) {
+                is PermissionAsk.Runtime -> runtime.launch(ask.permissions.toTypedArray())
+
+                is PermissionAsk.SystemSettings -> context.startActivity(
+                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+                )
+            }
+        },
+        onOpenAppInfo = {
+            context.startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", context.packageName, null),
+                ),
+            )
+        },
+        onNotNow = viewModel::decline,
+        onContinue = onContinue,
+    )
+}
+
+@Composable
+internal fun PermissionsContent(
+    state: SourcesUiState,
+    onAllow: (PermissionAsk) -> Unit,
+    onOpenAppInfo: () -> Unit,
+    onNotNow: (DataSource) -> Unit,
+    onContinue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    when (val ask = state.asking) {
+        is PermissionAsk.Runtime -> StepLayout(
+            title = stringResource(R.string.onboarding_permission_sms_title),
+            body = stringResource(R.string.onboarding_permission_sms_body),
+            primaryLabel = stringResource(R.string.onboarding_permission_sms_allow),
+            onPrimary = { onAllow(ask) },
+            secondaryLabel = stringResource(R.string.onboarding_permission_not_now),
+            onSecondary = { onNotNow(ask.source) },
+            modifier = modifier,
+        ) { Declined(state.declined) }
+
+        is PermissionAsk.SystemSettings -> StepLayout(
+            title = stringResource(R.string.onboarding_permission_notifications_title),
+            body = stringResource(R.string.onboarding_permission_notifications_body),
+            primaryLabel = stringResource(R.string.onboarding_permission_open_settings),
+            onPrimary = { onAllow(ask) },
+            secondaryLabel = stringResource(R.string.onboarding_permission_not_now),
+            onSecondary = { onNotNow(ask.source) },
+            modifier = modifier,
+        ) {
+            // The direct-APK build on Android 13+: notification access is a restricted setting.
+            if (state.directApkBuild && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                Banner(message = stringResource(R.string.onboarding_permission_restricted), tone = StatusTone.Info)
+                OutlinedButton(onClick = onOpenAppInfo) {
+                    Text(stringResource(R.string.onboarding_permission_open_app_info))
+                }
+            }
+            ValoCard {
+                Text(stringResource(R.string.onboarding_permission_notifications_step1))
+                Text(stringResource(R.string.onboarding_permission_notifications_step2))
+            }
+            Declined(state.declined)
+        }
+
+        null -> StepLayout(
+            title = stringResource(R.string.onboarding_permissions_title),
+            body = stringResource(R.string.onboarding_permissions_done),
+            primaryLabel = stringResource(R.string.onboarding_continue),
+            onPrimary = onContinue,
+            modifier = modifier,
+        ) { Declined(state.declined) }
+    }
+}
+
+/** What fills in for each source the user declined. Never a dead end. */
+@Composable
+private fun Declined(declined: Set<DataSource>) {
+    if (DataSource.Sms in declined) {
+        Banner(message = stringResource(R.string.onboarding_permission_sms_denied), tone = StatusTone.Info)
+    }
+    if (DataSource.Notifications in declined) {
+        Banner(message = stringResource(R.string.onboarding_permission_notifications_denied), tone = StatusTone.Info)
+    }
+}
+
+private val DataSource.title: Int
+    get() = when (this) {
+        DataSource.Sms -> R.string.onboarding_source_sms
+        DataSource.Notifications -> R.string.onboarding_source_notifications
+        DataSource.Statements -> R.string.onboarding_source_statements
+    }
+
+private val DataSource.line: Int
+    get() = when (this) {
+        DataSource.Sms -> R.string.onboarding_source_sms_line
+        DataSource.Notifications -> R.string.onboarding_source_notifications_line
+        DataSource.Statements -> R.string.onboarding_source_statements_line
+    }
+
+@ValoPreviews
+@Composable
+private fun DataSourcesPreview() {
+    ValoPreviewTheme {
+        DataSourcesContent(
+            rows = listOf(
+                SourceRow(DataSource.Notifications, enabled = true, hasAccess = false),
+                SourceRow(DataSource.Statements, enabled = true, hasAccess = true),
+            ),
+            onToggle = { _, _ -> },
+            onContinue = {},
+        )
+    }
+}
+
+@ValoPreviews
+@Composable
+private fun NotificationAccessPreview() {
+    ValoPreviewTheme {
+        PermissionsContent(
+            state = SourcesUiState(
+                asking = PermissionAsk.SystemSettings(DataSource.Notifications),
+                declined = setOf(DataSource.Sms),
+            ),
+            onAllow = {},
+            onOpenAppInfo = {},
+            onNotNow = {},
+            onContinue = {},
+        )
+    }
+}

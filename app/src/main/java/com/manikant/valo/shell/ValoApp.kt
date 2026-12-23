@@ -1,15 +1,21 @@
 package com.manikant.valo.shell
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.manikant.valo.feature.alerts.impl.openAlert
 import com.manikant.valo.feature.assistant.impl.navigateToScamCheck
+import com.manikant.valo.feature.onboarding.api.OnboardingState
+import com.manikant.valo.feature.onboarding.api.OnboardingStatus
+import com.manikant.valo.feature.onboarding.impl.ui.OnboardingTour
 import com.manikant.valo.navigation.ValoNavHost
 import com.manikant.valo.navigation.rememberValoAppState
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -28,22 +34,30 @@ internal fun ValoApp(
     openAlert: String? = null,
     onAlertOpened: () -> Unit = {},
     shellViewModel: ShellViewModel = koinViewModel(),
+    onboarding: OnboardingStatus = koinInject(),
 ) {
+    val onboardingState by onboarding.state.collectAsStateWithLifecycle()
+    // The splash waits for the first read; until then (past its cap) draw nothing rather than guess.
+    if (onboardingState == OnboardingState.Checking) return
+    // Chosen once: finishing onboarding moves to Home itself, without rebuilding the graph.
+    val startAtOnboarding = remember { onboardingState == OnboardingState.Needed }
+    val setUp = onboardingState == OnboardingState.Done
     val appState = rememberValoAppState()
-    LaunchedEffect(sharedText) {
-        if (sharedText != null) {
+    // Shares, deep links and alerts wait until setup is done, so nothing skips past onboarding.
+    LaunchedEffect(sharedText, setUp) {
+        if (sharedText != null && setUp) {
             appState.navController.navigateToScamCheck(sharedText)
             onSharedTextOpened()
         }
     }
-    LaunchedEffect(deepLink) {
-        if (deepLink != null) {
+    LaunchedEffect(deepLink, setUp) {
+        if (deepLink != null && setUp) {
             appState.navigateToRoute(deepLink)
             onDeepLinkOpened()
         }
     }
-    LaunchedEffect(openAlert) {
-        if (openAlert != null) {
+    LaunchedEffect(openAlert, setUp) {
+        if (openAlert != null && setUp) {
             appState.navController.openAlert(openAlert)
             onAlertOpened()
         }
@@ -57,7 +71,11 @@ internal fun ValoApp(
         onPrivacyModeChange = shellViewModel::setPrivacyMode,
         unreadAlerts = unreadAlerts,
     ) { modifier ->
-        ValoNavHost(appState = appState, modifier = modifier)
+        Box(modifier) {
+            ValoNavHost(appState = appState, startAtOnboarding = startAtOnboarding)
+            // The 3-step tour after O-14, over Home; nothing once it is done.
+            OnboardingTour()
+        }
     }
 }
 

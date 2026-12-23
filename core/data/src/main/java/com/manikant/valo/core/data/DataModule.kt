@@ -31,6 +31,8 @@ import com.manikant.valo.core.data.pipeline.DefaultPipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.plan.DefaultPlanRepository
 import com.manikant.valo.core.data.plan.PlanRepository
+import com.manikant.valo.core.data.profile.DefaultUserProfileRepository
+import com.manikant.valo.core.data.profile.UserProfileRepository
 import com.manikant.valo.core.data.regions.DeviceRegionSignals
 import com.manikant.valo.core.data.regions.FixtureRegions
 import com.manikant.valo.core.data.regions.PreferencesRegionPacks
@@ -45,6 +47,7 @@ import com.manikant.valo.core.database.RoomLedgerStore
 import com.manikant.valo.core.database.RoomModelAnswerStore
 import com.manikant.valo.core.database.RoomNoteStore
 import com.manikant.valo.core.database.RoomPlanStore
+import com.manikant.valo.core.database.RoomProfileStore
 import com.manikant.valo.core.database.ValoDatabaseProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -87,6 +90,10 @@ val dataModule = module {
             store = RoomNoteStore(database = { provider.database }, ioDispatcher = Dispatchers.IO),
             clock = Clock.System,
         )
+    }
+    single<UserProfileRepository> {
+        val provider = get<ValoDatabaseProvider>()
+        DefaultUserProfileRepository(RoomProfileStore(database = { provider.database }, ioDispatcher = Dispatchers.IO))
     }
     single<ExtractionPromptSource> { AssetExtractionPrompts(androidContext().assets) }
     single { ExtractionModelHost(model = get(), prompts = get(), ioDispatcher = Dispatchers.IO) }

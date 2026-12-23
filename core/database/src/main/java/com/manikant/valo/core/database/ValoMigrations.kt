@@ -133,6 +133,16 @@ internal object ValoMigrations {
 
     val MIGRATION_7_8 = migration7To8()
 
+    /** Adds `user_profile`: what Valo knows about the user (onboarding's answers), as one JSON row. */
+    val MIGRATION_8_9 = object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `user_profile` (`id` INTEGER NOT NULL, `body` TEXT NOT NULL, " +
+                    "PRIMARY KEY(`id`))",
+            )
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
@@ -141,5 +151,6 @@ internal object ValoMigrations {
         MIGRATION_5_6,
         MIGRATION_6_7,
         MIGRATION_7_8,
+        MIGRATION_8_9,
     )
 }
