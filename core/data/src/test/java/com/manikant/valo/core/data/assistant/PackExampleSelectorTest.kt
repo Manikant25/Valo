@@ -57,7 +57,7 @@ class PackExampleSelectorTest {
     /**
      * The same for the S5 question set and the held-out balance set (#141), where `expected` names
      * the generator's instrument ids: no example may be a question of either reworded with the same
-     * call, or the same question. [KNOWN_S5_LEAKS] were in the bank before this check.
+     * call, or the same question (#151 reworded the six that were in the bank before this check).
      */
     @Test
     fun `no example gives away an S5 or held-out answer`() {
@@ -74,7 +74,7 @@ class PackExampleSelectorTest {
                 (sameWords && eval.getValue("expected") == reply) || key(question) == key(example.question)
             }.map { example.question }
         }.distinct()
-        assertEquals(KNOWN_S5_LEAKS.sorted(), leaks.sorted())
+        assertEquals(emptyList<String>(), leaks)
     }
 
     @Test
@@ -139,10 +139,5 @@ class PackExampleSelectorTest {
         const val NEAR_DUPLICATE = 0.7
 
         val S5_SETS = listOf("questions.jsonl", "balance_heldout.jsonl")
-
-        /** In the bank before the S5 set was checked; each scores its eval question. To be reworded. */
-        val KNOWN_S5_LEAKS = listOf(
-            "Is mahine grocery pe kitna gaya?",
-        )
     }
 }
