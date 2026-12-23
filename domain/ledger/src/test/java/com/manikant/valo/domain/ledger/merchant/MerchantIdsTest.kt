@@ -81,6 +81,29 @@ class MerchantIdsTest {
     }
 
     @Test
+    fun `a lone UPI id joins its merchant when every longer printing it starts is that merchant`() {
+        val ledger = ledger(
+            txn("t1", "2026-01-15", "mobitel@amber"),
+            txn("t2", "2026-02-01", "MOBITELRECHARG*BLR"),
+            txn("t3", "2026-02-20", "MobiTel Recharge"),
+        )
+        assertEquals(setOf("k-mobitel"), ids(ledger).values.toSet())
+        assertEquals("MobiTel Recharge", resolver.resolveAll(ledger).getValue("t1").displayName)
+    }
+
+    @Test
+    fun `a lone UPI id that starts two merchants' printings stays apart from both`() {
+        val ledger = ledger(
+            txn("t1", "2026-01-15", "sharma@tapsy"),
+            txn("t2", "2026-02-01", "Sharma Chai Tapri"),
+            txn("t3", "2026-02-02", "Sharma Medicals"),
+        )
+        val ids = ids(ledger)
+        assertEquals(3, ids.values.toSet().size)
+        assertNotEquals(ids["t2"], ids["t3"])
+    }
+
+    @Test
     fun `the same inputs give the same ids, whatever order the ledger lists them in`() {
         val txns = arrayOf(
             txn("t1", "2026-01-03", "ravikumar.rent@zenora"),

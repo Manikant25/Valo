@@ -228,7 +228,10 @@ class MerchantResolver(
     /**
      * Printings that are one merchant: those on the same transaction, those the same user rule
      * matches (the newest rule matching a key, as [resolveNames] picks it), and a key that is a
-     * truncation of exactly one other merchant's key.
+     * truncation of exactly one other merchant's keys. Truncations are tried longest first, so a
+     * short key (`mobitel`, a UPI ID's local part) whose longer keys (`mobitelrecharg`,
+     * `mobitelrecharge`) are already one merchant joins it; one that starts two merchants' keys
+     * joins neither, since a wrong merge would mix two merchants' spending.
      *
      * Each merchant's id key is the first printing of its oldest transaction ([transactions] come
      * oldest first), so it stays as printings are added.
@@ -250,7 +253,7 @@ class MerchantResolver(
                         matched.zipWithNext().forEach { (a, b) -> union(a, b) }
                     }
                 }
-            val byLength = keys.sortedWith(compareBy<String> { it.length }.thenBy { it })
+            val byLength = keys.sortedWith(compareByDescending<String> { it.length }.thenBy { it })
             byLength.filter { it.length >= MIN_RULE_PREFIX }.forEach { short ->
                 val longer = keys.filter { it.length > short.length && it.startsWith(short) }.map(::find).toSet()
                 longer.singleOrNull()?.let { union(short, it) }
