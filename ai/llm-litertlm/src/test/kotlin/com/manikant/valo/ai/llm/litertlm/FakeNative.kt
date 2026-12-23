@@ -78,8 +78,12 @@ internal class FakeConversation(val id: String, private val engine: FakeEngine, 
     @Volatile
     var confirmsCancel = true
 
+    /**
+     * Hold a cancel's confirmation until the test calls [confirmCancel], so it can check what
+     * happens while the runtime is still stopping. Off: confirmed at once, on its own thread.
+     */
     @Volatile
-    var cancelConfirmDelayMillis = 0L
+    var holdCancelConfirm = false
 
     private val lock = Any()
 
@@ -102,6 +106,8 @@ internal class FakeConversation(val id: String, private val engine: FakeEngine, 
     /** The running turn's callback; guarded by [lock]. */
     private var callback: NativeTurnCallback? = null
     private val started = CountDownLatch(1)
+    private val cancelRequested = CountDownLatch(1)
+    private val cancelConfirmAllowed = CountDownLatch(1)
 
     override fun send(prompt: String, options: GenerationOptions, callback: NativeTurnCallback) {
         val (alreadyCancelled, reply) = synchronized(lock) {
@@ -126,6 +132,12 @@ internal class FakeConversation(val id: String, private val engine: FakeEngine, 
     /** Waits until a turn has been sent. */
     fun awaitStarted() = check(started.await(AWAIT_SECONDS, TimeUnit.SECONDS)) { "no turn started" }
 
+    /** Waits until [cancel] has been called. */
+    fun awaitCancelRequested() = check(cancelRequested.await(AWAIT_SECONDS, TimeUnit.SECONDS)) { "no cancel requested" }
+
+    /** Lets a cancel held by [holdCancelConfirm] be confirmed. */
+    fun confirmCancel() = cancelConfirmAllowed.countDown()
+
     fun emit(text: String) = checkNotNull(synchronized(lock) { callback }).onText(text)
 
     fun finish() = finishTurn { it.onDone() }
@@ -140,9 +152,12 @@ internal class FakeConversation(val id: String, private val engine: FakeEngine, 
             log.add("$id cancel")
             callback != null
         }
+        cancelRequested.countDown()
         if (confirmsCancel && turnRunning) {
             thread {
-                Thread.sleep(cancelConfirmDelayMillis)
+                if (holdCancelConfirm) {
+                    check(cancelConfirmAllowed.await(AWAIT_SECONDS, TimeUnit.SECONDS)) { "cancel never confirmed" }
+                }
                 finishTurn {
                     log.add("$id cancel confirmed")
                     it.onError(CancellationException(TASK_CANCELLED))
