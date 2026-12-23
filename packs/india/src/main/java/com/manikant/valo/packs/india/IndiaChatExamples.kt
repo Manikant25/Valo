@@ -44,8 +44,8 @@ internal object IndiaChatExamples {
             HINGLISH,
         ),
         ChatExample(
-            "Is mahine grocery pe kitna gaya?",
-            """{"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", """ +
+            "Ration pe last month kitna laga?",
+            """{"tool": "get_total_spend", "args": {"range": "last_month", "view": "spent", """ +
                 """"filter": {"categories": ["groceries"]}}}""",
             HINGLISH,
         ),
