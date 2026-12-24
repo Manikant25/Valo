@@ -46,6 +46,7 @@ fun AppLockGate(content: @Composable () -> Unit) {
     val state by viewModel.state.collectAsState()
     val settings by viewModel.settings.collectAsState()
     val message by viewModel.message.collectAsState()
+    val opening by viewModel.opening.collectAsState()
 
     AppForegroundEffect(onForeground = viewModel::onForeground, onBackground = viewModel::onBackground)
     SecureWindowEffect(
@@ -60,12 +61,13 @@ fun AppLockGate(content: @Composable () -> Unit) {
             val landing = if (open) LocalValoLandingSpot.current else null
             CompositionLocalProvider(LocalValoLandingSpot provides landing, content = content)
         }
-        if (!open) LockGate(state, message, viewModel)
+        // After an unlock the lock screen stays over the app a moment longer while it opens.
+        if (!open || opening) LockGate(state, message, opening = open && opening, viewModel = viewModel)
     }
 }
 
 @Composable
-private fun LockGate(state: AppLockState, message: String?, viewModel: LockViewModel) {
+private fun LockGate(state: AppLockState, message: String?, opening: Boolean, viewModel: LockViewModel) {
     val context = LocalContext.current
     val prompt = rememberLockPrompt(viewModel::onOutcome)
     val title = stringResource(R.string.lock_title)
@@ -76,9 +78,10 @@ private fun LockGate(state: AppLockState, message: String?, viewModel: LockViewM
         else -> LockAction.OpenWithoutScreenLock
     }
     // Once per lock: as soon as Valo is in front, ask, so the usual unlock is a single touch. Only
-    // once: coming back from the system's screen-lock UI must not ask again.
+    // once: coming back from the system's screen-lock UI must not ask again. Keyed on the state
+    // too, so a lock that comes while the screen is still opening asks again.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(action) {
+    LaunchedEffect(action, state) {
         if (action != LockAction.Unlock) return@LaunchedEffect
         lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
         if (viewModel.state.value == AppLockState.Locked) prompt.show(title)
@@ -88,6 +91,8 @@ private fun LockGate(state: AppLockState, message: String?, viewModel: LockViewM
         message = message,
         onUnlock = { prompt.show(title) },
         onOpenWithoutScreenLock = viewModel::openWithoutScreenLock,
+        opening = opening,
+        onOpened = viewModel::onOpened,
     )
 }
 
