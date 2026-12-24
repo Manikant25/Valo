@@ -52,7 +52,9 @@ import kotlin.time.Duration.Companion.seconds
  * - **After a restart** the stored ledger is shown as it was ([PipelineState.restored]), then
  *   caught up: the SMS inbox is read again where there is access, the stored inputs are added,
  *   and the ledger is rebuilt, so what arrived meanwhile is in it and every new message updates
- *   it. A stored generator persona stays as it is.
+ *   it. The stored ledger is an input of that rebuild and every later one ([CarriedLedger]): what
+ *   this phone can't read again (a restore from another phone, a deleted SMS) is kept, never
+ *   dropped. A stored generator persona stays as it is.
  * - **Live capture** starts with the repository: notifications (and SMS in the full build) are
  *   collected from the start and processed, after the catch-up, as they arrive, unless a
  *   generator persona is loaded.
@@ -169,9 +171,10 @@ internal class DefaultPipelineRepository(
 
     /**
      * Brings a restored ledger up to date: reads the SMS inbox again where there is access (which
-     * adds the stored inputs and rebuilds), else rebuilds from the stored inputs alone. With
-     * neither, or for a generator persona, the stored ledger stays as it is. A failure leaves the
-     * stored ledger shown and live capture running.
+     * adds the stored inputs and rebuilds), else rebuilds from the stored inputs alone; the stored
+     * ledger is an input of both, so neither drops what it held. With neither, or for a generator
+     * persona, the stored ledger stays as it is. A failure leaves the stored ledger shown and live
+     * capture running.
      */
     @Suppress("TooGenericExceptionCaught") // Whatever fails, live messages must still be processed.
     private suspend fun catchUp() {
@@ -393,8 +396,8 @@ internal class DefaultPipelineRepository(
     }
 
     /**
-     * Leaves a persona or a restored ledger for real capture, keeping what the user taught and the
-     * stored notifications and statements.
+     * Leaves a persona or a restored ledger for real capture, keeping what the user taught, the
+     * stored notifications and statements, and the stored ledger itself as an input.
      */
     private suspend fun startRealSession() {
         if (session.kind == SessionKind.REAL) return
@@ -411,6 +414,8 @@ internal class DefaultPipelineRepository(
         if (!leavingFixture) {
             val stored = LedgerInputJson.decode(store.ledgerInputs())
             session.restore(stored.captures, stored.statements)
+            // What the stored ledger holds that the inputs no longer reproduce stays (#191).
+            session.carry(store.loadLedger())
         }
     }
 
