@@ -67,6 +67,7 @@ import com.manikant.valo.core.security.SealedBox
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.map
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 import java.io.File
@@ -226,6 +227,7 @@ val dataModule = module {
             clock = Clock.System,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
             workDispatcher = Dispatchers.Default,
+            moneyMonth = get<UserProfileRepository>().profile.map { it.effectiveMoneyMonth },
         )
     }
     // One gate for the chat and K-03 scam check, made again only when the packs change.
