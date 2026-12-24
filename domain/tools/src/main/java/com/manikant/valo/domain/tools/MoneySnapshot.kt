@@ -11,6 +11,7 @@ import com.manikant.valo.domain.engines.OwedEngine
 import com.manikant.valo.domain.engines.SafeToSpend
 import com.manikant.valo.domain.engines.SafeToSpendEngine
 import com.manikant.valo.domain.engines.SpendEngine
+import com.manikant.valo.domain.ledger.merchant.Categories
 
 /**
  * The money snapshot in the assistant's prompt (PROJECT §8 job 2): about 150 tokens of facts the
@@ -60,7 +61,8 @@ class MoneySnapshot(private val ledger: ToolLedger) {
             .sortedWith(compareByDescending<Pair<String, Money>> { it.second }.thenBy { it.first })
             .take(MAX_CATEGORIES)
         if (top.isEmpty()) return null
-        return "Top categories this_month: " + top.joinToString(", ") { (id, amount) -> "$id ${text.money(amount)}" }
+        return "Top categories this_month: " +
+            top.joinToString(", ") { (id, amount) -> "${Categories.name(id)} ${text.money(amount)}" }
     }
 
     /** Owed and credit apart, both positive, as `get_owed` says them. */
