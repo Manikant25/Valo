@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.manikant.valo.core.designsystem.component.LocalPrivacyMode
 import com.manikant.valo.core.designsystem.component.chart.ChartMark
 import com.manikant.valo.core.designsystem.component.chart.ChartValue
 import com.manikant.valo.core.designsystem.component.chart.DonutChart
@@ -171,10 +172,12 @@ private fun ComparisonCard(card: ResultCard.Comparison, frame: CardFrame) {
         table = listOf(
             TableLine(a.label, a.value),
             TableLine(b.label, b.value),
-            TableLine(title, ChartValue(card.change)),
+            TableLine(title, ChartValue(card.change, masked = maskedChange(card.change).orEmpty())),
         ),
         extra = {
-            ChangePill(card.change, card.direction)
+            // The change carries an amount: privacy mode (and a shared picture) keeps only its share.
+            val change = if (LocalPrivacyMode.current) maskedChange(card.change) else card.change
+            change?.let { ChangePill(it, card.direction) }
             card.days?.let { (da, db) -> Caption(stringResource(R.string.assistant_card_days, da, db)) }
         },
     ) {

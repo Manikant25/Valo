@@ -322,7 +322,7 @@ internal fun CutCard(card: ResultCard.Cut, frame: CardFrame) {
             TableLine(spent, card.spentIn90Days.chartValue()),
             percent?.let { TableLine(stringResource(R.string.assistant_card_cut_percent), it) },
         ),
-        extra = { Caption(stringResource(R.string.assistant_card_cut_from, card.spentIn90Days.text)) },
+        extra = { Caption(stringResource(R.string.assistant_card_cut_from, card.spentIn90Days.inSentence())) },
     ) {
         val share = (card.percent ?: 0).coerceIn(0, FULL).toFloat()
         StackedBars(
