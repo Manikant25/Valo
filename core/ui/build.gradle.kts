@@ -12,6 +12,8 @@ android {
 dependencies {
     api(projects.core.common)
     api(projects.core.designsystem)
+    // D-05: FileProvider for the shared chart image.
+    implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.compose.material3.adaptive)
     implementation(libs.androidx.compose.material3.adaptive.layout)
     implementation(libs.androidx.compose.material3.adaptive.navigation)
