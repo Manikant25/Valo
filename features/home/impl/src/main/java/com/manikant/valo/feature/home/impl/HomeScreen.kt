@@ -109,7 +109,7 @@ internal fun HomeScreen(
                         },
                     ) {
                         OwedCard(state.snapshot.owed, Modifier.fillMaxWidth())
-                        CategoriesCard(state.snapshot.spent, Modifier.fillMaxWidth())
+                        CategoriesCard(state.snapshot.spent, Modifier.fillMaxWidth(), shareable = true)
                     }
                     HomeNumberReport(state, onReportNumber, Modifier.fillMaxWidth())
                 }

@@ -10,8 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -43,6 +48,7 @@ import com.manikant.valo.core.ui.money.ChannelChip
 import com.manikant.valo.core.ui.money.MoneyBar
 import com.manikant.valo.core.ui.money.MoneyBarSegment
 import com.manikant.valo.core.ui.money.color
+import com.manikant.valo.core.ui.share.ShareChartSheet
 
 /** "Really yours" with safe to spend today beneath it (H-01 §2). */
 @Composable
@@ -207,11 +213,31 @@ private fun CoverageMeter(coverage: CoverageSummary, onOpen: () -> Unit) {
     }
 }
 
-/** Spent by category, largest first; the long tail folds into one row (H-01 §3). */
+/**
+ * Spent by category, largest first; the long tail folds into one row (H-01 §3). When [shareable],
+ * the title row opens D-05's share sheet: categories only (never merchants), amounts hidden until
+ * shown; the picture draws the card without the button.
+ */
 @Composable
-internal fun CategoriesCard(spent: SpentSummary, modifier: Modifier = Modifier) {
+internal fun CategoriesCard(spent: SpentSummary, modifier: Modifier = Modifier, shareable: Boolean = false) {
+    var sharing by remember { mutableStateOf(false) }
+    if (sharing) {
+        ShareChartSheet(onDismiss = { sharing = false }) { CategoriesCard(spent, Modifier.fillMaxWidth()) }
+    }
     ValoCard(modifier.testTag(CATEGORIES_TAG)) {
-        CardTitle(stringResource(R.string.home_categories_title))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CardTitle(stringResource(R.string.home_categories_title), Modifier.weight(1f))
+            if (shareable && spent.byCategory.isNotEmpty()) {
+                IconButton(onClick = { sharing = true }, modifier = Modifier.testTag(CATEGORIES_SHARE_TAG)) {
+                    Icon(
+                        painterResource(com.manikant.valo.core.ui.R.drawable.ic_valo_share),
+                        contentDescription = stringResource(com.manikant.valo.core.ui.R.string.share_chart_title),
+                        tint = ValoTheme.colors.accent.primary,
+                        modifier = Modifier.size(ROW_ICON_SIZE),
+                    )
+                }
+            }
+        }
         val shown = spent.byCategory.take(SHOWN_CATEGORIES)
         val rest = spent.byCategory.drop(SHOWN_CATEGORIES)
         val largest = shown.maxOfOrNull { it.amount.minor }?.takeIf { it > 0 } ?: 1L
@@ -357,6 +383,7 @@ private val ROW_ICON_SIZE = 20.dp
 private val CATEGORY_METER = 4.dp
 
 internal const val REALLY_YOURS_TAG = "home-really-yours"
+internal const val CATEGORIES_SHARE_TAG = "home-categories-share"
 internal const val SAFE_TO_SPEND_TAG = "home-safe-to-spend"
 internal const val SPENT_TAG = "home-spent"
 internal const val COVERAGE_TAG = "home-coverage"
