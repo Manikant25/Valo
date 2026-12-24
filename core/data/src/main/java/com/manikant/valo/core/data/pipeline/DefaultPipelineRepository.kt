@@ -23,6 +23,7 @@ import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TransactionSource
+import com.manikant.valo.domain.ledger.CapturedTransaction
 import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -306,6 +307,13 @@ internal class DefaultPipelineRepository(
     override suspend fun confirm(itemId: String, correction: ExtractedTransaction?, rememberSender: Boolean) =
         change(ActivityKind.REBUILDING) {
             session.confirm(itemId, correction, rememberSender)?.let { store.saveLearnedTemplate(it) }
+            holder.rebuild(session)
+        }
+
+    override suspend fun addQuickAdd(message: RawMessage, transaction: ExtractedTransaction) =
+        change(ActivityKind.REBUILDING) {
+            if (session.kind == SessionKind.EMPTY || session.kind == SessionKind.RESTORED) startRealSession()
+            session.addQuickAdd(CapturedTransaction(message, transaction.copy(rawMessageId = message.id)))
             holder.rebuild(session)
         }
 

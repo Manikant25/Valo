@@ -13,6 +13,7 @@ import com.manikant.valo.core.data.pipeline.StatementImportOutcome
 import com.manikant.valo.core.data.pipeline.StatementTarget
 import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.InstrumentChoice
+import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -51,6 +52,8 @@ class FakePipelineRepository(initial: PipelineState = PipelineState()) : Pipelin
     override suspend fun runModelWork(request: ModelWorkRequest, maxMessages: Int?) = ModelRunOutcome.Done
 
     override suspend fun confirm(itemId: String, correction: ExtractedTransaction?, rememberSender: Boolean) = Unit
+
+    override suspend fun addQuickAdd(message: RawMessage, transaction: ExtractedTransaction) = Unit
 
     override suspend fun dismiss(itemId: String) = Unit
 

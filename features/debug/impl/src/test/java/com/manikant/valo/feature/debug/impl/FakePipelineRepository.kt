@@ -13,6 +13,7 @@ import com.manikant.valo.core.data.pipeline.StatementImportOutcome
 import com.manikant.valo.core.data.pipeline.StatementTarget
 import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.InstrumentChoice
+import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -71,6 +72,8 @@ class FakePipelineRepository(initial: PipelineState = PipelineState()) : Pipelin
         confirmed += itemId to correction
         if (rememberSender) trustedSenders += itemId
     }
+
+    override suspend fun addQuickAdd(message: RawMessage, transaction: ExtractedTransaction) = Unit
 
     override suspend fun dismiss(itemId: String) {
         dismissed += itemId

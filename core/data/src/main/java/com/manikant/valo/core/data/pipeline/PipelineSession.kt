@@ -61,7 +61,7 @@ internal class PipelineSession(
     /** The stored ledger a real session started from, kept where its inputs don't reproduce it. */
     private var carried = StoredLedger.EMPTY
 
-    /** Real inputs the phone can't read again (notifications, statements) not yet stored. */
+    /** Real inputs the phone can't read again (notifications, quick-adds, statements) not yet stored. */
     private val unsavedCaptures = mutableListOf<CapturedTransaction>()
     private val unsavedStatements = mutableListOf<PendingStatement>()
 
@@ -117,9 +117,27 @@ internal class PipelineSession(
         }
 
     private fun keep(capture: CapturedTransaction) {
-        if (kind == SessionKind.REAL && capture.message.sourceType == SourceType.NOTIFICATION) {
+        if (kind == SessionKind.REAL && capture.message.sourceType in UNREADABLE_AGAIN) {
             unsavedCaptures += capture
         }
+    }
+
+    /**
+     * A quick-add the user checked and confirmed (A-04): straight into the ledger's inputs, never
+     * through the ingest pipeline, so it teaches no template. The same entry confirmed twice (a
+     * double tap) has the same message id, and the reconciler keeps one.
+     */
+    fun addQuickAdd(capture: CapturedTransaction) {
+        captured += capture
+        keep(capture)
+        firstTrace.putIfAbsent(capture.message.id, traces.size)
+        traces += MessageTrace(
+            capture.message,
+            MessageOutcome.CONFIRMED,
+            null,
+            capture.extraction,
+            origin = MessageOrigin.LIVE,
+        )
     }
 
     suspend fun process(message: RawMessage, origin: MessageOrigin) {
@@ -218,5 +236,8 @@ internal class PipelineSession(
 
     private companion object {
         val NOT_MONEY = setOf(MessageOutcome.DROPPED, MessageOutcome.NOTICE, MessageOutcome.DISMISSED)
+
+        /** Captures the phone can't read again after a restart, so they are stored. */
+        val UNREADABLE_AGAIN = setOf(SourceType.NOTIFICATION, SourceType.QUICK_ADD)
     }
 }
