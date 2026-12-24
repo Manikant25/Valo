@@ -81,7 +81,7 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
         when (outcome) {
             is ToolOutcome.Done -> {
                 appendLine("Result of ${outcome.call.name}:")
-                appendLine(outcome.json.toString())
+                appendLine(CategoryNames.of(outcome.json).toString())
                 append(
                     if (callsLeft > 0) {
                         val headline = headline(outcome)?.let { ", giving $it in words (the card shows the rest)" }
@@ -191,6 +191,8 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
             ToolSchemas.GET_SAFE_TO_SPEND to listOf("per_day", "payday"),
             ToolSchemas.GET_OWED to listOf("total_owed"),
             ToolSchemas.GET_UPCOMING_DUES to listOf("open_total"),
+            // With categories named in words, the model would list them and skip the total (#171).
+            ToolSchemas.GET_TOTAL_SPEND to listOf("total"),
         )
 
         private val RULES = listOf(

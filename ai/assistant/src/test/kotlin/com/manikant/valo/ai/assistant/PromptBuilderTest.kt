@@ -6,8 +6,10 @@ import com.manikant.valo.domain.tools.ResolvedTerm
 import com.manikant.valo.domain.tools.ToolCall
 import com.manikant.valo.domain.tools.ToolOutcome
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -202,6 +204,33 @@ class PromptBuilderTest {
         assertTrue(unavailable.endsWith("\n$plain"))
 
         val spend = ToolOutcome.Done(ToolCall("get_total_spend"), buildJsonObject { put("total", "₹4,120") })
-        assertFalse(builder.toolResult(spend, callsLeft = 2).contains("giving"))
+        assertTrue(builder.toolResult(spend, callsLeft = 2).contains("giving total in words"))
+        val cashFlow = buildJsonObject {
+            put("view", "cash_flow")
+            put("money_in", "₹9,000")
+        }
+        assertFalse(builder.toolResult(ToolOutcome.Done(ToolCall("get_total_spend"), cashFlow), 2).contains("giving"))
+    }
+
+    @Test
+    fun `the model reads category names, never ids (#171)`() {
+        val spend = buildJsonObject {
+            put("group_by", "category")
+            putJsonArray("by_category") {
+                addJsonObject {
+                    put("name", "bills_utilities")
+                    put("amount", "₹3,400")
+                }
+                addJsonObject {
+                    put("name", "food_delivery")
+                    put("amount", "₹1,200")
+                }
+            }
+        }
+        val next = builder.toolResult(ToolOutcome.Done(ToolCall("get_total_spend"), spend), callsLeft = 2)
+        assertTrue(next.contains(""""name":"bills and utilities""""))
+        assertTrue(next.contains(""""name":"food delivery""""))
+        assertFalse(next.contains("bills_utilities"))
+        assertTrue(next.contains(""""group_by":"category""""))
     }
 }
