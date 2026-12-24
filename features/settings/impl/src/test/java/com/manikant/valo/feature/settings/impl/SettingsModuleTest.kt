@@ -5,6 +5,8 @@ import com.manikant.valo.ai.modelstore.ModelStore
 import com.manikant.valo.core.data.portability.BackupRepository
 import com.manikant.valo.core.data.portability.DeleteEverything
 import com.manikant.valo.core.data.portability.SpreadsheetExportRepository
+import com.manikant.valo.core.datastore.feedback.FeedbackExporter
+import com.manikant.valo.core.datastore.feedback.NumberReportStore
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -27,6 +29,8 @@ class SettingsModuleTest {
                 ModelStore::class,
                 Context::class,
                 CoroutineDispatcher::class,
+                NumberReportStore::class,
+                FeedbackExporter::class,
             ),
         )
     }

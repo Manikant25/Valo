@@ -65,6 +65,10 @@ gradlePlugin {
             id = libs.plugins.valo.android.room.get().pluginId
             implementationClass = "AndroidRoomConventionPlugin"
         }
+        register("androidScreenshots") {
+            id = libs.plugins.valo.android.screenshots.get().pluginId
+            implementationClass = "AndroidScreenshotsConventionPlugin"
+        }
         register("jvmLibrary") {
             id = libs.plugins.valo.jvm.library.get().pluginId
             implementationClass = "JvmLibraryConventionPlugin"

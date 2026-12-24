@@ -38,4 +38,21 @@
     <string name="brain_use_lite" tools:ignore="MissingTranslation">Use Valo Lite</string>
     <string name="brain_use_lite_body" tools:ignore="MissingTranslation">Money picture and alerts without Valo\'s brain, with simpler answers.</string>
     <string name="brain_licence_title" tools:ignore="MissingTranslation">Licence: %1$s</string>
+
+    <!-- Send feedback (beta). English only for now. -->
+    <string name="feedback_title" tools:ignore="MissingTranslation">Send feedback</string>
+    <string name="feedback_entry_body" tools:ignore="MissingTranslation">Share the numbers you said look wrong. No amounts, shops or messages are included.</string>
+    <string name="feedback_intro" tools:ignore="MissingTranslation">Share your reports with the Valo team through any app you choose. Each one holds only the kind of problem, which number it was about, the app version and the date. No amounts, shops or messages.</string>
+    <string name="feedback_saved_title" tools:ignore="MissingTranslation">Your reports</string>
+    <string name="feedback_saved_none" tools:ignore="MissingTranslation">Nothing reported yet. When a number on Home looks wrong, tap \"Does a number look wrong?\" under it.</string>
+    <plurals name="feedback_saved_count" tools:ignore="MissingTranslation">
+        <item quantity="one">%d report saved on this phone</item>
+        <item quantity="other">%d reports saved on this phone</item>
+    </plurals>
+    <string name="feedback_note_label" tools:ignore="MissingTranslation">Anything else? (optional)</string>
+    <string name="feedback_note_hint" tools:ignore="MissingTranslation">Please don\'t type amounts, card or account numbers, or paste messages.</string>
+    <string name="feedback_note_amount_warning" tools:ignore="MissingTranslation">This looks like it has an amount. Take it out unless you mean to share it.</string>
+    <string name="feedback_share" tools:ignore="MissingTranslation">Share report</string>
+    <string name="feedback_share_subject" tools:ignore="MissingTranslation">Valo beta feedback</string>
+    <string name="feedback_clear" tools:ignore="MissingTranslation">Delete saved reports</string>
 </resources>

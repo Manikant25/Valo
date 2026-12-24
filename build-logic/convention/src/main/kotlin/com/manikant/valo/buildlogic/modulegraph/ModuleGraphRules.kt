@@ -70,6 +70,8 @@ object ModuleGraphRules {
 
     private val FEATURE_IMPL = Regex("""^:features:[^:]+:impl$""")
 
+    private const val SCREENSHOT_TESTING = ":core:screenshot-testing"
+
     private const val LLM_RUNTIME_MODULE = ":ai:llm-litertlm"
     private const val LLM_RUNTIME_GROUP = "com.google.ai.edge.litertlm"
 
@@ -194,7 +196,8 @@ object ModuleGraphRules {
     /** The design system knows nothing about money types; `:core:ui` connects the two. */
     private fun designSystemHasNoMoneyTypes(path: String, deps: List<DeclaredDependency>): List<String> {
         if (path != ":core:designsystem") return emptyList()
-        return deps.map {
+        // The screenshot-test support holds no Valo types; its own tests may use it.
+        return deps.filterNot { it.target == SCREENSHOT_TESTING && it.configuration.startsWith("test") }.map {
             "$path depends on ${it.target} (${it.configuration}). The design system must not depend on " +
                 "other Valo modules (they carry money and domain types); put the bridge in :core:ui."
         }

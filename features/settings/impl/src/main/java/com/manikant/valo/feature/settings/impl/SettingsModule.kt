@@ -11,14 +11,15 @@ import com.manikant.valo.feature.settings.impl.data.RestoreViewModel
 import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 /**
  * Settings's Koin module, added to the graph by `:app`: T-05 Valo's brain's ViewModel over the
  * model store (`:ai:modelstore`'s module, also added by `:app`), and Your data (T-07), which needs
  * `dataModule`'s `BackupRepository`, `SpreadsheetExportRepository` and `DeleteEverything`; files
- * the user picks are opened through the app's content resolver. The settings' own ViewModel
- * arrives with T-01.
+ * the user picks are opened through the app's content resolver, and Send feedback over the beta
+ * reports (`:core:datastore`'s feedback module). The settings' own ViewModel arrives with T-01.
  */
 val settingsModule: Module = module {
     viewModel { BrainViewModel(store = get(), ioDispatcher = Dispatchers.IO) }
@@ -29,4 +30,5 @@ val settingsModule: Module = module {
     }
     viewModel { DeleteEverythingViewModel(wipe = get()) }
     viewModel { RestoreViewModel(repository = get(), documents = get(), ioDispatcher = Dispatchers.IO) }
+    viewModelOf(::SendFeedbackViewModel)
 }

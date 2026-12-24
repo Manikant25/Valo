@@ -42,6 +42,7 @@ include(":core:datastore")
 include(":core:model")
 include(":core:security")
 include(":core:designsystem")
+include(":core:screenshot-testing")
 include(":core:ui")
 
 include(":ai:assistant")

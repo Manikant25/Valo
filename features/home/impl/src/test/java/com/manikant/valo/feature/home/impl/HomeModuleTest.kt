@@ -3,6 +3,7 @@ package com.manikant.valo.feature.home.impl
 import com.manikant.valo.core.data.home.HomeRepository
 import com.manikant.valo.core.data.home.SafeToSpendSource
 import com.manikant.valo.core.datastore.AppPreferencesRepository
+import com.manikant.valo.core.datastore.feedback.NumberReportStore
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.test.verify.verify
@@ -18,6 +19,7 @@ class HomeModuleTest {
                 AppPreferencesRepository::class,
                 HomeRepository::class,
                 SafeToSpendSource::class,
+                NumberReportStore::class,
             ),
         )
     }

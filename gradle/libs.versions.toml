@@ -62,6 +62,9 @@ uiautomator = "2.4.1"
 robolectric = "4.18.1"
 # Test only: writes and reads the synthetic statement PDFs (Apache-2.0); never in the APK.
 pdfbox = "3.0.8"
+# JVM screenshot tests on Robolectric (Apache-2.0), and the scanner that finds @ValoPreviews (MIT).
+roborazzi = "1.83.0"
+composablePreviewScanner = "0.11.1"
 
 [libraries]
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
@@ -124,6 +127,8 @@ androidx-test-runner = { group = "androidx.test", name = "runner", version.ref =
 androidx-espresso-core ={ group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 pdfbox = { group = "org.apache.pdfbox", name = "pdfbox", version.ref = "pdfbox" }
+roborazzi = { group = "io.github.takahirom.roborazzi", name = "roborazzi", version.ref = "roborazzi" }
+composable-preview-scanner = { group = "io.github.sergio-sastre.ComposablePreviewScanner", name = "android", version.ref = "composablePreviewScanner" }
 
 # Custom lint checks (:lint-rules)
 lint-api = { group = "com.android.tools.lint", name = "lint-api", version.ref = "lint" }
@@ -151,6 +156,7 @@ spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 room = { id = "androidx.room", version.ref = "room" }
+roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
 
 # Convention plugins (build-logic/convention)
 valo-android-application = { id = "valo.android.application" }
@@ -160,5 +166,6 @@ valo-android-feature-api = { id = "valo.android.feature.api" }
 valo-android-feature-impl = { id = "valo.android.feature.impl" }
 valo-android-test = { id = "valo.android.test" }
 valo-android-room = { id = "valo.android.room" }
+valo-android-screenshots = { id = "valo.android.screenshots" }
 valo-jvm-library = { id = "valo.jvm.library" }
 valo-root = { id = "valo.root" }

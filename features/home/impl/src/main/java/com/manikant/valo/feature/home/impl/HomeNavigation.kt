@@ -31,6 +31,7 @@ fun NavGraphBuilder.homeScreen(
             theme = theme,
             onThemeSelected = viewModel::onThemeSelected,
             onOpenCoverage = onOpenCoverage,
+            onReportNumber = viewModel::onReportNumber,
             developerEntry = developerEntry,
         )
     }

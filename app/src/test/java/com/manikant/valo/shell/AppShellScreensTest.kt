@@ -27,6 +27,7 @@ import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.plan.PlanRepository
 import com.manikant.valo.core.data.plan.PlanState
 import com.manikant.valo.core.datastore.AppPreferencesRepository
+import com.manikant.valo.core.datastore.feedback.feedbackModule
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.model.Budget
 import com.manikant.valo.core.model.Goal
@@ -111,6 +112,7 @@ class AppShellScreensTest {
                     }
                     single { ChatHistory.inMemory() }
                 },
+                feedbackModule(appVersion = "test"),
                 homeModule,
                 assistantModule,
                 alertsModule,

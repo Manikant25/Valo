@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.valo.android.library)
     alias(libs.plugins.valo.android.compose)
+    alias(libs.plugins.valo.android.screenshots)
 }
 
 android {
