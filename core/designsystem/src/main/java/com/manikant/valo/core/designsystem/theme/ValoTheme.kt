@@ -55,13 +55,18 @@ object ValoTheme {
     val motion: ValoMotion
         @Composable @ReadOnlyComposable
         get() = LocalValoMotion.current
+
+    /** How rich effects may be on this phone right now; see [ValoVisualTier]. */
+    val visualTier: ValoVisualTier
+        @Composable @ReadOnlyComposable
+        get() = LocalValoVisualTier.current
 }
 
 /**
  * Provides Valo's tokens and a matching Material 3 theme, so stock Material components
- * (dialogs, text fields, switches) pick up the brand without extra work. Also provides
- * [LocalValoHaptics]: the view's haptic feedback, or none in previews and when [hapticsEnabled]
- * is off. The system "Touch feedback" setting applies either way.
+ * (dialogs, text fields, switches) pick up the brand without extra work. Also provides the
+ * [ValoVisualTier] and [LocalValoHaptics]: the view's haptic feedback, or none in previews and
+ * when [hapticsEnabled] is off. The system "Touch feedback" setting applies either way.
  */
 @Composable
 fun ValoTheme(mode: ThemeMode = ThemeMode.System, hapticsEnabled: Boolean = true, content: @Composable () -> Unit) {
@@ -79,6 +84,7 @@ fun ValoTheme(mode: ThemeMode = ThemeMode.System, hapticsEnabled: Boolean = true
     }
     val reduceMotion = rememberReduceMotion()
     val motion = remember(reduceMotion) { ValoMotion(reduceMotion = reduceMotion) }
+    val visualTier = rememberValoVisualTier(reduceMotion)
     val haptics = rememberValoHaptics(hapticsEnabled)
     val shapes = remember { ValoShapes() }
     val colorScheme = remember(colors) { colors.toMaterialColorScheme() }
@@ -90,6 +96,7 @@ fun ValoTheme(mode: ThemeMode = ThemeMode.System, hapticsEnabled: Boolean = true
         LocalValoShapes provides shapes,
         LocalValoSpacing provides spacing,
         LocalValoMotion provides motion,
+        LocalValoVisualTier provides visualTier,
         LocalValoHaptics provides haptics,
     ) {
         MaterialTheme(
