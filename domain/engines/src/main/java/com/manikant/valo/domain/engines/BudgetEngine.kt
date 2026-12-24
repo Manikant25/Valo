@@ -4,6 +4,7 @@ import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.model.Budget
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
 
 /** A monthly budget the last three months suggest for one category. */
@@ -27,9 +28,38 @@ enum class PaceStatus {
     OVER,
 }
 
-/** One budget this month. */
+/**
+ * The stretch a budget runs over: calendar months, or pay cycles from one payday to the day before
+ * the next (APP_SPEC: the user's money month).
+ */
+fun interface BudgetPeriods {
+    /** The period [date] falls in. */
+    fun containing(date: LocalDate): DateRange
+
+    /** Whether these are pay cycles rather than calendar months. */
+    val payCycles: Boolean get() = false
+
+    companion object {
+        val CALENDAR = BudgetPeriods { DateRange.month(it.year, it.month) }
+
+        /**
+         * From the payday that starts [date]'s pay period to the day before the next one. A salary
+         * that arrives a few days early can make two periods overlap; [BudgetEngine] cuts the
+         * earlier one short.
+         */
+        fun payCycles(payday: Payday): BudgetPeriods = object : BudgetPeriods {
+            override fun containing(date: LocalDate) =
+                DateRange(payday.lastOnOrBefore(date), payday.nextAfter(date).minus(1, DateTimeUnit.DAY))
+
+            override val payCycles = true
+        }
+    }
+}
+
+/** One budget in the current period: this month, or this pay cycle. */
 data class BudgetPace(
     val budget: Budget,
+    /** The period: a calendar month, or a pay cycle ([payCycle]). */
     val month: DateRange,
     /** Spent in the category this month so far, in the home currency. */
     val spent: Money,
@@ -40,6 +70,8 @@ data class BudgetPace(
     /** Share of the month gone, today included, 0 to 1. */
     val elapsed: Float,
     val status: PaceStatus,
+    /** Whether [month] is a pay cycle rather than a calendar month. */
+    val payCycle: Boolean = false,
 ) {
     /** Share of [limit] spent, from 0 (can go past 1). */
     val spentFraction: Float get() = if (limit.minor <= 0L) 1f else spent.minor.toFloat() / limit.minor
@@ -47,7 +79,9 @@ data class BudgetPace(
 
 /**
  * Budgets (APP_SPEC P-04): suggested amounts from the last three full months, and each budget's
- * pace this month: spent against the share of the month gone. A budget runs on calendar months.
+ * pace this period: spent against the share of the period gone. A budget runs on calendar months,
+ * or on pay cycles for a user whose money month is payday to payday ([BudgetPeriods]); the amount
+ * is the same either way, since a monthly payday makes a cycle about a month long.
  * Spending is what [SpendEngine] counts, by category, in the home currency; a budget in another
  * currency is converted at today's rate and left out when there is none.
  */
@@ -67,27 +101,31 @@ class BudgetEngine(private val snapshot: LedgerSnapshot) {
             .sortedWith(compareByDescending<BudgetSuggestion> { it.monthlyAverage }.thenBy { it.categoryId })
     }
 
-    /** [budget]'s pace in [today]'s month; `null` when its amount can't be converted to the home currency. */
-    fun pace(budget: Budget, today: LocalDate): BudgetPace? {
+    /**
+     * [budget]'s pace in [today]'s period; `null` when its amount can't be converted to the home
+     * currency. Rollover carries what the period before left unspent.
+     */
+    fun pace(budget: Budget, today: LocalDate, periods: BudgetPeriods = BudgetPeriods.CALENDAR): BudgetPace? {
         val monthly = snapshot.toHome(budget.monthly, today) ?: return null
-        val month = DateRange.month(today.year, today.month)
+        val month = periods.containing(today)
         val spent = spentIn(budget.categoryId, DateRange(month.start, today))
         val carried = if (budget.rollover) {
-            val last = month.start.minus(1, DateTimeUnit.MONTH)
-            val lastSpent = spentIn(budget.categoryId, DateRange.month(last.year, last.month))
+            val dayBefore = month.start.minus(1, DateTimeUnit.DAY)
+            val last = periods.containing(dayBefore).let { DateRange(minOf(it.start, dayBefore), dayBefore) }
+            val lastSpent = spentIn(budget.categoryId, last)
             maxOf(monthly - lastSpent, snapshot.zero())
         } else {
             snapshot.zero()
         }
         val limit = monthly + carried
-        val elapsed = today.day.toFloat() / month.days
+        val elapsed = (month.start.daysUntil(today) + 1).toFloat() / month.days
         val share = if (limit.minor <= 0L) Float.MAX_VALUE else spent.minor.toFloat() / limit.minor
         val status = when {
             spent > limit -> PaceStatus.OVER
             share > elapsed + AHEAD_TOLERANCE -> PaceStatus.AT_RISK
             else -> PaceStatus.ON_TRACK
         }
-        return BudgetPace(budget, month, spent, limit, limit - spent, elapsed, status)
+        return BudgetPace(budget, month, spent, limit, limit - spent, elapsed, status, periods.payCycles)
     }
 
     private fun spentIn(categoryId: String, range: DateRange): Money =
