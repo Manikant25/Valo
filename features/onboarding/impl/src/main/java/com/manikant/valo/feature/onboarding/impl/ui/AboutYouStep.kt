@@ -17,7 +17,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
-import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.model.HelpPriority
@@ -67,7 +66,7 @@ internal fun AboutYouContent(
         onSecondary = onNext,
         modifier = modifier,
     ) {
-        ValoCard { QuestionBody(question, state, onAnswer) }
+        StepCard { QuestionBody(question, state, onAnswer) }
         WhyValoAsks(question)
     }
 }
@@ -192,7 +191,7 @@ private fun BufferQuestion(state: AboutYouUiState, onAnswer: ((UserProfile) -> U
     )
     state.suggestedBuffer?.let { suggestion ->
         Note(stringResource(R.string.onboarding_q_buffer_suggested, formatted(suggestion)))
-        TextButton(onClick = {
+        TickTextButton(onClick = {
             text = amountInput(suggestion)
             onAnswer { it.copy(safetyBuffer = suggestion) }
         }) { Text(stringResource(R.string.onboarding_q_buffer_use)) }

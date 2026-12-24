@@ -16,8 +16,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
-import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.model.NotificationApp
@@ -63,7 +63,7 @@ internal fun DataSourcesContent(
         modifier = modifier,
     ) {
         rows.forEach { row ->
-            ValoCard {
+            StepCard {
                 SwitchRow(
                     title = stringResource(row.source.title),
                     body = stringResource(row.source.line),
@@ -76,11 +76,11 @@ internal fun DataSourcesContent(
             }
         }
         // Always available, nothing to turn on.
-        ValoCard {
+        StepCard {
             SectionHeading(stringResource(R.string.onboarding_source_emails))
             Note(stringResource(R.string.onboarding_source_emails_line))
         }
-        ValoCard {
+        StepCard {
             SectionHeading(stringResource(R.string.onboarding_source_manual))
             Note(stringResource(R.string.onboarding_source_manual_line))
         }
@@ -145,6 +145,7 @@ internal fun PermissionsContent(
             body = stringResource(R.string.onboarding_permission_sms_body),
             primaryLabel = stringResource(R.string.onboarding_permission_sms_allow),
             onPrimary = { onAllow(ask) },
+            primaryHaptic = ValoHapticEvent.Confirm,
             secondaryLabel = stringResource(R.string.onboarding_permission_not_now),
             onSecondary = { onNotNow(ask.source) },
             modifier = modifier,
@@ -155,6 +156,7 @@ internal fun PermissionsContent(
             body = stringResource(R.string.onboarding_permission_notifications_body),
             primaryLabel = stringResource(R.string.onboarding_permission_open_settings),
             onPrimary = { onAllow(ask) },
+            primaryHaptic = ValoHapticEvent.Confirm,
             secondaryLabel = stringResource(R.string.onboarding_permission_not_now),
             onSecondary = { onNotNow(ask.source) },
             modifier = modifier,
@@ -166,7 +168,7 @@ internal fun PermissionsContent(
                     Text(stringResource(R.string.onboarding_permission_open_app_info))
                 }
             }
-            ValoCard {
+            StepCard {
                 Text(stringResource(R.string.onboarding_permission_notifications_step1))
                 Text(stringResource(R.string.onboarding_permission_notifications_step2))
             }

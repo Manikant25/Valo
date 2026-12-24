@@ -16,7 +16,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.feature.alerts.api.AlertType
@@ -78,9 +78,10 @@ internal fun NotificationsContent(
             if (asking) R.string.onboarding_notifications_turn_on else R.string.onboarding_continue,
         ),
         onPrimary = if (asking) onTurnOn else onContinue,
+        primaryHaptic = if (asking) ValoHapticEvent.Confirm else ValoHapticEvent.Tick,
         modifier = modifier,
     ) {
-        ValoCard {
+        StepCard {
             AlertChoicesViewModel.ORDER.forEach { type ->
                 SwitchRow(
                     title = stringResource(type.title),

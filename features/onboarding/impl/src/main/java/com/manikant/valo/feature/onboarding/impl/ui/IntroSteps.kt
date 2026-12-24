@@ -1,11 +1,15 @@
 package com.manikant.valo.feature.onboarding.impl.ui
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -15,13 +19,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import com.manikant.valo.core.designsystem.character.ValoCharacter
-import com.manikant.valo.core.designsystem.character.ValoCharacterSize
+import androidx.compose.ui.unit.dp
 import com.manikant.valo.core.designsystem.character.ValoMood
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
-import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -41,33 +45,48 @@ internal fun WelcomeContent(onStart: () -> Unit, onMoving: () -> Unit, modifier:
         onSecondary = onMoving,
         modifier = modifier,
         hero = {
-            ValoCharacter(
-                mood = ValoMood.Happy,
-                size = ValoCharacterSize.Hero,
-                contentDescription = stringResource(R.string.onboarding_valo_waving),
-            )
+            SeatedValo(mood = ValoMood.Happy, contentDescription = stringResource(R.string.onboarding_valo_waving))
         },
     ) {
-        listOf(
-            "🔒" to R.string.onboarding_welcome_on_phone,
-            "👁" to R.string.onboarding_welcome_reads,
-            "💬" to R.string.onboarding_welcome_plain,
-            "📴" to R.string.onboarding_welcome_offline,
-        ).forEach { (icon, text) -> PromiseRow(icon, text) }
+        Promise.entries.forEach { PromiseRow(it) }
     }
 }
 
+/** Welcome's four promises, each with its line icon (decorative: the words carry the meaning). */
+private enum class Promise(@DrawableRes val icon: Int, @StringRes val text: Int) {
+    OnPhone(R.drawable.ic_onboarding_lock, R.string.onboarding_welcome_on_phone),
+    Reads(R.drawable.ic_onboarding_eye, R.string.onboarding_welcome_reads),
+    Plain(R.drawable.ic_onboarding_chat, R.string.onboarding_welcome_plain),
+    Offline(R.drawable.ic_onboarding_offline, R.string.onboarding_welcome_offline),
+}
+
 @Composable
-private fun PromiseRow(icon: String, @StringRes text: Int) {
+private fun PromiseRow(promise: Promise) {
+    val colors = ValoTheme.colors
     Row(
         horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Decorative: the words carry the meaning.
-        Text(icon, style = ValoTheme.typography.titleMd, modifier = Modifier.padding(end = ValoTheme.spacing.xs))
-        Text(stringResource(text), style = ValoTheme.typography.bodyLg)
+        Box(Modifier.padding(end = ValoTheme.spacing.xs).size(PROMISE_ICON)) {
+            val tint = when (promise) {
+                Promise.OnPhone, Promise.Offline -> colors.accent.primary
+                Promise.Reads -> colors.content.primary
+                Promise.Plain -> colors.brand.ink
+            }
+            Icon(painterResource(promise.icon), contentDescription = null, tint = tint)
+            if (promise == Promise.Reads) {
+                Icon(
+                    painterResource(R.drawable.ic_onboarding_eye_pupil),
+                    contentDescription = null,
+                    tint = colors.accent.fill,
+                )
+            }
+        }
+        Text(stringResource(promise.text), style = ValoTheme.typography.bodyLg)
     }
 }
+
+private val PROMISE_ICON = 22.dp
 
 /** O-03 Privacy promise and terms. Agreeing covers the terms only; each source is asked for in O-07. */
 @Composable
@@ -77,19 +96,20 @@ internal fun PrivacyStep(onAgree: () -> Unit, modifier: Modifier = Modifier) {
         title = stringResource(R.string.onboarding_privacy_title),
         primaryLabel = stringResource(R.string.onboarding_privacy_agree),
         onPrimary = onAgree,
+        primaryHaptic = ValoHapticEvent.Confirm,
         modifier = modifier,
     ) {
-        ValoCard {
+        StepCard {
             SectionHeading(stringResource(R.string.onboarding_privacy_does))
-            Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
+            Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
                 Bullet(stringResource(R.string.onboarding_privacy_does_read))
                 Bullet(stringResource(R.string.onboarding_privacy_does_picture))
                 Bullet(stringResource(R.string.onboarding_privacy_does_answer))
             }
         }
-        ValoCard {
+        StepCard {
             SectionHeading(stringResource(R.string.onboarding_privacy_never))
-            Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
+            Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
                 Bullet(stringResource(R.string.onboarding_privacy_never_move))
                 Bullet(stringResource(R.string.onboarding_privacy_never_passwords))
                 Bullet(stringResource(R.string.onboarding_privacy_never_upload))
@@ -167,21 +187,20 @@ internal fun TransferStep(
             if (restored) R.string.onboarding_continue else R.string.onboarding_transfer_restore,
         ),
         onPrimary = if (restored) onContinue else onRestoreBackup,
+        primaryHaptic = if (restored) ValoHapticEvent.Tick else ValoHapticEvent.Confirm,
         secondaryLabel = stringResource(R.string.onboarding_transfer_fresh).takeUnless { restored },
         onSecondary = onSetUpFresh.takeUnless { restored },
         modifier = modifier,
-        hero = {
-            ValoCharacter(mood = if (restored) ValoMood.Happy else ValoMood.Thinking, size = ValoCharacterSize.Hero)
-        },
+        hero = { SeatedValo(mood = if (restored) ValoMood.Happy else ValoMood.Thinking) },
     ) {
         if (restored) {
             Banner(message = stringResource(R.string.onboarding_transfer_restored), tone = StatusTone.Positive)
         } else {
-            ValoCard {
+            StepCard {
                 SectionHeading(stringResource(R.string.onboarding_transfer_backup))
                 Note(stringResource(R.string.onboarding_transfer_backup_line))
             }
-            ValoCard {
+            StepCard {
                 SectionHeading(stringResource(R.string.onboarding_transfer_direct))
                 Note(stringResource(R.string.onboarding_transfer_direct_soon))
             }
@@ -206,7 +225,7 @@ private fun PrivacyPreview() {
 private fun AppLockPreview() {
     // The lock feature's own settings card is drawn by `:app`; a stand-in here.
     ValoPreviewTheme {
-        AppLockStep(setup = { ValoCard { Note("Use fingerprint or face to open Valo") } }, onContinue = {})
+        AppLockStep(setup = { StepCard { Note("Use fingerprint or face to open Valo") } }, onContinue = {})
     }
 }
 

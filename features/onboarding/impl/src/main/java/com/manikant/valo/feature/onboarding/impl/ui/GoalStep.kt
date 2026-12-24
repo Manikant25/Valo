@@ -16,6 +16,7 @@ import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.plan.Feasibility
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.feature.onboarding.impl.R
@@ -57,6 +58,7 @@ internal fun GoalContent(
         primaryLabel = stringResource(R.string.onboarding_goal_save),
         onPrimary = onSave,
         primaryEnabled = state.canSave,
+        primaryHaptic = ValoHapticEvent.Confirm,
         modifier = modifier,
     ) {
         ChipChoices(

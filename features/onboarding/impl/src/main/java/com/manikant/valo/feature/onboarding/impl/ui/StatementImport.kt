@@ -30,6 +30,8 @@ import com.manikant.valo.core.data.pipeline.PickedFile
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.feature.onboarding.impl.R
@@ -56,7 +58,7 @@ internal fun rememberStatementPicker(onPicked: (PickedFile, InstrumentType) -> U
 
 /**
  * The two statement buttons (a bank account's, a card's), how the last import went, and the
- * password prompt for a locked PDF.
+ * password prompt for a locked PDF. Picking a statement ticks.
  */
 @Composable
 internal fun StatementImportControls(
@@ -66,6 +68,7 @@ internal fun StatementImportControls(
     onDismissStatus: () -> Unit,
 ) {
     val idle = status != ImportStatus.Importing
+    val haptics = LocalValoHaptics.current
     // Stacked, full width: side by side, a narrow screen (a foldable's inner display at a
     // large font) squeezed the second label into a pill that wrapped mid-word.
     Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
@@ -73,7 +76,14 @@ internal fun StatementImportControls(
             InstrumentType.BANK_ACCOUNT to R.string.onboarding_import_bank_statement,
             InstrumentType.CREDIT_CARD to R.string.onboarding_import_card_statement,
         ).forEach { (type, label) ->
-            ValoOutlinedButton(onClick = { onImport(type) }, enabled = idle, modifier = Modifier.fillMaxWidth()) {
+            ValoOutlinedButton(
+                onClick = {
+                    haptics.perform(ValoHapticEvent.Tick)
+                    onImport(type)
+                },
+                enabled = idle,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

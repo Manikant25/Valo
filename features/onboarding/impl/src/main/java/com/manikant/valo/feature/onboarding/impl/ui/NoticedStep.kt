@@ -11,7 +11,6 @@ import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.common.money.MoneyFormat
 import com.manikant.valo.core.designsystem.component.LocalPrivacyMode
-import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -52,7 +51,7 @@ internal fun NoticedContent(
             facts.isEmpty() -> Note(stringResource(R.string.onboarding_noticed_none))
 
             else -> facts.forEach { fact ->
-                ValoCard {
+                StepCard {
                     Text(factText(fact), style = ValoTheme.typography.bodyLg)
                     ChipChoices(
                         options = answersFor(fact),

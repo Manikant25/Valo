@@ -18,9 +18,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manikant.valo.core.common.money.Currency
-import com.manikant.valo.core.designsystem.character.ValoCharacter
-import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.character.ValoMood
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.feature.onboarding.impl.R
@@ -64,11 +64,7 @@ internal fun RegionContent(
         primaryEnabled = state.currency != null,
         modifier = modifier,
         hero = {
-            ValoCharacter(
-                mood = ValoMood.Happy,
-                size = ValoCharacterSize.Hero,
-                contentDescription = stringResource(R.string.onboarding_valo_waving),
-            )
+            SeatedValo(mood = ValoMood.Happy, contentDescription = stringResource(R.string.onboarding_valo_waving))
         },
     ) {
         SectionHeading(stringResource(R.string.onboarding_language_heading))
@@ -144,6 +140,7 @@ private fun Countries(
 
 @Composable
 private fun CountryRow(name: String, hasPack: Boolean, checked: Boolean, onToggle: () -> Unit) {
+    val haptics = LocalValoHaptics.current
     ListItem(
         headlineContent = { Text(name) },
         supportingContent = {
@@ -152,7 +149,10 @@ private fun CountryRow(name: String, hasPack: Boolean, checked: Boolean, onToggl
         },
         trailingContent = { Checkbox(checked = checked, onCheckedChange = null) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() }),
+        modifier = Modifier.toggleable(value = checked, role = Role.Checkbox, onValueChange = {
+            haptics.perform(ValoHapticEvent.Tick)
+            onToggle()
+        }),
     )
 }
 
