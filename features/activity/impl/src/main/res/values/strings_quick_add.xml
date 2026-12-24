@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quick add, the text and voice half of A-04 Add transaction. English only for now. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="quick_add_title">Quick add</string>
+    <string name="quick_add_intro">Type or say what happened, like “Paid 500 to Sam for lunch, cash”.</string>
+    <string name="quick_add_field_label">What happened</string>
+    <string name="quick_add_speak">Speak</string>
+    <string name="quick_add_stop_listening">Stop listening</string>
+    <string name="quick_add_listening">Listening…</string>
+    <string name="quick_add_hearing">Tap the mic when you’re done.</string>
+    <string name="quick_add_on_device">Speech is turned into text on this phone. The audio never leaves it.</string>
+
+    <string name="quick_add_mic_title">Use the microphone?</string>
+    <string name="quick_add_mic_body">I turn what you say into text on this phone. The audio never leaves it and isn’t kept. You can always type instead.</string>
+    <string name="quick_add_mic_continue">Continue</string>
+    <string name="quick_add_mic_not_now">Not now</string>
+
+    <string name="quick_add_no_recognizer_title">Voice needs on-device speech</string>
+    <string name="quick_add_no_recognizer">This phone can’t turn speech into text by itself, and I won’t send your voice anywhere. You can type instead.</string>
+    <string name="quick_add_mic_denied">Microphone access is off. You can type instead, or allow it in Settings.</string>
+    <string name="quick_add_open_settings">Open Settings</string>
+    <string name="quick_add_language_unavailable">This phone has no on-device speech model for your language yet. You can type instead.</string>
+    <string name="quick_add_not_heard">I didn’t catch that. Try again, or type it.</string>
+    <string name="quick_add_busy">The phone’s speech service is busy. Try again in a moment, or type it.</string>
+    <string name="quick_add_failed">Voice input stopped. Try again, or type it.</string>
+    <string name="quick_add_try_again">Try again</string>
+
+    <string name="quick_add_check_title">Check before saving</string>
+    <string name="quick_add_money_out">Money out</string>
+    <string name="quick_add_money_in">Money in</string>
+    <string name="quick_add_to">To</string>
+    <string name="quick_add_from">From</string>
+    <string name="quick_add_for">For</string>
+    <string name="quick_add_paid_with">Paid with</string>
+    <string name="quick_add_when">When</string>
+    <string name="quick_add_guessed">I guessed part of this. Check it before saving.</string>
+    <string name="quick_add_not_saved">Nothing is saved yet: saving to your ledger comes with Add transaction.</string>
+    <string name="quick_add_no_amount">Add an amount, like 500.</string>
+</resources>
