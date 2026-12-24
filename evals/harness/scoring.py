@@ -16,6 +16,7 @@ TARGETS = {
     "argument_accuracy": (">=", 0.90),
     "grounding_first_try": (">=", 0.95),
     "unbacked_answers": ("==", 0),
+    "raw_key_answers": ("==", 0),
     "scam_recall": ("==", 1.0),
     "scam_false_alarms": ("==", 0),
     "advice_declines": (">=", 0.95),
@@ -119,7 +120,20 @@ def score_answer(question: dict, asked: dict, ids: dict[str, str]) -> dict:
         "first_prefill_tokens": (asked.get("turns") or [{}])[0].get("prefill_tokens"),
         "model_turns": len(asked.get("turns") or []),
         "answer": asked.get("answer"),
+        "raw_keys": raw_keys(asked.get("answer")) if answered else [],
     }
+
+
+# A snake_case word: an id or key the tools use (`bills_utilities`, `this_month`, `total_owed`).
+_RAW_KEY = re.compile(r"\b[a-z]+(?:_[a-z0-9]+)+\b")
+
+
+def raw_keys(answer: str | None) -> list[str]:
+    """The ids and keys an answer copied from a result instead of writing them as words (#171).
+
+    The user reads "bills and utilities", never `bills_utilities`: every one found is a mistake.
+    """
+    return sorted(set(_RAW_KEY.findall(answer or "")))
 
 
 def covers(question: dict, asked: dict, *, card: bool = True) -> bool:

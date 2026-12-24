@@ -179,3 +179,10 @@ def test_a_captured_transaction_needs_amount_direction_account_and_date():
     row = scoring.score_extraction(item, {"result": "accepted", "extraction": wrong_date})
     assert row["amount_ok"] and not row["correct"] and not row["model_asked"]
     assert scoring.score_extraction(item, {"result": "needs_review"})["correct"] is None
+
+
+def test_raw_ids_and_keys_in_an_answer_are_found():
+    assert scoring.raw_keys("You spent ₹3,400 on bills_utilities and dining_out this_month.") == [
+        "bills_utilities", "dining_out", "this_month"]
+    assert scoring.raw_keys("You spent ₹3,400 on bills and utilities, e.g. ₹1,200 at Kestrel.") == []
+    assert scoring.raw_keys(None) == []
