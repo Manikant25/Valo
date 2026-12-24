@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="valo_canvas">#0B1416</color>
+    <color name="valo_canvas">#141617</color>
     <color name="valo_coin_light">#E8B866</color>
     <color name="valo_coin">#C99040</color>
     <color name="valo_coin_shade">#8F5D2B</color>

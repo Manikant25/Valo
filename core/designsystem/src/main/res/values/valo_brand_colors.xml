@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Colour resources for XML-only surfaces (window/splash background, launcher icon, splash icon).
-    They mirror roles in ValoColors.kt (APP_SPEC §10.3); keep both in sync.
+    valo_canvas mirrors background.canvas in ValoColors.kt; keep both in sync. The coin colours are
+    the launcher and splash mark's own (a lit, raised coin); the in-app Valo is drawn flat (#211).
     Night values are in values-night/.
 -->
 <resources>
     <!-- background.canvas -->
-    <color name="valo_canvas">#FAF8F4</color>
+    <color name="valo_canvas">#FFFFFF</color>
     <!-- character.coinLight / .coin / .coinShade / .coinEdge: Valo the coin's rim -->
     <color name="valo_coin_light">#F6C468</color>
     <color name="valo_coin">#E0A13F</color>
