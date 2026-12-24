@@ -11,7 +11,8 @@ import kotlinx.serialization.json.JsonPrimitive
  * so "food delivery" is matched before "food". Entries sharing a concept are merged, and
  * merchants the ledger has never seen are dropped, so a filter lists only what was paid. Words
  * inside the name of a merchant the user has paid are that merchant, never a term: "Cafe
- * Monsoon" is one cafe, not all of dining out.
+ * Monsoon" is one cafe, not all of dining out. The merchant is a term of its own, so the model is
+ * told `{"merchants": ["Cafe Monsoon"]}` and a category it writes instead is taken out (#165).
  */
 class TermResolver(terms: List<FilterTerm>) {
 
@@ -36,23 +37,42 @@ class TermResolver(terms: List<FilterTerm>) {
      */
     fun resolve(question: String, ledger: ToolLedger): QuestionTerms {
         val scope = ToolScope(ledger)
-        return resolve(question, isMerchantName = scope::anyAt, seen = scope::anyAt)
+        return resolve(
+            question,
+            isMerchantName = scope::anyAt,
+            seen = scope::anyAt,
+            merchantName = scope::merchantNamed,
+        )
             .copy(goal = GoalMention.find(question, ledger.goals))
     }
 
     /**
      * The terms of [question], with merchants kept when [seen] says the user paid them. Runs of
      * [MERCHANT_WORDS] words or more that [isMerchantName] knows are the name of a merchant the
-     * user paid, and are skipped.
+     * user paid, and so is one capitalised word that no phrase uses when [merchantName] finds a
+     * merchant with exactly that name ("RideRoo"). Each becomes a merchant term, named as
+     * [merchantName] gives it (the name the user knows the merchant by).
      */
     fun resolve(
         question: String,
         isMerchantName: (String) -> Boolean = { false },
+        merchantName: (text: String, exact: Boolean) -> String? = { _, _ -> null },
         seen: (String) -> Boolean,
     ): QuestionTerms {
         val words = words(question)
-        val taken = merchantNames(words, isMerchantName)
+        val taken = BooleanArray(words.size)
         val found = mutableListOf<Pair<Int, ResolvedTerm>>()
+        merchantNames(words, isMerchantName, taken).forEach { range ->
+            val text = words.subList(range.first, range.last + 1).joinToString(" ") { it.text }
+            found += range.first to merchantTerm(text, merchantName(text, false) ?: text)
+        }
+        words.forEachIndexed { index, word ->
+            val single = word.text.takeIf { !taken[index] && it.first().isUpperCase() && word.lower !in phraseWords }
+            single?.let { merchantName(it, true) }?.let { name ->
+                taken[index] = true
+                found += index to merchantTerm(word.text, name)
+            }
+        }
         var except = false
         for ((phrase, concept) in phrases) {
             var start = 0
@@ -72,20 +92,27 @@ class TermResolver(terms: List<FilterTerm>) {
         return QuestionTerms(question, terms, except)
     }
 
-    /** The words that are part of a merchant name, longest names first. */
-    private fun merchantNames(words: List<Word>, seen: (String) -> Boolean): BooleanArray {
-        val taken = BooleanArray(words.size)
+    /** The runs of words that name a merchant, longest names first, marked in [taken]. */
+    private fun merchantNames(words: List<Word>, seen: (String) -> Boolean, taken: BooleanArray): List<IntRange> {
+        val names = mutableListOf<IntRange>()
         for (size in minOf(MAX_NAME_WORDS, words.size) downTo MERCHANT_WORDS) {
             for (start in 0..words.size - size) {
                 val range = start until start + size
                 if (range.any { taken[it] }) continue
                 if (seen(words.subList(start, start + size).joinToString(" ") { it.text })) {
                     range.forEach { taken[it] = true }
+                    names += range
                 }
             }
         }
-        return taken
+        return names
     }
+
+    /** Every word any phrase uses: such a word is a term before it is a one-word merchant. */
+    private val phraseWords: Set<String> = phrases.flatMap { it.first }.toSet()
+
+    private fun merchantTerm(phrase: String, name: String) =
+        ResolvedTerm(MERCHANT_CONCEPT + name.lowercase(), phrase, categories = emptyList(), merchants = listOf(name))
 
     /** Whether [phrase] is at [start] of [words], on words no longer phrase has taken. */
     private fun at(phrase: List<String>, words: List<Word>, taken: BooleanArray, start: Int): Boolean =
@@ -111,6 +138,9 @@ class TermResolver(terms: List<FilterTerm>) {
          */
         const val MERCHANT_WORDS = 2
         const val MAX_NAME_WORDS = 4
+
+        /** A merchant term's concept: the prefix and the merchant's name. */
+        const val MERCHANT_CONCEPT = "merchant:"
 
         fun words(text: String): List<Word> = WORD.findAll(text).map { Word(it.value) }.toList()
     }
