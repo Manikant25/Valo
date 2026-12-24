@@ -7,6 +7,8 @@
     <string name="nav_accounts">Accounts</string>
 
     <!-- App shortcuts (W-02): long-press Valo's icon. English only for now. -->
+    <string name="shortcut_add_cash_short" tools:ignore="MissingTranslation">Add cash</string>
+    <string name="shortcut_add_cash_long" tools:ignore="MissingTranslation">Add cash expense</string>
     <string name="shortcut_ask_valo_short" tools:ignore="MissingTranslation">Ask Valo</string>
     <string name="shortcut_ask_valo_long" tools:ignore="MissingTranslation">Ask Valo about your money</string>
     <string name="shortcut_scam_check_short" tools:ignore="MissingTranslation">Check for scams</string>

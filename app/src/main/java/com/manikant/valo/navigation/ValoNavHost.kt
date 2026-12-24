@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import com.manikant.valo.debug.DeveloperScreens
 import com.manikant.valo.feature.accounts.impl.accountsSection
 import com.manikant.valo.feature.accounts.impl.navigateToAccountsConfirm
+import com.manikant.valo.feature.activity.api.QuickAddRoute
 import com.manikant.valo.feature.activity.impl.activitySection
 import com.manikant.valo.feature.activity.impl.quickAddScreen
 import com.manikant.valo.feature.alerts.impl.alertsScreen
@@ -68,7 +69,7 @@ internal fun ValoNavHost(appState: ValoAppState, startAtOnboarding: Boolean, mod
             onBack = appState::navigateBack,
             developerEntry = developerEntry,
         )
-        activitySection()
+        activitySection(onQuickAdd = { navController.navigate(QuickAddRoute) { launchSingleTop = true } })
         assistantSection(
             onOpenWhatValoKnows = navController::navigateToWhatValoKnows,
             onOpenScamCheck = { navController.navigateToScamCheck() },

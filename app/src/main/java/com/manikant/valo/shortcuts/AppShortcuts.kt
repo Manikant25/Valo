@@ -14,10 +14,9 @@ import com.manikant.valo.startup.StartupTask
 import com.manikant.valo.core.designsystem.R as DesignR
 
 /**
- * W-02 app shortcuts (APP_SPEC §8.8): long-press Valo's icon for *Ask Valo* and *Check a message
- * for scams*. Each opens `MainActivity` with its screen's `valo://` address from the deep-link
- * table. *Add cash expense* waits for the add-transaction screen (A-04) and a way to save a
- * quick-add entry to the ledger.
+ * W-02 app shortcuts (APP_SPEC §8.8): long-press Valo's icon for *Add cash expense* (quick add,
+ * A-04), *Ask Valo* and *Check a message for scams*. Each opens `MainActivity` with its screen's
+ * `valo://` address from the deep-link table.
  *
  * They are published from the app rather than declared in a static `shortcuts.xml`, because the
  * full and Play builds have different application ids and a static shortcut has to name one.
@@ -35,6 +34,13 @@ internal object AppShortcuts {
 
     /** In launcher order: the first sits nearest the icon. */
     val all: List<Shortcut> = listOf(
+        Shortcut(
+            id = "add_cash",
+            address = "valo://quick-add",
+            shortLabel = R.string.shortcut_add_cash_short,
+            longLabel = R.string.shortcut_add_cash_long,
+            icon = DesignR.drawable.ic_valo_nav_activity,
+        ),
         Shortcut(
             id = "ask_valo",
             address = "valo://assistant",
