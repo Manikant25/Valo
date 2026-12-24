@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,7 +22,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.manikant.valo.core.designsystem.component.EmptyState
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.model.UserNote
 
@@ -113,13 +113,13 @@ private fun NotesList(
             }
         }
         item(key = "add") {
-            Button(onClick = { onEdit(NoteEdit(null, "")) }, Modifier.fillMaxWidth()) {
+            ValoButton(onClick = { onEdit(NoteEdit(null, "")) }, Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.notes_add))
             }
         }
         if (!notes.isNullOrEmpty()) {
             item(key = "forget") {
-                OutlinedButton(onClick = onForget, Modifier.fillMaxWidth()) {
+                ValoOutlinedButton(onClick = onForget, Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.notes_forget))
                 }
             }

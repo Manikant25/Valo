@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -32,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manikant.valo.core.data.portability.BackupSummary
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
@@ -124,7 +124,7 @@ internal fun BackupScreen(
 
                 BackupState.Idle -> Unit
             }
-            Button(
+            ValoButton(
                 onClick = { onSave(first, includeChat) },
                 enabled = longEnough && matches && state != BackupState.Saving,
                 modifier = Modifier.fillMaxWidth().testTag(BACKUP_SAVE_TAG),

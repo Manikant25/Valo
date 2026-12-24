@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,7 +34,9 @@ import androidx.compose.ui.unit.dp
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.component.ValoSheet
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
@@ -70,12 +70,12 @@ internal fun InstrumentDetail(item: InstrumentItem, state: AccountsUiState.Ready
         Editor(instrument, state, actions)
         if (item.mergedIn.isNotEmpty()) MergedIn(item.mergedIn, state.busy, actions)
         ValoCard(Modifier.fillMaxWidth()) {
-            OutlinedButton(
+            ValoOutlinedButton(
                 onClick = { merging = true },
                 enabled = !state.busy && state.mergeOptions(instrument.id).isNotEmpty(),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.accounts_merge)) }
-            OutlinedButton(
+            ValoOutlinedButton(
                 onClick = { actions.onNotMine(instrument.id) },
                 enabled = !state.busy,
                 modifier = Modifier
@@ -105,7 +105,7 @@ internal fun NotMineDetail(instrument: Instrument, actions: AccountsActions) {
         Secondary(typeLine(instrument, emptyList()))
         StatusPill(stringResource(R.string.accounts_status_not_mine), StatusTone.Info)
         Text(stringResource(R.string.accounts_not_mine_detail), style = ValoTheme.typography.bodyMd)
-        Button(onClick = { actions.onRestore(instrument.id) }, modifier = Modifier.testTag(ITS_MINE_TAG)) {
+        ValoButton(onClick = { actions.onRestore(instrument.id) }, modifier = Modifier.testTag(ITS_MINE_TAG)) {
             Text(stringResource(R.string.accounts_its_mine))
         }
     }

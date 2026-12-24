@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import com.manikant.valo.core.designsystem.R
+import com.manikant.valo.core.designsystem.motion.RollingText
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -48,6 +49,10 @@ fun maskedAmount(currencySymbol: String): String = "$currencySymbol ••••
  * While [hidden], the amount shows as [maskedText] in a neutral colour (a credit's colour would
  * give its direction away). Pressing and holding for the long-press timeout reveals it until
  * release. Screen readers hear "Amount hidden" with a "Show amount" action that toggles it.
+ *
+ * With [rolling], a change of [text] rolls the changed digits into place ([RollingText]) instead
+ * of swapping them; what it shows at rest is the same. Masked amounts never roll, and under
+ * reduced motion the new value just appears.
  */
 @Composable
 fun AmountText(
@@ -58,24 +63,30 @@ fun AmountText(
     color: Color = Color.Unspecified,
     style: TextStyle = ValoTheme.typography.amountMd,
     hidden: Boolean = LocalPrivacyMode.current,
+    rolling: Boolean = false,
 ) {
     val revealed = remember(hidden) { mutableStateOf(false) }
     val masked = hidden && !revealed.value
     val hiddenDescription = stringResource(R.string.amount_hidden)
     val revealLabel = stringResource(R.string.amount_reveal)
+    val amountModifier = modifier
+        .then(if (hidden) Modifier.pressAndHoldToReveal(revealed) else Modifier)
+        .semantics {
+            contentDescription = if (masked) hiddenDescription else spokenText
+            if (hidden) {
+                onLongClick(label = revealLabel) {
+                    revealed.value = !revealed.value
+                    true
+                }
+            }
+        }
+    if (rolling && !masked) {
+        RollingText(text = text, modifier = amountModifier, style = style.withTabularFigures(), color = color)
+        return
+    }
     Text(
         text = if (masked) maskedText else text,
-        modifier = modifier
-            .then(if (hidden) Modifier.pressAndHoldToReveal(revealed) else Modifier)
-            .semantics {
-                contentDescription = if (masked) hiddenDescription else spokenText
-                if (hidden) {
-                    onLongClick(label = revealLabel) {
-                        revealed.value = !revealed.value
-                        true
-                    }
-                }
-            },
+        modifier = amountModifier,
         color = if (masked) ValoTheme.colors.content.secondary else color,
         style = style.withTabularFigures(),
         maxLines = 1,

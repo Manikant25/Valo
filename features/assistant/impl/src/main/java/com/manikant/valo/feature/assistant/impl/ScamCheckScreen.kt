@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +19,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 
 /**
@@ -59,7 +59,7 @@ internal fun ScamCheckScreen(
             minLines = FIELD_MIN_LINES,
             maxLines = FIELD_MAX_LINES,
         )
-        Button(onClick = onCheck, enabled = state.canCheck, modifier = Modifier.fillMaxWidth()) {
+        ValoButton(onClick = onCheck, enabled = state.canCheck, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.scam_check_button))
         }
         state.verdict?.let { Verdict(it) }

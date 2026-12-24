@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -29,13 +30,16 @@ internal fun SectionIcon(selected: Boolean, icon: Painter) {
     Box(
         modifier = Modifier
             .size(width = INDICATOR_WIDTH, height = INDICATOR_HEIGHT)
-            .background(if (selected) colors.accent.container else colors.surface.raised, CircleShape),
+            .background(
+                if (selected) colors.content.primary.copy(alpha = SELECTED_ALPHA) else Color.Transparent,
+                CircleShape,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = icon,
             contentDescription = null,
-            tint = if (selected) colors.accent.onContainer else colors.content.secondary,
+            tint = if (selected) colors.content.primary else colors.content.secondary,
         )
     }
 }
@@ -58,9 +62,8 @@ internal fun CentreDisc() {
     val colors = ValoTheme.colors
     Surface(
         shape = CircleShape,
-        color = colors.accent.primary,
-        contentColor = colors.content.onAccent,
-        shadowElevation = if (colors.isDark) 0.dp else CENTRE_SHADOW,
+        color = colors.accent.fill,
+        contentColor = colors.accent.onFill,
         modifier = Modifier.size(CENTRE_SIZE),
     ) {
         Icon(
@@ -72,7 +75,9 @@ internal fun CentreDisc() {
 }
 
 internal val CENTRE_SIZE: Dp = 56.dp
-internal val CENTRE_SHADOW: Dp = 3.dp
+
+/** The selected section's pill: a faint wash of the content colour, as in the flat look. */
+private const val SELECTED_ALPHA = 0.09f
 internal val INDICATOR_WIDTH: Dp = 56.dp
 internal val INDICATOR_HEIGHT: Dp = 32.dp
 internal val ITEM_TOP_PADDING: Dp = 8.dp

@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,6 +27,7 @@ import com.manikant.valo.core.data.plan.PlanState
 import com.manikant.valo.core.designsystem.component.EmptyState
 import com.manikant.valo.core.designsystem.component.SkeletonCard
 import com.manikant.valo.core.designsystem.component.StatusPill
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.model.WishStatus
@@ -97,7 +97,7 @@ private fun GoalsCarousel(goals: List<GoalProgress>, openGoal: (String) -> Unit,
             ValoCard(Modifier.fillMaxWidth().testTag(PLAN_NO_GOALS_TAG)) {
                 Text(stringResource(R.string.plan_goals_empty_title), style = ValoTheme.typography.titleSm)
                 Caption(stringResource(R.string.plan_goals_empty_body))
-                Button(onClick = onNewGoal, modifier = Modifier.padding(top = ValoTheme.spacing.md)) {
+                ValoButton(onClick = onNewGoal, modifier = Modifier.padding(top = ValoTheme.spacing.md)) {
                     Text(stringResource(R.string.plan_goal_new))
                 }
             }

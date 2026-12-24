@@ -11,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -28,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.manikant.valo.core.common.feedback.NumberProblem
 import com.manikant.valo.core.common.feedback.ReportSubject
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.ValoSheet
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
@@ -170,7 +170,7 @@ private fun ColumnScope.NumberLooksWrongBody(
         horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm, Alignment.End),
     ) {
         TextButton(onClick = onCancel) { Text(stringResource(R.string.feedback_sheet_cancel)) }
-        Button(
+        ValoButton(
             onClick = onSave,
             enabled = selectedTarget in targets.indices && selectedProblem != null,
             modifier = Modifier.testTag(NUMBER_LOOKS_WRONG_SAVE_TAG),

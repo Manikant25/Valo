@@ -9,7 +9,7 @@ import kotlin.math.sin
 
 /**
  * The coin's reeded edge: [count] short strokes from [innerRadius] to [outerRadius] around
- * [center]. Valo's rim uses it, and so does the safe-to-spend chart's coin ring.
+ * [center]: the safe-to-spend chart's coin ring.
  */
 internal fun DrawScope.drawReeds(
     center: Offset,
