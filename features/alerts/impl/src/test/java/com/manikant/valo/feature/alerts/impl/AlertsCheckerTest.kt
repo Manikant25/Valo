@@ -20,7 +20,9 @@ import com.manikant.valo.feature.alerts.impl.store.AlertsState
 import com.manikant.valo.feature.alerts.impl.store.InMemoryAlertsStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,7 +32,7 @@ import kotlin.time.Instant
 class AlertsCheckerTest {
 
     private val today = LocalDate(2026, 3, 14)
-    private val now = at(today, hour = 15)
+    private var now = at(today, hour = 15)
     private val clock = object : Clock {
         override fun now(): Instant = now
     }
@@ -143,6 +145,65 @@ class AlertsCheckerTest {
 
         assertTrue(notifier.posted.isEmpty())
         assertEquals(listOf("scam:m1"), store.state.first().seen)
+    }
+
+    @Test
+    fun `quiet hours hold every alert but a scam warning until they end`() = runTest {
+        val (store, checker) = checker(AlertSettings(pace = true, scams = true))
+        val state = PipelineState(
+            ledger = paceLedger(today),
+            messages = listOf(scamTrace("m1", at(today, hour = 22))),
+        )
+
+        now = at(today, hour = 23)
+        checker.check(state, all)
+        assertEquals(listOf(AlertKind.SCAM), notifier.posted.map { it.kind })
+        assertEquals(listOf("scam:m1"), store.state.first().seen)
+
+        now = at(today.plus(1, DateTimeUnit.DAY), hour = 9)
+        checker.check(
+            PipelineState(ledger = paceLedger(today.plus(1, DateTimeUnit.DAY)), messages = state.messages),
+            all,
+        )
+        assertEquals(listOf(AlertKind.SCAM, AlertKind.PACE), notifier.posted.map { it.kind })
+    }
+
+    @Test
+    fun `quiet hours off, nothing is held`() = runTest {
+        val (_, checker) = checker(AlertSettings(pace = true, quietHours = false))
+        now = at(today, hour = 23)
+
+        checker.check(PipelineState(ledger = paceLedger(today)), all)
+
+        assertEquals(listOf(AlertKind.PACE), notifier.posted.map { it.kind })
+    }
+
+    @Test
+    fun `remind tomorrow leaves a due reminder out until the next day`() = runTest {
+        val due = CardCycle(CARD.id, LocalDate(2026, 3, 1), LocalDate(2026, 3, 16), eur(420), eur(40), eur(0))
+        val (store, checker) = checker(AlertSettings(dues = true))
+        val state = PipelineState(ledger = ledger(emptyList(), listOf(due)))
+        checker.check(state, all)
+        val id = notifier.posted.single().id
+
+        store.update { it.copy(remindOn = it.remindOn + (id to "2026-03-15"), seen = it.seen - id) }
+        checker.check(state, all)
+        assertEquals(1, notifier.posted.size)
+
+        now = at(LocalDate(2026, 3, 15), hour = 9)
+        checker.check(state, all)
+        assertEquals(listOf(id, id), notifier.posted.map { it.id })
+        assertTrue(store.state.first().remindOn.isEmpty())
+    }
+
+    @Test
+    fun `snooze today keeps pace alerts in the inbox for the rest of the day`() = runTest {
+        val (store, checker) = checker(AlertSettings(pace = true), AlertsState(paceSnoozedOn = today.toString()))
+
+        checker.check(PipelineState(ledger = paceLedger(today)), all)
+
+        assertTrue(notifier.posted.isEmpty())
+        assertEquals(listOf("pace:food_delivery:2026-03-14"), store.state.first().seen)
     }
 
     private companion object {
