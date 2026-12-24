@@ -6,9 +6,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -106,7 +106,10 @@ private fun DrawScope.drawHand(at: Offset, colors: ValoColors.CharacterColors, r
     drawCircle(colors.coinEdge, radius, at, style = Stroke(width = 1f))
 }
 
-/** The rim (with its reeded edge and, given shares, the money ring) and the raised face. */
+/**
+ * The rim (given shares, with the money ring on it) and the face inside its dashed ring, all flat
+ * (#211): no gradients, a soft highlight arc for shape.
+ */
 private fun DrawScope.drawCoinBody(
     pose: ValoPose,
     colors: ValoColors.CharacterColors,
@@ -114,39 +117,18 @@ private fun DrawScope.drawCoinBody(
     shares: List<Float>,
 ) {
     drawCircle(colors.coinEdge, RADIUS, CENTER + Offset(0f, THICKNESS))
-    drawCircle(
-        Brush.radialGradient(
-            0f to colors.coinLight,
-            0.5f to colors.coin,
-            1f to colors.coinShade,
-            center = CENTER + Offset(-9f, -12f),
-            radius = RADIUS * 1.6f,
-        ),
-        RADIUS,
-        CENTER,
-    )
-    drawReeds(CENTER, RADIUS - 2.2f, RADIUS, REEDS, colors.coinEdge, strokeWidth = 0.8f, alpha = REED_ALPHA)
+    drawCircle(colors.coin, RADIUS, CENTER)
     if (!pose.showsShield) drawRing(ringColors, shares)
-    drawCircle(
-        Brush.radialGradient(
-            0f to colors.faceLight,
-            0.55f to colors.face,
-            1f to colors.faceShade,
-            center = CENTER + Offset(-5f, -8f),
-            radius = FACE_RADIUS * 1.5f,
-        ),
-        FACE_RADIUS,
-        CENTER,
-    )
-    drawCircle(colors.coinShade, FACE_RADIUS, CENTER, style = Stroke(width = 1.2f))
+    drawCircle(colors.face, FACE_RADIUS, CENTER)
+    drawCircle(colors.faceShade, FACE_RADIUS, CENTER, style = FACE_RING)
     drawArc(
-        colors.eyeHighlight,
+        colors.faceLight,
         startAngle = 219.5f,
         sweepAngle = 65.5f,
         useCenter = false,
         topLeft = CENTER - Offset(22f, 22f),
         size = Size(44f, 44f),
-        alpha = 0.55f,
+        alpha = HIGHLIGHT_ALPHA,
         style = Stroke(width = 2.2f, cap = StrokeCap.Round),
     )
     if (pose.shine > 0f) drawShine(pose, colors)
@@ -215,29 +197,9 @@ private fun DrawScope.drawShield(colors: ValoColors.CharacterColors) {
 /** Lying flat and asleep (Resting). */
 private fun DrawScope.drawLyingCoin(colors: ValoColors.CharacterColors) {
     drawOval(colors.coinEdge, Offset(18f, 67f), Size(64f, 18f))
-    drawOval(
-        Brush.radialGradient(
-            0f to colors.coinLight,
-            0.5f to colors.coin,
-            1f to colors.coinShade,
-            center = Offset(40f, 66f),
-            radius = 50f,
-        ),
-        Offset(18f, 60f),
-        Size(64f, 24f),
-    )
-    drawOval(
-        Brush.radialGradient(
-            0f to colors.faceLight,
-            0.55f to colors.face,
-            1f to colors.faceShade,
-            center = Offset(44f, 68f),
-            radius = 40f,
-        ),
-        Offset(23f, 62.4f),
-        Size(54f, 19.2f),
-    )
-    drawOval(colors.coinShade, Offset(23f, 62.4f), Size(54f, 19.2f), style = Stroke(width = 1.1f))
+    drawOval(colors.coin, Offset(18f, 60f), Size(64f, 24f))
+    drawOval(colors.face, Offset(23f, 62.4f), Size(54f, 19.2f))
+    drawOval(colors.faceShade, Offset(23f, 62.4f), Size(54f, 19.2f), style = Stroke(width = 1.1f))
     val stroke = Stroke(width = 1.5f, cap = StrokeCap.Round)
     drawPath(curve(40f, 70f, 43.5f, 73f, 47f, 70f), colors.eye, style = stroke)
     drawPath(curve(53f, 70f, 56.5f, 73f, 60f, 70f), colors.eye, style = stroke)
@@ -255,8 +217,10 @@ private val GROUND = Offset(50f, 86f)
 private const val RADIUS = 31f
 private const val FACE_RADIUS = 26.4f
 private const val THICKNESS = 3f
-private const val REEDS = 48
-private const val REED_ALPHA = 0.55f
+private const val HIGHLIGHT_ALPHA = 0.7f
+
+/** The dashed ring around the face, as in the flat coin of the chosen look. */
+private val FACE_RING = Stroke(width = 1.4f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(1.6f, 2.6f)))
 private const val RING_GAP = 4.3f
 private const val SHINE_ALPHA = 0.35f
 private const val SHADOW_ALPHA = 0.13f

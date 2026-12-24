@@ -1,24 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Colour resources for XML-only surfaces (window/splash background, launcher icon, splash icon).
-    valo_canvas mirrors background.canvas in ValoColors.kt; keep both in sync. The coin colours are
-    the launcher and splash mark's own (a lit, raised coin); the in-app Valo is drawn flat (#211).
-    Night values are in values-night/.
+    Colour resources for XML-only surfaces (window/splash background, launcher icon, splash icon,
+    widgets). They mirror roles in ValoColors.kt (APP_SPEC §10.3); keep both in sync.
+    Night values are in values-night/; Valo's coin is the same in both themes, drawn flat (#211).
 -->
 <resources>
     <!-- background.canvas -->
     <color name="valo_canvas">#FFFFFF</color>
-    <!-- character.coinLight / .coin / .coinShade / .coinEdge: Valo the coin's rim -->
-    <color name="valo_coin_light">#F6C468</color>
-    <color name="valo_coin">#E0A13F</color>
-    <color name="valo_coin_shade">#A9672A</color>
+    <!-- character.coin / .coinShade / .coinEdge: the rim, the dashed ring and hands, the edge it stands on -->
+    <color name="valo_coin">#E2A86E</color>
+    <color name="valo_coin_shade">#A8662C</color>
     <color name="valo_coin_edge">#8A5222</color>
-    <!-- character.faceLight / .face / .faceShade: the raised face -->
-    <color name="valo_coin_face_light">#FBDC9C</color>
-    <color name="valo_coin_face">#EFBE68</color>
-    <color name="valo_coin_face_shade">#D99A45</color>
+    <!-- character.face -->
+    <color name="valo_coin_face">#E2A86E</color>
     <!-- character.eye / .eyeHighlight / .blush -->
-    <color name="valo_coin_eye">#1B1A17</color>
+    <color name="valo_coin_eye">#4D2C10</color>
     <color name="valo_coin_eye_highlight">#FFFFFF</color>
     <color name="valo_coin_blush">#EBA58F</color>
 </resources>
