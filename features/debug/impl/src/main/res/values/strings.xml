@@ -310,4 +310,5 @@
     <string name="debug_reason_reference">The reference isn\'t in the text</string>
     <string name="debug_reason_chain">The balance doesn\'t follow from the messages around it</string>
     <string name="debug_reason_confidence">Confidence is below the review threshold</string>
+    <string name="debug_reason_unexpected_sender">Unexpected sender</string>
 </resources>

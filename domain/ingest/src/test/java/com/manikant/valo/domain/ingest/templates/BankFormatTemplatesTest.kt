@@ -21,7 +21,9 @@ class BankFormatTemplatesTest {
     private val parser = TemplateParser(INDIA)
 
     private fun read(body: String, sender: String): Pair<String, ExtractedTransaction>? =
-        (parser.parse(sms(body, sender), DAY) as? TemplateMatch.Transaction)?.let { it.formatId to it.extraction }
+        (parser.parse(sms(body, sender), DAY) as? TemplateMatch.Transaction)
+            ?.takeIf { it.senderVerified }
+            ?.let { it.formatId to it.extraction }
 
     private fun summary(body: String, sender: String): String? = read(body, sender)?.let { (formatId, txn) ->
         listOf(
@@ -157,9 +159,12 @@ class BankFormatTemplatesTest {
     }
 
     @Test
-    fun `a bank's format is read only from that bank's sender code`() {
-        listOf("AD-ZENBNK-S", "AD-AXISBK-S", "+919000000001", "HDFCBK").forEach { sender ->
+    fun `a bank's format counts only from that bank's sender code`() {
+        assertEquals("hdfc_upi_sent", read(UPI_SENT, "AD-HDFCBK-S")?.first)
+        listOf("AD-ZENBNK-S", "AD-AXISBK-S", "+919000000001", "HDFCBK", "AD-HDFCBK-P").forEach { sender ->
             assertNull(sender, read(UPI_SENT, sender))
+            val match = parser.parse(sms(UPI_SENT, sender), DAY) as TemplateMatch.Transaction
+            assertEquals(sender, "hdfc_upi_sent" to false, match.formatId to match.senderVerified)
         }
     }
 

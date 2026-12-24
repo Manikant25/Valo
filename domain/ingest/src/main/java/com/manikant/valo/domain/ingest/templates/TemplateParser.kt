@@ -22,8 +22,17 @@ sealed interface TemplateMatch {
     /** The catalogue format id (`evals/formats/catalogue.json`) of the template that matched. */
     val formatId: String
 
-    data class Transaction(override val formatId: String, val extraction: ExtractedTransaction) : TemplateMatch
+    /**
+     * @property senderVerified `false` when the text is the format's but the SMS came from a
+     *   sender the format's pack doesn't expect for it: the reading waits for the user.
+     */
+    data class Transaction(
+        override val formatId: String,
+        val extraction: ExtractedTransaction,
+        val senderVerified: Boolean = true,
+    ) : TemplateMatch
 
+    /** Notices are read from verified senders only. */
     data class Notice(override val formatId: String, val notice: MessageNotice) : TemplateMatch
 }
 
@@ -33,9 +42,15 @@ sealed interface TemplateMatch {
  * amount through [AmountText] (integer [com.manikant.valo.core.common.money.Money], never a
  * float), a date through [DateText]. Anything that doesn't read is no match rather than a guess.
  *
- * SMS formats match only messages from a sender the format's own pack recognises (or text the
- * user shared): a perfectly formatted "bank" SMS from a phone number is not trusted. A real
- * bank's format matches only that bank's sender code, whatever prefix or suffix the scheme adds.
+ * **Sender verification.** An SMS reading counts only from a sender the format's own pack
+ * verifies: one its [com.manikant.valo.domain.regions.SenderScheme] reads and lets send alerts,
+ * and, for a real bank's format, that bank's sender code, whatever prefix or suffix the scheme
+ * adds. Shared text and app notifications (filtered by posting package) count as verified. When
+ * no verified sender's format reads an SMS, a format read from any other sender (a phone number,
+ * an unknown ID, a promotional header, another bank's code) is returned with
+ * [TemplateMatch.Transaction.senderVerified] `false`: a perfectly formatted "bank" SMS from an
+ * unexpected sender is not trusted, it goes to the user. Notices are never read from one.
+ *
  * When formats of two packs read one message, that's a tie: no template reads it, and the model
  * or the user decides. With no pack active, nothing matches.
  */
@@ -49,28 +64,45 @@ class TemplateParser(
 
     /** [receivedOn] is the local date the message arrived, for dates printed without a year. */
     fun parse(message: RawMessage, receivedOn: LocalDate): TemplateMatch? {
+        val verified = matches(message, receivedOn) { pack, format -> accepts(pack, format, message) }
+        if (verified.isNotEmpty() || message.sourceType != SourceType.SMS) return verified.singleOrNull()
+        val unverified = matches(message, receivedOn) { pack, format ->
+            format.channel == Channel.SMS && format.shape is Shape.Transaction &&
+                !verified(pack, format, message.sender)
+        }
+        return (unverified.singleOrNull() as? TemplateMatch.Transaction)?.copy(senderVerified = false)
+    }
+
+    /** Each pack's first format that [accepts] and that reads the message: more than one is a tie. */
+    private fun matches(
+        message: RawMessage,
+        receivedOn: LocalDate,
+        accepts: (RegionPack, MessageFormat) -> Boolean,
+    ): List<TemplateMatch> {
         val text = message.body.trim()
-        val byPack = regions.packs.mapNotNull { pack ->
+        return regions.packs.mapNotNull { pack ->
             pack.formats.asSequence()
-                .filter { accepts(pack, it, message) }
+                .filter { accepts(pack, it) }
                 .mapNotNull { format -> format.match(text)?.let { read(format, it, message, receivedOn) } }
                 .firstOrNull()
         }
-        return byPack.singleOrNull()
     }
 
     private fun accepts(pack: RegionPack, format: MessageFormat, message: RawMessage): Boolean =
         when (message.sourceType) {
             SourceType.SHARE -> true
-            SourceType.SMS -> format.channel == Channel.SMS && fromBank(pack, format, message.sender)
+            SourceType.SMS -> format.channel == Channel.SMS && verified(pack, format, message.sender)
             SourceType.NOTIFICATION -> format.channel == Channel.APP
             SourceType.STATEMENT, SourceType.QUICK_ADD -> false
         }
 
-    /** A sender the pack recognises, and the format's own bank when the format belongs to one. */
-    private fun fromBank(pack: RegionPack, format: MessageFormat, sender: String): Boolean {
+    /**
+     * A sender the pack's scheme reads and lets send alerts, and the format's own bank when the
+     * format belongs to one.
+     */
+    private fun verified(pack: RegionPack, format: MessageFormat, sender: String): Boolean {
         val code = pack.senders.code(sender) ?: return false
-        return format.senders.isEmpty() || code in format.senders
+        return pack.senders.sendsAlerts(sender) && (format.senders.isEmpty() || code in format.senders)
     }
 
     private fun read(
