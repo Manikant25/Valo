@@ -15,6 +15,7 @@ import com.manikant.valo.domain.engines.DateRange
 import com.manikant.valo.domain.engines.Due
 import com.manikant.valo.domain.engines.DuesEngine
 import com.manikant.valo.domain.engines.DuesView
+import com.manikant.valo.domain.engines.FreeTrial
 import com.manikant.valo.domain.engines.GoalEngine
 import com.manikant.valo.domain.engines.GoalProgress
 import com.manikant.valo.domain.engines.LedgerSnapshot
@@ -94,6 +95,8 @@ class PlanSnapshot(
     /** Payee and instrument ids → the names the user knows. */
     val names: Map<String, String>,
     private val ledger: LedgerSnapshot,
+    /** Plans that look like free trials so far (P-06), oldest first. */
+    val trials: List<FreeTrial> = emptyList(),
 ) {
     /** Subscriptions only. */
     val subscriptions: List<RecurringSeries> get() = recurring.filter { it.kind == RecurringKind.SUBSCRIPTION }

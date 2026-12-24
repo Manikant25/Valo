@@ -2,6 +2,7 @@ package com.manikant.valo.feature.plan.impl
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -25,6 +27,7 @@ import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.domain.engines.FreeTrial
 import com.manikant.valo.domain.engines.RecurringKind
 import com.manikant.valo.domain.engines.RecurringSeries
 
@@ -63,6 +66,10 @@ private fun SubscriptionsContent(snapshot: PlanSnapshot) {
             emphasis = true,
         )
         Caption(stringResource(R.string.plan_subscriptions_found_hint))
+    }
+    if (snapshot.trials.isNotEmpty()) {
+        SectionTitle(stringResource(R.string.plan_trials_title))
+        snapshot.trials.forEach { TrialCard(snapshot, it) }
     }
     if (subscriptions.isEmpty()) Caption(stringResource(R.string.plan_subscriptions_none))
     subscriptions.forEach { SeriesCard(snapshot, it, cancellable = true) }
@@ -111,5 +118,34 @@ private fun SeriesCard(snapshot: PlanSnapshot, series: RecurringSeries, cancella
     }
 }
 
+/** A plan charged only a token amount so far: it may turn into a paid one, with the how-to-cancel steps. */
+@Composable
+private fun TrialCard(snapshot: PlanSnapshot, trial: FreeTrial) {
+    var showCancel by rememberSaveable(trial.payeeId) { mutableStateOf(false) }
+    ValoCard(Modifier.fillMaxWidth().testTag("$TRIAL_TAG-${trial.payeeId}")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                snapshot.nameOf(trial.payeeId, trial.payeeName),
+                style = ValoTheme.typography.titleSm,
+                modifier = Modifier.weight(1f),
+            )
+            StatusPill(stringResource(R.string.plan_trial_pill), StatusTone.Caution)
+        }
+        Column(
+            modifier = Modifier.padding(top = ValoTheme.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
+        ) {
+            LabelAmountRow(stringResource(R.string.plan_trial_charge), trial.charge)
+            Caption(stringResource(R.string.plan_trial_started, fullDate(trial.startedOn)))
+            Caption(stringResource(R.string.plan_trial_hint))
+        }
+        TextButton(onClick = { showCancel = !showCancel }) {
+            Text(stringResource(if (showCancel) R.string.plan_cancel_hide else R.string.plan_cancel_how))
+        }
+        if (showCancel) Caption(stringResource(R.string.plan_cancel_steps), color = ValoTheme.colors.content.primary)
+    }
+}
+
 internal const val SUBSCRIPTIONS_TAG = "plan-subscriptions-screen"
 internal const val SERIES_TAG = "plan-series"
+internal const val TRIAL_TAG = "plan-trial"
