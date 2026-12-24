@@ -24,8 +24,10 @@ class ValoDatabaseProvider(
 
     /**
      * The database; building it reads the key. Throws [DatabaseKeyException] when the key is gone
-     * (e.g. app data restored without this phone's Keystore). A failed build is retried on the
-     * next access.
+     * (e.g. app data restored without this phone's Keystore), or, on Android 15 and later, with
+     * `DEVICE_LOCKED` while the phone is locked: the key is bound to an unlocked phone (#192). A
+     * failed build is retried on the next access. Once built, the database stays open when the
+     * phone locks: SQLCipher keeps the key for the open connections.
      */
     val database: ValoDatabase by lazy { build() }
 
