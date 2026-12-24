@@ -17,6 +17,7 @@ import com.manikant.valo.domain.engines.BudgetEngine
 import com.manikant.valo.domain.engines.CutSimulator
 import com.manikant.valo.domain.engines.DateRange
 import com.manikant.valo.domain.engines.DuesEngine
+import com.manikant.valo.domain.engines.FreeTrialDetector
 import com.manikant.valo.domain.engines.GoalEngine
 import com.manikant.valo.domain.engines.GoalProgress
 import com.manikant.valo.domain.engines.PaydayDetector
@@ -161,6 +162,7 @@ internal class DefaultPlanRepository(
                 recentCategories = recent,
                 names = names,
                 ledger = snapshot,
+                trials = FreeTrialDetector(snapshot).trials(today),
             ),
         )
     }

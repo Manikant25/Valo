@@ -31,6 +31,11 @@
     <string name="plan_due_line_overdue">%1$s · overdue since %2$s</string>
     <string name="plan_subscriptions_title">Subscriptions</string>
     <string name="plan_subscriptions_none">No subscriptions found yet.</string>
+    <string name="plan_trials_title">Possible free trials</string>
+    <string name="plan_trial_pill">Trial</string>
+    <string name="plan_trial_charge">Charged so far</string>
+    <string name="plan_trial_started">Started %1$s</string>
+    <string name="plan_trial_hint">Only a small check charge so far. Trials often turn into a paid plan after a week or a month, unless you cancel.</string>
     <plurals name="plan_subscriptions_monthly">
         <item quantity="one">%d subscription, a month</item>
         <item quantity="other">%d subscriptions, a month</item>
