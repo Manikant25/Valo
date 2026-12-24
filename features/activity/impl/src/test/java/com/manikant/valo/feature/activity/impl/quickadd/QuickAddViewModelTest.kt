@@ -8,8 +8,11 @@ import com.manikant.valo.core.data.quickadd.VoiceInput
 import com.manikant.valo.core.data.quickadd.VoiceSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -268,5 +271,49 @@ class QuickAddViewModelTest {
 
         assertEquals(VoiceStatus.IDLE, viewModel.state.value.voice)
         assertEquals(VoiceFailure.NO_RECOGNIZER, viewModel.state.value.problem)
+    }
+
+    @Test
+    fun `marks listening, said words read and voice problems for haptics`() = runTest(UnconfinedTestDispatcher()) {
+        val feedback = mutableListOf<QuickAddFeedback>()
+        backgroundScope.launch { viewModel.feedback.toList(feedback) }
+
+        viewModel.onMicTap(micAllowed = true)
+        voice.send(VoiceEvent.Partial("paid 40"))
+        voice.send(VoiceEvent.Final("paid 40 to Sam"))
+        assertEquals(listOf(QuickAddFeedback.LISTENING, QuickAddFeedback.HEARD), feedback)
+
+        viewModel.onTextChange("paid 50 to Sam")
+        assertEquals("typing is not marked", 2, feedback.size)
+
+        viewModel.onMicTap(micAllowed = true)
+        voice.send(VoiceEvent.Failed(VoiceFailure.BUSY))
+        viewModel.onMicTap(micAllowed = false)
+        viewModel.onMicPermission(granted = false)
+        voice.available = false
+        viewModel.onMicTap(micAllowed = true)
+        assertEquals(
+            listOf(
+                QuickAddFeedback.LISTENING,
+                QuickAddFeedback.HEARD,
+                QuickAddFeedback.LISTENING,
+                QuickAddFeedback.PROBLEM,
+                QuickAddFeedback.PROBLEM,
+                QuickAddFeedback.PROBLEM,
+            ),
+            feedback,
+        )
+    }
+
+    @Test
+    fun `said words without an amount are not marked as read`() = runTest(UnconfinedTestDispatcher()) {
+        val feedback = mutableListOf<QuickAddFeedback>()
+        backgroundScope.launch { viewModel.feedback.toList(feedback) }
+
+        viewModel.onMicTap(micAllowed = true)
+        voice.send(VoiceEvent.Final("lunch with Sam"))
+
+        assertEquals(listOf(QuickAddFeedback.LISTENING), feedback)
+        assertEquals(QuickAddPreview.NoAmount, state.preview)
     }
 }

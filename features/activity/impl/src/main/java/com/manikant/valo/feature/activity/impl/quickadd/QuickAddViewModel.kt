@@ -9,9 +9,12 @@ import com.manikant.valo.core.data.quickadd.VoiceFailure
 import com.manikant.valo.core.data.quickadd.VoiceInput
 import com.manikant.valo.core.data.quickadd.VoiceSession
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -36,6 +39,18 @@ internal sealed interface QuickAddPreview {
 
     /** The draft the user checks before anything is saved. */
     data class Ready(val draft: QuickAddDraft) : QuickAddPreview
+}
+
+/** Moments the screen marks with a haptic. */
+internal enum class QuickAddFeedback {
+    /** The microphone opened. */
+    LISTENING,
+
+    /** Said words were read into a draft. */
+    HEARD,
+
+    /** Voice didn't work (the screen says why). */
+    PROBLEM,
 }
 
 internal data class QuickAddUiState(
@@ -66,6 +81,11 @@ internal class QuickAddViewModel(
     private val _state = MutableStateFlow(QuickAddUiState())
     val state: StateFlow<QuickAddUiState> = _state.asStateFlow()
 
+    private val _feedback = Channel<QuickAddFeedback>(Channel.BUFFERED)
+
+    /** One event per moment, for haptics; nothing is dropped while the screen is away. */
+    val feedback: Flow<QuickAddFeedback> = _feedback.receiveAsFlow()
+
     private var session: VoiceSession? = null
 
     /** Bumped for every session, so a cancelled one's late events are ignored. */
@@ -86,8 +106,14 @@ internal class QuickAddViewModel(
     fun onMicTap(micAllowed: Boolean) {
         when {
             _state.value.voice != VoiceStatus.IDLE -> session?.stop()
-            !voice.isAvailable() -> _state.update { it.copy(problem = VoiceFailure.NO_RECOGNIZER) }
+
+            !voice.isAvailable() -> {
+                _state.update { it.copy(problem = VoiceFailure.NO_RECOGNIZER) }
+                _feedback.trySend(QuickAddFeedback.PROBLEM)
+            }
+
             micAllowed -> listen()
+
             else -> _state.update { it.copy(askForMic = true, problem = null) }
         }
     }
@@ -98,7 +124,12 @@ internal class QuickAddViewModel(
     /** The system prompt's answer. */
     fun onMicPermission(granted: Boolean) {
         _state.update { it.copy(askForMic = false) }
-        if (granted) listen() else _state.update { it.copy(problem = VoiceFailure.PERMISSION_DENIED) }
+        if (granted) {
+            listen()
+        } else {
+            _state.update { it.copy(problem = VoiceFailure.PERMISSION_DENIED) }
+            _feedback.trySend(QuickAddFeedback.PROBLEM)
+        }
     }
 
     /** The screen went away: let go of the microphone. */
@@ -110,6 +141,7 @@ internal class QuickAddViewModel(
         cancelListening()
         val id = ++sessionId
         _state.update { it.copy(voice = VoiceStatus.LISTENING, problem = null) }
+        _feedback.trySend(QuickAddFeedback.LISTENING)
         session = voice.start(languageTag()) { event -> if (id == sessionId) onVoiceEvent(event) }
     }
 
@@ -133,7 +165,7 @@ internal class QuickAddViewModel(
             is VoiceEvent.Final -> {
                 forgetSession()
                 _state.update { it.copy(voice = VoiceStatus.IDLE, text = event.text) }
-                read(event.text)
+                read(event.text, said = true)
             }
 
             is VoiceEvent.Failed -> {
@@ -144,6 +176,7 @@ internal class QuickAddViewModel(
                     val problem = event.failure.takeUnless { failure -> heardSome && failure == VoiceFailure.NO_MATCH }
                     it.copy(voice = VoiceStatus.IDLE, problem = problem)
                 }
+                if (_state.value.problem != null) _feedback.trySend(QuickAddFeedback.PROBLEM)
             }
         }
     }
@@ -154,7 +187,8 @@ internal class QuickAddViewModel(
         session = null
     }
 
-    private fun read(text: String) {
+    /** Reads [text] into the preview; [said] words that make a draft are marked with [QuickAddFeedback.HEARD]. */
+    private fun read(text: String, said: Boolean = false) {
         reading?.cancel()
         reading = viewModelScope.launch {
             val preview = if (text.isBlank()) {
@@ -163,6 +197,7 @@ internal class QuickAddViewModel(
                 reader.read(text)?.let(QuickAddPreview::Ready) ?: QuickAddPreview.NoAmount
             }
             _state.update { it.copy(preview = preview) }
+            if (said && preview is QuickAddPreview.Ready) _feedback.trySend(QuickAddFeedback.HEARD)
         }
     }
 }

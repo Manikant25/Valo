@@ -6,20 +6,21 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -35,7 +36,10 @@ import com.manikant.valo.core.data.quickadd.QuickAddDraft
 import com.manikant.valo.core.data.quickadd.VoiceFailure
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
+import com.manikant.valo.core.designsystem.motion.pressScale
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.InstrumentType
@@ -74,15 +78,34 @@ internal fun SentenceField(state: QuickAddUiState, actions: QuickAddActions) {
     )
 }
 
+/** The mic: a quiet icon when off, a bronze disc while listening. */
 @Composable
 private fun MicButton(listening: Boolean, onClick: () -> Unit) {
     val icon = painterResource(R.drawable.ic_valo_mic)
+    val colors = ValoTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val modifier = Modifier
+        .pressScale(interactionSource)
+        .testTag(QUICK_ADD_MIC_TEST_TAG)
     if (listening) {
-        FilledIconButton(onClick = onClick, modifier = Modifier.testTag(QUICK_ADD_MIC_TEST_TAG)) {
+        FilledIconButton(
+            onClick = onClick,
+            modifier = modifier,
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = colors.accent.fill,
+                contentColor = colors.accent.onFill,
+            ),
+            interactionSource = interactionSource,
+        ) {
             Icon(icon, stringResource(R.string.quick_add_stop_listening))
         }
     } else {
-        IconButton(onClick = onClick, modifier = Modifier.testTag(QUICK_ADD_MIC_TEST_TAG)) {
+        IconButton(
+            onClick = onClick,
+            modifier = modifier,
+            colors = IconButtonDefaults.iconButtonColors(contentColor = colors.content.secondary),
+            interactionSource = interactionSource,
+        ) {
             Icon(icon, stringResource(R.string.quick_add_speak))
         }
     }
@@ -135,10 +158,10 @@ internal fun VoiceProblemBanner(problem: VoiceFailure, actions: QuickAddActions)
 
 /** The confirm step: what was read, for the user to check. Nothing here is saved. */
 @Composable
-internal fun DraftCard(draft: QuickAddDraft) {
+internal fun DraftCard(draft: QuickAddDraft, modifier: Modifier = Modifier) {
     val transaction = draft.transaction
     val credit = transaction.direction == Direction.CREDIT
-    ValoCard(Modifier.testTag(QUICK_ADD_DRAFT_TEST_TAG)) {
+    ValoCard(modifier.testTag(QUICK_ADD_DRAFT_TEST_TAG)) {
         Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md)) {
             Text(stringResource(R.string.quick_add_check_title), style = ValoTheme.typography.titleSm)
             Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xxs)) {
@@ -202,19 +225,27 @@ private fun DraftRow(label: String, value: @Composable () -> Unit) {
     }
 }
 
+/** Why Valo wants the microphone, before the system asks: Continue opens the system prompt. */
 @Composable
 internal fun MicRationale(actions: QuickAddActions) {
-    AlertDialog(
-        onDismissRequest = actions.onMicNotNow,
-        title = { Text(stringResource(R.string.quick_add_mic_title)) },
-        text = { Text(stringResource(R.string.quick_add_mic_body)) },
-        confirmButton = {
-            TextButton(onClick = actions.onMicContinue) { Text(stringResource(R.string.quick_add_mic_continue)) }
-        },
-        dismissButton = {
-            TextButton(onClick = actions.onMicNotNow) { Text(stringResource(R.string.quick_add_mic_not_now)) }
-        },
-    )
+    ValoCard(Modifier.testTag(QUICK_ADD_RATIONALE_TEST_TAG)) {
+        Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md)) {
+            Text(stringResource(R.string.quick_add_mic_title), style = ValoTheme.typography.titleSm)
+            Text(
+                stringResource(R.string.quick_add_mic_body),
+                style = ValoTheme.typography.bodyMd,
+                color = ValoTheme.colors.content.secondary,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
+                ValoButton(onClick = actions.onMicContinue, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.quick_add_mic_continue))
+                }
+                ValoOutlinedButton(onClick = actions.onMicNotNow, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.quick_add_mic_not_now))
+                }
+            }
+        }
+    }
 }
 
 private val InstrumentType.moneyChannel: MoneyChannel

@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -21,6 +22,9 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manikant.valo.core.data.quickadd.VoiceFailure
 import com.manikant.valo.core.designsystem.component.ValoScaffold
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -29,7 +33,8 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Quick add with the microphone permission: asked for just in time, after a rationale, on the
- * first tap on the mic. The microphone is let go whenever the screen stops.
+ * first tap on the mic. The microphone is let go whenever the screen stops. Listening starts with a
+ * tick, said words read into a draft confirm, and voice that fails rejects.
  */
 @Composable
 internal fun QuickAddDestination(onBack: () -> Unit, viewModel: QuickAddViewModel = koinViewModel()) {
@@ -39,8 +44,18 @@ internal fun QuickAddDestination(onBack: () -> Unit, viewModel: QuickAddViewMode
         viewModel.onMicPermission(granted)
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onLeave() }
-    // TODO(#211): LocalValoHaptics tick when listening starts and confirm when the words are read,
-    //  and riseIn for the preview card, once the motion and haptics PR (#214) is on main.
+    val haptics = LocalValoHaptics.current
+    LaunchedEffect(viewModel, haptics) {
+        viewModel.feedback.collect { feedback ->
+            haptics.perform(
+                when (feedback) {
+                    QuickAddFeedback.LISTENING -> ValoHapticEvent.Tick
+                    QuickAddFeedback.HEARD -> ValoHapticEvent.Confirm
+                    QuickAddFeedback.PROBLEM -> ValoHapticEvent.Reject
+                },
+            )
+        }
+    }
     QuickAddScreen(
         state = state,
         actions = QuickAddActions(
@@ -78,6 +93,7 @@ internal fun QuickAddScreen(state: QuickAddUiState, actions: QuickAddActions, mo
                 color = ValoTheme.colors.content.secondary,
             )
             SentenceField(state, actions)
+            if (state.askForMic) MicRationale(actions)
             state.problem?.let { VoiceProblemBanner(it, actions) }
             when (val preview = state.preview) {
                 QuickAddPreview.Empty -> Unit
@@ -88,11 +104,10 @@ internal fun QuickAddScreen(state: QuickAddUiState, actions: QuickAddActions, mo
                     color = ValoTheme.colors.content.secondary,
                 )
 
-                is QuickAddPreview.Ready -> DraftCard(preview.draft)
+                is QuickAddPreview.Ready -> DraftCard(preview.draft, Modifier.riseIn())
             }
         }
     }
-    if (state.askForMic) MicRationale(actions)
 }
 
 /** Lets UI tests find the screen and its parts. */
@@ -100,6 +115,7 @@ const val QUICK_ADD_TEST_TAG = "quick_add"
 const val QUICK_ADD_FIELD_TEST_TAG = "quick_add_field"
 const val QUICK_ADD_MIC_TEST_TAG = "quick_add_mic"
 const val QUICK_ADD_DRAFT_TEST_TAG = "quick_add_draft"
+const val QUICK_ADD_RATIONALE_TEST_TAG = "quick_add_rationale"
 
 @ValoPreviews
 @Composable
@@ -145,4 +161,10 @@ private fun QuickAddNoRecognizerPreview() {
             QuickAddActions(),
         )
     }
+}
+
+@ValoPreviews
+@Composable
+private fun QuickAddMicRationalePreview() {
+    ValoPreviewTheme { QuickAddScreen(QuickAddUiState(askForMic = true), QuickAddActions()) }
 }
