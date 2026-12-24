@@ -44,6 +44,9 @@ from evals.harness.tools_cli import ToolsCli
 from evals.spikes.server import MODELS, server_version
 
 V1 = run_evals.EVALS / "fixtures" / "v1"
+# The v1 inboxes the extraction value is measured on: the four rupee personas, as when it was first
+# reported (the traveller came later, #202).
+V1_INBOXES = ("salaried", "freelancer", "student", "family")
 
 # The calls a lite screen (S3: home, Owed, dues, recurring, refunds, avoidable costs, goals, the
 # coverage meter) shows without the model: tool -> the arguments it shows, None for any.
@@ -75,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
         cli = stack.enter_context(ToolsCli(env={**os.environ, "VALO_LLM_URL": llm_url}))
         sources = {"extraction set": read_jsonl(run_evals.EXTRACTION)}
         if not args.no_v1:
-            sources["v1 inboxes"] = [m for p in run_evals.PERSONAS for m in read_jsonl(V1 / p / "messages.jsonl")]
+            sources["v1 inboxes"] = [m for p in V1_INBOXES for m in read_jsonl(V1 / p / "messages.jsonl")]
         extraction = {}
         for name, items in sources.items():
             t0 = time.monotonic()
