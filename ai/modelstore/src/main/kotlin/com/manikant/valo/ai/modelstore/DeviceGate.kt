@@ -18,7 +18,10 @@ enum class DeviceTier {
     /** Offered with a warning: it may be slow, or be closed by the system for memory. */
     Warn,
 
-    /** Too little memory: lite mode, and the download isn't offered. */
+    /**
+     * Too little memory, or no ABI the LiteRT-LM runtime has a build for: lite mode, and the
+     * download isn't offered.
+     */
     Unsupported,
 }
 
@@ -27,8 +30,15 @@ enum class DeviceTier {
  * so the reported bytes are rounded up to the nearest of [NOMINAL_SIZES_GB]: an 11 GB `totalMem`
  * is a 12 GB phone, which a plain `totalMem` threshold would wrongly reject. `advertisedMem` is used
  * when the phone gives it, and goes through the same rounding (vendors report it in GB or GiB).
+ *
+ * The runtime comes first (#183): LiteRT-LM has native libraries for [RUNTIME_ABIS] only, and the
+ * APK carries none for 32-bit ABIs, so a phone (or an app process) without one of them is lite
+ * whatever its memory. The model is then never loaded, so `System.loadLibrary` is never reached.
  */
 object DeviceGate {
+
+    /** The ABIs LiteRT-LM ships its runtime for; the APK has its libraries for these only. */
+    val RUNTIME_ABIS = setOf("arm64-v8a", "x86_64")
 
     /** Memory sizes phones are sold with, in GB. */
     val NOMINAL_SIZES_GB = listOf(1, 2, 3, 4, 6, 8, 10, 12, 16, 18, 20, 24, 32)
@@ -45,9 +55,17 @@ object DeviceGate {
         return NOMINAL_SIZES_GB.firstOrNull { gb <= it + SLACK_GB } ?: gb.toInt()
     }
 
-    fun tier(model: CatalogModel, memory: DeviceMemory): DeviceTier {
+    /**
+     * Whether the runtime can load in an app process whose usable 64-bit ABIs are [abis]
+     * (`Build.SUPPORTED_64_BIT_ABIS`, empty when the process runs 32-bit).
+     */
+    fun hasRuntime(abis: List<String>): Boolean = abis.any { it in RUNTIME_ABIS }
+
+    /** The tier for [model] on a phone with [memory] whose app process can use the 64-bit [abis]. */
+    fun tier(model: CatalogModel, memory: DeviceMemory, abis: List<String>): DeviceTier {
         val gb = nominalGb(memory)
         return when {
+            !hasRuntime(abis) -> DeviceTier.Unsupported
             gb >= model.memory.recommendedGb -> DeviceTier.Supported
             gb >= model.memory.minGb -> DeviceTier.Warn
             else -> DeviceTier.Unsupported

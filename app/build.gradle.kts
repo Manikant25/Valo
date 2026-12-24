@@ -21,6 +21,19 @@ android {
         versionName = "0.1.0"
     }
 
+    packaging {
+        jniLibs {
+            // LiteRT-LM has no 32-bit build (liblitertlm_jni.so is arm64-v8a and x86_64 only), so the
+            // LiteRT libraries it pulls in for armeabi-v7a could never load the model: leave them out
+            // (#183). Only the runtime goes: SQLCipher and the other native libraries keep every ABI,
+            // so a 32-bit-only phone still installs Valo and runs it as Valo Lite (DeviceGate sends a
+            // phone without a 64-bit runtime ABI there). checkReleaseContents fails if any come back.
+            excludes += listOf("armeabi-v7a", "armeabi", "x86").flatMap { abi ->
+                listOf("**/$abi/libLiteRt*.so", "**/$abi/liblitert*.so")
+            }
+        }
+    }
+
     buildTypes {
         release {
             // R8 shrinking, optimisation and resource shrinking for all code. The template's
@@ -137,7 +150,8 @@ androidComponents.onVariants { variant ->
 }
 
 // checkReleaseContents: the release APKs carry no developer screens, LLM playground, fixtures or
-// playground prompts. The LiteRT-LM runtime ships since #46 (release loads the downloaded model).
+// playground prompts. The LiteRT-LM runtime ships since #46 (release loads the downloaded model),
+// for 64-bit ABIs only (#183): the check fails on a 32-bit LiteRT library or a missing arm64 one.
 configureReleaseContentCheck()
 
 // Baseline + Startup Profiles from :benchmarks (see BaselineProfileGenerator). Both flavors share

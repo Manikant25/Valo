@@ -19,6 +19,24 @@ class IndiaPackTest {
     }
 
     @Test
+    fun `a code registered in mixed case reads as the same upper-case code`() {
+        listOf("AD-ZenBnk", "VM-ZenBnk-T", "jd-zenbnk-s").forEach {
+            assertEquals(it, "ZENBNK", DltSenders.code(it))
+            assertTrue(it, DltSenders.sendsAlerts(it))
+        }
+        assertFalse(DltSenders.sendsAlerts("VM-ZenBnk-p"))
+        assertNull(DltSenders.code("ZenBnk-S"))
+    }
+
+    @Test
+    fun `a bank's codes are one family by their brand letters`() {
+        val bank = setOf("ZENBNK")
+        listOf("ZENBNK", "ZENBUP", "ZENBCARD").forEach { assertTrue(it, DltSenders.sentBy(it, bank)) }
+        listOf("ORIBNK", "ZENOBK", "ZEN", "XZENBN").forEach { assertFalse(it, DltSenders.sentBy(it, bank)) }
+        assertTrue(DltSenders.sentBy("ORIBNK", setOf("ZENBNK", "ORIBNK")))
+    }
+
+    @Test
     fun `service, transactional, government and unsuffixed headers may send alerts, promotional ones not`() {
         listOf("VM-ZENBNK-S", "CP-ZENBNK-T", "AD-ZENBNK", "JD-GOVTIN-G").forEach {
             assertTrue(it, DltSenders.sendsAlerts(it))

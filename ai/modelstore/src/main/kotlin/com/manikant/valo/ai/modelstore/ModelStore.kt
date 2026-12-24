@@ -5,7 +5,10 @@ import java.io.File
 
 /** Why Valo runs in lite mode (templates and deterministic features only, no model). */
 enum class LiteCause {
-    /** The phone has too little memory for the model ([DeviceTier.Unsupported]). */
+    /**
+     * The phone can't run the model ([DeviceTier.Unsupported]): too little memory, or no 64-bit ABI
+     * the runtime ships for (a 32-bit-only phone, which in practice is also below the memory floor).
+     */
     DeviceTooSmall,
 
     /** The user chose Valo Lite (onboarding O-05 or Settings → Valo's brain). */

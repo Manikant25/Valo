@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
+import android.os.Process
 import androidx.core.content.edit
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -27,7 +28,7 @@ import java.util.concurrent.TimeUnit
 /**
  * [ModelStore] on WorkManager ([ModelDownloadWorker], one unique job) and SharedPreferences (the
  * user's choices). The device gate reads `ActivityManager.MemoryInfo`: `advertisedMem` on API 34+,
- * else `totalMem` ([DeviceGate]).
+ * else `totalMem`, and the 64-bit ABIs the app's process can use ([DeviceGate]).
  */
 class WorkManagerModelStore(
     private val context: Context,
@@ -42,7 +43,7 @@ class WorkManagerModelStore(
         context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
     }
 
-    private val tier: DeviceTier by lazy { DeviceGate.tier(model, deviceMemory()) }
+    private val tier: DeviceTier by lazy { DeviceGate.tier(model, deviceMemory(), processAbis64()) }
 
     private val modelsDir: File get() = ModelStorage.modelsDir(context)
 
@@ -187,3 +188,9 @@ class WorkManagerModelStore(
         const val STOP_TIMEOUT_MS = 5_000L
     }
 }
+
+/**
+ * The 64-bit ABIs this process can load native code for: none when it runs 32-bit (a 32-bit-only
+ * phone), where the APK has no LiteRT-LM runtime.
+ */
+private fun processAbis64(): List<String> = if (Process.is64Bit()) Build.SUPPORTED_64_BIT_ABIS.toList() else emptyList()
