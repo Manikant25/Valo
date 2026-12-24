@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Voice quick-add (APP_SPEC §5): asked for on the first tap on the mic; refused, the user types.
+         Speech is turned into text by the phone's on-device recognizer only (OnDeviceVoiceInput). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Lets SpeechRecognizer.isOnDeviceRecognitionAvailable see the system's recognition service
+         (package visibility, Android 11+). -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+</manifest>
