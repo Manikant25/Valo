@@ -4,6 +4,7 @@ import com.manikant.valo.core.data.portability.ArchiveProblem
 import com.manikant.valo.core.data.portability.ArchiveProblemException
 import com.manikant.valo.core.data.portability.BackupRepository
 import com.manikant.valo.core.data.portability.BackupSummary
+import com.manikant.valo.feature.settings.api.BackupRestoredListener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -114,7 +115,7 @@ class BackupViewModelsTest {
     @Test
     fun restoreChecksThePassphraseThenRestoresWithIt() {
         val repository = FakeRepository()
-        val viewModel = RestoreViewModel(repository, FakeDocuments(), dispatcher)
+        val viewModel = RestoreViewModel(repository, FakeDocuments(), dispatcher, emptyList())
         viewModel.onFilePicked("content://backup")
         viewModel.check("wrong words")
         assertEquals(
@@ -135,19 +136,26 @@ class BackupViewModelsTest {
 
     @Test
     fun aFailedRestoreSaysWhyAndCanStartOver() {
+        var told = 0
         val viewModel =
-            RestoreViewModel(FakeRepository(restoreProblem = ArchiveProblem.DAMAGED), FakeDocuments(), dispatcher)
+            RestoreViewModel(
+                FakeRepository(restoreProblem = ArchiveProblem.DAMAGED),
+                FakeDocuments(),
+                dispatcher,
+                listOf(BackupRestoredListener { told++ }),
+            )
         viewModel.onFilePicked("content://backup")
         viewModel.check("right words")
         viewModel.restore()
         assertEquals(RestoreState.Failed(RestoreError.Archive(ArchiveProblem.DAMAGED)), viewModel.state.value)
+        assertEquals("a failed restore tells no listener", 0, told)
         viewModel.startOver()
         assertEquals(RestoreState.PickFile, viewModel.state.value)
     }
 
     @Test
     fun anUnreadableFileIsReportedAsSuch() {
-        val viewModel = RestoreViewModel(FakeRepository(), FakeDocuments(readable = false), dispatcher)
+        val viewModel = RestoreViewModel(FakeRepository(), FakeDocuments(readable = false), dispatcher, emptyList())
         viewModel.onFilePicked("content://backup")
         viewModel.check("right words")
         val state = viewModel.state.value
@@ -157,10 +165,33 @@ class BackupViewModelsTest {
     @Test
     fun restoreNeedsAConfirmedCheckFirst() {
         val repository = FakeRepository()
-        val viewModel = RestoreViewModel(repository, FakeDocuments(), dispatcher)
+        val viewModel = RestoreViewModel(repository, FakeDocuments(), dispatcher, emptyList())
         viewModel.restore()
         viewModel.onFilePicked("content://backup")
         viewModel.restore()
         assertEquals(0, repository.restored)
+    }
+
+    @Test
+    fun aRestoreTellsEveryListenerBeforeItIsDone() {
+        val calls = mutableListOf<String>()
+        val repository = FakeRepository()
+        val viewModel = RestoreViewModel(
+            repository,
+            FakeDocuments(),
+            dispatcher,
+            listOf(
+                BackupRestoredListener { calls += "first" },
+                BackupRestoredListener { throw IOException("disk full") },
+                BackupRestoredListener { calls += "third" },
+            ),
+        )
+        viewModel.onFilePicked("content://backup")
+        viewModel.check("right words")
+        assertTrue(calls.isEmpty())
+        viewModel.restore()
+        // A listener that can't record it doesn't undo a restore that already replaced the data.
+        assertEquals(RestoreState.Done(summary), viewModel.state.value)
+        assertEquals(listOf("first", "third"), calls)
     }
 }

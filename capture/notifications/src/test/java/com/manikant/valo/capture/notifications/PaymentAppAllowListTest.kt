@@ -38,4 +38,23 @@ class PaymentAppAllowListTest {
         assertFalse(list.isAllowed("com.example.smsplus", defaultSmsPackage = "com.example.smsplus"))
         assertTrue(list.isAllowed(kestrelBank, defaultSmsPackage = "com.example.smsplus"))
     }
+
+    @Test
+    fun `the user's choice turns known apps off and adds others`() {
+        val choice = NotificationAppChoice(added = setOf("com.example.walletowl"), removed = setOf(payKite))
+        assertTrue(allowList.isAllowed(kestrelBank, defaultSmsPackage = null, choice = choice))
+        assertFalse(allowList.isAllowed(payKite, defaultSmsPackage = null, choice = choice))
+        assertTrue(allowList.isAllowed("com.example.walletowl", defaultSmsPackage = null, choice = choice))
+        assertFalse(allowList.isAllowed("com.example.chat", defaultSmsPackage = null, choice = choice))
+    }
+
+    @Test
+    fun `an SMS app stays unread even when added`() {
+        val choice = NotificationAppChoice(added = setOf("com.android.mms", "com.example.smsplus"))
+        assertFalse(allowList.isAllowed("com.android.mms", defaultSmsPackage = null, choice = choice))
+        assertFalse(
+            allowList.isAllowed("com.example.smsplus", defaultSmsPackage = "com.example.smsplus", choice = choice),
+        )
+        assertTrue(allowList.isSmsApp("com.example.smsplus", defaultSmsPackage = "com.example.smsplus"))
+    }
 }

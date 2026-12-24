@@ -27,6 +27,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -108,7 +109,14 @@ class SpotCheckRunnerTest {
         assertTrue(row.getValue("turns").jsonArray.size >= 2)
         assertNotNull(row["ttft_ms"])
         assertTrue(row.getValue("instruments").jsonObject.isNotEmpty())
-        runner.close()
+    }
+
+    @Test
+    fun `closing reports the backend the model ran on, once (#170)`() = runTest {
+        runner.ask(subset.questions.first { it.id == "q-total-01" })
+        host.unload()
+        assertEquals("CPU", runner.close())
+        assertNull(runner.close())
     }
 
     @Test
@@ -118,6 +126,7 @@ class SpotCheckRunnerTest {
         assertEquals("scam", result.gate)
         assertTrue(result.gateOk)
         assertTrue(llm.opened.isEmpty())
+        assertNull(runner.close())
     }
 
     @Test

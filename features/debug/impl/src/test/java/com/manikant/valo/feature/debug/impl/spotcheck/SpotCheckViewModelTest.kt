@@ -64,6 +64,7 @@ class SpotCheckViewModelTest {
         assertEquals("/files/spotcheck/$name.jsonl", state.exportedTo)
         assertEquals("Maker Phone", summary.getValue("device").jsonPrimitive.content)
         assertEquals("fake/1", summary.getValue("model").jsonPrimitive.content)
+        assertEquals("CPU", summary.getValue("backend").jsonPrimitive.content)
         assertTrue(summary.getValue("complete").jsonPrimitive.content.toBoolean())
         assertEquals(30, summary.getValue("questions").jsonObject.getValue("questions").jsonPrimitive.int)
         assertNull(state.error)

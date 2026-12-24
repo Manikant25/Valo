@@ -29,14 +29,18 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -80,6 +84,10 @@ internal class DefaultPipelineRepository(
     private val fixtureRegions: ActiveRegions = ActiveRegions.NONE,
     /** Closed by a restore, so nothing here writes over the restored data before the restart. */
     private val gate: PipelineGate = PipelineGate(),
+    /** Where live messages wait, sealed, until the ledger opens, so a process that dies first loses none. */
+    private val captureQueue: CaptureQueue = NoCaptureQueue,
+    /** Each time the user unlocks the phone: a restore waiting for the database tries again at once. */
+    private val unlocks: Flow<Unit> = emptyFlow(),
 ) : PipelineRepository {
 
     private val fixtures = PersonaFixtureReader(fixtureFiles, fixtureRegions)
@@ -107,14 +115,55 @@ internal class DefaultPipelineRepository(
     /** Live messages, collected from the start and processed once the restore is done. */
     private val arrived = Channel<RawMessage>(Channel.UNLIMITED)
 
+    /** Guards [queueing]: a message is either in [captureQueue] or in [arrived], never both. */
+    private val queueLock = Mutex()
+
+    /**
+     * Until the restore is done, live messages wait in [captureQueue] (in memory if it can't take
+     * them). So they do while the [gate] is closed (a backup was restored), for the next start.
+     */
+    private var queueing = true
+
+    /** One pass over [captureQueue] at a time, so no waiting message is processed twice. */
+    private val drainLock = Mutex()
+
     init {
         scope.launch(workDispatcher) {
-            sources.forEach { source -> launch { source.live().collect { arrived.send(it) } } }
+            sources.forEach { source -> launch { source.live().collect { onArrived(it) } } }
             restore()
             ready.complete(Unit)
             model.refresh()
             catchUp()
+            processQueued()
+            // What couldn't be read yet (the ledger opened while the phone was locked) goes at the next unlock.
+            launch { unlocks.collect { processQueued() } }
             for (message in arrived) onLive(message)
+        }
+    }
+
+    private suspend fun onArrived(message: RawMessage) {
+        val queued = queueLock.withLock { (queueing || gate.isPaused) && captureQueue.add(message) }
+        if (!queued) arrived.send(message)
+    }
+
+    /**
+     * What waited for the ledger, this process's and any an earlier process left (it died before
+     * the phone was unlocked), processed after the catch-up and ingested into the session like a
+     * live message that is stored at once ([onLive] with `queued`). Each leaves the queue once
+     * processed; one that can't be read yet (the phone locked again) stays for the next unlock or
+     * start. While the [gate] is closed (a backup was restored) nothing is processed: everything
+     * stays queued for the restart, which reads the restored data.
+     */
+    private suspend fun processQueued() = drainLock.withLock {
+        if (gate.isPaused) return@withLock
+        val waiting = queueLock.withLock {
+            queueing = false
+            captureQueue.waiting()
+        }
+        for (queued in waiting) {
+            if (gate.isPaused) break
+            onLive(queued.message, queued = true)
+            captureQueue.remove(queued)
         }
     }
 
@@ -124,6 +173,8 @@ internal class DefaultPipelineRepository(
      * to unlock the database first, so the restore opens it itself. Until it has read the ledger,
      * the state stays [ActivityKind.RESTORING] and nothing else runs: a database that can't be
      * read yet is retried, never shown as an empty ledger or rebuilt from live messages alone.
+     * On Android 15 and later that includes a phone that is still locked (#192): the retry backs
+     * off, and the user's unlock ([unlocks]) wakes it at once.
      */
     @Suppress("TooGenericExceptionCaught") // Any error opening the database (Keystore, SQLCipher) means "not yet".
     private suspend fun restore() {
@@ -163,8 +214,9 @@ internal class DefaultPipelineRepository(
                 false
             }
             if (!restored) {
-                delay(retryIn)
-                retryIn = (retryIn * 2).coerceAtMost(RESTORE_RETRY_MAX)
+                // An unlock flow that ends without one just leaves the timeout.
+                val unlocked = withTimeoutOrNull(retryIn) { unlocks.firstOrNull() ?: awaitCancellation() } != null
+                retryIn = if (unlocked) RESTORE_RETRY_FIRST else (retryIn * 2).coerceAtMost(RESTORE_RETRY_MAX)
             }
         }
     }
@@ -361,15 +413,22 @@ internal class DefaultPipelineRepository(
 
     /**
      * Real capture never mixes with a persona. A restored ledger stays as stored: a live message
-     * is traced, and the ledger is rebuilt by the next backfill, import or review.
+     * is traced, and the ledger is rebuilt by the next backfill, import or review. A [queued]
+     * message (it waited for the unlock) leaves the queue once this returns, so it starts a real
+     * session and is stored at once; the stored ledger is carried into that session
+     * ([CarriedLedger]), which matches it by message id, so nothing is kept twice.
      */
-    private suspend fun onLive(message: RawMessage) {
+    private suspend fun onLive(message: RawMessage, queued: Boolean = false) {
         val waits = gate.write {
             withContext(workDispatcher) {
                 when (session.kind) {
                     SessionKind.FIXTURE -> holder.skipLive()
 
-                    SessionKind.RESTORED -> {
+                    SessionKind.RESTORED -> if (queued && !restoredFixture) {
+                        startRealSession()
+                        session.process(message, MessageOrigin.LIVE)
+                        holder.rebuild(session)
+                    } else {
                         session.process(message, MessageOrigin.LIVE)
                         holder.publish(session)
                     }

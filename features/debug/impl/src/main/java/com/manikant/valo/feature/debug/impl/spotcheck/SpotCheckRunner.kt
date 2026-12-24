@@ -12,6 +12,7 @@ import com.manikant.valo.core.data.assistant.PackExampleSelector
 import com.manikant.valo.core.data.assistant.SafetySource
 import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.ExtractionPromptSource
+import com.manikant.valo.core.data.llm.ModelStatus
 import com.manikant.valo.core.data.llm.OnDeviceLlmExtractor
 import com.manikant.valo.core.data.pipeline.PersonaToolLedgers
 import com.manikant.valo.domain.ingest.IngestConfig
@@ -56,6 +57,7 @@ internal class SpotCheckRunner(
     private val safety: SafetySource,
     /** The packs the personas were written for: their messages are read with them. */
     private val regions: ActiveRegions,
+    /** Where the chat's tools run and its next session opens. */
     private val toolDispatcher: CoroutineDispatcher,
     private val ioDispatcher: CoroutineDispatcher,
     private val nanoTime: () -> Long = System::nanoTime,
@@ -67,6 +69,9 @@ internal class SpotCheckRunner(
     private var ledger: ToolLedger? = null
     private var chat: Pair<TimedLlmEngine, LocalModelEngine>? = null
     private var extraction: Pair<TimedLlmEngine, OnDeviceLlmExtractor>? = null
+
+    /** The backend the model ran on in this run, read when it was handed over (#170). */
+    private var backend: String? = null
 
     @Suppress("TooGenericExceptionCaught") // A runtime error is recorded for the item, never thrown.
     suspend fun ask(question: SpotQuestion): QuestionResult = lock.withLock {
@@ -118,18 +123,23 @@ internal class SpotCheckRunner(
         }
     }
 
-    /** Closes the spot check's sessions and embedder; the model stays loaded for its owner to unload. */
-    suspend fun close() = lock.withLock {
+    /**
+     * Closes the spot check's sessions and embedder; the model stays loaded for its owner to unload.
+     * Returns the backend the model ran on since the last close, null if no item needed the model.
+     * The host's status can't tell by the time the run is exported: the model may be gone by then.
+     */
+    suspend fun close(): String? = lock.withLock {
         examples.release()
         chat?.second?.release()
         chat = null
         extraction?.second?.let { withContext(ioDispatcher) { it.close() } }
         extraction = null
+        backend.also { backend = null }
     }
 
     /** The chat's tool loop on the host's model, made again when the host loaded another one. */
     private suspend fun chatEngine(): Pair<TimedLlmEngine, LocalModelEngine>? {
-        val llm = host.engine()
+        val llm = hostEngine()
         val current = chat
         if (llm == null || (current != null && current.first.inner === llm)) return current?.takeIf { llm != null }
         current?.second?.release()
@@ -140,6 +150,9 @@ internal class SpotCheckRunner(
             contexts = contexts,
             toolDispatcher = toolDispatcher,
             unloadOnRelease = false,
+            // As the chat wires it (AssistantRuntime). Left to its default, the next question's
+            // session opened on Dispatchers.Default whatever dispatcher the caller gave (#190).
+            prepareDispatcher = toolDispatcher,
         )
         chat = timed to engine
         return chat
@@ -147,7 +160,7 @@ internal class SpotCheckRunner(
 
     /** The pipeline's extractor on the host's model, made again when the host loaded another one. */
     private suspend fun extractor(): Pair<TimedLlmEngine, OnDeviceLlmExtractor>? {
-        val llm = host.engine()
+        val llm = hostEngine()
         val current = extraction
         if (llm == null || (current != null && current.first.inner === llm)) return current?.takeIf { llm != null }
         current?.second?.let { withContext(ioDispatcher) { it.close() } }
@@ -156,6 +169,11 @@ internal class SpotCheckRunner(
             timed to OnDeviceLlmExtractor(timed, texts, ioDispatcher)
         }
         return extraction
+    }
+
+    /** The host's model, noting the backend it loaded on. */
+    private suspend fun hostEngine() = host.engine()?.also {
+        (host.status.value as? ModelStatus.Ready)?.let { ready -> backend = ready.backend }
     }
 
     private fun since(started: Long): Long = (nanoTime() - started) / NANOS_PER_MILLI

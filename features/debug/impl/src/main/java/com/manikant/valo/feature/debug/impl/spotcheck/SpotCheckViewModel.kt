@@ -130,8 +130,9 @@ internal class SpotCheckViewModel(
                 }
             } finally {
                 withContext(NonCancellable) {
-                    runner.close()
-                    export(started, complete = local.value.let { it.questions.size + it.extractions.size } == total)
+                    val backend = runner.close()
+                    val done = local.value.let { it.questions.size + it.extractions.size }
+                    export(started, complete = done == total, backend = backend)
                     local.update { it.copy(progress = null) }
                 }
             }
@@ -150,7 +151,7 @@ internal class SpotCheckViewModel(
     }
 
     @Suppress("TooGenericExceptionCaught") // A failed write is shown, never thrown.
-    private suspend fun export(started: Instant, complete: Boolean) {
+    private suspend fun export(started: Instant, complete: Boolean, backend: String?) {
         val state = local.value
         if (state.questions.isEmpty() && state.extractions.isEmpty()) return
         val finished = clock.now()
@@ -160,7 +161,7 @@ internal class SpotCheckViewModel(
             put("finished_at", finished.toString())
             put("complete", complete)
             put("model", modelVersion())
-            put("backend", (state.model as? ModelStatus.Ready)?.backend)
+            put("backend", backend)
             put("device", "${info.manufacturer} ${info.model}")
             put("soc", info.soc)
             put("android", info.android)

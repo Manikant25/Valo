@@ -73,7 +73,13 @@ internal fun OnboardingScreen(hooks: OnboardingHooks, modifier: Modifier = Modif
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
                 label = "onboarding-step",
             ) { step ->
-                StepContent(step = step, path = current.path, viewModel = viewModel, hooks = hooks)
+                StepContent(
+                    step = step,
+                    path = current.path,
+                    restored = current.restoredFromBackup,
+                    viewModel = viewModel,
+                    hooks = hooks,
+                )
             }
         }
     }
@@ -84,6 +90,7 @@ internal fun OnboardingScreen(hooks: OnboardingHooks, modifier: Modifier = Modif
 private fun StepContent(
     step: OnboardingStep,
     path: OnboardingPath,
+    restored: Boolean,
     viewModel: OnboardingViewModel,
     hooks: OnboardingHooks,
 ) {
@@ -97,7 +104,12 @@ private fun StepContent(
 
         OnboardingStep.AppLock -> AppLockStep(setup = hooks.appLockSetup, onContinue = next)
 
-        OnboardingStep.Transfer -> TransferStep(onContinue = next, onSetUpFresh = viewModel::switchToFresh)
+        OnboardingStep.Transfer -> TransferStep(
+            restored = restored,
+            onRestoreBackup = hooks.onRestoreBackup,
+            onContinue = next,
+            onSetUpFresh = viewModel::switchToFresh,
+        )
 
         OnboardingStep.ModelSetup -> BrainStep(onDone = next)
 

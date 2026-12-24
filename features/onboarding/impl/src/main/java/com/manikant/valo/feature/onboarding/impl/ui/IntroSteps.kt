@@ -147,21 +147,46 @@ internal fun AppLockStep(setup: @Composable () -> Unit, onContinue: () -> Unit, 
 }
 
 /**
- * The moving-phones path's transfer (D-01) or backup restore (D-03): a placeholder until that
- * feature lands. Continuing goes on to permissions; or the user can set up fresh.
+ * The moving-phones path's transfer: restoring a backup file (D-03) opens the restore screen, which
+ * restarts the app when it is done (onboarding then resumes at permissions); cancelling or a failure
+ * comes back here. Phone-to-phone transfer (D-01) is shown as coming soon. Or the user can set up
+ * fresh. After a restore ([restored], seen again only by going back) the screen just moves on.
  */
 @Composable
-internal fun TransferStep(onContinue: () -> Unit, onSetUpFresh: () -> Unit, modifier: Modifier = Modifier) {
+internal fun TransferStep(
+    restored: Boolean,
+    onRestoreBackup: () -> Unit,
+    onContinue: () -> Unit,
+    onSetUpFresh: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     StepLayout(
         title = stringResource(R.string.onboarding_transfer_title),
         body = stringResource(R.string.onboarding_transfer_body),
-        primaryLabel = stringResource(R.string.onboarding_transfer_fresh),
-        onPrimary = onSetUpFresh,
-        secondaryLabel = stringResource(R.string.onboarding_continue),
-        onSecondary = onContinue,
+        primaryLabel = stringResource(
+            if (restored) R.string.onboarding_continue else R.string.onboarding_transfer_restore,
+        ),
+        onPrimary = if (restored) onContinue else onRestoreBackup,
+        secondaryLabel = stringResource(R.string.onboarding_transfer_fresh).takeUnless { restored },
+        onSecondary = onSetUpFresh.takeUnless { restored },
         modifier = modifier,
-        hero = { ValoCharacter(mood = ValoMood.Thinking, size = ValoCharacterSize.Hero) },
-    )
+        hero = {
+            ValoCharacter(mood = if (restored) ValoMood.Happy else ValoMood.Thinking, size = ValoCharacterSize.Hero)
+        },
+    ) {
+        if (restored) {
+            Banner(message = stringResource(R.string.onboarding_transfer_restored), tone = StatusTone.Positive)
+        } else {
+            ValoCard {
+                SectionHeading(stringResource(R.string.onboarding_transfer_backup))
+                Note(stringResource(R.string.onboarding_transfer_backup_line))
+            }
+            ValoCard {
+                SectionHeading(stringResource(R.string.onboarding_transfer_direct))
+                Note(stringResource(R.string.onboarding_transfer_direct_soon))
+            }
+        }
+    }
 }
 
 @ValoPreviews
@@ -178,6 +203,21 @@ private fun PrivacyPreview() {
 
 @ValoPreviews
 @Composable
+private fun AppLockPreview() {
+    // The lock feature's own settings card is drawn by `:app`; a stand-in here.
+    ValoPreviewTheme {
+        AppLockStep(setup = { ValoCard { Note("Use fingerprint or face to open Valo") } }, onContinue = {})
+    }
+}
+
+@ValoPreviews
+@Composable
 private fun TransferPreview() {
-    ValoPreviewTheme { TransferStep(onContinue = {}, onSetUpFresh = {}) }
+    ValoPreviewTheme { TransferStep(restored = false, onRestoreBackup = {}, onContinue = {}, onSetUpFresh = {}) }
+}
+
+@ValoPreviews
+@Composable
+private fun TransferRestoredPreview() {
+    ValoPreviewTheme { TransferStep(restored = true, onRestoreBackup = {}, onContinue = {}, onSetUpFresh = {}) }
 }
