@@ -14,6 +14,8 @@ android {
 
 dependencies {
     implementation(projects.features.settings.api)
+    // T-10: the lock feature's re-authentication before Restore and Delete everything.
+    implementation(projects.features.lock.api)
     // T-05 Valo's brain: the model download and device gate (#46).
     implementation(projects.ai.modelstore)
     // Your data (T-07): the backup, export and wipe through :core:data (PROJECT §13).
