@@ -63,6 +63,11 @@ class AndroidAlertNotifier(
             .setGroup(channel)
             .setAutoCancel(true)
             .setContentIntent(openIntent(alert.id))
+            .apply {
+                actionOf(alert)?.let { (action, label) ->
+                    addAction(0, context.getString(label), actionIntent(action, alert.id))
+                }
+            }
             .build()
         try {
             manager.notify(alert.id, NOTIFICATION_ID, notification)
@@ -83,6 +88,22 @@ class AndroidAlertNotifier(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }
+
+    /** The one button a kind gets (APP_SPEC W-04); a scam warning gets none: it should be read in full. */
+    private fun actionOf(alert: Alert): Pair<String, Int>? = when (alert.kind) {
+        AlertKind.PACE -> AlertActionReceiver.ACTION_SNOOZE_TODAY to R.string.alert_action_snooze_today
+        AlertKind.DUE -> AlertActionReceiver.ACTION_REMIND_TOMORROW to R.string.alert_action_remind_tomorrow
+        AlertKind.SCAM, AlertKind.REFUND -> null
+    }
+
+    private fun actionIntent(action: String, alertId: String): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        (action + alertId).hashCode(),
+        Intent(context, AlertActionReceiver::class.java)
+            .setAction(action)
+            .putExtra(AlertActionReceiver.EXTRA_ALERT_ID, alertId),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
     private fun createChannels() {
         manager.createNotificationChannelsCompat(
@@ -105,7 +126,7 @@ class AndroidAlertNotifier(
         const val CHANNEL_REFUNDS = "valo.refunds"
 
         /** Notifications are told apart by their tag, the alert's id. */
-        private const val NOTIFICATION_ID = 1
+        internal const val NOTIFICATION_ID = 1
 
         fun channelOf(kind: AlertKind): String = when (kind) {
             AlertKind.SCAM -> CHANNEL_SCAMS
