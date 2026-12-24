@@ -1,6 +1,7 @@
 package com.manikant.valo.core.designsystem.component
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,9 +18,13 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.pressScale
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -28,7 +33,7 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
  * The primary button (APP_SPEC §10.7, restyled for #211): a flat bronze pill, 56 dp tall, with a
  * 16 sp label. One per screen at most; secondary actions use [ValoOutlinedButton] or a text button.
  * [colors] is for the rare destructive confirm (`status.critical`); everything else keeps the
- * default bronze.
+ * default bronze. A press shrinks it a little ([pressScale]) and a click plays the confirm haptic.
  */
 @Composable
 fun ValoButton(
@@ -38,14 +43,22 @@ fun ValoButton(
     colors: ButtonColors = ValoButtonDefaults.primaryColors(),
     content: @Composable RowScope.() -> Unit,
 ) {
+    val haptics = LocalValoHaptics.current
+    val interactionSource = remember { MutableInteractionSource() }
     Button(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = ValoButtonDefaults.PrimaryHeight),
+        onClick = {
+            haptics.perform(ValoHapticEvent.Confirm)
+            onClick()
+        },
+        modifier = modifier
+            .pressScale(interactionSource)
+            .heightIn(min = ValoButtonDefaults.PrimaryHeight),
         enabled = enabled,
         shape = ValoTheme.shapes.button,
         colors = colors,
         elevation = null,
         contentPadding = ValoButtonDefaults.ContentPadding,
+        interactionSource = interactionSource,
     ) {
         ProvideTextStyle(ValoTheme.typography.button) { content() }
     }
@@ -53,7 +66,8 @@ fun ValoButton(
 
 /**
  * The secondary button: a hairline pill, 48 dp tall, with the label in `content.primary`. The
- * outline is `border.strong` so the pill reads as a control (3:1) on every ground.
+ * outline is `border.strong` so the pill reads as a control (3:1) on every ground. A press
+ * shrinks it a little, like the primary button; it plays no haptic of its own.
  */
 @Composable
 fun ValoOutlinedButton(
@@ -63,9 +77,12 @@ fun ValoOutlinedButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = ValoTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.heightIn(min = ValoButtonDefaults.SecondaryHeight),
+        modifier = modifier
+            .pressScale(interactionSource)
+            .heightIn(min = ValoButtonDefaults.SecondaryHeight),
         enabled = enabled,
         shape = ValoTheme.shapes.button,
         colors = ButtonDefaults.outlinedButtonColors(
@@ -74,6 +91,7 @@ fun ValoOutlinedButton(
         ),
         border = BorderStroke(ValoTheme.spacing.hairline, if (enabled) colors.border.strong else colors.border.subtle),
         contentPadding = ValoButtonDefaults.ContentPadding,
+        interactionSource = interactionSource,
     ) {
         ProvideTextStyle(ValoTheme.typography.button) { content() }
     }

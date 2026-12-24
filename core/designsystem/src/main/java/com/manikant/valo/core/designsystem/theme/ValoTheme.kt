@@ -14,9 +14,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalView
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.NoOpValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ViewValoHaptics
 import com.manikant.valo.core.designsystem.util.ANIMATOR_DURATION_SCALE_URI
 import com.manikant.valo.core.designsystem.util.isReduceMotionEnabled
 import kotlinx.coroutines.flow.StateFlow
@@ -52,10 +59,12 @@ object ValoTheme {
 
 /**
  * Provides Valo's tokens and a matching Material 3 theme, so stock Material components
- * (dialogs, text fields, switches) pick up the brand without extra work.
+ * (dialogs, text fields, switches) pick up the brand without extra work. Also provides
+ * [LocalValoHaptics]: the view's haptic feedback, or none in previews and when [hapticsEnabled]
+ * is off. The system "Touch feedback" setting applies either way.
  */
 @Composable
-fun ValoTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Unit) {
+fun ValoTheme(mode: ThemeMode = ThemeMode.System, hapticsEnabled: Boolean = true, content: @Composable () -> Unit) {
     val dark = when (mode) {
         ThemeMode.System -> isSystemInDarkTheme()
         ThemeMode.Light -> false
@@ -70,6 +79,7 @@ fun ValoTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Uni
     }
     val reduceMotion = rememberReduceMotion()
     val motion = remember(reduceMotion) { ValoMotion(reduceMotion = reduceMotion) }
+    val haptics = rememberValoHaptics(hapticsEnabled)
     val shapes = remember { ValoShapes() }
     val colorScheme = remember(colors) { colors.toMaterialColorScheme() }
     val materialTypography = remember(typography) { typography.toMaterialTypography() }
@@ -80,6 +90,7 @@ fun ValoTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Uni
         LocalValoShapes provides shapes,
         LocalValoSpacing provides spacing,
         LocalValoMotion provides motion,
+        LocalValoHaptics provides haptics,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -123,6 +134,17 @@ private fun rememberReduceMotion(): Boolean {
         onDispose { resolver.unregisterContentObserver(observer) }
     }
     return reduceMotion
+}
+
+/** The view's haptics, reading the latest [enabled] on each event; none in previews. */
+@Composable
+private fun rememberValoHaptics(enabled: Boolean): ValoHaptics {
+    val view = LocalView.current
+    val inspection = LocalInspectionMode.current
+    val currentEnabled by rememberUpdatedState(enabled)
+    return remember(view, inspection) {
+        if (inspection) NoOpValoHaptics else ViewValoHaptics(view) { currentEnabled }
+    }
 }
 
 private const val TABLET_MIN_WIDTH_DP = 600
