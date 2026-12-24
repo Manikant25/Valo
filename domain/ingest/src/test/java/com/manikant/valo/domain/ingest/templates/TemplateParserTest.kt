@@ -2,17 +2,23 @@ package com.manikant.valo.domain.ingest.templates
 
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.ParsedBy
+import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.core.model.rawMessage
 import com.manikant.valo.domain.ingest.INDIA
 import com.manikant.valo.domain.ingest.MessageNotice
+import com.manikant.valo.domain.ingest.TestMessages
 import com.manikant.valo.domain.ingest.TestMessages.DAY
 import com.manikant.valo.domain.ingest.TestMessages.inr
 import com.manikant.valo.domain.ingest.TestMessages.notification
 import com.manikant.valo.domain.ingest.TestMessages.sms
 import com.manikant.valo.domain.ingest.TestMessages.upiDebit
+import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TemplateParserTest {
@@ -54,8 +60,54 @@ class TemplateParserTest {
     }
 
     @Test
-    fun `a perfect bank alert from a phone number is not trusted`() {
-        assertNull(parser.parse(sms(upiDebit("292.00", "46536.97"), sender = "+915546407684"), DAY))
+    fun `a perfect bank alert from a phone number is read but not trusted`() {
+        val match = parser.parse(sms(upiDebit("292.00", "46536.97"), sender = "+915546407684"), DAY)
+        val read = match as TemplateMatch.Transaction
+        assertEquals("bank_upi_debit_a" to false, read.formatId to read.senderVerified)
+        assertEquals(inr(292), read.extraction.amount)
+    }
+
+    @Test
+    fun `alerts from registered service or transactional headers are verified`() {
+        listOf("VM-ZENBNK-T", "AD-ZENBNK-S", "JD-ZENBNK").forEach { sender ->
+            val read = parser.parse(sms(upiDebit("292.00", "46536.97"), sender = sender), DAY)
+            assertTrue(sender, (read as TemplateMatch.Transaction).senderVerified)
+        }
+    }
+
+    @Test
+    fun `a spoofed sender is unverified, whatever the template`() {
+        // A promotional header, a bare alphanumeric ID, a phone number, an email-style sender.
+        listOf("VM-ZENBNK-P", "ZENBNK", "+447700900123", "alerts@zenora.example").forEach { sender ->
+            val read = parser.parse(sms(upiDebit("292.00", "46536.97"), sender = sender), DAY)
+            assertFalse(sender, (read as TemplateMatch.Transaction).senderVerified)
+        }
+    }
+
+    @Test
+    fun `shared text and notifications are not sender checked`() {
+        val shared = rawMessage(SourceType.SHARE, "", upiDebit("292.00", "46536.97"), TestMessages.at())
+        assertTrue((parser.parse(shared, DAY) as TemplateMatch.Transaction).senderVerified)
+        val body = "Payment successful\n₹194 paid to Udupi Tiffin House\nFrom Zenora Bank A/c · UPI Ref 600210513469"
+        assertTrue((parser.parse(notification(body), DAY) as TemplateMatch.Transaction).senderVerified)
+    }
+
+    @Test
+    fun `a notice from an unexpected sender is not read`() {
+        val statement = "Kestrel Bank Credit Card XX2376 statement generated. Total Amt Due: Rs.28,373.51. " +
+            "Min Amt Due: Rs.1,418.67. Payment Due Date: 09-APR-26. Pay on time to avoid charges."
+        assertTrue(parser.parse(sms(statement, sender = "CP-KSTRBK-S"), DAY) is TemplateMatch.Notice)
+        listOf("CP-KSTRBK-P", "+915546407684").forEach {
+            assertNull(it, parser.parse(sms(statement, sender = it), DAY))
+        }
+    }
+
+    @Test
+    fun `with no pack nothing matches, from any sender`() {
+        val none = TemplateParser(ActiveRegions.NONE)
+        listOf(TestMessages.BANK, "+915546407684").forEach {
+            assertNull(it, none.parse(sms(upiDebit("292.00", "46536.97"), sender = it), DAY))
+        }
     }
 
     @Test
@@ -134,7 +186,9 @@ class TemplateParserTest {
             "UTR KSTRN260790259140. Avl Bal: INR 61,800.00"
         assertNull(parser.parse(sms(imps.replace(" A/c XX8367", "")), DAY))
         assertNull(parser.parse(sms(imps.replace("20-03-26", "31-02-26")), DAY))
-        assertNull(parser.parse(sms(imps, sender = "+915546407684"), DAY))
+        assertFalse(
+            (parser.parse(sms(imps, sender = "+915546407684"), DAY) as TemplateMatch.Transaction).senderVerified,
+        )
         assertNull(parser.parse(sms(neft.replace("via NEFT", "via RTGS")), DAY))
         assertNull(parser.parse(sms(neft.replace("25,000.00", "25,00.00")), DAY))
         assertNull(parser.parse(notification(neft), DAY))

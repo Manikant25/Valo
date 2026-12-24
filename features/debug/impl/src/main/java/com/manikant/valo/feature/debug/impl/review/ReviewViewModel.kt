@@ -23,7 +23,8 @@ internal data class ReviewUiState(
 
 /**
  * The review queue: confirm a reading as proposed, correct its fields first, or dismiss it.
- * Confirming teaches a learned template for the sender's format.
+ * Confirming teaches a learned template for the sender's format; for a message from an
+ * unexpected sender, only when the user trusts the sender ([confirmAndTrustSender]).
  */
 internal class ReviewViewModel(private val repository: PipelineRepository) : ViewModel() {
 
@@ -46,6 +47,12 @@ internal class ReviewViewModel(private val repository: PipelineRepository) : Vie
         } else {
             viewModelScope.launch { repository.confirm(item.id) }
         }
+    }
+
+    /** Confirms [item], from an unexpected sender, as read, and trusts the sender for its format. */
+    fun confirmAndTrustSender(item: ReviewItem) {
+        if (item.proposal == null) return
+        viewModelScope.launch { repository.confirm(item.id, rememberSender = true) }
     }
 
     fun edit(item: ReviewItem) {

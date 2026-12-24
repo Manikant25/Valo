@@ -247,10 +247,11 @@ internal class DefaultPipelineRepository(
         read.size
     }
 
-    override suspend fun confirm(itemId: String, correction: ExtractedTransaction?) = change(ActivityKind.REBUILDING) {
-        session.confirm(itemId, correction)?.let { store.saveLearnedTemplate(it) }
-        holder.rebuild(session)
-    }
+    override suspend fun confirm(itemId: String, correction: ExtractedTransaction?, rememberSender: Boolean) =
+        change(ActivityKind.REBUILDING) {
+            session.confirm(itemId, correction, rememberSender)?.let { store.saveLearnedTemplate(it) }
+            holder.rebuild(session)
+        }
 
     override suspend fun dismiss(itemId: String) = change(ActivityKind.REBUILDING) {
         session.dismiss(itemId)

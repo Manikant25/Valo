@@ -50,7 +50,7 @@ internal class EmptyPipelineRepository(initial: PipelineState = PipelineState())
 
     override suspend fun runModelWork(request: ModelWorkRequest, maxMessages: Int?) = ModelRunOutcome.Done
 
-    override suspend fun confirm(itemId: String, correction: ExtractedTransaction?) = Unit
+    override suspend fun confirm(itemId: String, correction: ExtractedTransaction?, rememberSender: Boolean) = Unit
 
     override suspend fun dismiss(itemId: String) = Unit
 

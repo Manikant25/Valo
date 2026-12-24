@@ -10,6 +10,7 @@ import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.ParsedBy
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.ingest.review.ReviewReason
 import com.manikant.valo.feature.debug.impl.month.MonthViewModel
 import com.manikant.valo.feature.debug.impl.review.FormError
 import com.manikant.valo.feature.debug.impl.review.ReviewViewModel
@@ -108,6 +109,25 @@ class ActionViewModelsTest {
 
         assertEquals(listOf("m3" to null), repository.confirmed)
         assertEquals(listOf("m3"), repository.dismissed)
+    }
+
+    @Test
+    fun `a reading from an unexpected sender can be confirmed once or with its sender trusted`() = runTest {
+        val reasons = setOf(ReviewReason.UNEXPECTED_SENDER)
+        val once = TestLedger.reviewItem.copy(
+            proposal = TestLedger.reading.copy(rawMessageId = "m3"),
+            reasons = reasons,
+        )
+        val trusted = once.copy(message = once.message.copy(id = "m4"))
+        repository.state.value = TestLedger.state.copy(reviewQueue = listOf(once, trusted))
+        val viewModel = ReviewViewModel(repository)
+        collect(viewModel.uiState)
+
+        viewModel.confirm(once)
+        viewModel.confirmAndTrustSender(trusted)
+
+        assertEquals(listOf("m3", "m4"), repository.confirmed.map { it.first })
+        assertEquals(listOf("m4"), repository.trustedSenders)
     }
 
     @Test
