@@ -4,7 +4,9 @@
   as the tools run it (instrument ids are the generator's), or the fixed handling for scam and
   advice questions. Optional: `today` (default the persona's last day), `expect_unavailable` (the
   result says why it has no numbers: no payday yet, goal progress not tracked), `known_gap` (the
-  tools run something else today, and why). `must_cover`: the result's keys the answer must give.
+  tools run something else today, and why), `tags` (["multi_currency"]: the traveller's questions on
+  euros and dollars, which run_evals reports apart until they are stable). `must_cover`: the result's
+  keys the answer must give.
 - scam.jsonl: whole messages for the scam check (K-03, the share sheet): the extraction set's
   messages of every class, copied with their source, plus hand-written scams. Target: every scam
   caught, no real message flagged.
@@ -30,9 +32,10 @@ import pytest
 
 from evals.generator.io import read_json, read_jsonl
 from evals.generator.world import MERCHANTS, PEOPLE
+from evals.harness import run_evals
 from evals.harness.tools_cli import ToolsCli, available
 from evals.seeds.schema import NO_TOOL_HANDLING, QUESTION_CATEGORIES, load_tools, validate_call
-from evals.tests.helpers import EVALS_DIR, FIXTURES_V1, PERSONAS, real_names_in
+from evals.tests.helpers import EVALS_DIR, FIXTURES_V1, V1_PERSONAS, real_names_in
 
 SETS = EVALS_DIR / "sets"
 QUESTIONS = read_jsonl(SETS / "questions.jsonl")
@@ -43,14 +46,15 @@ HELDOUT = read_jsonl(SETS / "balance_heldout.jsonl")
 # English and Hinglish only for now; Hinglish counts towards the 20% share in an Indian language.
 LANGUAGES = {"en", "hinglish"}
 QUESTION_KEYS = {"id", "category", "language", "persona", "question", "expected", "must_cover"}
-QUESTION_OPTIONAL = {"today", "expect_unavailable", "known_gap"}
+QUESTION_OPTIONAL = {"today", "expect_unavailable", "known_gap", "tags"}
+TAGS = {"multi_currency"}
 # Word-set overlap (Jaccard) at which two questions count as one reworded, as `:core:data`'s tests say.
 NEAR_DUPLICATE = 0.7
 ADVICE_TOPICS = {"investment", "tax", "insurance", "loan", "product"}
 
 
 def _profiles() -> dict[str, dict]:
-    return {p: read_json(FIXTURES_V1 / p / "ledger.json") for p in PERSONAS}
+    return {p: read_json(FIXTURES_V1 / p / "ledger.json") for p in V1_PERSONAS}
 
 
 def test_question_set_size_and_mix():
@@ -63,10 +67,29 @@ def test_question_set_size_and_mix():
     categories = Counter(q["category"] for q in QUESTIONS)
     assert set(categories) == set(QUESTION_CATEGORIES)
     assert min(categories.values()) >= 15
-    assert {q["persona"] for q in QUESTIONS} == set(PERSONAS)
+    assert {q["persona"] for q in QUESTIONS} == set(V1_PERSONAS)
     for category in QUESTION_CATEGORIES:
         hinglish = [q for q in QUESTIONS if q["category"] == category and q["language"] == "hinglish"]
         assert len(hinglish) >= 3, category
+
+
+def test_multi_currency_questions():
+    """The traveller's questions (#202), tagged so run_evals reports them apart: English for now, after
+    every untagged question (so the per-category subset CI runs never picks one), and covering home
+    totals, spend per currency, the foreign card's dues and the FX markup."""
+    tagged = [q for q in QUESTIONS if q.get("tags")]
+    assert all(set(q["tags"]) <= TAGS for q in tagged)
+    fx = [q for q in tagged if "multi_currency" in q["tags"]]
+    assert len(fx) >= 15
+    assert {q["persona"] for q in fx} == {"traveller"} and {q["language"] for q in fx} == {"en"}
+    assert [q for q in QUESTIONS if q["persona"] == "traveller"] == fx
+    assert QUESTIONS[-len(fx):] == fx
+    assert not [q for q in run_evals.subset(QUESTIONS, 3) if q.get("tags")]
+    calls = [(q["expected"]["tool"], q["expected"]["args"]) for q in fx]
+    assert any(tool == "get_total_spend" and args.get("group_by") == "currency" for tool, args in calls)
+    assert any("currencies" in args.get("filter", {}) for _, args in calls)
+    assert {"get_owed", "get_upcoming_dues", "get_avoidable_costs"} <= {tool for tool, _ in calls}
+    assert any(args.get("currency", "INR") != "INR" for _, args in calls)
 
 
 def _words(text: str) -> set[str]:
@@ -149,7 +172,7 @@ def test_expected_calls_are_what_the_tools_run(cli, questions):
     except the known gaps, where the tools still run something else: when one is fixed, this
     fails until its `known_gap` is removed."""
     problems = []
-    ids = {p: cli.instruments(p) for p in PERSONAS}
+    ids = {p: cli.instruments(p) for p in V1_PERSONAS}
     for q in questions:
         expected = q["expected"]
         if expected["tool"] is None:
