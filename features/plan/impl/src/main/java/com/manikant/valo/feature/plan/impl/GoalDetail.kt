@@ -12,9 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -38,7 +36,9 @@ import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.plan.PlanSnapshot
 import com.manikant.valo.core.designsystem.component.StatusPill
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.model.GoalTracking
 import com.manikant.valo.core.ui.money.AmountText
@@ -77,8 +77,10 @@ internal fun GoalDetail(
         TimelineCard(progress)
         @OptIn(ExperimentalLayoutApi::class)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
-            Button(onClick = { actions.onOpenAfford(goal.id) }) { Text(stringResource(R.string.plan_goal_afford)) }
-            OutlinedButton(onClick = { actions.onEditGoal(goal.id) }) { Text(stringResource(R.string.plan_goal_edit)) }
+            ValoButton(onClick = { actions.onOpenAfford(goal.id) }) { Text(stringResource(R.string.plan_goal_afford)) }
+            ValoOutlinedButton(onClick = {
+                actions.onEditGoal(goal.id)
+            }) { Text(stringResource(R.string.plan_goal_edit)) }
             TextButton(onClick = { confirmDelete = true }, modifier = Modifier.testTag(GOAL_DELETE_TAG)) {
                 Text(stringResource(R.string.plan_goal_delete))
             }
@@ -195,7 +197,7 @@ private fun EnvelopeCard(goalId: String, currency: Currency, onAdd: (String, Mon
             modifier = Modifier.padding(top = ValoTheme.spacing.sm),
             horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
         ) {
-            Button(
+            ValoButton(
                 onClick = {
                     amount?.let { onAdd(goalId, it) }
                     text = ""
@@ -203,7 +205,7 @@ private fun EnvelopeCard(goalId: String, currency: Currency, onAdd: (String, Mon
                 enabled = amount != null,
                 modifier = Modifier.testTag(ENVELOPE_ADD_TAG),
             ) { Text(stringResource(R.string.plan_envelope_add)) }
-            OutlinedButton(
+            ValoOutlinedButton(
                 onClick = {
                     amount?.let { onAdd(goalId, -it) }
                     text = ""

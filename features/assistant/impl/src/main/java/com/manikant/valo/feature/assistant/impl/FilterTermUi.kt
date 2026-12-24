@@ -9,7 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -23,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoSheet
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.domain.tools.ResolvedTerm
@@ -81,7 +81,7 @@ internal fun FilterEditSheet(term: ResolvedTerm, onApply: (Set<String>) -> Unit,
                     excluded = if (on) excluded - merchant else excluded + merchant
                 }
             }
-            Button(
+            ValoButton(
                 onClick = { onApply(excluded.toSet()) },
                 enabled = term.values.any { it !in excluded },
                 modifier = Modifier.fillMaxWidth(),

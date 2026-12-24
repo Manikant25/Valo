@@ -1,6 +1,5 @@
 package com.manikant.valo.core.designsystem.component
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
@@ -14,9 +13,10 @@ import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 
 /**
- * The standard card (APP_SPEC §10.7): `radius.xl`, `surface.card`, `border.card`.
+ * The standard card (APP_SPEC §10.7, restyled for #211): flat, `radius.xl`, `surface.card`, with
+ * no outline and no shadow; the card's tone against the canvas sets it apart in both themes.
  * The content colour flows to `Text` and icons through `LocalContentColor`, so they switch with
- * the theme. Light theme gets a soft 1 dp shadow; dark theme relies on tonal surfaces only.
+ * the theme.
  */
 @Composable
 fun ValoCard(
@@ -25,8 +25,6 @@ fun ValoCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = ValoTheme.colors
-    val shadow = if (colors.isDark) 0.dp else 1.dp
-    val border = BorderStroke(1.dp, colors.border.card)
     val body: @Composable () -> Unit = {
         Column(Modifier.padding(ValoTheme.spacing.lg), content = content)
     }
@@ -37,8 +35,6 @@ fun ValoCard(
             shape = ValoTheme.shapes.card,
             color = colors.surface.card,
             contentColor = colors.content.primary,
-            shadowElevation = shadow,
-            border = border,
             content = body,
         )
     } else {
@@ -47,8 +43,6 @@ fun ValoCard(
             shape = ValoTheme.shapes.card,
             color = colors.surface.card,
             contentColor = colors.content.primary,
-            shadowElevation = shadow,
-            border = border,
             content = body,
         )
     }

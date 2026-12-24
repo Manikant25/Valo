@@ -10,10 +10,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,7 +37,9 @@ import com.manikant.valo.ai.modelstore.LiteCause
 import com.manikant.valo.ai.modelstore.ModelCatalog
 import com.manikant.valo.ai.modelstore.ModelSettings
 import com.manikant.valo.ai.modelstore.ModelState
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
@@ -160,19 +160,19 @@ private fun Actions(state: ModelState, onDownload: () -> Unit, onCancel: () -> U
         when (state) {
             is ModelState.NotDownloaded -> {
                 val label = if (state.partialBytes > 0) R.string.brain_resume else R.string.brain_download
-                Button(onClick = onDownload, Modifier.testTag(BRAIN_DOWNLOAD_TAG)) { Text(stringResource(label)) }
+                ValoButton(onClick = onDownload, Modifier.testTag(BRAIN_DOWNLOAD_TAG)) { Text(stringResource(label)) }
                 if (state.partialBytes > 0) {
-                    OutlinedButton(onClick = onDelete) { Text(stringResource(R.string.brain_delete)) }
+                    ValoOutlinedButton(onClick = onDelete) { Text(stringResource(R.string.brain_delete)) }
                 }
             }
 
-            is ModelState.Waiting, is ModelState.Downloading -> OutlinedButton(onClick = onCancel) {
+            is ModelState.Waiting, is ModelState.Downloading -> ValoOutlinedButton(onClick = onCancel) {
                 Text(stringResource(R.string.brain_cancel))
             }
 
-            ModelState.Ready -> OutlinedButton(onClick = onDelete) { Text(stringResource(R.string.brain_delete)) }
+            ModelState.Ready -> ValoOutlinedButton(onClick = onDelete) { Text(stringResource(R.string.brain_delete)) }
 
-            is ModelState.Failed -> Button(onClick = onDownload, Modifier.testTag(BRAIN_DOWNLOAD_TAG)) {
+            is ModelState.Failed -> ValoButton(onClick = onDownload, Modifier.testTag(BRAIN_DOWNLOAD_TAG)) {
                 Text(stringResource(R.string.brain_try_again))
             }
 

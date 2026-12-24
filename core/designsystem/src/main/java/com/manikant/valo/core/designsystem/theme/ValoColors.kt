@@ -36,7 +36,10 @@ data class ValoColors(
         val sunken: Color,
     )
 
-    /** Surfaces get lighter as they rise in dark mode: card → raised → sheet. */
+    /**
+     * Flat surfaces (#211). Dark mode: card → raised get lighter as they rise; sheets reuse the
+     * card's tone over a scrim. Light mode: white canvas, quiet grey cards, white menus and sheets.
+     */
     @Immutable
     data class Surfaces(
         val card: Color,
@@ -63,9 +66,9 @@ data class ValoColors(
 
     @Immutable
     data class Borders(
-        /** Dividers. */
+        /** The hairline: dividers and rules between grouped rows. */
         val subtle: Color,
-        /** Card outlines. */
+        /** Rules inside cards. Cards themselves are flat, without an outline. */
         val card: Color,
         /** Inputs. */
         val strong: Color,
@@ -75,9 +78,18 @@ data class ValoColors(
 
     @Immutable
     data class Accent(
-        /** Primary buttons, selected states. */
+        /**
+         * The accent on the canvas and surfaces: selected states, text buttons, links, switches,
+         * focus marks. Light theme darkens it so it reads as text on white; text on it is
+         * `content.onAccent`.
+         */
         val primary: Color,
         val pressed: Color,
+        /** The primary button's fill: the flat bronze pill, the same in both themes. */
+        val fill: Color,
+        val fillPressed: Color,
+        /** Label and icons on [fill] and [fillPressed]. */
+        val onFill: Color,
         /** Tonal buttons, highlights. */
         val container: Color,
         val onContainer: Color,
@@ -167,10 +179,10 @@ data class ValoColors(
     }
 
     /**
-     * Valo the coin: its rim lit from the top left ([coinLight] → [coin] → [coinShade]), the
-     * [coinEdge] it stands on and its hands and feet, the raised face ([faceLight] → [face] →
-     * [faceShade]), the face itself, the red [shield] it turns to when it guards (with its
-     * [shieldEdge]), the [badge] of its offline lock, and the [thought] dots.
+     * Valo the coin, drawn flat: its rim ([coin]), the [coinEdge] it stands on and its feet, its
+     * hands ([coinShade]), the face ([face]) inside a dashed ring ([faceShade]) with a soft
+     * highlight ([faceLight]), the sparkles ([coinLight]), the red [shield] it turns to when it
+     * guards (with its [shieldEdge]), the [badge] of its offline lock, and the [thought] dots.
      */
     @Immutable
     data class CharacterColors(
@@ -192,46 +204,45 @@ data class ValoColors(
 }
 
 /**
- * Light theme. Differs from the APP_SPEC §10.3 table where a spec value failed WCAG AA:
- * - `status.*` and `money.credit` / `money.owed` use the 700 step of their scale instead of the
- *   500 step. They colour text (amounts, "Over budget"), and the 500 steps only reach 2.7–4.5:1 on
- *   `background.sunken`. The 500 steps stay in [ValoPalette] for large fills such as chart bars.
- * - `accent.primary` is bronze.700 with white text (6.34:1) instead of bronze.500 (3.79:1), and
- *   `accent.pressed` moves down a step to bronze.900. Dark text on bronze.500 would pass too
- *   (4.96:1), but it leaves no room for a darker pressed state, and Material draws `primary` as
- *   text in text buttons and tabs, where bronze.500 is only 3.3:1. Bronze.500 stays the brand
- *   colour of the splash and the focus ring.
- * - `content.tertiary` and `border.strong` are darker (see [ValoPalette.SandTertiary] and
- *   [ValoPalette.SandBorderStrong]).
+ * Light theme (#211): white canvas, #F3F4F5 cards, #E1E4E6 hairlines. Departs from the mockups
+ * where a value failed WCAG AA on a ground the role is used on (see [ValoPalette] and
+ * `ColorContrastTest`):
+ * - `content.tertiary` is #656D71, not #6B7377, so it also passes on cards and controls.
+ * - `border.strong` is #7D868A, not #8E979B (2.98:1 on white); #8E979B stays `content.disabled`.
+ * - `accent.primary` is bronze.700 #8A5222 with white text: #E2A86E is 2.1:1 on white, so it is
+ *   only the primary button's fill ([ValoColors.Accent.fill]) with #2B1A0A on it.
  */
 val LightValoColors: ValoColors = with(ValoPalette) {
-    val contentPrimary = NearBlack
-    val contentTertiary = SandTertiary
+    val contentPrimary = Grey900
+    val contentTertiary = Grey600
     ValoColors(
-        background = ValoColors.Background(canvas = Sand50, sunken = Sand100),
-        surface = ValoColors.Surfaces(card = White, raised = White, sheet = White, quiet = Sand100),
+        background = ValoColors.Background(canvas = White, sunken = Grey50),
+        surface = ValoColors.Surfaces(card = Grey50, raised = White, sheet = White, quiet = Grey100),
         content = ValoColors.Content(
             primary = contentPrimary,
-            secondary = Sand700,
+            secondary = Grey700,
             tertiary = contentTertiary,
-            disabled = SandDisabled,
+            disabled = Grey400,
             onAccent = White,
-            inverse = Sand50,
+            inverse = White,
         ),
         border = ValoColors.Borders(
-            subtle = SandBorderSubtle,
-            card = SandBorderCard,
-            strong = SandBorderStrong,
-            focus = Bronze500,
+            subtle = Grey200,
+            card = Grey200,
+            strong = Grey500,
+            focus = Bronze700,
         ),
         accent = ValoColors.Accent(
             primary = Bronze700,
             pressed = Bronze900,
+            fill = Bronze300,
+            fillPressed = BronzePressed,
+            onFill = BronzeInk,
             container = Bronze50,
             onContainer = Bronze900,
             onInverse = Bronze300,
         ),
-        brand = ValoColors.Brand(ink = Ink700),
+        brand = ValoColors.Brand(ink = Teal700),
         status = ValoColors.Status(
             positive = Moss700,
             positiveContainer = Moss50,
@@ -247,77 +258,64 @@ val LightValoColors: ValoColors = with(ValoPalette) {
             card = PlumLight,
             upi = SkyCatLight,
             debit = InkCatLight,
-            wallet = TealLight,
+            wallet = TealCatLight,
             bnpl = RoseLight,
             cash = OliveLight,
         ),
         chart = ValoColors.Chart(
-            grid = SandBorderSubtle,
+            grid = Grey200,
             axis = contentTertiary,
-            series = listOf(Sky500, Bronze500, TealLight, PlumLight, OliveLight, RoseLight),
-            // Sand.500 is only 2.63:1 on the canvas; border.strong's step reaches 3.59:1.
-            others = SandBorderStrong,
+            series = listOf(Sky500, Bronze500, TealCatLight, PlumLight, OliveLight, RoseLight),
+            others = Grey500,
             moneyIn = Moss500,
-            moneyOut = Ink500,
+            moneyOut = Teal700,
             owedFill = Amber600,
             cautionFill = Amber600,
         ),
-        character = ValoColors.CharacterColors(
-            coinLight = CoinLight,
-            coin = Coin,
-            coinShade = CoinShade,
-            coinEdge = Bronze700,
-            faceLight = CoinFaceLight,
-            face = CoinFace,
-            faceShade = CoinFaceShade,
-            eye = NearBlack,
-            eyeHighlight = White,
-            blush = Blush,
-            shield = Brick500,
-            shieldEdge = Brick700,
-            badge = Ink700,
-            thought = Ink500,
-        ),
-        scrim = Black.copy(alpha = 0.4f),
+        character = coinColors(sparkle = Bronze500, badge = Teal700, thought = Teal700),
+        scrim = Black.copy(alpha = 0.32f),
         isDark = false,
     )
 }
 
 /**
- * Dark theme. Matches the APP_SPEC §10.3 table except `content.tertiary` and `border.strong`,
- * which are a little lighter so they pass on `surface.sheet` and `surface.quiet` (see
- * [ValoPalette.NightContentTertiary] and [ValoPalette.NightBorderStrong]).
+ * Dark theme (#211): #141617 canvas, #1F2224 cards, #2E3235 hairlines. Departs from the mockups
+ * where a value failed WCAG AA (see [ValoPalette]): `surface.quiet` is #2A2E30, not #33383B, and
+ * `border.strong` is #788186, not #697277 (#697277 stays `content.disabled`).
  */
 val DarkValoColors: ValoColors = with(ValoPalette) {
-    val contentPrimary = Ink50
-    val contentTertiary = NightContentTertiary
+    val contentPrimary = Night950
+    val contentTertiary = Night700
     ValoColors(
-        background = ValoColors.Background(canvas = NightCanvas, sunken = NightSunken),
-        surface = ValoColors.Surfaces(card = NightCard, raised = NightRaised, sheet = NightSheet, quiet = NightQuiet),
+        background = ValoColors.Background(canvas = Night50, sunken = Night0),
+        surface = ValoColors.Surfaces(card = Night100, raised = Night200, sheet = Night100, quiet = Night300),
         content = ValoColors.Content(
             primary = contentPrimary,
-            secondary = NightContentSecondary,
+            secondary = Night800,
             tertiary = contentTertiary,
-            disabled = NightContentDisabled,
-            onAccent = NightOnAccent,
-            inverse = NightCanvas,
+            disabled = Night500,
+            onAccent = BronzeInk,
+            inverse = Night50,
         ),
         border = ValoColors.Borders(
-            subtle = NightBorderSubtle,
-            card = NightBorderCard,
-            strong = NightBorderStrong,
+            subtle = NightHairline,
+            card = NightHairline,
+            strong = Night550,
             focus = Bronze300,
         ),
         accent = ValoColors.Accent(
             primary = Bronze300,
             pressed = Bronze100,
+            fill = Bronze300,
+            fillPressed = BronzePressed,
+            onFill = BronzeInk,
             container = NightAccentContainer,
             onContainer = Bronze100,
             onInverse = Bronze700,
         ),
-        brand = ValoColors.Brand(ink = Ink300),
+        brand = ValoColors.Brand(ink = TealDark),
         status = ValoColors.Status(
-            positive = Moss300,
+            positive = MossDark,
             positiveContainer = NightPositiveContainer,
             caution = Amber300,
             cautionContainer = NightCautionContainer,
@@ -326,43 +324,53 @@ val DarkValoColors: ValoColors = with(ValoPalette) {
             info = Sky300,
             infoContainer = NightInfoContainer,
         ),
-        money = ValoColors.Money(debit = contentPrimary, credit = Moss300, transfer = contentTertiary, owed = Amber300),
+        money = ValoColors.Money(
+            debit = contentPrimary,
+            credit = MossDark,
+            transfer = contentTertiary,
+            owed = Amber300,
+        ),
         channel = ValoColors.Channels(
             card = PlumDark,
             upi = SkyCatDark,
             debit = InkCatDark,
-            wallet = TealDark,
+            wallet = TealCatDark,
             bnpl = RoseDark,
             cash = OliveDark,
         ),
         chart = ValoColors.Chart(
-            grid = NightBorderSubtle,
+            grid = NightHairline,
             axis = contentTertiary,
             series = listOf(ChartSkyDark, ChartBronzeDark, ChartTealDark, ChartPlumDark, ChartOliveDark, ChartRoseDark),
-            others = NightBorderStrong,
-            moneyIn = Moss300,
-            moneyOut = Ink300,
+            others = Night550,
+            moneyIn = MossDark,
+            moneyOut = TealDark,
             owedFill = Amber300,
             cautionFill = Amber300,
         ),
-        character = ValoColors.CharacterColors(
-            coinLight = NightCoinLight,
-            coin = NightCoin,
-            coinShade = NightCoinShade,
-            coinEdge = NightCoinEdge,
-            faceLight = NightCoinFaceLight,
-            face = NightCoinFace,
-            faceShade = NightCoinFaceShade,
-            eye = NightCanvas,
-            eyeHighlight = White,
-            blush = NightBlush,
-            shield = Brick500,
-            shieldEdge = Brick700,
-            badge = Ink700,
-            thought = Ink300,
-        ),
+        character = coinColors(sparkle = Bronze100, badge = Teal700, thought = TealDark),
         scrim = Black.copy(alpha = 0.6f),
         isDark = true,
+    )
+}
+
+/** Valo's colours are the same in both themes; only the marks drawn on the canvas around it differ. */
+private fun coinColors(sparkle: Color, badge: Color, thought: Color) = with(ValoPalette) {
+    ValoColors.CharacterColors(
+        coinLight = sparkle,
+        coin = CoinFace,
+        coinShade = CoinRing,
+        coinEdge = CoinRim,
+        faceLight = CoinHighlight,
+        face = CoinFace,
+        faceShade = CoinRing,
+        eye = CoinFeatures,
+        eyeHighlight = White,
+        blush = Blush,
+        shield = Brick500,
+        shieldEdge = Brick700,
+        badge = badge,
+        thought = thought,
     )
 }
 

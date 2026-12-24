@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -26,6 +25,7 @@ import com.manikant.valo.core.data.portability.ExportOptions
 import com.manikant.valo.core.data.portability.ExportRange
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
@@ -115,7 +115,7 @@ internal fun ExportScreen(
 
                 ExportState.Idle -> Unit
             }
-            Button(
+            ValoButton(
                 onClick = {
                     onExport(ExportOptions(range = range, includeTransfers = transfers, includeNotes = notes))
                 },
