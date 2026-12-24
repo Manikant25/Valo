@@ -51,7 +51,8 @@ class SenderVerificationTest {
     @Test
     fun `the same template from a registered sender counts as before`() = runBlocking {
         val pipeline = IngestPipeline(INDIA_CONFIG)
-        listOf("VM-ZENBNK-T", "AD-ZENBNK-S", "JD-ZENBNK").forEachIndexed { index, sender ->
+        // Upper case as most phones show it, and a code registered in mixed case, as some real ones are.
+        listOf("VM-ZENBNK-T", "AD-ZENBNK-S", "JD-ZENBNK", "AX-ZenBnk", "VK-ZenBnk-T").forEachIndexed { index, sender ->
             val message = spoofed("292.00", "60791312838$index", sender, time = "13:2$index:00")
             assertTrue(sender, pipeline.process(message) is IngestResult.Accepted)
         }
