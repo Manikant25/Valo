@@ -42,7 +42,9 @@ import com.manikant.valo.core.designsystem.component.SkeletonCard
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
+import com.manikant.valo.core.designsystem.spotlight.spotlightTarget
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.feature.onboarding.api.TourTarget
 
 /**
  * H-01 Home, the money map (APP_SPEC §8.1): this month's spending by channel and category, what
@@ -53,6 +55,7 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
  * One column on phones; two from medium width (the Fold4's inner screen), never stretched wider.
  * The privacy eye in the top bar masks every amount through `LocalPrivacyMode`. Under the cards,
  * "Does a number look wrong?" saves a beta report ([onReportNumber]) without the amount.
+ * The Really yours and Owed cards are the onboarding tour's targets ([TourTarget]).
  */
 @Composable
 internal fun HomeScreen(
@@ -94,25 +97,7 @@ internal fun HomeScreen(
                         .testTag(HOME_EMPTY_TAG),
                 )
 
-                is HomeUiState.Ready -> {
-                    PeriodHeader(state.snapshot)
-                    Cards(
-                        twoColumns,
-                        first = {
-                            ReallyYoursCard(
-                                reallyYours = state.snapshot.reallyYours,
-                                safeToSpend = state.safeToSpend,
-                                asOfLabel = dayAndMonth(state.snapshot.period.endInclusive),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            SpentCard(state.snapshot, onOpenCoverage, Modifier.fillMaxWidth())
-                        },
-                    ) {
-                        OwedCard(state.snapshot.owed, Modifier.fillMaxWidth())
-                        CategoriesCard(state.snapshot.spent, Modifier.fillMaxWidth(), shareable = true)
-                    }
-                    HomeNumberReport(state, onReportNumber, Modifier.fillMaxWidth())
-                }
+                is HomeUiState.Ready -> ReadyCards(state, twoColumns, onOpenCoverage, onReportNumber)
             }
             if (state !is HomeUiState.Loading) {
                 ThemeCard(theme = theme, onThemeSelected = onThemeSelected, modifier = Modifier.fillMaxWidth())
@@ -120,6 +105,40 @@ internal fun HomeScreen(
             }
         }
     }
+}
+
+/** The money map: the period, then the cards in one or two columns. */
+@Composable
+private fun ReadyCards(
+    state: HomeUiState.Ready,
+    twoColumns: Boolean,
+    onOpenCoverage: () -> Unit,
+    onReportNumber: (ReportSubject, NumberProblem) -> Unit,
+) {
+    PeriodHeader(state.snapshot)
+    Cards(
+        twoColumns,
+        first = {
+            ReallyYoursCard(
+                reallyYours = state.snapshot.reallyYours,
+                safeToSpend = state.safeToSpend,
+                asOfLabel = dayAndMonth(state.snapshot.period.endInclusive),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .spotlightTarget(TourTarget.SafeToSpend),
+            )
+            SpentCard(state.snapshot, onOpenCoverage, Modifier.fillMaxWidth())
+        },
+    ) {
+        OwedCard(
+            state.snapshot.owed,
+            Modifier
+                .fillMaxWidth()
+                .spotlightTarget(TourTarget.Owed),
+        )
+        CategoriesCard(state.snapshot.spent, Modifier.fillMaxWidth(), shareable = true)
+    }
+    HomeNumberReport(state, onReportNumber, Modifier.fillMaxWidth())
 }
 
 /** Two columns side by side, or the second under the first. */
