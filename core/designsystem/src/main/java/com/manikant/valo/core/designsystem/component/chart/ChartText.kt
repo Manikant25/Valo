@@ -61,9 +61,9 @@ internal fun rememberChartText(): ChartText {
     return ChartText(
         measurer = rememberTextMeasurer(),
         small = small,
-        strong = small.copy(color = colors.content.primary, fontWeight = FontWeight.SemiBold),
-        accent = small.copy(color = colors.accent.primary, fontWeight = FontWeight.SemiBold),
-        flag = small.copy(color = colors.status.critical, fontWeight = FontWeight.Bold),
+        strong = small.copy(color = colors.content.primary, fontWeight = FontWeight.Medium),
+        accent = small.copy(color = colors.accent.primary, fontWeight = FontWeight.Medium),
+        flag = small.copy(color = colors.status.critical, fontWeight = FontWeight.Medium),
         hidden = LocalPrivacyMode.current,
     )
 }

@@ -118,7 +118,7 @@ private fun CalendarCell(day: CalendarDay, mark: Int?, selection: ChartSelection
         Text(
             day.dayLabel,
             style = ValoTheme.typography.caption.withTabularFigures().let {
-                if (day.emphasis) it.copy(fontWeight = FontWeight.Bold) else it
+                if (day.emphasis) it.copy(fontWeight = FontWeight.Medium) else it
             },
             color = if (day.isPast) colors.content.disabled else colors.content.primary,
             maxLines = 1,
