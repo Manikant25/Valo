@@ -8,6 +8,7 @@ import com.manikant.valo.debug.DeveloperScreens
 import com.manikant.valo.feature.accounts.impl.accountsSection
 import com.manikant.valo.feature.accounts.impl.navigateToAccountsConfirm
 import com.manikant.valo.feature.activity.impl.activitySection
+import com.manikant.valo.feature.activity.impl.quickAddScreen
 import com.manikant.valo.feature.alerts.impl.alertsScreen
 import com.manikant.valo.feature.assistant.impl.assistantSection
 import com.manikant.valo.feature.assistant.impl.navigateToChatHistory
@@ -45,6 +46,8 @@ import com.manikant.valo.feature.widgets.impl.widgetsScreen
  *   feature's settings card (O-04) and, when moving phones, opens the backup restore (D-03).
  * - The widget's options are registered but not linked from any screen yet: Settings will open them
  *   (the launcher already opens them through the widget's own settings activity).
+ * - Quick add (text and voice) is registered but only the developer screens open it, until A-04
+ *   can save an entry to the ledger.
  * - App lock (L-01) is no destination: `MainActivity`
  *   draws it over this whole NavHost, so no route or deep link gets past it.
  * - Settings shows the lock feature's Security section (T-04) and opens Your data (T-07) with its
@@ -93,6 +96,7 @@ internal fun ValoNavHost(appState: ValoAppState, startAtOnboarding: Boolean, mod
             ),
         )
         widgetsScreen(onBack = appState::navigateBack)
+        quickAddScreen(onBack = appState::navigateBack)
 
         DeveloperScreens.destinations(this, navController)
     }

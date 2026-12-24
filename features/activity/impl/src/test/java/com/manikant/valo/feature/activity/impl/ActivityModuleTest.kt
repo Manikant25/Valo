@@ -1,0 +1,20 @@
+package com.manikant.valo.feature.activity.impl
+
+import com.manikant.valo.core.data.quickadd.QuickAddReader
+import com.manikant.valo.core.data.quickadd.VoiceInput
+import org.junit.Test
+import org.koin.core.annotation.KoinExperimentalAPI
+import org.koin.test.verify.verify
+
+@OptIn(KoinExperimentalAPI::class)
+class ActivityModuleTest {
+
+    /**
+     * The reader and the recognizer come from `:core:data`'s module when `:app` assembles the graph;
+     * the listening language (a `() -> String`) is built in the definition.
+     */
+    @Test
+    fun activityModuleNeedsOnlyCoreBindings() {
+        activityModule.verify(extraTypes = listOf(QuickAddReader::class, VoiceInput::class, Function0::class))
+    }
+}

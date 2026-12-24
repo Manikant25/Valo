@@ -16,6 +16,7 @@ import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.feature.activity.api.QuickAddRoute
 import com.manikant.valo.feature.debug.api.DebugRoute
 import com.manikant.valo.feature.debug.impl.accounts.accountsDestinations
 import com.manikant.valo.feature.debug.impl.hub.HubActions
@@ -51,6 +52,7 @@ fun NavGraphBuilder.debugScreens(navController: NavController) {
                     onImport = { navController.navigate(DebugRoutes.Import) },
                     onPlayground = { navController.navigate(DebugRoutes.Playground) },
                     onSpotCheck = { navController.navigate(DebugRoutes.SpotCheck) },
+                    onQuickAdd = { navController.navigate(QuickAddRoute) },
                     onRunModel = viewModel::runModel,
                     onCancelModel = viewModel::cancelModel,
                     onRetryModel = viewModel::retryModel,

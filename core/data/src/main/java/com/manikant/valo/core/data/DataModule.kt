@@ -43,6 +43,10 @@ import com.manikant.valo.core.data.portability.DeleteEverything
 import com.manikant.valo.core.data.portability.SpreadsheetExportRepository
 import com.manikant.valo.core.data.profile.DefaultUserProfileRepository
 import com.manikant.valo.core.data.profile.UserProfileRepository
+import com.manikant.valo.core.data.quickadd.OnDeviceVoiceInput
+import com.manikant.valo.core.data.quickadd.ParserQuickAddReader
+import com.manikant.valo.core.data.quickadd.QuickAddReader
+import com.manikant.valo.core.data.quickadd.VoiceInput
 import com.manikant.valo.core.data.regions.DeviceRegionSignals
 import com.manikant.valo.core.data.regions.FixtureRegions
 import com.manikant.valo.core.data.regions.PreferencesRegionPacks
@@ -169,6 +173,8 @@ val dataModule = module {
             workDispatcher = Dispatchers.IO,
         )
     }
+    single<QuickAddReader> { ParserQuickAddReader(homeCurrency = get()) }
+    single<VoiceInput> { OnDeviceVoiceInput(androidContext()) }
     single<ExtractionPromptSource> { AssetExtractionPrompts(androidContext().assets) }
     single { ExtractionModelHost(model = get(), prompts = get(), ioDispatcher = Dispatchers.IO) }
     single<ModelWorkScheduler> { WorkManagerModelWorkScheduler(androidContext()) }

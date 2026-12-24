@@ -25,6 +25,8 @@ dependencies {
     // The home currency and region-pack settings.
     implementation(projects.core.datastore)
     implementation(projects.capture.statements)
+    // Quick-add sentences, typed or said, read with fixed rules (QuickAddReader).
+    implementation(projects.capture.quickadd)
     // The backup file's envelope (SealedArchive: Argon2id + AES-GCM).
     implementation(projects.core.security)
     implementation(libs.kotlinx.serialization.json)
