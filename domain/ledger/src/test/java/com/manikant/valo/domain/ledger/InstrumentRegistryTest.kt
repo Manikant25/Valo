@@ -235,6 +235,30 @@ class InstrumentRegistryTest {
         assertEquals(InstrumentType.BANK_ACCOUNT, registry.instrument("i-7406")!!.type)
     }
 
+    @Test
+    fun `a quick-add is cash unless its words say how it was paid`() {
+        val registry = InstrumentRegistry(regions = INDIA)
+        val cash = resolve(registry, quickAdd("q1", "Gave 500 to Raju for milk"))
+        assertEquals("i-cash", cash.instrumentId)
+        assertEquals(InstrumentType.CASH, cash.type)
+        assertEquals("i-cash", resolve(registry, quickAdd("q2", "paid 120 for tea, cash")).instrumentId)
+
+        val upi = resolve(registry, quickAdd("q3", "paid 300 to Raju by UPI"))
+        assertTrue(upi.instrumentId != "i-cash")
+        val card = resolve(registry, quickAdd("q4", "spent 900 on shoes with my credit card"))
+        assertEquals(InstrumentType.CREDIT_CARD, card.type)
+    }
+
+    private fun quickAdd(id: String, body: String) = Msg(
+        id,
+        "2026-03-10 09:00:00",
+        100_00,
+        last4 = null,
+        source = SourceType.QUICK_ADD,
+        sender = "user",
+        body = body,
+    )
+
     private fun kestrel(id: String, body: String) =
         Msg(id, "2026-03-10 09:00:00", 100_00, last4 = "7406", sender = "AX-KSTRBK-S", body = body)
 

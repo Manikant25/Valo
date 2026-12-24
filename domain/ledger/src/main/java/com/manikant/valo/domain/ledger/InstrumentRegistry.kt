@@ -5,6 +5,7 @@ import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.RawMessage
+import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.domain.regions.ActiveRegions
 
 /** Which instrument a message describes: an id when the registry could tell, else just the type the text names. */
@@ -67,11 +68,18 @@ class InstrumentRegistry(
      * last-4 digits that names an account or card (a UPI app's "From Zenora Bank A/c") resolves
      * to the one known instrument of that type from the bank it names, else to a type only; the
      * reconciler then takes the instrument from the SMS it duplicates.
+     *
+     * A quick-add the user typed or said (`QUICK_ADD`) is cash unless its words name something
+     * else: a card, an account, a wallet, UPI or a bank ("paid 300 by UPI").
      */
     fun resolve(message: RawMessage, extraction: ExtractedTransaction): InstrumentMatch {
         val cue = MessageHints.instrumentType(message.body, extraction.merchant, regions)
         val last4 = extraction.accountLast4
         val found = when {
+            message.sourceType == SourceType.QUICK_ADD && last4 == null && cue == null &&
+                !NOT_CASH.containsMatchIn(MessageHints.instrumentText(message.body, extraction.merchant)) ->
+                provided(InstrumentType.CASH, InstrumentNames.CASH)
+
             last4 != null -> numbered(
                 last4,
                 InstrumentNames.numberedType(cue),
@@ -195,6 +203,13 @@ private val STATED_NUMBERED_TYPES =
     setOf(InstrumentType.BANK_ACCOUNT, InstrumentType.CREDIT_CARD, InstrumentType.DEBIT_CARD)
 
 private val CARD_TYPES = setOf(InstrumentType.CREDIT_CARD, InstrumentType.DEBIT_CARD)
+
+/** Words in a quick-add that say it wasn't paid in cash (the quick-add parser's payment words among them). */
+private val NOT_CASH =
+    Regex(
+        """(?<![a-z])(?:upi|card|cc|dc|bnpl|paylater|bank|online|transfer|neft|imps|gpay|paytm|phonepe)(?![a-z])""",
+        RegexOption.IGNORE_CASE,
+    )
 
 /** The app name and the SMS sender code of one provider ("Pocketly", "PCKTLY") are the same provider. */
 private fun sameProvider(known: String?, key: String, type: InstrumentType): Boolean =
