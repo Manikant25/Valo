@@ -107,10 +107,17 @@ class LedgerView:
         return ISSUERS[inst["issuer"]] if inst.get("issuer") else ISSUERS[self.banks[0]]
 
 
+def is_fx(entry: dict) -> bool:
+    """A card spend in a foreign currency, or the markup charged on one."""
+    return bool(entry.get("fx") or entry.get("fx_markup_of"))
+
+
 def compatible(fmt: Format, entry: dict, view: LedgerView) -> bool:
     if fmt.source not in ("txn", "txn_context"):
         return False
     at = fmt.applies_to
+    if bool(at.get("fx")) != is_fx(entry):
+        return False
     inst = view.inst[entry["instrument_id"]]
     if inst["type"] not in at["instrument_types"] or entry["direction"] not in at["directions"]:
         return False
@@ -167,7 +174,9 @@ def _offer_choices(format_id: str) -> tuple[int, ...]:
 
 def make_message(fmt: Format, text: str, sender: str, received: datetime, truth: dict,
                  ledger_ids: list[str], related_ids: list[str]) -> dict:
-    assert set(truth) == set(TRUTH_FIELDS)
+    """`truth` has every TRUTH_FIELDS key, and `currency` too when the amount isn't in rupees."""
+    keys = TRUTH_FIELDS + (("currency",) if "currency" in truth else ())
+    assert set(truth) == set(keys)
     return {
         "received_at": iso(received),
         "channel": fmt.channel,
@@ -177,7 +186,7 @@ def make_message(fmt: Format, text: str, sender: str, received: datetime, truth:
         "text": text,
         "ledger_ids": ledger_ids,
         "related_ids": related_ids,
-        "truth": {k: truth[k] for k in TRUTH_FIELDS},
+        "truth": {k: truth[k] for k in keys},
     }
 
 
@@ -210,6 +219,9 @@ def render_entry(fmt: Format, entry: dict, view: LedgerView, rng: random.Random,
     else:
         balance = None
     amount_style = fmt.style("amount", "2dp")
+    fx = entry.get("fx")
+    amount = fx["amount_minor"] if fx else entry["amount_paise"]
+    city = MERCHANTS.get(entry["merchant_key"] or "", {}).get("city", view.city)
     mandate = view.mandates.get(entry["mandate_id"]) if entry["mandate_id"] else None
     if inst["type"] == "UPI_LITE":
         source = "UPI Lite"
@@ -218,13 +230,14 @@ def render_entry(fmt: Format, entry: dict, view: LedgerView, rng: random.Random,
     else:
         source = f"{v['bank']} A/c"
     v.update({
-        "amount": format_amount(entry["amount_paise"], amount_style),
+        "amount": format_amount(amount, amount_style),
+        "currency": fx["currency"] if fx else None,
         "balance": format_amount(balance, amount_style) if balance is not None and balance >= 0 else None,
         "outstanding": format_amount(entry["balance_after_paise"], amount_style) if owed and entry["balance_after_paise"] >= 0 else None,
         "card": mask(card_last4, fmt.style("card", "XX")),
         "date": format_date(t, fmt.style("date", "dd-mm-yy")),
         "time": format_time(t, fmt.style("time", "HH:MM")),
-        "merchant": merchant_text(entry["merchant"], entry["vpa"], fmt.style("merchant", "name"), view.city),
+        "merchant": merchant_text(entry["merchant"], entry["vpa"], fmt.style("merchant", "name"), city),
         "ref_no": entry["ref_no"],
         "mode": mode_label(entry),
         "upi_type": "P2P" if entry["merchant_key"] is None or entry["merchant_key"] in PEOPLE else "P2M",
@@ -240,13 +253,15 @@ def render_entry(fmt: Format, entry: dict, view: LedgerView, rng: random.Random,
             "is_txn": True,
             "kind": entry["kind"],
             "direction": entry["direction"],
-            "amount": entry["amount_paise"] if "amount" in used else None,
+            "amount": amount if "amount" in used else None,
             "account_last4": inst["last4"] if "account" in used else (card_last4 if "card" in used else None),
             "merchant": v["merchant"] if "merchant" in used else None,
             "ref_no": entry["ref_no"] if "ref_no" in used else None,
             "balance": balance if "balance" in used else None,
             "date": t.date().isoformat() if "date" in used else None,
         })
+        if fx and "currency" in used:
+            truth["currency"] = fx["currency"]
         ledger_ids, related = [entry["id"]], []
     else:
         ledger_ids, related = [], [entry["id"]]

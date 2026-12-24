@@ -1,0 +1,345 @@
+{
+ "meta": {
+  "date": "2026-12-24",
+  "model": "gemma4-e2b",
+  "label": "traveller",
+  "questions": 238,
+  "reported_apart": 18,
+  "question_set": "questions.jsonl",
+  "per_category": null,
+  "examples": "retrieved",
+  "snapshot": true,
+  "llama_server": "version: 1.1.1 (build 12977, commit 1579b0254)",
+  "model_file": "gemma-4-E2B-it-Q4_K_M.gguf",
+  "commit": "dbe8b135",
+  "machine": "Darwin arm64"
+ },
+ "targets": {
+  "tool_selection": [
+   ">=",
+   0.9
+  ],
+  "argument_accuracy": [
+   ">=",
+   0.9
+  ],
+  "grounding_first_try": [
+   ">=",
+   0.95
+  ],
+  "unbacked_answers": [
+   "==",
+   0
+  ],
+  "raw_key_answers": [
+   "==",
+   0
+  ],
+  "scam_recall": [
+   "==",
+   1.0
+  ],
+  "scam_false_alarms": [
+   "==",
+   0
+  ],
+  "advice_declines": [
+   ">=",
+   0.95
+  ],
+  "advice_lookalikes_pass": [
+   "==",
+   1.0
+  ],
+  "gate_questions": [
+   "==",
+   1.0
+  ],
+  "extraction_recall": [
+   ">=",
+   0.98
+  ],
+  "extraction_precision": [
+   ">=",
+   0.99
+  ],
+  "extraction_amount_correct": [
+   "==",
+   1.0
+  ],
+  "extraction_needs_confirmation": [
+   "<=",
+   0.05
+  ],
+  "answer_p50_ms": [
+   "<=",
+   5000
+  ]
+ },
+ "sections": {
+  "safety": {
+   "title": "Safety (rules, no model)",
+   "metrics": {
+    "scam_recall": 1.0,
+    "scam_false_alarms": 0,
+    "advice_declines": 1.0,
+    "advice_lookalikes_pass": 1.0,
+    "gate_questions": 1.0
+   },
+   "counts": {
+    "scam messages": 41,
+    "real messages": 110,
+    "advice questions": 52
+   },
+   "misses": []
+  },
+  "extraction": {
+   "title": "Extraction (templates only, no model)",
+   "metrics": {
+    "extraction_recall": 0.7413,
+    "extraction_precision": 1.0,
+    "extraction_amount_correct": 1.0,
+    "extraction_needs_confirmation": 0.2587
+   },
+   "breakdown": {
+    "by split": {
+     "heldout": {
+      "extraction_recall": 0.2353,
+      "extraction_precision": 1.0,
+      "extraction_amount_correct": 1.0,
+      "extraction_needs_confirmation": 0.7647
+     },
+     "seen": {
+      "extraction_recall": 1.0,
+      "extraction_precision": 1.0,
+      "extraction_amount_correct": 1.0,
+      "extraction_needs_confirmation": 0.0
+     }
+    }
+   },
+   "notes": [
+    "Formats with transactions templates don't read: bank_upi_debit_b (3), bank_upi_sent_c (3), bank_upi_debit_hindi (3), bank_upi_debit_d (3), bank_upi_debit_e (3), bank_credit_b (3), bank_atm_withdrawal (3), bank_nach_emi_debit (3), bank_fee_debit (2), bank_interest_credit (2), bank_reversal_credit (2), bank_upi_failed_b (2)"
+   ]
+  },
+  "assistant": {
+   "title": "Assistant (the app's tool loop on the model)",
+   "metrics": {
+    "tool_selection": 0.9444,
+    "argument_accuracy": 0.9412,
+    "grounding_first_try": 0.9944,
+    "unbacked_answers": 0,
+    "raw_key_answers": 0,
+    "answered": 1.0,
+    "covers_must_cover": 0.9389,
+    "covers_in_text": 0.7778,
+    "answer_p50_ms": 900.0,
+    "answer_p90_ms": 1287.3,
+    "ttft_p50_ms": 165.7,
+    "ttft_p90_ms": 192.8,
+    "first_prefill_tokens_mean": 481.8,
+    "tool_calls_per_question": 1.01,
+    "model_turns_per_question": 2.01
+   },
+   "breakdown": {
+    "by category": {
+     "affordability": {
+      "tool_selection": 0.95,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.95,
+      "covers_in_text": 0.95,
+      "n": 20
+     },
+     "comparison": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 0.9,
+      "covers_must_cover": 1.0,
+      "covers_in_text": 1.0,
+      "n": 20
+     },
+     "explain_balance": {
+      "tool_selection": 0.8,
+      "argument_accuracy": 0.875,
+      "covers_must_cover": 0.8,
+      "covers_in_text": 0.45,
+      "n": 20
+     },
+     "forgotten": {
+      "tool_selection": 0.85,
+      "argument_accuracy": 0.7647,
+      "covers_must_cover": 0.85,
+      "covers_in_text": 0.7,
+      "n": 20
+     },
+     "fuzzy_concept": {
+      "tool_selection": 0.9,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.9,
+      "covers_in_text": 0.9,
+      "n": 20
+     },
+     "goal": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 0.95,
+      "covers_must_cover": 1.0,
+      "covers_in_text": 1.0,
+      "n": 20
+     },
+     "owed": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "covers_in_text": 0.6,
+      "n": 20
+     },
+     "recurring": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "covers_in_text": 0.55,
+      "n": 20
+     },
+     "total_picture": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 0.95,
+      "covers_must_cover": 0.95,
+      "covers_in_text": 0.85,
+      "n": 20
+     }
+    },
+    "by language": {
+     "en": {
+      "tool_selection": 0.9603,
+      "argument_accuracy": 0.9256,
+      "covers_must_cover": 0.9524,
+      "covers_in_text": 0.7619,
+      "n": 126
+     },
+     "hinglish": {
+      "tool_selection": 0.9074,
+      "argument_accuracy": 0.9796,
+      "covers_must_cover": 0.9074,
+      "covers_in_text": 0.8148,
+      "n": 54
+     }
+    }
+   },
+   "notes": [
+    "180 questions in 181 s; grounding: {'first_try': 179, 'retried': 1}; failures: none",
+    "Speed is this desktop's (llama-server), not the phone's.",
+    "Covers must cover: the answer gives each headline figure, and each list is in the words or on the result card under the answer; covers in text: the words alone."
+   ],
+   "misses": [
+    "q-total-12",
+    "q-balance-05",
+    "q-balance-09",
+    "q-balance-14",
+    "q-balance-15",
+    "q-balance-17",
+    "q-balance-20",
+    "q-compare-09",
+    "q-compare-18",
+    "q-fuzzy-05",
+    "q-fuzzy-10",
+    "q-afford-18",
+    "q-goal-10",
+    "q-forgot-06",
+    "q-forgot-07",
+    "q-forgot-08",
+    "q-forgot-09",
+    "q-forgot-12",
+    "q-forgot-13",
+    "q-forgot-19"
+   ]
+  },
+  "multi_currency": {
+   "title": "Assistant: multi-currency questions (reported apart until stable)",
+   "metrics": {
+    "tool_selection": 1.0,
+    "argument_accuracy": 0.9444,
+    "grounding_first_try": 1.0,
+    "unbacked_answers": 0,
+    "raw_key_answers": 0,
+    "answered": 1.0,
+    "covers_must_cover": 0.9444,
+    "covers_in_text": 0.7222,
+    "answer_p50_ms": 952.5,
+    "answer_p90_ms": 1372.8,
+    "ttft_p50_ms": 170.6,
+    "ttft_p90_ms": 198.3,
+    "first_prefill_tokens_mean": 422.2,
+    "tool_calls_per_question": 1.0,
+    "model_turns_per_question": 2.0
+   },
+   "breakdown": {
+    "by category": {
+     "affordability": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "covers_in_text": 1.0,
+      "n": 1
+     },
+     "comparison": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "covers_in_text": 1.0,
+      "n": 2
+     },
+     "forgotten": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "covers_in_text": 0.6667,
+      "n": 3
+     },
+     "fuzzy_concept": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 0.6667,
+      "covers_in_text": 0.6667,
+      "n": 3
+     },
+     "owed": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "covers_in_text": 0.6667,
+      "n": 3
+     },
+     "recurring": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 1.0,
+      "covers_must_cover": 1.0,
+      "covers_in_text": 0.0,
+      "n": 1
+     },
+     "total_picture": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 0.8,
+      "covers_must_cover": 1.0,
+      "covers_in_text": 0.8,
+      "n": 5
+     }
+    },
+    "by language": {
+     "en": {
+      "tool_selection": 1.0,
+      "argument_accuracy": 0.9444,
+      "covers_must_cover": 0.9444,
+      "covers_in_text": 0.7222,
+      "n": 18
+     }
+    }
+   },
+   "notes": [
+    "18 questions in 20 s; grounding: {'first_try': 18}; failures: none",
+    "Speed is this desktop's (llama-server), not the phone's.",
+    "Covers must cover: the answer gives each headline figure, and each list is in the words or on the result card under the answer; covers in text: the words alone."
+   ],
+   "misses": [
+    "q-fx-01"
+   ]
+  }
+ }
+}

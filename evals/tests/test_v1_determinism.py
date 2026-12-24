@@ -39,4 +39,4 @@ def test_different_seed_different_ledger(tmp_path):
 
 def test_committed_size_stays_modest():
     total = sum(len(b) for b in _files(FIXTURES_V1).values())
-    assert total < 5_500_000, total
+    assert total < 7_000_000, total  # five personas

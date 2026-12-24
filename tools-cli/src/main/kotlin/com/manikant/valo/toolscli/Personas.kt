@@ -5,6 +5,7 @@ import com.manikant.valo.core.model.Goal
 import com.manikant.valo.core.model.GoalTracking
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
+import com.manikant.valo.core.model.fx.FxRateTable
 import com.manikant.valo.domain.engines.BalanceAnchor
 import com.manikant.valo.domain.engines.CoverageEngine
 import com.manikant.valo.domain.engines.LedgerSnapshot
@@ -39,7 +40,9 @@ import java.io.File
  *   rule per merchant as in the golden tests;
  * - the goals are the persona's profile goals;
  * - cash, UPI Lite and wallet balances at each month's start and end stand in for the counts and
- *   balance messages a user would give (the app's `fixtureGapAnchors`), up to `today` only.
+ *   balance messages a user would give (the app's `fixtureGapAnchors`), up to `today` only;
+ * - amounts in another currency (the traveller's spends abroad) convert to rupees at the
+ *   fixture's daily reference rates (`fx_rates`), the rates the card billed at.
  *
  * So an assistant eval measures the assistant: extraction is perfect here, and its own evals
  * measure it. Ledgers are cached per persona and day; a run asks about a handful of days.
@@ -54,6 +57,7 @@ class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
         val statements: List<FixtureStatement>,
         val months: List<MonthBalances>,
         val goals: List<Goal>,
+        val rates: FxRateTable,
     )
 
     /** One month of `totals.json`: each truth instrument's balance at the start and end. */
@@ -85,14 +89,15 @@ class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
     }
 
     private fun loaded(persona: String): Loaded = fixtures.getOrPut(persona) {
-        require(persona in PersonaFixture.PERSONAS) {
-            "unknown persona $persona; one of ${PersonaFixture.PERSONAS.joinToString()}"
+        require(persona in PersonaFixture.V1_PERSONAS) {
+            "unknown persona $persona; one of ${PersonaFixture.V1_PERSONAS.joinToString()}"
         }
         Loaded(
             PersonaFixture.load(persona, root),
             FixtureStatements.load(persona, root),
             monthBalances(File(File(root, persona), "totals.json")),
             goals(File(File(root, persona), "ledger.json")),
+            FxRateTable(PersonaFixture.rates(persona, root)),
         )
     }
 
@@ -117,6 +122,7 @@ class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
             ledger.cycles,
             PersonaFixture.CURRENCY,
             zone = ZONE,
+            rates = loaded.rates,
         )
         val ours = OurIds(full.instruments, ledger.instruments)
         // As imported: a statement without a number (BNPL) names the instrument the user picked.
@@ -163,7 +169,7 @@ class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
     }
 
     companion object {
-        /** Generator v1: four personas over all of 2026, with statements and monthly totals. */
+        /** Generator v1: five personas over all of 2026, with statements and monthly totals. */
         const val VERSION = "v1"
 
         val ZONE: TimeZone = TimeZone.of("Asia/Kolkata")

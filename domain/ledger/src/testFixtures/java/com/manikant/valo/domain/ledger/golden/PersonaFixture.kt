@@ -9,6 +9,7 @@ import com.manikant.valo.core.model.ParsedBy
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.core.model.fx.FxRate
 import com.manikant.valo.domain.ledger.CapturedTransaction
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
@@ -85,13 +86,18 @@ class PersonaFixture(
 
         fun raw() = RawMessage(id = id, sourceType = sourceType, sender = sender, body = text, receivedAt = receivedAt)
 
-        /** The message as a perfect extractor would read it; [kindOf] can hide what only structure should decide. */
+        /**
+         * The message as a perfect extractor would read it; [kindOf] can hide what only structure
+         * should decide. The amount is in rupees unless the truth names a `currency`: a card spend
+         * abroad prints what was spent ("EUR 42.50"), and the ledger converts it.
+         */
         fun captured(kindOf: (TxnKind, Direction) -> TxnKind = { kind, _ -> kind }): CapturedTransaction {
             val direction = Direction.valueOf(truth.string("direction")!!)
+            val currency = truth.string("currency")?.let(Currency::of) ?: CURRENCY
             val extraction = ExtractedTransaction(
                 rawMessageId = id,
                 kind = kindOf(TxnKind.valueOf(truth.string("kind")!!), direction),
-                amount = inr(truth.getValue("amount").jsonPrimitive.long),
+                amount = Money(truth.getValue("amount").jsonPrimitive.long, currency),
                 direction = direction,
                 accountLast4 = truth.string("account_last4"),
                 merchant = truth.string("merchant"),
@@ -107,6 +113,13 @@ class PersonaFixture(
 
     companion object {
         val PERSONAS = listOf("salaried", "freelancer", "student", "family")
+
+        /**
+         * Generator v1 also has the traveller, who spends euros and dollars on a rupee card. Not
+         * in [PERSONAS] (the golden tests): its truth amounts are the rupee bills, while the ledger
+         * holds what each alert says was spent, in its currency, and converts it with [rates].
+         */
+        val V1_PERSONAS = PERSONAS + "traveller"
 
         private val json = Json { ignoreUnknownKeys = true }
 
@@ -141,6 +154,20 @@ class PersonaFixture(
                 cycles = ledger.array("cycles").map(::cycle),
                 messages = messages,
             )
+        }
+
+        /**
+         * The persona's exchange rates (`fx_rates` in its ledger: currency → day → rupees per unit,
+         * as published decimals), for an `FxRateTable`; empty for a persona that spends only rupees.
+         */
+        fun rates(persona: String, root: File = fixturesDir()): List<FxRate> {
+            val ledger = json.parseToJsonElement(File(File(root, persona), "ledger.json").readText()).jsonObject
+            val byCurrency = ledger["fx_rates"]?.jsonObject ?: return emptyList()
+            return byCurrency.flatMap { (code, days) ->
+                days.jsonObject.map { (day, rate) ->
+                    FxRate.parse(Currency.of(code), CURRENCY, LocalDate.parse(day), rate.jsonPrimitive.content)
+                }
+            }
         }
 
         private fun instrument(o: JsonObject) = TruthInstrument(

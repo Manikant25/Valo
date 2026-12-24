@@ -24,7 +24,7 @@ class TemplateFixtureTest {
 
     private val messages: List<FixtureMessage> by lazy {
         listOf(null, "v1").flatMap { version -> Fixtures.PERSONAS.flatMap { Fixtures.persona(it, version).messages } } +
-            Fixtures.extractionSet()
+            Fixtures.persona(Fixtures.TRAVELLER, "v1").messages + Fixtures.extractionSet()
     }
 
     private fun parse(message: FixtureMessage) =
@@ -43,7 +43,7 @@ class TemplateFixtureTest {
                 wrong += "${message.formatId} as ${match.formatId} $fields: ${message.raw.body}"
             }
         }
-        tally.print("Templates on transaction messages (v0, v1, extraction set)")
+        tally.print("Templates on transaction messages (v0, v1 with the traveller, extraction set)")
         assertEquals(wrong.joinToString("\n"), emptyList<String>(), wrong)
         val missed = messages.filter { it.truth.isTxn && it.formatId in parser.formatIds && parse(it) == null }
         assertEquals(missed.joinToString("\n") { it.raw.body }, emptyList<FixtureMessage>(), missed)

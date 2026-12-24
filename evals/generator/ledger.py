@@ -8,8 +8,17 @@ Moves between the user's own instruments (internal transfers, card and BNPL
 bill payments, UPI Lite/wallet top-ups, ATM to cash) are posted as two linked
 entries with the same reference.
 
+Foreign currencies (a persona with `fx`): a card spend abroad is posted in
+rupees, the amount the card bills, with an `fx` field giving what was spent
+({currency, amount_minor, rate}); the bill is amount_minor x rate rounded half
+to even to the paisa, exactly as the app converts with the same rate. The
+cross-currency markup is a FEE entry of its own whose `fx_markup_of` names the
+spend. The day's rates go to the ledger as `fx_rates`. Personas without `fx`
+have none of these keys.
+
 Determinism: all randomness comes from one random.Random seeded with a string
-(stable across processes and Python versions), with integer draws only.
+(stable across processes and Python versions), with integer draws only. The
+exchange rates come from a second one, so they never shift the ledger's draws.
 """
 
 from __future__ import annotations
@@ -19,6 +28,7 @@ import heapq
 import random
 from collections import defaultdict
 from datetime import date, datetime, timedelta
+from fractions import Fraction
 
 from .dates import IST, iso
 from .world import ISSUERS, party
@@ -30,6 +40,7 @@ INTEREST_PER_QUARTER = (675, 100_000)   # 2.7% a year on the balance at quarter 
 CARD_INTEREST_PER_CYCLE = (3, 100)      # 3% a month on the unpaid part of the last bill
 SMS_CHARGES_PAISE = 1770                # Rs 15 + 18% GST per quarter
 MIN_DUE_FLOOR_PAISE = 20_000
+RATE_SCALE = 10_000                     # rates have four decimals: rupees per unit x 10^4
 
 
 def _rs(x: int) -> int:
@@ -63,6 +74,7 @@ class Simulator:
         self._build_instruments()
         self._build_mandates()
         self._income_plan = self._plan_irregular_income()
+        self.fx_rates = self._plan_fx_rates()
 
     # ---------------------------------------------------------------- helpers
 
@@ -164,6 +176,8 @@ class Simulator:
                 "opening_balance_paise": opening if typ in ASSET_TYPES | LIABILITY_TYPES else None,
                 "_spec": spec,
             }
+            if spec.get("statements") is False:
+                inst["statements"] = False  # the user never imports its statement
             self.inst[inst["id"]] = inst
             if typ in ASSET_TYPES | LIABILITY_TYPES:
                 self.bal[inst["id"]] = opening
@@ -222,6 +236,25 @@ class Simulator:
                 if m == 13:
                     y, m = y + 1, 1
         return plan
+
+    def _plan_fx_rates(self) -> dict[str, dict[str, int]]:
+        """currency -> ISO day -> rupees per unit x RATE_SCALE, for every day of the window."""
+        fx = self.p.get("fx")
+        if not fx:
+            return {}
+        rng = random.Random(f"valo-fx:{self.seed}:{self.key}")
+        level = {c: parse_rate(r) for c, r in sorted(fx["rates"].items())}
+        out: dict[str, dict[str, int]] = {c: {} for c in level}
+        for i in range(self.days):
+            day = (self.start + timedelta(days=i)).isoformat()
+            for c in level:
+                if i:
+                    level[c] += rng.randint(-fx["step"], fx["step"])
+                out[c][day] = level[c]
+        return out
+
+    def trip_on(self, day: date) -> dict | None:
+        return next((t for t in self.p.get("trips", []) if t["from"] <= day.isoformat() <= t["to"]), None)
 
     # ---------------------------------------------------------------- posting
 
@@ -387,7 +420,22 @@ class Simulator:
                 h, m, s = self._time(17, 21)
                 self.schedule(day, h, m, s, lambda rule=rule: self._atm(rule))
 
-        for rule in self.p["spend"]:
+        trip = self.trip_on(day)
+        for rule in (trip or {}).get("spend", []):
+            for _ in range(self.count(rule["rate"])):
+                minor = self.randint(*rule["amt"])
+                h, m, s = self._time(*rule["hours"])
+                self.schedule(day, h, m, s, lambda trip=trip, rule=rule, minor=minor: self._fx_spend(trip["card"], rule["party"], minor))
+        for item in (trip or {}).get("fixed", []):
+            if item["on"] == day.isoformat():
+                self.schedule(day, item["hour"], self.randint(0, 59), self.randint(0, 59),
+                              lambda trip=trip, item=item: self._fx_spend(trip["card"], item["party"], item["amount_minor"]))
+        for sub in self.p.get("fx_subscriptions", []):
+            if day.day == sub["day"]:
+                self.schedule(day, 3, self.randint(0, 59), self.randint(0, 59),
+                              lambda sub=sub: self._fx_spend(sub["card"], sub["party"], sub["amount_minor"]))
+
+        for rule in [] if trip else self.p["spend"]:
             for _ in range(self.count(rule["rate"])):
                 via = self.weighted(rule["via"])
                 amount = self._spend_amount(rule)
@@ -483,6 +531,24 @@ class Simulator:
             if not self.schedule(when, h, m, s, lambda e=e, refund=refund: self._refund(e, refund)):
                 self.pending.append({"type": "REFUND", "for_txn_id": e["id"], "amount_paise": refund,
                                      "expected_on": when.isoformat()})
+
+    def _fx_spend(self, card_id: str, party_key: str, minor: int):
+        """A card spend in the merchant's currency, billed in rupees at the day's rate, then the markup."""
+        currency = party(party_key)["currency"]
+        rate = self.fx_rates[currency][self.now.date().isoformat()]
+        billed = round(Fraction(minor * rate, RATE_SCALE))
+        e = self.post(card_id, "PURCHASE", "DEBIT", billed, "card", party_key=party_key)
+        if e is None:
+            self.skip("fx_spend", party=party_key, amount_paise=billed)
+            return
+        e["fx"] = {"currency": currency, "amount_minor": minor, "rate": format_rate(rate)}
+        markup = self.p["fx"].get("markup")
+        if markup and card_id in markup["cards"]:
+            fee = round(Fraction(billed * markup["permille"], 1000))
+            fee += round(Fraction(fee * markup["gst_pct"], 100))
+            f = self.post(card_id, "FEE", "DEBIT", fee, "charge", merchant=markup["merchant"], category="fees_interest",
+                          check=False)
+            f["fx_markup_of"] = e["id"]
 
     def _refund(self, orig: dict, amount: int):
         self.post(orig["instrument_id"], "REFUND", "CREDIT", amount, orig["channel"], party_key=orig["merchant_key"],
@@ -593,7 +659,7 @@ class Simulator:
         for e in self.entries:
             kinds[e["kind"]] += 1
         p = self.p
-        return {
+        out = {
             "persona": p["key"],
             "seed": self.seed,
             "start_date": self.start.isoformat(),
@@ -623,6 +689,20 @@ class Simulator:
                 "skipped_for_insufficient_funds": len(self.skipped),
             },
         }
+        if self.fx_rates:
+            out["fx_rates"] = {c: {d: format_rate(r) for d, r in days.items()} for c, days in self.fx_rates.items()}
+        return out
+
+
+def parse_rate(text: str) -> int:
+    """'90.4200' -> 904200 (rupees per unit x RATE_SCALE); exactly four decimals."""
+    whole, frac = text.split(".")
+    assert len(frac) == 4, text
+    return int(whole) * RATE_SCALE + int(frac)
+
+
+def format_rate(rate: int) -> str:
+    return f"{rate // RATE_SCALE}.{rate % RATE_SCALE:04d}"
 
 
 def simulate(persona: dict, seed: int, start: date, days: int) -> dict:

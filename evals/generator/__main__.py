@@ -13,6 +13,7 @@ from pathlib import Path
 
 from .build import DEFAULT_DAYS, DEFAULT_SEED, DEFAULT_START, DEFAULT_V1_DAYS, write_fixtures, write_fixtures_v1
 from .personas import PERSONAS
+from .personas_v1 import PERSONAS_V1
 
 EVALS_DIR = Path(__file__).resolve().parent.parent
 
@@ -24,7 +25,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--days", type=int, help=f"default: {DEFAULT_DAYS} (v0) or {DEFAULT_V1_DAYS} (v1)")
     ap.add_argument("--start", type=date.fromisoformat, default=DEFAULT_START, help="first day, YYYY-MM-DD (fixed; never the clock)")
     ap.add_argument("--out", type=Path, help="default: evals/fixtures (v0) or evals/fixtures/v1 (v1)")
-    ap.add_argument("--persona", action="append", choices=sorted(PERSONAS), help="repeatable; default: all four")
+    ap.add_argument("--persona", action="append", choices=sorted(set(PERSONAS) | set(PERSONAS_V1)),
+                    help="repeatable; default: every persona of the version (v1 adds the traveller)")
     ap.add_argument("--no-noise", action="store_true", help="skip OTPs, promos and scams")
     ap.add_argument("--extraction-set", action="store_true", help="v0 only: also write the seen/held-out extraction eval set")
     ap.add_argument("--extraction-out", type=Path, help="default: <out>/extraction")

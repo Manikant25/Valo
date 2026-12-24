@@ -6,9 +6,10 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 
 from evals.generator.messages_v1 import PROMOTED_HELDOUT, reserved_formats, v1_formats
+from evals.generator.statements import has_statements
 from evals.generator.views import capture_sources
 from evals.tests import test_messages as v0
-from evals.tests.helpers import FIXTURES_V1, PERSONAS, real_names_in
+from evals.tests.helpers import FIXTURES_V1, V1_PERSONAS, real_names_in
 
 
 def test_same_checks_as_v0(v1_messages, v1_ledgers, v1_views, catalogue):
@@ -25,12 +26,12 @@ def test_same_checks_as_v0(v1_messages, v1_ledgers, v1_views, catalogue):
 
 
 def test_twenty_plus_formats_and_all_v1_formats_used(v1_messages, v1_manifest, catalogue):
-    used = Counter(m["format_id"] for p in PERSONAS for m in v1_messages[p])
+    used = Counter(m["format_id"] for p in V1_PERSONAS for m in v1_messages[p])
     v1 = {f.id for f in v1_formats(catalogue)}
     assert set(used) == v1 == set(v1_manifest["formats"])
     financial = {fid for fid in used if not catalogue.by_id(fid).is_noise}
     assert len(financial) >= 20
-    assert len(financial) == 10 + len(PROMOTED_HELDOUT)
+    assert len(financial) == 10 + len(PROMOTED_HELDOUT) + len(catalogue.select(split="v1"))
 
 
 def test_reserved_formats_never_appear_in_any_fixture(v1_messages, messages, catalogue, v1_manifest):
@@ -42,11 +43,11 @@ def test_reserved_formats_never_appear_in_any_fixture(v1_messages, messages, cat
     assert all(catalogue.by_id(f).split == "heldout" for f in reserved)
     assert {"otp", "promo", "scam"} <= {catalogue.by_id(f).category for f in reserved}
     for inbox in (v1_messages, messages):
-        assert not reserved & {m["format_id"] for p in PERSONAS for m in inbox[p]}
+        assert not reserved & {m["format_id"] for m in sum(inbox.values(), [])}
 
 
 def test_duplicates_share_the_reference(v1_messages, v1_views):
-    for p in PERSONAS:
+    for p in V1_PERSONAS:
         by_txn = defaultdict(list)
         for m in v1_messages[p]:
             for tid in m["ledger_ids"]:
@@ -67,17 +68,20 @@ def test_duplicates_share_the_reference(v1_messages, v1_views):
 
 
 def test_captured_and_unexplained(v1_ledgers, v1_messages, v1_totals):
-    """Every bank, card and BNPL entry is captured (message or statement); only
-    cash, UPI Lite and wallet entries can be gaps, and cash never has a message."""
-    for p in PERSONAS:
+    """Every bank, card and BNPL entry is captured: on a statement, or by an SMS on a card whose
+    statement the user never imports; only cash, UPI Lite and wallet entries can be gaps, and
+    cash never has a message."""
+    for p in V1_PERSONAS:
         L = v1_ledgers[p]
         inst = {i["id"]: i for i in L["instruments"]}
         src = capture_sources(L, v1_messages[p])
         gaps = {tid for m in v1_totals[p]["months"] for tid in m["unexplained"]["txn_ids"]}
         for e in L["transactions"]:
             t = inst[e["instrument_id"]]["type"]
-            if t in ("BANK_ACCOUNT", "CREDIT_CARD", "BNPL"):
+            if has_statements(inst[e["instrument_id"]]):
                 assert "statement" in src[e["id"]]
+            elif t in ("BANK_ACCOUNT", "CREDIT_CARD", "BNPL"):
+                assert "sms" in src[e["id"]], e["id"]
             if t == "CASH":
                 assert src[e["id"]] == []
             is_gap = not src[e["id"]] and e["kind"] == "PURCHASE"
@@ -87,7 +91,7 @@ def test_captured_and_unexplained(v1_ledgers, v1_messages, v1_totals):
 
 
 def test_statement_generated_messages(v1_ledgers, v1_messages):
-    for p in PERSONAS:
+    for p in V1_PERSONAS:
         L = v1_ledgers[p]
         inst = {i["id"]: i for i in L["instruments"]}
         by_cycle = defaultdict(set)

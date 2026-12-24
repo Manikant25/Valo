@@ -62,14 +62,16 @@ def test_world_is_fictional():
         assert not real_names_in(m["name"]), m["name"]
 
 
-def test_every_format_renders_from_the_fixture_ledgers(catalogue, views):
-    """The generator can render ANY catalogue format, with consistent ground truth."""
+def test_every_format_renders_from_the_fixture_ledgers(catalogue, views, v1_views):
+    """The generator can render ANY catalogue format, with consistent ground truth: from the v0
+    ledgers, or from the v1 ones for a format only v1 renders (the traveller's foreign spends)."""
     rng = random.Random(7)
     for f in catalogue.formats:
-        pool = [(p, s) for p in PERSONAS for s in candidates(f, views[p])]
+        ledgers = v1_views if f.split == "v1" else views
+        pool = [(p, s) for p in ledgers for s in candidates(f, ledgers[p])]
         assert pool, f"{f.id} has nothing to render from"
         for p, subject in rng.sample(pool, min(8, len(pool))):
-            msg = render_any(f, views[p], rng, subject)
+            msg = render_any(f, ledgers[p], rng, subject)
             assert msg["format_id"] == f.id and msg["channel"] == f.channel
             assert "{" not in msg["text"] and "[[" not in msg["text"], msg["text"]
-            check_truth(msg, f, views[p])
+            check_truth(msg, f, ledgers[p])

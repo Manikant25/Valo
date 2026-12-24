@@ -1,8 +1,9 @@
 """Monthly account statements (CSV) for the StatementImporter and the reconciler.
 
 One CSV per calendar month for every bank account, credit card and BNPL
-account (what a user downloads from net banking or the card portal). UPI
-Lite, wallets and cash have no statement. Columns:
+account (what a user downloads from net banking or the card portal), except
+one the user never imports (`statements: False`). UPI Lite, wallets and cash
+have no statement. Columns:
 
     Date,Narration,Ref No,Debit,Credit,Balance
 
@@ -37,6 +38,10 @@ DATE_STYLE = {
     "tidewell": "yyyy-mm-dd",
     "laterlane": "dd-Mon-yy",
 }
+
+
+def has_statements(inst: dict) -> bool:
+    return inst["type"] in STATEMENT_TYPES and inst.get("statements", True)
 
 
 def months(start: date, days: int) -> list[tuple[date, date]]:
@@ -111,7 +116,7 @@ def build_statements(ledger: dict) -> tuple[list[dict], dict[str, str]]:
     start = date.fromisoformat(ledger["start_date"])
     index, files = [], {}
     for inst in ledger["instruments"]:
-        if inst["type"] not in STATEMENT_TYPES:
+        if not has_statements(inst):
             continue
         owed = inst["type"] in LIABILITY_TYPES
         style = DATE_STYLE[inst["issuer"]]

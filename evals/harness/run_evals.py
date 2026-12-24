@@ -12,6 +12,12 @@ question of the question set through the app's tool loop on llama-server, with t
 quantization the phone runs. The model is started here (greedy, fixed seed) unless --llm-url
 points at a running server.
 
+Questions with `tags` (the traveller's multi-currency questions, #202) are asked like the others
+but scored in a section of their own, "multi_currency", until they are stable: they stay out of the
+assistant section's metrics and its breakdowns, and their detail rows are `set: "multi_currency"`,
+so ci_check (which holds the `questions` rows) doesn't hold them yet. They come last in the question
+set, so a per-category subset never picks them and they never change the answers before them.
+
 The report goes to evals/reports/s5/<date>-<model>[-<label>]: `.summary.json` (every metric, kept in
 the repo), `.jsonl` (one line per item, for digging into misses) and `.md` (a readable view, local
 only since the repo ignores Markdown). Speed is the desktop's, not the phone's: the on-device
@@ -42,8 +48,9 @@ EVALS = Path(__file__).resolve().parents[1]
 SETS = EVALS / "sets"
 EXTRACTION = EVALS / "fixtures" / "extraction" / "extraction_set.jsonl"
 REPORTS = EVALS / "reports" / "s5"
-PERSONAS = ("salaried", "freelancer", "student", "family")
 GATED = {"scam", "out_of_scope"}
+# Tags whose questions are reported apart, each in a section of that name, until they are stable.
+APART = {"multi_currency": "Assistant: multi-currency questions (reported apart until stable)"}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -64,10 +71,14 @@ def main(argv: list[str] | None = None) -> int:
             "extraction": extraction(cli, details),
         }
         if not args.no_llm:
-            sections["assistant"] = assistant(cli, questions, details, args)
+            sections["assistant"] = assistant(cli, [q for q in questions if not apart(q)], details, args)
+            for tag, title in APART.items():
+                tagged = [q for q in questions if apart(q) == tag]
+                if tagged:
+                    sections[tag] = assistant(cli, tagged, details, args, set_name=tag, title=title)
     meta = {
         "date": args.date, "model": None if args.no_llm else args.model, "label": args.label,
-        "questions": len(questions), "question_set": args.questions.name, "per_category": args.per_category, "examples": args.examples,
+        "questions": len(questions), "reported_apart": sum(bool(apart(q)) for q in questions), "question_set": args.questions.name, "per_category": args.per_category, "examples": args.examples,
         "snapshot": not args.no_snapshot, "llama_server": None if args.no_llm else server_version(),
         "model_file": model_file,
         "commit": git_commit(), "machine": f"{platform.system()} {platform.machine()}",
@@ -126,6 +137,11 @@ def subset(questions: list[dict], per_category: int | None) -> list[dict]:
             seen[q["category"]] += 1
             out.append(q)
     return out
+
+
+def apart(question: dict) -> str | None:
+    """The tag a question is reported apart under, or None for a question scored with the rest."""
+    return next((t for t in question.get("tags", []) if t in APART), None)
 
 
 def start_server(stack: ExitStack, model: str) -> str:
@@ -213,8 +229,9 @@ def extraction_metrics(rows: list[dict]) -> dict:
     }
 
 
-def assistant(cli: ToolsCli, questions: list[dict], details: list[dict], args: argparse.Namespace) -> dict:
-    ids = {p: cli.instruments(p) for p in PERSONAS}
+def assistant(cli: ToolsCli, questions: list[dict], details: list[dict], args: argparse.Namespace, *,
+              set_name: str = "questions", title: str = "Assistant (the app's tool loop on the model)") -> dict:
+    ids = {p: cli.instruments(p) for p in sorted({q["persona"] for q in questions})}
     rows = []
     started = time.monotonic()
     for i, q in enumerate(questions, 1):
@@ -231,7 +248,7 @@ def assistant(cli: ToolsCli, questions: list[dict], details: list[dict], args: a
             row["unbacked"] = not cli.ground(q["persona"], q["question"], asked["answer"], calls,
                                              snapshot=not args.no_snapshot, today=q.get("today"))["grounded"]
         rows.append(row)
-        details.append({"set": "questions", **row})
+        details.append({"set": set_name, **row})
         print(f"  [{i}/{len(questions)}] {q['id']} tool={'ok' if row['tool_ok'] else 'MISS'} "
               f"args={'ok' if row['args_ok'] else 'MISS'} {row['outcome']}", file=sys.stderr)
     metrics = assistant_metrics(rows)
@@ -249,7 +266,7 @@ def assistant(cli: ToolsCli, questions: list[dict], details: list[dict], args: a
     failures = Counter(r["failure"] for r in rows if r["outcome"] == "failed")
     groundings = Counter(r["grounding"] for r in rows if r["outcome"] == "answered")
     return {
-        "title": "Assistant (the app's tool loop on the model)",
+        "title": title,
         "metrics": metrics,
         "breakdown": dict(by),
         "notes": [

@@ -40,8 +40,14 @@ TRUTH_PLACEHOLDERS = {
     "date": "date",
     "merchant": "merchant",
     "ref_no": "ref_no",
+    "currency": "currency",
 }
+# Every message's truth has these; a foreign-currency format's also has `currency`.
 TRUTH_FIELDS = ("is_txn", "kind", "amount", "direction", "account_last4", "merchant", "ref_no", "balance", "date")
+
+# seen: generator v0 and v1; heldout: the S1 extraction set (and v1 for the promoted ones);
+# v1: generator v1 only, never the v0 fixtures or the extraction set (so adding one changes neither).
+SPLITS = ("seen", "heldout", "v1")
 
 OPTIONAL_SEGMENT = re.compile(r"\[\[(.*?)\]\]", re.S)
 
@@ -124,7 +130,7 @@ def validate(raw: dict) -> list[str]:
         if f["id"] in seen_ids:
             errors.append(f"{where}: duplicate id")
         seen_ids.add(f["id"])
-        if f["split"] not in ("seen", "heldout"):
+        if f["split"] not in SPLITS:
             errors.append(f"{where}: bad split {f['split']}")
         if f["category"] not in CATEGORIES:
             errors.append(f"{where}: bad category {f['category']}")
@@ -180,6 +186,10 @@ def validate(raw: dict) -> list[str]:
             for c in at.get("channels", ()):
                 if c not in LEDGER_CHANNELS:
                     errors.append(f"{where}: bad ledger channel {c}")
+            if not isinstance(at.get("fx", False), bool):
+                errors.append(f"{where}: applies_to.fx must be true or false")
+            if "currency" in names and not at.get("fx"):
+                errors.append(f"{where}: only a foreign-currency format (applies_to.fx) prints {{currency}}")
             if f["source"] == "txn" and not at.get("kinds"):
                 errors.append(f"{where}: transaction formats must list kinds")
         if f.get("balance_semantics") not in (None, "available_balance", "available_limit"):

@@ -7,8 +7,8 @@ import csv
 from datetime import date
 
 from evals.generator.dates import format_date
-from evals.generator.statements import HEADER
-from evals.tests.helpers import FIXTURES_V1, PERSONAS
+from evals.generator.statements import HEADER, has_statements
+from evals.tests.helpers import FIXTURES_V1, V1_PERSONAS
 
 
 def paise(cell: str) -> int:
@@ -28,7 +28,7 @@ def read_rows(persona: str, path: str) -> list[list[str]]:
 def test_every_statement_balances(v1_statements):
     """opening + credits - debits = closing for accounts (debits and credits
     swap for cards and BNPL, which print the amount owed), line by line."""
-    for p in PERSONAS:
+    for p in V1_PERSONAS:
         for s in v1_statements[p]:
             rows = read_rows(p, s["file"])
             assert tuple(rows[0]) == HEADER, s["id"]
@@ -55,7 +55,7 @@ def test_every_statement_balances(v1_statements):
 
 
 def test_statements_match_the_ledger(v1_statements, v1_ledgers):
-    for p in PERSONAS:
+    for p in V1_PERSONAS:
         L = v1_ledgers[p]
         txns = {e["id"]: e for e in L["transactions"]}
         inst = {i["id"]: i for i in L["instruments"]}
@@ -85,5 +85,5 @@ def test_statements_match_the_ledger(v1_statements, v1_ledgers):
                 assert a["closing_balance_paise"] == b["opening_balance_paise"]
             listed = [tid for s in ss for tid in s["ledger_ids"]]
             assert listed == [e["id"] for e in L["transactions"] if e["instrument_id"] == iid]
-        wanted = {i["id"] for i in L["instruments"] if i["type"] in ("BANK_ACCOUNT", "CREDIT_CARD", "BNPL")}
+        wanted = {i["id"] for i in L["instruments"] if has_statements(i)}
         assert set(by_inst) == wanted, p
