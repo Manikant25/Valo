@@ -21,10 +21,12 @@ import org.koin.core.component.inject
 
 /**
  * W-01, the safe-to-spend widget (Glance). Everything it shows comes from the on-device ledger
- * through [WidgetInputsSource]; nothing is stored by the widget itself. While the widget's session
- * runs it follows the inputs live; after that, [WidgetUpdater] asks for a redraw whenever the
- * ledger, privacy mode or the widget's option changes, and the system refreshes it a few times a
- * day so the days to payday roll over.
+ * through [WidgetInputsSource]; nothing is stored by the widget itself (no Glance state), so the
+ * only copy of a drawn amount is the host's last drawing, which the next redraw replaces. While the
+ * widget's session runs it follows the inputs live; after that, [WidgetUpdater] asks for a redraw
+ * whenever the ledger, privacy mode, app lock or the widget's option changes, and the system
+ * refreshes it a few times a day so the days to payday roll over. Turning app lock on therefore
+ * replaces a drawn amount with "Open Valo" at once.
  */
 class SafeToSpendWidget :
     GlanceAppWidget(),

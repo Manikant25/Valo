@@ -4,6 +4,7 @@ import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.home.SafeToSpend
+import com.manikant.valo.feature.widgets.impl.glance.WidgetInputs
 import com.manikant.valo.feature.widgets.impl.glance.WidgetModel
 import com.manikant.valo.feature.widgets.impl.glance.WidgetMood
 import com.manikant.valo.feature.widgets.impl.glance.amountsHidden
@@ -79,6 +80,38 @@ class WidgetModelTest {
         assertEquals(0, (onPayday as WidgetModel.Available).daysToPayday)
         val unknown = widgetModel(available(10, payday = null), today, false, NumberingStyle.Indian)
         assertEquals(null, (unknown as WidgetModel.Available).daysToPayday)
+    }
+
+    /** App lock beats every option: the widget sits outside the lock, so it shows no money at all. */
+    @Test
+    fun withAppLockOnItIsLockedWhateverTheOptionSays() {
+        HideAmounts.entries.forEach { option ->
+            listOf(false, true).forEach { onLockScreen ->
+                val inputs = WidgetInputs(
+                    safeToSpend = null,
+                    privacyMode = false,
+                    numbering = NumberingStyle.Indian,
+                    hideAmounts = option,
+                )
+                val model = widgetModel(inputs, today, onLockScreen) { NumberingStyle.International }
+                assertEquals(WidgetModel.Locked, model)
+                assertEquals(WidgetMood.Idle, model.mood)
+            }
+        }
+    }
+
+    @Test
+    fun withAppLockOffTheOptionDecides() {
+        val inputs = WidgetInputs(
+            safeToSpend = available(1_480),
+            privacyMode = false,
+            numbering = null,
+            hideAmounts = HideAmounts.WhenLocked,
+        )
+        val home = widgetModel(inputs, today, onLockScreen = false) { NumberingStyle.International }
+        assertEquals("₹1,480", (home as WidgetModel.Available).amount)
+        val keyguard = widgetModel(inputs, today, onLockScreen = true) { NumberingStyle.International }
+        assertTrue((keyguard as WidgetModel.Available).hidden)
     }
 
     @Test
