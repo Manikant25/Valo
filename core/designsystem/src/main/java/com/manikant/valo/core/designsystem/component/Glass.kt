@@ -2,6 +2,7 @@ package com.manikant.valo.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,7 +69,26 @@ fun Modifier.glassSource(state: GlassState): Modifier = hazeSource(state.haze)
 val LocalBarsPadding = compositionLocalOf { PaddingValues(0.dp) }
 
 /** Which edge of a bar meets the content, and so carries the hairline. */
-internal enum class GlassEdge { Top, Bottom }
+enum class GlassEdge { Top, Bottom }
+
+/**
+ * A screen's own floating bar, in the same glass as [ValoTopBar] and [ValoBottomBar]: the chat's
+ * header and composer, which stay put while the conversation scrolls under them. [edge] is the
+ * side that meets the content, where the hairline goes. Give it the [state] the scrolling content
+ * is marked with ([glassSource]); without one it is the nearly solid tint.
+ */
+@Composable
+fun GlassPanel(
+    state: GlassState?,
+    edge: GlassEdge,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(modifier) {
+        GlassLayer(state, edge, Modifier.matchParentSize())
+        content()
+    }
+}
 
 /**
  * A bar's background: the content under it blurred through [glassTint] when there is a [state],

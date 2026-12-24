@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.manikant.valo.core.designsystem.character.drawReeds
+import com.manikant.valo.core.designsystem.motion.rollInText
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -46,7 +47,8 @@ import kotlin.math.sin
 /**
  * A donut of shares (spending by category) with [centerValue] and [centerLabel] in the hole and a
  * legend of ranked rows under it, each row the slice's label and value. Tap a slice or a row for
- * its value. Slices past the fifth are the neutral, unless a mark brings its own colour.
+ * its value. Slices past the fifth are the neutral, unless a mark brings its own colour. With
+ * [rollCentre] the centre figure rolls up to its value as the donut draws ([rollInText]).
  */
 @Composable
 fun DonutChart(
@@ -56,6 +58,7 @@ fun DonutChart(
     description: String,
     modifier: Modifier = Modifier,
     animate: Boolean = true,
+    rollCentre: Boolean = false,
 ) {
     val selection = rememberChartSelection()
     val entrance = rememberChartEntrance(animate)
@@ -77,7 +80,7 @@ fun DonutChart(
                 entrance = entrance,
                 style = RingStyle(maxSize = DONUT_SIZE, stroke = DONUT_STROKE, gapDegrees = DONUT_GAP),
             ) {
-                ChartValueText(centerValue, style = ValoTheme.typography.amountLg)
+                CentreValue(centerValue, rollCentre)
                 Text(
                     centerLabel,
                     style = ValoTheme.typography.caption,
@@ -101,7 +104,8 @@ fun DonutChart(
 /**
  * Safe to spend as a coin: the reeded rim of Valo's coin, a ring of [parts] (free to spend, card
  * bills, other bills) sized by weight, and [centerValue] with [centerLabel] on the face. Tap an arc
- * for its value. Callers list the parts in words too (the legend under it).
+ * for its value. Callers list the parts in words too (the legend under it). With [rollCentre] the
+ * figure on the face rolls up to its value as the ring draws ([rollInText]).
  */
 @Composable
 fun CoinRing(
@@ -111,6 +115,7 @@ fun CoinRing(
     description: String,
     modifier: Modifier = Modifier,
     animate: Boolean = true,
+    rollCentre: Boolean = false,
 ) {
     val selection = rememberChartSelection()
     val entrance = rememberChartEntrance(animate)
@@ -125,7 +130,7 @@ fun CoinRing(
         verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
     ) {
         ChartFrame(selection, marks, Modifier.fillMaxWidth()) {
-            CoinFace(parts, colors, selection, entrance, centerValue, centerLabel)
+            CoinFace(parts, colors, selection, entrance, centerValue, centerLabel, rollCentre)
         }
         RingLegend(parts, colors, selection)
     }
@@ -139,6 +144,7 @@ private fun CoinFace(
     entrance: ChartEntrance,
     centerValue: ChartValue,
     centerLabel: String,
+    rollCentre: Boolean,
 ) {
     val character = ValoTheme.colors.character
     val face = ValoTheme.colors.accent.container
@@ -162,13 +168,24 @@ private fun CoinFace(
         },
         inFront = { centre, radius, stroke -> drawCircle(face, radius - stroke * FACE_INSET, centre) },
     ) {
-        ChartValueText(centerValue, style = ValoTheme.typography.amountLg)
+        CentreValue(centerValue, rollCentre)
         Text(
             centerLabel,
             style = ValoTheme.typography.caption,
             color = ValoTheme.colors.content.secondary,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+/** A ring's centre figure; with [roll], it rolls up to its value the first time it shows. */
+@Composable
+private fun CentreValue(value: ChartValue, roll: Boolean) {
+    if (roll) {
+        val text = rollInText(value.text, enabled = true)
+        ChartValueText(value.copy(text = text), style = ValoTheme.typography.amountLg, rolling = true)
+    } else {
+        ChartValueText(value, style = ValoTheme.typography.amountLg)
     }
 }
 

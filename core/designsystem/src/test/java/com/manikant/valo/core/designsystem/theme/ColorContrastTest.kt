@@ -139,6 +139,8 @@ class ColorContrastTest {
         Triple("accent.onFill", c.accent.onFill, "accent.fill" to c.accent.fill),
         Triple("accent.onFill", c.accent.onFill, "accent.fillPressed" to c.accent.fillPressed),
         Triple("accent.onContainer", c.accent.onContainer, "accent.container" to c.accent.container),
+        // The chat's send button and Check, done: a tick on the positive fill.
+        Triple("status.onPositive", c.status.onPositive, "status.positive" to c.status.positive),
         Triple("content.inverse", c.content.inverse, "content.primary" to c.content.primary),
         // Material's inversePrimary on inverseSurface: snackbar action labels.
         Triple("accent.onInverse", c.accent.onInverse, "content.primary" to c.content.primary),
