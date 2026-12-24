@@ -1,7 +1,9 @@
 package com.manikant.valo.feature.home.impl
 
 import androidx.activity.compose.ReportDrawnWhen
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -69,6 +73,7 @@ internal fun HomeScreen(
     onThemeSelected: (ThemePreference) -> Unit,
     onOpenCoverage: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenMonthlyReview: (() -> Unit)? = null,
     onReportNumber: (ReportSubject, NumberProblem) -> Unit = { _, _ -> },
     developerEntry: (@Composable () -> Unit)? = null,
 ) {
@@ -105,7 +110,13 @@ internal fun HomeScreen(
                     art = EmptyStateArt.ValoOnDisc,
                 )
 
-                is HomeUiState.Ready -> ReadyCards(state, twoColumns, onOpenCoverage, onReportNumber)
+                is HomeUiState.Ready -> ReadyCards(
+                    state,
+                    twoColumns,
+                    onOpenCoverage,
+                    onOpenMonthlyReview,
+                    onReportNumber,
+                )
             }
             if (state !is HomeUiState.Loading) {
                 ThemeCard(
@@ -132,9 +143,10 @@ private fun ReadyCards(
     state: HomeUiState.Ready,
     twoColumns: Boolean,
     onOpenCoverage: () -> Unit,
+    onOpenMonthlyReview: (() -> Unit)?,
     onReportNumber: (ReportSubject, NumberProblem) -> Unit,
 ) {
-    PeriodHeader(state.snapshot)
+    PeriodHeader(state.snapshot, onOpenMonthlyReview)
     Cards(
         twoColumns,
         first = {
@@ -189,11 +201,12 @@ private fun ColumnScope.LoadingColumn(lines: List<Int>, firstIndex: Int) {
 }
 
 /**
- * The Home header: Valo at companion size, where the splash's coin lands, and the period in the
- * primary text colour (#211: brand ink is for marks, not headings).
+ * The Home header: Valo at companion size, where the splash's coin lands, the period in the
+ * primary text colour (#211: brand ink is for marks, not headings), and the link to last month's
+ * review (H-04) when [onOpenMonthlyReview] is given.
  */
 @Composable
-private fun PeriodHeader(snapshot: HomeSnapshot) {
+private fun PeriodHeader(snapshot: HomeSnapshot, onOpenMonthlyReview: (() -> Unit)?) {
     val month = monthName(snapshot.period.start)
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -212,6 +225,21 @@ private fun PeriodHeader(snapshot: HomeSnapshot) {
                 color = ValoTheme.colors.content.primary,
             )
             if (!snapshot.isCurrentMonth) Caption(stringResource(R.string.home_period_latest, month))
+            onOpenMonthlyReview?.let { open ->
+                // Like the coverage meter: a quiet row that opens a screen, a full touch target tall.
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = ValoTheme.spacing.minTouchTarget)
+                        .clickable(role = Role.Button, onClick = open),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Text(
+                        text = stringResource(R.string.review_open),
+                        style = ValoTheme.typography.labelLg,
+                        color = ValoTheme.colors.accent.primary,
+                    )
+                }
+            }
         }
     }
 }

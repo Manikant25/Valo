@@ -1,24 +1,30 @@
 package com.manikant.valo.feature.home.impl
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.manikant.valo.core.ui.money.LocalNumberingStyle
 import com.manikant.valo.feature.home.api.HomeCoverageRoute
+import com.manikant.valo.feature.home.api.HomeMonthlyReviewRoute
 import com.manikant.valo.feature.home.api.HomeRoute
 import com.manikant.valo.feature.home.impl.coverage.CoverageScreen
 import com.manikant.valo.feature.home.impl.coverage.CoverageViewModel
+import com.manikant.valo.feature.home.impl.review.MonthlyReviewScreen
+import com.manikant.valo.feature.home.impl.review.MonthlyReviewViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Adds Home (H-01) and its coverage screen (H-03, a full screen with a back arrow) to the app's
- * NavHost. Called from `:app`, which passes [developerEntry] (the card that opens the developer
- * screens) in debug builds only.
+ * Adds Home (H-01), its coverage screen (H-03) and the monthly review (H-04, both full screens
+ * with a back arrow) to the app's NavHost. Called from `:app`, which passes [developerEntry] (the
+ * card that opens the developer screens) in debug builds only.
  */
 fun NavGraphBuilder.homeScreen(
     onOpenCoverage: () -> Unit,
+    onOpenMonthlyReview: () -> Unit,
     onBack: () -> Unit,
     developerEntry: (@Composable () -> Unit)? = null,
 ) {
@@ -31,6 +37,7 @@ fun NavGraphBuilder.homeScreen(
             theme = theme,
             onThemeSelected = viewModel::onThemeSelected,
             onOpenCoverage = onOpenCoverage,
+            onOpenMonthlyReview = onOpenMonthlyReview,
             onReportNumber = viewModel::onReportNumber,
             developerEntry = developerEntry,
         )
@@ -40,7 +47,17 @@ fun NavGraphBuilder.homeScreen(
         val state by viewModel.state.collectAsStateWithLifecycle()
         CoverageScreen(state = state, onBack = onBack)
     }
+    composable<HomeMonthlyReviewRoute> {
+        val viewModel: MonthlyReviewViewModel = koinViewModel()
+        val numbering = LocalNumberingStyle.current
+        LaunchedEffect(viewModel, numbering) { viewModel.setNumbering(numbering) }
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        MonthlyReviewScreen(state = state, onBack = onBack)
+    }
 }
 
 /** Opens H-03 from Home's coverage meter. */
 fun NavController.navigateToHomeCoverage() = navigate(HomeCoverageRoute) { launchSingleTop = true }
+
+/** Opens H-04 from Home's month header or the review's notification. */
+fun NavController.navigateToMonthlyReview() = navigate(HomeMonthlyReviewRoute) { launchSingleTop = true }

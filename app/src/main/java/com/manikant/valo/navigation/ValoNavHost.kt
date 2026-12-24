@@ -18,6 +18,7 @@ import com.manikant.valo.feature.assistant.impl.navigateToWhatValoKnows
 import com.manikant.valo.feature.home.api.HomeRoute
 import com.manikant.valo.feature.home.impl.homeScreen
 import com.manikant.valo.feature.home.impl.navigateToHomeCoverage
+import com.manikant.valo.feature.home.impl.navigateToMonthlyReview
 import com.manikant.valo.feature.lock.impl.SecuritySettingsSection
 import com.manikant.valo.feature.lock.impl.rememberReauthenticator
 import com.manikant.valo.feature.onboarding.api.DataSourcesRoute
@@ -41,7 +42,8 @@ import com.manikant.valo.feature.widgets.impl.widgetsScreen
  *   navigation.
  * - Alerts and Settings open from the top bar as full screens with a back arrow (Alerts with
  *   its scam warning N-02 and alert settings), as do
- *   Home's coverage screen (H-03) from its meter, and "What Valo knows" (K-04) and scam check
+ *   Home's coverage screen (H-03) from its meter, the monthly review (H-04) from its month header
+ *   and the review's notification, and "What Valo knows" (K-04) and scam check
  *   (K-03) from the chat. Scam check also opens for a message shared to Valo (W-03). Plan's
  *   goal editor, budgets, dues calendar, subscriptions, "Can I afford it?" and cooling-off list
  *   (P-02, P-04 to P-08) open from P-01 the same way.
@@ -70,6 +72,7 @@ internal fun ValoNavHost(appState: ValoAppState, startAtOnboarding: Boolean, mod
     ) {
         homeScreen(
             onOpenCoverage = navController::navigateToHomeCoverage,
+            onOpenMonthlyReview = navController::navigateToMonthlyReview,
             onBack = appState::navigateBack,
             developerEntry = developerEntry,
         )

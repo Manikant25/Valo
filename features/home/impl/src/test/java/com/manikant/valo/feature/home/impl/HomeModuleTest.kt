@@ -2,6 +2,7 @@ package com.manikant.valo.feature.home.impl
 
 import com.manikant.valo.core.data.home.HomeRepository
 import com.manikant.valo.core.data.home.SafeToSpendSource
+import com.manikant.valo.core.data.review.MonthlyReviewRepository
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.datastore.feedback.NumberReportStore
 import org.junit.Test
@@ -20,6 +21,7 @@ class HomeModuleTest {
                 HomeRepository::class,
                 SafeToSpendSource::class,
                 NumberReportStore::class,
+                MonthlyReviewRepository::class,
             ),
         )
     }
