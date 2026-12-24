@@ -17,6 +17,8 @@ import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.datastore.LockTimeout
 import com.manikant.valo.core.datastore.OnboardingStep
 import com.manikant.valo.core.datastore.ThemePreference
+import com.manikant.valo.core.model.NotificationApp
+import com.manikant.valo.core.model.NotificationApps
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.UserProfile
 import com.manikant.valo.feature.alerts.api.AlertPreferences
@@ -137,4 +139,12 @@ internal class FakeAlertPreferences(initial: Set<AlertType> = emptySet()) : Aler
     override val enabled = MutableStateFlow(initial)
 
     override suspend fun setEnabled(type: AlertType, on: Boolean) = enabled.update { if (on) it + type else it - type }
+}
+
+/** The notification app list in memory: switches flip `read`, as the capture module's store would. */
+internal class FakeNotificationApps(vararg initial: NotificationApp) : NotificationApps {
+    override val apps = MutableStateFlow(initial.toList())
+
+    override suspend fun setRead(packageName: String, read: Boolean) =
+        apps.update { list -> list.map { if (it.packageName == packageName) it.copy(read = read) else it } }
 }

@@ -8,9 +8,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.manikant.valo.core.datastore.OnboardingStep
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.core.model.NotificationApp
 import com.manikant.valo.feature.alerts.api.AlertType
 import com.manikant.valo.feature.onboarding.impl.flow.DataSource
 import com.manikant.valo.feature.onboarding.impl.flow.OnboardingPath
@@ -24,6 +26,7 @@ import com.manikant.valo.feature.onboarding.impl.ui.PermissionsContent
 import com.manikant.valo.feature.onboarding.impl.ui.TransferStep
 import com.manikant.valo.feature.onboarding.impl.ui.WelcomeContent
 import com.manikant.valo.feature.onboarding.impl.ui.alertSwitchTag
+import com.manikant.valo.feature.onboarding.impl.ui.notificationAppTag
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -173,5 +176,35 @@ class OnboardingScreensTest {
         compose.onNodeWithText("Restore from a backup file").assertDoesNotExist()
         compose.onNodeWithText("Continue").performClick()
         assertEquals(1, moved)
+    }
+
+    @Test
+    fun theAppListShowsKnownAppsOnAndOthersToAdd() {
+        val switched = mutableListOf<Pair<String, Boolean>>()
+        compose.setContent {
+            ValoTheme {
+                PermissionsContent(
+                    state = SourcesUiState(
+                        choosingApps = true,
+                        notificationApps = listOf(
+                            NotificationApp("com.example.kestrelbank", "Kestrel Bank", known = true, read = true),
+                            NotificationApp("com.example.chat", "Chat", known = false, read = false),
+                        ),
+                    ),
+                    onAllow = {},
+                    onOpenAppInfo = {},
+                    onNotNow = {},
+                    onContinue = {},
+                    onAppRead = { name, read -> switched += name to read },
+                )
+            }
+        }
+        compose.onNodeWithText("Apps Valo reads").assertExists()
+        compose.onNodeWithText("Add another app").assertExists()
+        compose.onNodeWithTag(
+            notificationAppTag("com.example.kestrelbank"),
+        ).performScrollTo().assertIsOn().performClick()
+        compose.onNodeWithTag(notificationAppTag("com.example.chat")).performScrollTo().assertIsOff().performClick()
+        assertEquals(listOf("com.example.kestrelbank" to false, "com.example.chat" to true), switched)
     }
 }

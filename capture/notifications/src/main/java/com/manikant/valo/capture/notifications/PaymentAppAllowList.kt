@@ -9,7 +9,8 @@ package com.manikant.valo.capture.notifications
  * Filtering by the posting app's package name needs no `QUERY_ALL_PACKAGES`: the listener is told
  * the package of each notification, and this list never asks what is installed.
  *
- * The user can add apps later (Data sources, C-04) through [packages]; an SMS app can never be added.
+ * The user's [NotificationAppChoice] (O-07, later C-04) turns known apps off and adds other apps;
+ * an SMS app can never be added.
  */
 class PaymentAppAllowList(packages: Set<String>) {
 
@@ -20,8 +21,20 @@ class PaymentAppAllowList(packages: Set<String>) {
      * device's current SMS app (`Telephony.Sms.getDefaultSmsPackage`), excluded even if it isn't a
      * known one.
      */
-    fun isAllowed(packageName: String, defaultSmsPackage: String?): Boolean =
-        packageName in packages && packageName !in KNOWN_SMS_APPS && packageName != defaultSmsPackage
+    fun isAllowed(packageName: String, defaultSmsPackage: String?, choice: NotificationAppChoice? = null): Boolean =
+        isCandidate(packageName, choice) && !isSmsApp(packageName, defaultSmsPackage) &&
+            (choice == null || packageName !in choice.removed)
+
+    /**
+     * Cheap first check, before the default SMS app is looked up: a known app, or one the user
+     * added. Before the choice is read ([choice] `null`) only known apps pass.
+     */
+    fun isCandidate(packageName: String, choice: NotificationAppChoice?): Boolean =
+        packageName in packages || (choice != null && packageName in choice.added)
+
+    /** Never offered, never read: a known SMS app or the device's current one. */
+    fun isSmsApp(packageName: String, defaultSmsPackage: String?): Boolean =
+        packageName in KNOWN_SMS_APPS || packageName == defaultSmsPackage
 
     companion object {
         /**

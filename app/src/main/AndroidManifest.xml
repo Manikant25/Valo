@@ -2,6 +2,38 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!--
+        Bank and payment apps of the bundled region packs (their notificationApps), by name only, so
+        O-07 can show which of them are installed and their names. No QUERY_ALL_PACKAGES: Valo never
+        lists what is installed. Kept equal to the packs by NotificationAppQueriesTest.
+    -->
+    <queries>
+        <package android:name="com.Version1" />
+        <package android:name="com.axis.mobile" />
+        <package android:name="com.bankofbaroda.mconnect" />
+        <package android:name="com.canarabank.mobility" />
+        <package android:name="com.csam.icici.bank.imobile" />
+        <package android:name="com.dreamplug.androidapp" />
+        <package android:name="com.enstage.wibmo.hdfc" />
+        <package android:name="com.epifi.paisa" />
+        <package android:name="com.fedmobile" />
+        <package android:name="com.fss.indus" />
+        <package android:name="com.google.android.apps.nbu.paisa.user" />
+        <package android:name="com.idfcfirstbank.optimus" />
+        <package android:name="com.infrasoft.uboi" />
+        <package android:name="com.mobikwik_new" />
+        <package android:name="com.msf.kbank.mobile" />
+        <package android:name="com.naviapp" />
+        <package android:name="com.phonepe.app" />
+        <package android:name="com.sbi.SBIFreedomPlus" />
+        <package android:name="com.sbi.lotusintouch" />
+        <package android:name="com.snapwork.hdfc" />
+        <package android:name="in.org.npci.upiapp" />
+        <package android:name="indwin.c3.shareapp" />
+        <package android:name="money.jupiter" />
+        <package android:name="net.one97.paytm" />
+    </queries>
+
     <!-- No backup of any kind: see res/xml/data_extraction_rules.xml (checked by BackupRulesTest). -->
     <application
         android:name=".ValoApplication"

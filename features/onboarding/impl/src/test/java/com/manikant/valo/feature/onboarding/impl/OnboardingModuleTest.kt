@@ -6,6 +6,7 @@ import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.plan.PlanRepository
 import com.manikant.valo.core.data.profile.UserProfileRepository
 import com.manikant.valo.core.datastore.AppPreferencesRepository
+import com.manikant.valo.core.model.NotificationApps
 import com.manikant.valo.domain.regions.RegionPackRegistry
 import com.manikant.valo.feature.alerts.api.AlertPreferences
 import kotlinx.coroutines.CoroutineDispatcher
@@ -29,6 +30,7 @@ class OnboardingModuleTest {
                 PlanRepository::class,
                 RegionPackRegistry::class,
                 AlertPreferences::class,
+                NotificationApps::class,
                 Function0::class,
                 // Passed by the module itself.
                 Clock::class,

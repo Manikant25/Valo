@@ -13,6 +13,7 @@ import com.manikant.valo.core.model.ConfirmedCommitment
 import com.manikant.valo.core.model.ConfirmedPayday
 import com.manikant.valo.core.model.Goal
 import com.manikant.valo.core.model.IncomeType
+import com.manikant.valo.core.model.NotificationApp
 import com.manikant.valo.core.model.UserProfile
 import com.manikant.valo.core.model.WishStatus
 import com.manikant.valo.domain.engines.RecurringKind
@@ -67,7 +68,8 @@ class StepViewModelsTest {
     @Test
     fun thePlayBuildOffersNoSms() {
         val sources = FakeSources(sms = false)
-        val vm = SourcesViewModel(SourceAccess(sources::statuses), InMemoryOnboardingStateStore())
+        val vm =
+            SourcesViewModel(SourceAccess(sources::statuses), InMemoryOnboardingStateStore(), FakeNotificationApps())
         assertEquals(listOf(DataSource.Notifications, DataSource.Statements), vm.state.value.rows.map { it.source })
         assertFalse(vm.state.value.directApkBuild)
         assertEquals(PermissionAsk.SystemSettings(DataSource.Notifications), vm.state.value.asking)
@@ -77,7 +79,7 @@ class StepViewModelsTest {
     fun turningASourceOffIsSavedAndItIsNotAskedFor() = runTest {
         val store = InMemoryOnboardingStateStore()
         val sources = FakeSources(sms = true)
-        val vm = SourcesViewModel(SourceAccess(sources::statuses), store)
+        val vm = SourcesViewModel(SourceAccess(sources::statuses), store, FakeNotificationApps())
         assertEquals(PermissionAsk.Runtime(DataSource.Sms, listOf(FakeSources.READ_SMS)), vm.state.value.asking)
 
         vm.setEnabled(DataSource.Sms, false)
@@ -88,7 +90,8 @@ class StepViewModelsTest {
     @Test
     fun aDeniedPermissionNeverBlocks() {
         val sources = FakeSources(sms = true)
-        val vm = SourcesViewModel(SourceAccess(sources::statuses), InMemoryOnboardingStateStore())
+        val vm =
+            SourcesViewModel(SourceAccess(sources::statuses), InMemoryOnboardingStateStore(), FakeNotificationApps())
 
         vm.onRuntimeResult(DataSource.Sms, granted = false)
         assertEquals(setOf(DataSource.Sms), vm.state.value.declined)
@@ -105,7 +108,8 @@ class StepViewModelsTest {
     @Test
     fun accessGrantedInSystemSettingsIsPickedUpOnReturn() {
         val sources = FakeSources(sms = true)
-        val vm = SourcesViewModel(SourceAccess(sources::statuses), InMemoryOnboardingStateStore())
+        val vm =
+            SourcesViewModel(SourceAccess(sources::statuses), InMemoryOnboardingStateStore(), FakeNotificationApps())
         sources.smsAccess = true
         vm.onRuntimeResult(DataSource.Sms, granted = true)
         assertEquals(PermissionAsk.SystemSettings(DataSource.Notifications), vm.state.value.asking)
@@ -113,6 +117,40 @@ class StepViewModelsTest {
         vm.refresh()
         assertNull(vm.state.value.asking)
         assertTrue(vm.state.value.declined.isEmpty())
+    }
+
+    @Test
+    fun onceNotificationAccessIsGrantedTheUserChoosesWhoseNotificationsAreRead() {
+        val sources = FakeSources(sms = false)
+        val apps = FakeNotificationApps(
+            NotificationApp("com.example.kestrelbank", "Kestrel Bank", known = true, read = true),
+            NotificationApp("com.example.chat", "Chat", known = false, read = false),
+        )
+        val vm = SourcesViewModel(SourceAccess(sources::statuses), InMemoryOnboardingStateStore(), apps)
+        assertFalse("no list before access", vm.state.value.choosingApps)
+
+        sources.notificationAccess = true
+        vm.refresh()
+        assertNull(vm.state.value.asking)
+        assertTrue(vm.state.value.choosingApps)
+        assertEquals(2, vm.state.value.notificationApps.size)
+
+        vm.setAppRead("com.example.kestrelbank", read = false)
+        vm.setAppRead("com.example.chat", read = true)
+        assertEquals(
+            listOf(false, true),
+            vm.state.value.notificationApps.map { it.read },
+        )
+    }
+
+    @Test
+    fun noAppListWhenNotificationsAreNotChosen() = runTest {
+        val sources = FakeSources(sms = false, notificationAccess = true)
+        val store = InMemoryOnboardingStateStore()
+        val vm = SourcesViewModel(SourceAccess(sources::statuses), store, FakeNotificationApps())
+        assertTrue(vm.state.value.choosingApps)
+        vm.setEnabled(DataSource.Notifications, false)
+        assertFalse(vm.state.value.choosingApps)
     }
 
     // O-01

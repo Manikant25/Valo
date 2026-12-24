@@ -130,6 +130,12 @@
     <string name="onboarding_permission_notifications_denied">That\'s fine. Statements and manual entries still work, and you can turn this on later in Settings.</string>
     <string name="onboarding_permission_not_now">Not now</string>
     <string name="onboarding_permissions_done">You\'re all set with permissions.</string>
+    <string name="onboarding_apps_title">Apps Valo reads</string>
+    <string name="onboarding_apps_known">Bank and payment apps Valo knows. Turn off any you don\'t want read.</string>
+    <string name="onboarding_apps_none_known">I haven\'t found a bank or payment app I know on this phone yet. I\'ll read the ones I know as soon as they send an alert.</string>
+    <string name="onboarding_apps_other_title">Add another app</string>
+    <string name="onboarding_apps_other">Apps that have sent a notification since you allowed access. Valo reads one only if you turn it on, and keeps only its name.</string>
+    <string name="onboarding_apps_other_none">Apps that send a notification from now on show up here, so you can add one Valo doesn\'t know. Only their names are kept.</string>
     <string name="onboarding_permission_granted">Access is on. Thanks!</string>
 
     <!-- O-08 Reading your money -->
