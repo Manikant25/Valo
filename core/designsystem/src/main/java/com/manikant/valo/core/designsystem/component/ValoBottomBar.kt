@@ -1,6 +1,7 @@
 package com.manikant.valo.core.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -10,21 +11,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import com.manikant.valo.core.designsystem.R
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
@@ -34,32 +29,38 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
  * The bottom bar on compact widths (APP_SPEC §7): Home · Activity · [Valo] · Plan · Accounts.
  * Fill it with [ValoBottomBarItem]s and one [ValoBottomBarCentre], the raised Valo button.
  *
- * The bar is `surface.raised` with a `border.subtle` rule on top. The centre button rises
- * [CENTRE_RAISE] above it; that strip is part of the bar's bounds (transparent beside the
- * button), so the whole button takes touches and screen content never hides behind it.
+ * The bar is glass (#211): give it the screen's [glass] and the content scrolls under it, blurred
+ * through the canvas tint, with a hairline on top; without [glass] it is the nearly solid tint.
+ * The centre button rises [CENTRE_RAISE] above it; that strip is part of the bar's bounds
+ * (clear beside the button), so the whole button takes touches and, at rest, screen content
+ * padded by the bar's height never hides behind it.
  * Every item is a tab with its label always visible and at least 48 dp of touch target, and
  * the row is a selectable group, so screen readers say "Tab, 2 of 5, selected".
  */
 @Composable
 fun ValoBottomBar(
     modifier: Modifier = Modifier,
+    glass: GlassState? = null,
     windowInsets: WindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
     content: @Composable RowScope.() -> Unit,
 ) {
-    val colors = ValoTheme.colors
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .drawBehind {
-                val top = CENTRE_RAISE.toPx()
-                drawRect(colors.surface.raised, topLeft = Offset(0f, top), size = Size(size.width, size.height - top))
-                drawRect(colors.border.subtle, topLeft = Offset(0f, top), size = Size(size.width, 1.dp.toPx()))
-            }
-            .windowInsetsPadding(windowInsets)
-            .selectableGroup(),
-        verticalAlignment = Alignment.Bottom,
-        content = content,
-    )
+    Box(modifier.fillMaxWidth()) {
+        GlassLayer(
+            state = glass,
+            edge = GlassEdge.Top,
+            modifier = Modifier
+                .matchParentSize()
+                .padding(top = CENTRE_RAISE),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(windowInsets)
+                .selectableGroup(),
+            verticalAlignment = Alignment.Bottom,
+            content = content,
+        )
+    }
 }
 
 /** One section in [ValoBottomBar]: an icon in a pill that fills when [selected], and its label. */

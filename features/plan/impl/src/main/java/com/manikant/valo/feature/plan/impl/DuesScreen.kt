@@ -60,8 +60,8 @@ internal fun DuesScreen(state: PlanState, onBack: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .verticalScroll(rememberScrollState())
+                .padding(padding)
                 .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.lg)
                 .testTag(DUES_TAG),
             verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),

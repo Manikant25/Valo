@@ -1,6 +1,7 @@
 package com.manikant.valo.core.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -15,6 +16,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -33,16 +35,32 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
  * arrow, and [actions] at the end. On the app's main sections the actions are
  * [PrivacyToggleAction], [AlertsAction] and [AvatarAction], in that order.
  *
- * It sits on `background.canvas`, so it reads as part of the screen rather than a coloured band.
+ * It is glass (#211): give it the screen's [glass] and the content scrolls under it, blurred
+ * through the canvas tint, with a hairline where the bar meets it. Without [glass] it is the
+ * nearly solid tint.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ValoTopBar(
     title: String,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    glass: GlassState? = null,
     windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
     actions: @Composable RowScope.() -> Unit = {},
+) {
+    Box(modifier) {
+        GlassLayer(glass, GlassEdge.Bottom, Modifier.matchParentSize())
+        TopAppBarContent(title, onBack, windowInsets, actions)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TopAppBarContent(
+    title: String,
+    onBack: (() -> Unit)?,
+    windowInsets: WindowInsets,
+    actions: @Composable RowScope.() -> Unit,
 ) {
     val colors = ValoTheme.colors
     TopAppBar(
@@ -55,7 +73,6 @@ fun ValoTopBar(
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        modifier = modifier,
         navigationIcon = {
             if (onBack != null) {
                 IconButton(onClick = onBack) {
@@ -66,8 +83,9 @@ fun ValoTopBar(
         actions = actions,
         windowInsets = windowInsets,
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = colors.background.canvas,
-            scrolledContainerColor = colors.background.canvas,
+            // The glass behind draws the bar.
+            containerColor = Color.Transparent,
+            scrolledContainerColor = Color.Transparent,
             titleContentColor = colors.content.primary,
             navigationIconContentColor = colors.content.primary,
             actionIconContentColor = colors.content.primary,

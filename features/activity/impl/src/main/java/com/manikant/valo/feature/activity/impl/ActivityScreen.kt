@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.manikant.valo.core.designsystem.component.EmptyState
+import com.manikant.valo.core.designsystem.component.LocalBarsPadding
 import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
@@ -32,7 +33,8 @@ internal fun ActivityScreen(modifier: Modifier = Modifier, onQuickAdd: () -> Uni
         // Tags as resource ids: the scroll Macrobenchmark finds the screen with UI Automator.
         modifier = modifier.semantics { testTagsAsResourceId = true }.testTag(ACTIVITY_TEST_TAG),
         list = {
-            Column(Modifier.fillMaxSize()) {
+            // Under the glass bars (#211), with A-04's button below the empty state.
+            Column(Modifier.fillMaxSize().padding(LocalBarsPadding.current)) {
                 EmptyState(
                     title = stringResource(R.string.activity_empty_title),
                     body = stringResource(R.string.activity_empty_body),
@@ -56,7 +58,8 @@ internal fun ActivityScreen(modifier: Modifier = Modifier, onQuickAdd: () -> Uni
                 title = stringResource(R.string.activity_detail_empty),
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .padding(LocalBarsPadding.current),
             )
         },
     )

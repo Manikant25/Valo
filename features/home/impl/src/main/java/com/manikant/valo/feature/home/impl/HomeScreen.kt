@@ -38,6 +38,7 @@ import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.character.ValoMood
 import com.manikant.valo.core.designsystem.character.valoLandingSpot
 import com.manikant.valo.core.designsystem.component.EmptyState
+import com.manikant.valo.core.designsystem.component.LocalBarsPadding
 import com.manikant.valo.core.designsystem.component.SkeletonCard
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
@@ -81,6 +82,8 @@ internal fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
+                // Under the shell's glass bars, clear of them at rest (#211).
+                .padding(LocalBarsPadding.current)
                 .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(gap),
         ) {

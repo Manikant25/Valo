@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.manikant.valo.core.designsystem.component.Banner
+import com.manikant.valo.core.designsystem.component.LocalBarsPadding
 import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoButton
@@ -117,6 +118,7 @@ private fun DetailColumn(content: @Composable () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .padding(LocalBarsPadding.current)
             .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.lg)
             .widthIn(max = MAX_DETAIL_WIDTH),
         verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),

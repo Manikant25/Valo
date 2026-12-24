@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.plan.PlanSnapshot
+import com.manikant.valo.core.designsystem.component.LocalBarsPadding
 import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
@@ -65,6 +66,7 @@ internal fun GoalDetail(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .padding(LocalBarsPadding.current)
             .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.lg)
             .testTag(GOAL_DETAIL_TAG),
         verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),

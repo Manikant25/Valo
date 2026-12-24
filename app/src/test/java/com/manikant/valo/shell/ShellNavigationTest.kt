@@ -3,6 +3,7 @@ package com.manikant.valo.shell
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,6 +12,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.manikant.valo.core.designsystem.component.LocalBarsPadding
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.feature.accounts.api.AccountsRoute
 import com.manikant.valo.feature.activity.api.ActivityRoute
@@ -220,7 +223,8 @@ class ShellNavigationTest {
 @Composable
 private fun Counter(name: String) {
     var count by rememberSaveable { mutableIntStateOf(0) }
-    Column {
+    // Clear of the shell's glass bars, as the real sections are; the bars take touches over them.
+    Column(Modifier.padding(LocalBarsPadding.current)) {
         Text("$name $count")
         Button(onClick = { count++ }) { Text("Add $name") }
     }

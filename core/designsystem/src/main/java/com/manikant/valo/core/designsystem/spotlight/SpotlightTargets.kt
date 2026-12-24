@@ -5,14 +5,18 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.node.requireDensity
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.relocation.bringIntoView
+import androidx.compose.ui.unit.toSize
+import com.manikant.valo.core.designsystem.component.LocalBarsPadding
 import kotlinx.coroutines.launch
 
 /**
@@ -88,15 +92,27 @@ private class SpotlightTargetNode(var key: Any) :
     CompositionLocalConsumerModifierNode {
 
     private var targets: SpotlightTargets? = null
+    private var size = Size.Zero
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         val current = currentValueOf(LocalSpotlightTargets) ?: return
         targets = current
+        size = coordinates.size.toSize()
         current.mark(key, this, coordinates.boundsInWindow(), ::reveal)
     }
 
+    /**
+     * Scrolls the element into view clear of the shell's glass bars (#211): the scroll reaches
+     * under them, so the element asks for room the size of the bars above and below it.
+     */
     private fun reveal() {
-        if (isAttached) coroutineScope.launch { bringIntoView() }
+        if (!isAttached) return
+        val bars = currentValueOf(LocalBarsPadding)
+        val above = with(requireDensity()) { bars.calculateTopPadding().toPx() }
+        val below = with(requireDensity()) { bars.calculateBottomPadding().toPx() }
+        coroutineScope.launch {
+            bringIntoView { Rect(0f, -above, size.width, size.height + below) }
+        }
     }
 
     fun clearMark() {

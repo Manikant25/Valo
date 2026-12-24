@@ -25,6 +25,7 @@ import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.plan.PlanSnapshot
 import com.manikant.valo.core.data.plan.PlanState
 import com.manikant.valo.core.designsystem.component.EmptyState
+import com.manikant.valo.core.designsystem.component.LocalBarsPadding
 import com.manikant.valo.core.designsystem.component.SkeletonCard
 import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.ValoButton
@@ -58,7 +59,8 @@ internal fun PlanScreen(state: PlanState, actions: PlanActions, modifier: Modifi
                     title = stringResource(R.string.plan_detail_empty),
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(rememberScrollState())
+                        .padding(LocalBarsPadding.current),
                 )
             }
         },
@@ -71,6 +73,8 @@ private fun PlanOverview(state: PlanState, actions: PlanActions, openGoal: (Stri
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            // Under the shell's glass bars, clear of them at rest (#211).
+            .padding(LocalBarsPadding.current)
             .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.lg),
         verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),
     ) {
