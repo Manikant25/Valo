@@ -33,7 +33,8 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
  * The primary button (APP_SPEC §10.7, restyled for #211): a flat bronze pill, 56 dp tall, with a
  * 16 sp label. One per screen at most; secondary actions use [ValoOutlinedButton] or a text button.
  * [colors] is for the rare destructive confirm (`status.critical`); everything else keeps the
- * default bronze. A press shrinks it a little ([pressScale]) and a click plays the confirm haptic.
+ * default bronze. A press shrinks it a little ([pressScale]) and a click plays [haptic]: the confirm
+ * haptic, or a tick where the button only steps on (a tour's *Next*).
  */
 @Composable
 fun ValoButton(
@@ -41,13 +42,14 @@ fun ValoButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     colors: ButtonColors = ValoButtonDefaults.primaryColors(),
+    haptic: ValoHapticEvent = ValoHapticEvent.Confirm,
     content: @Composable RowScope.() -> Unit,
 ) {
     val haptics = LocalValoHaptics.current
     val interactionSource = remember { MutableInteractionSource() }
     Button(
         onClick = {
-            haptics.perform(ValoHapticEvent.Confirm)
+            haptics.perform(haptic)
             onClick()
         },
         modifier = modifier

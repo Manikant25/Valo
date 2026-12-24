@@ -66,8 +66,7 @@ internal fun OwedCard(card: ResultCard.Owed, frame: CardFrame) {
     ResultCardShell(
         title = title,
         period = "",
-        onHowValoGotThis = frame.onHowValoGotThis,
-        modifier = frame.modifier,
+        frame = frame,
         hero = { Hero(card.total, stringResource(R.string.assistant_card_hero_owed)) },
         table = rows.map { TableLine(it.label, it.value ?: ChartValue("")) } +
             listOfNotNull(
@@ -90,7 +89,7 @@ private fun OwedNote(account: ResultCard.OwedAccount) {
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Caption(
-            account.billUnpaid?.let { stringResource(R.string.assistant_card_bill_unpaid, it.text) }
+            account.billUnpaid?.let { stringResource(R.string.assistant_card_bill_unpaid, it.inSentence()) }
                 ?: stringResource(
                     when {
                         account.notKnown -> R.string.assistant_card_needs_statement
@@ -122,8 +121,7 @@ internal fun DuesCard(card: ResultCard.Dues, frame: CardFrame) {
     ResultCardShell(
         title = stringResource(R.string.assistant_card_dues),
         period = card.period,
-        onHowValoGotThis = frame.onHowValoGotThis,
-        modifier = frame.modifier,
+        frame = frame,
         hero = { Hero(card.openTotal, if (card.paidCount > 0) "$open · $paid" else open) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
@@ -182,8 +180,7 @@ internal fun SafeToSpendCard(card: ResultCard.SafeToSpend, frame: CardFrame) {
     ResultCardShell(
         title = title,
         period = card.payday,
-        onHowValoGotThis = frame.onHowValoGotThis,
-        modifier = frame.modifier,
+        frame = frame,
         table = listOf(
             TableLine(stringResource(R.string.assistant_card_a_day), card.perDay.chartValue()),
             TableLine(stringResource(R.string.assistant_card_until_payday_total), card.available.chartValue()),
@@ -194,7 +191,7 @@ internal fun SafeToSpendCard(card: ResultCard.SafeToSpend, frame: CardFrame) {
         extra = {
             Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
                 card.shortfall?.let {
-                    StatusPill(stringResource(R.string.assistant_card_shortfall, it.text), StatusTone.Critical)
+                    StatusPill(stringResource(R.string.assistant_card_shortfall, it.inSentence()), StatusTone.Critical)
                 }
                 AmountLine(stringResource(R.string.assistant_card_held), card.held)
                 if (card.someBalancesUnknown) Caption(stringResource(R.string.assistant_card_some_unknown))
@@ -273,8 +270,7 @@ internal fun AffordabilityCard(card: ResultCard.Affordability, frame: CardFrame)
     ResultCardShell(
         title = title,
         period = "",
-        onHowValoGotThis = frame.onHowValoGotThis,
-        modifier = frame.modifier,
+        frame = frame,
         hero = { Hero(card.perDayAfter, stringResource(R.string.assistant_card_hero_per_day_after)) },
         table = listOf(
             TableLine(priceLabel, card.price.chartValue()),
@@ -285,7 +281,7 @@ internal fun AffordabilityCard(card: ResultCard.Affordability, frame: CardFrame)
             Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
                 StatusPill(verdict, if (card.affordable) StatusTone.Positive else StatusTone.Caution)
                 AmountLine(priceLabel, card.price)
-                card.priceInHome?.let { Caption(stringResource(R.string.assistant_card_in_home, it.text)) }
+                card.priceInHome?.let { Caption(stringResource(R.string.assistant_card_in_home, it.inSentence())) }
                 AmountLine(leftLabel, card.leftAfter, strong = true)
                 card.daysLeft?.let { Caption(pluralStringResource(R.plurals.assistant_card_days_left, it, it)) }
             }

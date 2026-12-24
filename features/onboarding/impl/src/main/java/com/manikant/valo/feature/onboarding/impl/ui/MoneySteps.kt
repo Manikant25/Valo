@@ -57,20 +57,11 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun ImportStep(onContinue: () -> Unit) {
     val viewModel: MoneyFoundViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     LaunchedEffect(viewModel) { viewModel.startReading() }
-    var pickingFor by rememberSaveable { mutableStateOf<InstrumentType?>(null) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val type = pickingFor
-        pickingFor = null
-        if (uri != null && type != null) viewModel.importStatement(context.pickedFile(uri), type)
-    }
+    val pickStatement = rememberStatementPicker { file, type -> viewModel.importStatement(file, type) }
     ImportContent(
         state = state,
-        onImport = { type ->
-            pickingFor = type
-            picker.launch(STATEMENT_TYPES)
-        },
+        onImport = pickStatement,
         onPassword = { status, password -> viewModel.importStatement(status.file, status.type, password) },
         onDismissStatus = viewModel::dismissImportStatus,
         onContinue = onContinue,
@@ -112,26 +103,8 @@ internal fun ImportContent(
         }
         if (state.statementsChosen) {
             SectionHeading(stringResource(R.string.onboarding_import_statement))
-            val idle = state.importStatus != ImportStatus.Importing
-            // Stacked, full width: side by side, a narrow screen (a foldable's inner display at a
-            // large font) squeezed the second label into a pill that wrapped mid-word.
-            Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
-                listOf(
-                    InstrumentType.BANK_ACCOUNT to R.string.onboarding_import_bank_statement,
-                    InstrumentType.CREDIT_CARD to R.string.onboarding_import_card_statement,
-                ).forEach { (type, label) ->
-                    ValoOutlinedButton(onClick = {
-                        onImport(type)
-                    }, enabled = idle, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-            ImportStatusLine(state.importStatus)
+            StatementImportControls(state.importStatus, onImport, onPassword, onDismissStatus)
         }
-    }
-    (state.importStatus as? ImportStatus.NeedsPassword)?.let { status ->
-        PasswordDialog(status = status, onOpen = { onPassword(status, it) }, onDismiss = onDismissStatus)
     }
 }
 
@@ -151,65 +124,6 @@ internal fun CounterRow(label: Int, count: Int) {
         Text(stringResource(label), style = ValoTheme.typography.bodyLg)
         Text(count.toString(), style = ValoTheme.typography.titleMd)
     }
-}
-
-@Composable
-private fun ImportStatusLine(status: ImportStatus) {
-    when (status) {
-        ImportStatus.Idle, is ImportStatus.NeedsPassword -> Unit
-
-        ImportStatus.Importing -> Note(stringResource(R.string.onboarding_import_importing))
-
-        is ImportStatus.Imported -> Banner(
-            message = pluralStringResource(R.plurals.onboarding_import_imported, status.lines, status.lines),
-            tone = StatusTone.Positive,
-        )
-
-        is ImportStatus.Failed -> Banner(
-            message = stringResource(R.string.onboarding_import_failed),
-            tone = StatusTone.Caution,
-        )
-    }
-}
-
-@Composable
-private fun PasswordDialog(status: ImportStatus.NeedsPassword, onOpen: (CharArray) -> Unit, onDismiss: () -> Unit) {
-    // Kept only while the dialog is open; never saved across process death.
-    var password by remember(status) { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.onboarding_import_password_label)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
-                val prompt = if (status.wrong) {
-                    R.string.onboarding_import_password_wrong
-                } else {
-                    R.string.onboarding_import_password
-                }
-                Text(stringResource(prompt))
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    label = { Text(stringResource(R.string.onboarding_import_password_label)) },
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onOpen(password.toCharArray())
-                    password = ""
-                },
-                enabled = password.isNotEmpty(),
-            ) {
-                Text(stringResource(R.string.onboarding_import_open))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.onboarding_close)) } },
-    )
 }
 
 /** O-09 Confirm your accounts and cards: what was found, and the accounts editor to review it. */
@@ -244,18 +158,6 @@ internal fun ConfirmAccountsContent(
         }
     }
 }
-
-/** The picked file's name from the system picker, for the import's messages. */
-private fun Context.pickedFile(uri: Uri): PickedFile {
-    val name = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-        if (cursor.moveToFirst()) cursor.getString(0) else null
-    } ?: uri.lastPathSegment.orEmpty()
-    val isPdf = contentResolver.getType(uri) == PDF || name.endsWith(".pdf", ignoreCase = true)
-    return PickedFile(uri = uri.toString(), name = name, isPdf = isPdf)
-}
-
-private const val PDF = "application/pdf"
-private val STATEMENT_TYPES = arrayOf(PDF, "text/csv", "text/comma-separated-values", "text/plain")
 
 @Suppress("MagicNumber") // Sample data.
 @ValoPreviews

@@ -314,4 +314,27 @@
     <string name="onboarding_tour_next">Next</string>
     <string name="onboarding_tour_done">Got it</string>
     <string name="onboarding_tour_position">%1$d of %2$d</string>
+
+    <!-- C-04 Data sources, opened from Settings. %1$s is a date, e.g. "23 Dec 2026". -->
+    <string name="data_sources_title">Data sources</string>
+    <string name="data_sources_body">Where Valo finds your money, and whether it can read each place right now.</string>
+    <string name="data_sources_allowed">Allowed</string>
+    <string name="data_sources_not_allowed">Not allowed</string>
+    <string name="data_sources_always_on">Always on</string>
+    <string name="data_sources_last_captured">Last captured %1$s</string>
+    <string name="data_sources_nothing_captured">Nothing captured yet</string>
+    <string name="data_sources_sms_off">Valo can\'t read bank texts right now. App notifications and statements still work.</string>
+    <string name="data_sources_allow">Allow</string>
+    <string name="data_sources_notifications_off">Valo can\'t read notifications right now. Statements and manual entries still work.</string>
+    <plurals name="data_sources_apps_read">
+        <item quantity="one">Reading %d app</item>
+        <item quantity="other">Reading %d apps</item>
+    </plurals>
+    <string name="data_sources_apps_none">No apps chosen yet</string>
+    <string name="data_sources_choose_apps">Choose apps</string>
+    <string name="data_sources_apps_title">Notification apps</string>
+    <string name="data_sources_last_statement">Newest statement runs to %1$s</string>
+    <string name="data_sources_no_statement">No statement imported yet</string>
+    <string name="data_sources_last_added">Last added %1$s</string>
+    <string name="data_sources_nothing_added">Nothing added yet</string>
 </resources>

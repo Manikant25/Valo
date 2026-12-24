@@ -14,6 +14,7 @@ import com.manikant.valo.feature.onboarding.impl.flow.OnboardingViewModel
 import com.manikant.valo.feature.onboarding.impl.flow.RestoreMarker
 import com.manikant.valo.feature.onboarding.impl.flow.SourceAccess
 import com.manikant.valo.feature.onboarding.impl.flow.TourViewModel
+import com.manikant.valo.feature.onboarding.impl.sources.DataSourcesViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.AboutYouViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.AlertChoicesViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.BankingRegions
@@ -71,4 +72,5 @@ val onboardingModule: Module = module {
     viewModelOf(::AboutYouViewModel)
     viewModel { GoalViewModel(plan = get()) }
     viewModelOf(::AlertChoicesViewModel)
+    viewModel { DataSourcesViewModel(pipeline = get(), notificationApps = get()) }
 }

@@ -35,6 +35,9 @@ class InstrumentRegistry(
 
     private val byId = LinkedHashMap<String, Instrument>()
 
+    /** What says a quick-add wasn't cash, with the active packs' rail names. */
+    private val notCash = notCash(regions)
+
     /** Numbered instruments typed as accounts only because nothing said otherwise, with their issuer code. */
     private val guessed = HashMap<String, String?>()
     private val log = EvidenceLog(regions)
@@ -70,14 +73,14 @@ class InstrumentRegistry(
      * reconciler then takes the instrument from the SMS it duplicates.
      *
      * A quick-add the user typed or said (`QUICK_ADD`) is cash unless its words name something
-     * else: a card, an account, a wallet, UPI or a bank ("paid 300 by UPI").
+     * else: a card, an account, a wallet, a bank or one of the active packs' rails ("paid 300 by UPI").
      */
     fun resolve(message: RawMessage, extraction: ExtractedTransaction): InstrumentMatch {
         val cue = MessageHints.instrumentType(message.body, extraction.merchant, regions)
         val last4 = extraction.accountLast4
         val found = when {
             message.sourceType == SourceType.QUICK_ADD && last4 == null && cue == null &&
-                !NOT_CASH.containsMatchIn(MessageHints.instrumentText(message.body, extraction.merchant)) ->
+                !notCash.containsMatchIn(MessageHints.instrumentText(message.body, extraction.merchant)) ->
                 provided(InstrumentType.CASH, InstrumentNames.CASH)
 
             last4 != null -> numbered(
@@ -204,12 +207,14 @@ private val STATED_NUMBERED_TYPES =
 
 private val CARD_TYPES = setOf(InstrumentType.CREDIT_CARD, InstrumentType.DEBIT_CARD)
 
-/** Words in a quick-add that say it wasn't paid in cash (the quick-add parser's payment words among them). */
-private val NOT_CASH =
-    Regex(
-        """(?<![a-z])(?:upi|card|cc|dc|bnpl|paylater|bank|online|transfer|neft|imps|gpay|paytm|phonepe)(?![a-z])""",
-        RegexOption.IGNORE_CASE,
-    )
+/** Words in a quick-add that say it wasn't paid in cash, in any region; the packs add their rails' names. */
+private val NOT_CASH_WORDS = listOf("card", "cc", "dc", "bnpl", "paylater", "bank", "online", "transfer", "wallet")
+
+/** [NOT_CASH_WORDS] and the active packs' rail names ("UPI", "NEFT"), as whole words. */
+private fun notCash(regions: ActiveRegions): Regex {
+    val words = NOT_CASH_WORDS + regions.railNames.map { Regex.escape(it.lowercase()) }
+    return Regex("""(?<![a-z])(?:${words.joinToString("|")})(?![a-z])""", RegexOption.IGNORE_CASE)
+}
 
 /** The app name and the SMS sender code of one provider ("Pocketly", "PCKTLY") are the same provider. */
 private fun sameProvider(known: String?, key: String, type: InstrumentType): Boolean =

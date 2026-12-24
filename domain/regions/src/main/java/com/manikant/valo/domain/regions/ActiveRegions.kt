@@ -33,6 +33,8 @@ class ActiveRegions(packs: Collection<RegionPack>) {
     val moneyVerbs: List<Regex> = this.packs.mapNotNull { it.classifier.moneyVerbs }
     val reversalWords: List<Regex> = this.packs.mapNotNull { it.classifier.reversalWords }
 
+    /** The packs' rail names: UPI, NEFT… */
+    val railNames: List<String> = this.packs.flatMap { it.rails.names }.distinct()
     val handleNoise: Set<String> = this.packs.flatMapTo(linkedSetOf()) { it.rails.handleNoise }
     val referenceWords: List<Regex> = this.packs.mapNotNull { it.rails.referenceWords }
     val storedValues: List<StoredValueRail> = this.packs.mapNotNull { it.rails.storedValue }

@@ -3,11 +3,14 @@ package com.manikant.valo.shell
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
+import com.manikant.valo.core.designsystem.spotlight.LocalSpotlightTargets
+import com.manikant.valo.core.designsystem.spotlight.SpotlightTargets
 import com.manikant.valo.feature.alerts.impl.openAlert
 import com.manikant.valo.feature.assistant.impl.navigateToScamCheck
 import com.manikant.valo.feature.onboarding.api.OnboardingState
@@ -64,16 +67,21 @@ internal fun ValoApp(
     }
     val unreadAlerts by shellViewModel.unreadAlerts.collectAsStateWithLifecycle()
     val privacyMode by shellViewModel.privacyMode.collectAsStateWithLifecycle()
-    ValoShell(
-        appState = appState,
-        navigation = currentShellNavigation(),
-        privacyMode = privacyMode,
-        onPrivacyModeChange = shellViewModel::setPrivacyMode,
-        unreadAlerts = unreadAlerts,
-    ) { modifier ->
-        Box(modifier) {
-            ValoNavHost(appState = appState, startAtOnboarding = startAtOnboarding)
-            // The 3-step tour after O-14, over Home; nothing once it is done.
+    // Home's cards and the Valo button mark themselves here, so the tour can point at them.
+    val tourTargets = remember { SpotlightTargets() }
+    CompositionLocalProvider(LocalSpotlightTargets provides tourTargets) {
+        Box {
+            ValoShell(
+                appState = appState,
+                navigation = currentShellNavigation(),
+                privacyMode = privacyMode,
+                onPrivacyModeChange = shellViewModel::setPrivacyMode,
+                unreadAlerts = unreadAlerts,
+            ) { modifier ->
+                ValoNavHost(appState = appState, startAtOnboarding = startAtOnboarding, modifier = modifier)
+            }
+            // The 3-step tour after O-14, over the whole shell (the Valo button is one of its
+            // targets); nothing once it is done.
             OnboardingTour()
         }
     }

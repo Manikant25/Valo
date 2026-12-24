@@ -24,9 +24,11 @@ import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.component.ValoScaffold
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.feature.lock.api.Reauthenticator
 import com.manikant.valo.feature.settings.impl.R
 import org.koin.compose.viewmodel.koinViewModel
 import java.text.DateFormat
@@ -35,10 +37,16 @@ import java.util.Date
 
 /**
  * D-03, restoring a backup file (also the target of onboarding's *Moving from another phone?*):
- * pick the file, enter its passphrase, see what it holds, confirm, restore, restart.
+ * pick the file, enter its passphrase, see what it holds, confirm, restore, restart. Before the
+ * data is replaced the user proves it's them with [reauthenticator] (T-10); on a phone without a
+ * screen lock the confirmation after the passphrase stands in.
  */
 @Composable
-internal fun RestoreScreenRoute(onBack: () -> Unit, viewModel: RestoreViewModel = koinViewModel()) {
+internal fun RestoreScreenRoute(
+    onBack: () -> Unit,
+    reauthenticator: Reauthenticator,
+    viewModel: RestoreViewModel = koinViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -52,6 +60,7 @@ internal fun RestoreScreenRoute(onBack: () -> Unit, viewModel: RestoreViewModel 
         onRestore = viewModel::restore,
         onStartOver = viewModel::startOver,
         onRestart = { restartApp(context) },
+        reauthenticator = reauthenticator,
     )
 }
 
@@ -66,7 +75,11 @@ internal fun RestoreScreen(
     onStartOver: () -> Unit,
     onRestart: () -> Unit,
     modifier: Modifier = Modifier,
+    reauthenticator: Reauthenticator = NoScreenLockReauthenticator,
 ) {
+    var problem by remember(state) { mutableStateOf<String?>(null) }
+    val promptTitle = stringResource(R.string.restore_prompt_title)
+    val haptics = LocalValoHaptics.current
     val busy = state is RestoreState.Restoring
     // Leaving mid-restore would cancel the screen, not the database transaction; stay until it ends.
     BackHandler(enabled = busy || state is RestoreState.Done) {}
@@ -87,7 +100,19 @@ internal fun RestoreScreen(
 
                 is RestoreState.EnterPassphrase -> PassphraseStep(state, onCheck, onPickFile)
 
-                is RestoreState.Confirm -> ConfirmStep(state.summary, onRestore, onPickFile)
+                is RestoreState.Confirm -> {
+                    ConfirmStep(
+                        summary = state.summary,
+                        problem = problem,
+                        onRestore = {
+                            problem = null
+                            reauthenticator.guard(promptTitle, onExplain = {
+                                problem = it
+                            }, haptics = haptics, step = onRestore)
+                        },
+                        onPickFile = onPickFile,
+                    )
+                }
 
                 RestoreState.Restoring -> Working(stringResource(R.string.restore_restoring))
 
@@ -141,7 +166,7 @@ private fun PassphraseStep(state: RestoreState.EnterPassphrase, onCheck: (String
 }
 
 @Composable
-private fun ConfirmStep(summary: BackupSummary, onRestore: () -> Unit, onPickFile: () -> Unit) {
+private fun ConfirmStep(summary: BackupSummary, problem: String?, onRestore: () -> Unit, onPickFile: () -> Unit) {
     val numbers = NumberFormat.getIntegerInstance()
     val date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(summary.createdAtMillis))
     Text(
@@ -162,6 +187,7 @@ private fun ConfirmStep(summary: BackupSummary, onRestore: () -> Unit, onPickFil
         stringResource(if (summary.includesChat) R.string.restore_summary_chat else R.string.restore_summary_no_chat),
     )
     Banner(message = stringResource(R.string.restore_replace_warning), tone = StatusTone.Caution)
+    problem?.let { Banner(message = it, tone = StatusTone.Critical) }
     ValoButton(onClick = onRestore, modifier = Modifier.fillMaxWidth().testTag(RESTORE_CONFIRM_TAG)) {
         Text(stringResource(R.string.restore_confirm))
     }

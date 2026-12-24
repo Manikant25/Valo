@@ -2,6 +2,7 @@ package com.manikant.valo.feature.onboarding.impl.flow
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.manikant.valo.feature.onboarding.api.TourTarget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -10,11 +11,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** The 3 tour hints after O-14, in order (APP_SPEC O-14). */
-internal enum class TourStep {
-    SafeToSpend,
-    Owed,
-    AskValo,
+/** The 3 tour hints after O-14, in order (APP_SPEC O-14), each pinned to its [target]. */
+internal enum class TourStep(val target: TourTarget) {
+    SafeToSpend(TourTarget.SafeToSpend),
+    Owed(TourTarget.Owed),
+    AskValo(TourTarget.AskValo),
 }
 
 /**

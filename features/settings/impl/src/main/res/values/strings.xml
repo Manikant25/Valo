@@ -4,6 +4,8 @@
     <string name="settings_empty_title">Settings are on their way</string>
     <string name="settings_empty_body">Security, categories and rules, and your data controls will be here. For now, you can change the theme on Home.</string>
     <string name="settings_brain_entry" tools:ignore="MissingTranslation">Valo\'s brain: download, status and licence</string>
+    <string name="settings_data_sources_entry" tools:ignore="MissingTranslation">Data sources</string>
+    <string name="settings_data_sources_body" tools:ignore="MissingTranslation">What Valo reads, whether it\'s allowed to right now, and statements to import.</string>
     <string name="brain_title" tools:ignore="MissingTranslation">Valo\'s brain</string>
     <string name="brain_size" tools:ignore="MissingTranslation">One-time download: %1$s</string>
     <string name="brain_status_not_downloaded" tools:ignore="MissingTranslation">Not downloaded. Until it is, Valo Lite answers with the same money picture and alerts.</string>

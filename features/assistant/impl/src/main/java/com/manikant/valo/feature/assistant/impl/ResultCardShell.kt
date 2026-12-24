@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -42,20 +43,21 @@ import com.manikant.valo.core.ui.money.LocalNumberingStyle
 import com.manikant.valo.feature.assistant.impl.ResultCard.Direction
 
 // The frame every result card shares (K-01): title and period, the hero figure, the chart or its
-// list, and a footer with what it is based on and "How Valo got this".
+// list, and a footer with what it is based on, "How Valo got this" and Share (D-05).
 
 /**
  * A result card. [hero] is the figure the eye goes to; [chart] the picture of the figures, and
  * [table] the same figures as a list, so a chart is never the only way to read a number (APP_SPEC
  * §10.8): the switch in the footer flips between them. [extra] stays under either view (status
- * pills, notes). [transactions] and [coveragePercent] fill the footer's basis line.
+ * pills, notes). [transactions] and [coveragePercent] fill the footer's basis line. [frame] carries
+ * the footer's actions; drawn for a shared picture ([CardFrame.forImage]) the card shows its chart
+ * and basis line without buttons.
  */
 @Composable
 internal fun ResultCardShell(
     title: String,
     period: String,
-    onHowValoGotThis: (() -> Unit)?,
-    modifier: Modifier = Modifier,
+    frame: CardFrame,
     hero: (@Composable () -> Unit)? = null,
     table: List<TableLine> = emptyList(),
     transactions: Int? = null,
@@ -64,18 +66,26 @@ internal fun ResultCardShell(
     chart: @Composable () -> Unit,
 ) {
     var asList by rememberSaveable { mutableStateOf(false) }
-    ValoCard(modifier.fillMaxWidth()) {
+    val listShown = asList && table.isNotEmpty() && !frame.forImage
+    ValoCard(frame.modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md)) {
             CardTitle(title, period)
             hero?.invoke()
-            if (asList && table.isNotEmpty()) TableView(table) else chart()
+            if (listShown) TableView(table) else chart()
             extra?.invoke()
             CardFooter(
                 transactions = transactions,
                 coveragePercent = coveragePercent,
-                onHowValoGotThis = onHowValoGotThis,
-                asList = asList.takeIf { table.isNotEmpty() },
-                onToggle = { asList = !asList },
+                actions = if (frame.forImage) {
+                    null
+                } else {
+                    FooterActions(
+                        onHowValoGotThis = frame.onHowValoGotThis,
+                        onShare = frame.onShare,
+                        asList = asList.takeIf { table.isNotEmpty() },
+                        onToggle = { asList = !asList },
+                    )
+                },
             )
         }
     }
@@ -144,14 +154,16 @@ private fun TableView(lines: List<TableLine>) {
     }
 }
 
+/** The footer's buttons; [asList] is null when the card has no list view. */
+private class FooterActions(
+    val onHowValoGotThis: (() -> Unit)?,
+    val onShare: (() -> Unit)?,
+    val asList: Boolean?,
+    val onToggle: () -> Unit,
+)
+
 @Composable
-private fun CardFooter(
-    transactions: Int?,
-    coveragePercent: Int?,
-    onHowValoGotThis: (() -> Unit)?,
-    asList: Boolean?,
-    onToggle: () -> Unit,
-) {
+private fun CardFooter(transactions: Int?, coveragePercent: Int?, actions: FooterActions?) {
     Column {
         HorizontalDivider(color = ValoTheme.colors.border.subtle)
         val basis = listOfNotNull(
@@ -172,24 +184,40 @@ private fun CardFooter(
                 Caption(basis.joinToString(" · "))
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            onHowValoGotThis?.let {
-                TextButton(onClick = it) {
-                    Text(stringResource(R.string.assistant_how), style = ValoTheme.typography.labelLg)
-                }
+        if (actions != null) FooterButtons(actions)
+    }
+}
+
+@Composable
+private fun FooterButtons(actions: FooterActions) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        actions.onHowValoGotThis?.let {
+            TextButton(onClick = it) {
+                Text(stringResource(R.string.assistant_how), style = ValoTheme.typography.labelLg)
             }
-            Spacer(Modifier.weight(1f))
-            if (asList != null) {
-                IconButton(onClick = onToggle) {
-                    Icon(
-                        painterResource(if (asList) R.drawable.ic_valo_chart else R.drawable.ic_valo_list),
-                        contentDescription = stringResource(
-                            if (asList) R.string.assistant_card_show_chart else R.string.assistant_card_show_list,
-                        ),
-                        tint = ValoTheme.colors.accent.primary,
-                        modifier = Modifier.size(ICON),
-                    )
-                }
+        }
+        Spacer(Modifier.weight(1f))
+        actions.onShare?.let {
+            IconButton(onClick = it, modifier = Modifier.testTag(CARD_SHARE_TAG)) {
+                Icon(
+                    painterResource(com.manikant.valo.core.ui.R.drawable.ic_valo_share),
+                    contentDescription = stringResource(R.string.assistant_card_share),
+                    tint = ValoTheme.colors.accent.primary,
+                    modifier = Modifier.size(ICON),
+                )
+            }
+        }
+        val asList = actions.asList
+        if (asList != null) {
+            IconButton(onClick = actions.onToggle) {
+                Icon(
+                    painterResource(if (asList) R.drawable.ic_valo_chart else R.drawable.ic_valo_list),
+                    contentDescription = stringResource(
+                        if (asList) R.string.assistant_card_show_chart else R.string.assistant_card_show_list,
+                    ),
+                    tint = ValoTheme.colors.accent.primary,
+                    modifier = Modifier.size(ICON),
+                )
             }
         }
     }
@@ -249,6 +277,8 @@ internal fun ResultCard.Shown.chartValue(): ChartValue {
 
 /** An amount's size for a mark, never shown: its absolute value, 0 when it doesn't read back. */
 internal val ResultCard.Shown.weight: Float get() = minor?.let { kotlin.math.abs(it).toFloat() } ?: 0f
+
+internal const val CARD_SHARE_TAG = "result_card_share"
 
 private const val PERCENT = 100f
 private val COVERAGE_WIDTH = 36.dp

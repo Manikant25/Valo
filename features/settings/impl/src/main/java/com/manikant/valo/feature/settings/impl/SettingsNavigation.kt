@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.manikant.valo.feature.lock.api.Reauthenticator
 import com.manikant.valo.feature.settings.api.BackupRoute
 import com.manikant.valo.feature.settings.api.BrainRoute
 import com.manikant.valo.feature.settings.api.DeleteEverythingRoute
@@ -33,20 +34,26 @@ import org.koin.compose.viewmodel.koinViewModel
  * ([SendFeedbackRoute], opened with [onOpenFeedback], usually [navigateToSendFeedback]). [onNavigate] opens one of this
  * feature's routes (`:app` passes the NavController's `navigate`). `:app` passes
  * [securitySection] (T-04, from the lock feature) and, in debug builds only, [developerEntry]
- * (the card that opens T-11 Developer). Onboarding can open [RestoreBackupRoute] directly.
+ * (the card that opens T-11 Developer), and [onOpenDataSources] (C-04 Data sources, from
+ * onboarding). Onboarding can open [RestoreBackupRoute] directly.
+ * [reauthenticator] (from the lock feature) asks for the fingerprint, face or screen lock before a
+ * restore replaces the data and before Delete everything (T-10).
  */
 fun NavGraphBuilder.settingsScreen(
     onBack: () -> Unit,
     onNavigate: (Any) -> Unit,
+    reauthenticator: @Composable () -> Reauthenticator,
     onOpenBrain: (() -> Unit)? = null,
     securitySection: (@Composable () -> Unit)? = null,
     onOpenFeedback: (() -> Unit)? = null,
     developerEntry: (@Composable () -> Unit)? = null,
+    onOpenDataSources: (() -> Unit)? = null,
 ) {
     composable<SettingsRoute> {
         SettingsScreen(
             onBack = onBack,
             onOpenBrain = onOpenBrain,
+            onOpenDataSources = onOpenDataSources,
             onOpenYourData = { onNavigate(YourDataRoute) },
             securitySection = securitySection,
             onOpenFeedback = onOpenFeedback,
@@ -75,9 +82,11 @@ fun NavGraphBuilder.settingsScreen(
         )
     }
     composable<BackupRoute> { BackupScreenRoute(onBack = onBack) }
-    composable<RestoreBackupRoute> { RestoreScreenRoute(onBack = onBack) }
+    composable<RestoreBackupRoute> { RestoreScreenRoute(onBack = onBack, reauthenticator = reauthenticator()) }
     composable<ExportRoute> { ExportScreenRoute(onBack = onBack) }
-    composable<DeleteEverythingRoute> { DeleteEverythingScreenRoute(onBack = onBack) }
+    composable<DeleteEverythingRoute> {
+        DeleteEverythingScreenRoute(onBack = onBack, reauthenticator = reauthenticator())
+    }
     composable<SendFeedbackRoute> {
         val viewModel: SendFeedbackViewModel = koinViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()

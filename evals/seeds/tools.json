@@ -233,6 +233,7 @@
     {
       "name": "get_unexplained_outflows",
       "returns": "ATM cash, stored-value and wallet top-ups not yet accounted for",
+      "hint": "untracked",
       "args": {
         "range": {
           "type": "enum",
