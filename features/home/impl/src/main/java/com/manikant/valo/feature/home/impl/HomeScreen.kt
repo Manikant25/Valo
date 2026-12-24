@@ -38,9 +38,13 @@ import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.character.ValoMood
 import com.manikant.valo.core.designsystem.character.valoLandingSpot
 import com.manikant.valo.core.designsystem.component.EmptyState
+import com.manikant.valo.core.designsystem.component.EmptyStateArt
 import com.manikant.valo.core.designsystem.component.LocalBarsPadding
 import com.manikant.valo.core.designsystem.component.SkeletonCard
 import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.spotlight.spotlightTarget
@@ -88,8 +92,8 @@ internal fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(gap),
         ) {
             when (state) {
-                HomeUiState.Loading -> Cards(twoColumns, first = { LoadingColumn(FIRST_COLUMN_LINES) }) {
-                    LoadingColumn(SECOND_COLUMN_LINES)
+                HomeUiState.Loading -> Cards(twoColumns, first = { LoadingColumn(FIRST_COLUMN_LINES, 0) }) {
+                    LoadingColumn(SECOND_COLUMN_LINES, FIRST_COLUMN_LINES.size)
                 }
 
                 HomeUiState.Empty -> EmptyState(
@@ -98,19 +102,31 @@ internal fun HomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag(HOME_EMPTY_TAG),
+                    art = EmptyStateArt.ValoOnDisc,
                 )
 
                 is HomeUiState.Ready -> ReadyCards(state, twoColumns, onOpenCoverage, onReportNumber)
             }
             if (state !is HomeUiState.Loading) {
-                ThemeCard(theme = theme, onThemeSelected = onThemeSelected, modifier = Modifier.fillMaxWidth())
+                ThemeCard(
+                    theme = theme,
+                    onThemeSelected = onThemeSelected,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .riseIn(
+                            index = if (state is HomeUiState.Empty) EMPTY_THEME_CARD_INDEX else READY_THEME_CARD_INDEX,
+                        ),
+                )
                 developerEntry?.invoke()
             }
         }
     }
 }
 
-/** The money map: the period, then the cards in one or two columns. */
+/**
+ * The money map: the period, then the cards in one or two columns, rising in one after another
+ * in reading order (#211).
+ */
 @Composable
 private fun ReadyCards(
     state: HomeUiState.Ready,
@@ -128,20 +144,22 @@ private fun ReadyCards(
                 asOfLabel = dayAndMonth(state.snapshot.period.endInclusive),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .spotlightTarget(TourTarget.SafeToSpend),
+                    .spotlightTarget(TourTarget.SafeToSpend)
+                    .riseIn(index = 1),
             )
-            SpentCard(state.snapshot, onOpenCoverage, Modifier.fillMaxWidth())
+            SpentCard(state.snapshot, onOpenCoverage, Modifier.fillMaxWidth().riseIn(index = 2))
         },
     ) {
         OwedCard(
             state.snapshot.owed,
             Modifier
                 .fillMaxWidth()
-                .spotlightTarget(TourTarget.Owed),
+                .spotlightTarget(TourTarget.Owed)
+                .riseIn(index = 3),
         )
-        CategoriesCard(state.snapshot.spent, Modifier.fillMaxWidth(), shareable = true)
+        CategoriesCard(state.snapshot.spent, Modifier.fillMaxWidth().riseIn(index = 4), shareable = true)
     }
-    HomeNumberReport(state, onReportNumber, Modifier.fillMaxWidth())
+    HomeNumberReport(state, onReportNumber, Modifier.fillMaxWidth().riseIn(index = 5))
 }
 
 /** Two columns side by side, or the second under the first. */
@@ -166,11 +184,14 @@ private fun Cards(
 }
 
 @Composable
-private fun ColumnScope.LoadingColumn(lines: List<Int>) {
-    lines.forEach { SkeletonCard(Modifier.fillMaxWidth(), lines = it) }
+private fun ColumnScope.LoadingColumn(lines: List<Int>, firstIndex: Int) {
+    lines.forEachIndexed { i, count -> SkeletonCard(Modifier.fillMaxWidth().riseIn(firstIndex + i), lines = count) }
 }
 
-/** The Home header: Valo at companion size, where the splash's coin lands, and the period. */
+/**
+ * The Home header: Valo at companion size, where the splash's coin lands, and the period in the
+ * primary text colour (#211: brand ink is for marks, not headings).
+ */
 @Composable
 private fun PeriodHeader(snapshot: HomeSnapshot) {
     val month = monthName(snapshot.period.start)
@@ -188,7 +209,7 @@ private fun PeriodHeader(snapshot: HomeSnapshot) {
                 text = if (snapshot.isCurrentMonth) stringResource(R.string.home_period_current, month) else month,
                 modifier = Modifier.semantics { heading() },
                 style = ValoTheme.typography.headlineSm,
-                color = ValoTheme.colors.brand.ink,
+                color = ValoTheme.colors.content.primary,
             )
             if (!snapshot.isCurrentMonth) Caption(stringResource(R.string.home_period_latest, month))
         }
@@ -202,17 +223,22 @@ private fun ThemeCard(
     onThemeSelected: (ThemePreference) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = LocalValoHaptics.current
     ValoCard(modifier) {
         Text(
             text = stringResource(R.string.home_theme_title),
             style = ValoTheme.typography.titleMd,
         )
-        Spacer(Modifier.height(ValoTheme.spacing.md))
+        Spacer(Modifier.height(ValoTheme.spacing.lg))
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             THEME_OPTIONS.forEachIndexed { index, (option, label) ->
                 SegmentedButton(
                     selected = option == theme,
-                    onClick = { onThemeSelected(option) },
+                    onClick = {
+                        // A selection: the tick, only when it changes.
+                        if (option != theme) haptics.perform(ValoHapticEvent.Tick)
+                        onThemeSelected(option)
+                    },
                     shape = SegmentedButtonDefaults.itemShape(index = index, count = THEME_OPTIONS.size),
                 ) {
                     Text(stringResource(label))
@@ -234,6 +260,10 @@ internal const val HOME_EMPTY_TAG = "home-empty"
 
 /** Medium width (600 dp) and up: the Fold4's inner screen, tablets. */
 private val TWO_COLUMN_WIDTH = 600.dp
+
+/** Where the Appearance card comes in the rise-in order: after the empty state's words, or the cards. */
+private const val EMPTY_THEME_CARD_INDEX = 3
+private const val READY_THEME_CARD_INDEX = 6
 
 /** Skeleton lines per card, shaped like the cards they stand in for. */
 private val FIRST_COLUMN_LINES = listOf(4, 5)
