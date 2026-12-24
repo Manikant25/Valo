@@ -26,8 +26,7 @@ internal fun RecurringCard(card: ResultCard.Recurring, frame: CardFrame) {
     ResultCardShell(
         title = pluralStringResource(R.plurals.assistant_card_recurring, card.activeCount, card.activeCount),
         period = "",
-        onHowValoGotThis = frame.onHowValoGotThis,
-        modifier = frame.modifier,
+        frame = frame,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
             card.items.forEachIndexed { i, item ->
@@ -61,8 +60,7 @@ internal fun RefundsCard(card: ResultCard.Refunds, frame: CardFrame) {
     ResultCardShell(
         title = title,
         period = "",
-        onHowValoGotThis = frame.onHowValoGotThis,
-        modifier = frame.modifier,
+        frame = frame,
         hero = if (card.items.isEmpty()) {
             null
         } else {
@@ -134,8 +132,7 @@ internal fun TransactionsCard(card: ResultCard.Transactions, frame: CardFrame) {
     ResultCardShell(
         title = pluralStringResource(R.plurals.assistant_card_matching, card.matching, card.matching),
         period = card.period,
-        onHowValoGotThis = frame.onHowValoGotThis,
-        modifier = frame.modifier,
+        frame = frame,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
             if (card.rows.isEmpty()) Caption(stringResource(R.string.assistant_card_none_found))
@@ -177,8 +174,7 @@ internal fun AvoidableCostsCard(card: ResultCard.AvoidableCosts, frame: CardFram
     ResultCardShell(
         title = title,
         period = card.period,
-        onHowValoGotThis = frame.onHowValoGotThis,
-        modifier = frame.modifier,
+        frame = frame,
         hero = { Hero(card.total, stringResource(R.string.assistant_card_hero_in_all)) },
         table = marks.map { TableLine(it.label, it.value) },
     ) {
@@ -201,8 +197,7 @@ internal fun UnexplainedCard(card: ResultCard.Unexplained, frame: CardFrame) {
     ResultCardShell(
         title = title,
         period = card.period,
-        onHowValoGotThis = frame.onHowValoGotThis,
-        modifier = frame.modifier,
+        frame = frame,
         hero = { Hero(card.total, stringResource(R.string.assistant_card_hero_unexplained)) },
         table = card.items.flatMap { gap ->
             listOf(
@@ -279,8 +274,7 @@ internal fun BalanceChangeCard(card: ResultCard.BalanceChange, frame: CardFrame)
     ResultCardShell(
         title = title,
         period = card.period,
-        onHowValoGotThis = frame.onHowValoGotThis,
-        modifier = frame.modifier,
+        frame = frame,
         hero = { Hero(card.moneyOut, stringResource(R.string.assistant_card_hero_went_out)) },
         table = listOf(TableLine(inLabel, card.moneyIn.chartValue()), TableLine(outLabel, card.moneyOut.chartValue())) +
             marks.map { TableLine(it.label, it.value) },
@@ -314,15 +308,14 @@ internal fun CutCard(card: ResultCard.Cut, frame: CardFrame) {
     ResultCardShell(
         title = title,
         period = "",
-        onHowValoGotThis = frame.onHowValoGotThis,
-        modifier = frame.modifier,
+        frame = frame,
         hero = { Hero(card.monthlySaving, stringResource(R.string.assistant_card_hero_saved)) },
         table = listOfNotNull(
             TableLine(stringResource(R.string.assistant_card_cut), card.monthlySaving.chartValue()),
             TableLine(spent, card.spentIn90Days.chartValue()),
             percent?.let { TableLine(stringResource(R.string.assistant_card_cut_percent), it) },
         ),
-        extra = { Caption(stringResource(R.string.assistant_card_cut_from, card.spentIn90Days.text)) },
+        extra = { Caption(stringResource(R.string.assistant_card_cut_from, card.spentIn90Days.inSentence())) },
     ) {
         val share = (card.percent ?: 0).coerceIn(0, FULL).toFloat()
         StackedBars(

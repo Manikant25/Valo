@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- D-05 Share a chart (APP_SPEC §8.9). English only for now. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="share_chart_title">Share this chart</string>
+    <string name="share_chart_preview">Preview of the image to share</string>
+    <string name="share_chart_show_amounts">Show amounts</string>
+    <string name="share_chart_show_amounts_body">Off: only the shape of the chart, no amounts.</string>
+    <string name="share_chart_show_names">Show names</string>
+    <string name="share_chart_show_names_body">Off: merchants, payees and accounts are left out.</string>
+    <string name="share_chart_footer">Made with Valo</string>
+    <string name="share_chart_footer_switch">“Made with Valo” footer</string>
+    <string name="share_chart_send">Share image</string>
+    <string name="share_chart_failed">Couldn\'t make the image. Try again.</string>
+    <string name="share_chart_note">The image is made on your phone. You choose the app it goes to.</string>
+</resources>

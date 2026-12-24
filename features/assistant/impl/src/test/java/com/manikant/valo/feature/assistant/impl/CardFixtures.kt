@@ -23,6 +23,15 @@ internal object CardFixtures {
         """{"range": "this_month", "view": "spent", "group_by": "category"}""",
     )
 
+    val byMerchant = done(
+        "get_total_spend",
+        """{"currency": "INR", "period": "1 Dec – 31 Dec", "view": "spent", "total": "₹9,420",
+           "transaction_count": 12,
+           "by_merchant": [{"name": "Corner Bakery", "amount": "₹5,120"}, {"name": "Lumen Books", "amount": "₹3,100"},
+                           {"name": "3 others", "amount": "₹1,200"}]}""",
+        """{"range": "this_month", "view": "spent", "group_by": "merchant"}""",
+    )
+
     val compare = done(
         "compare_periods",
         """{"currency": "INR", "view": "spent", "period_a": "1 Dec – 31 Dec", "total_a": "₹64,455.67",
@@ -50,6 +59,16 @@ internal object CardFixtures {
         """{"currency": "INR", "per_day": "₹25,093", "available_until_payday": "₹7,77,910.20", "days_left": 31,
            "payday": "31 Jan 2027", "held": "₹8,21,735.55", "card_bills": "₹17,559.85", "other_bills": "₹26,265.50",
            "some_balances_unknown": true}""",
+    )
+    val safeShort = done(
+        "get_safe_to_spend",
+        """{"currency": "INR", "per_day": "₹0", "available_until_payday": "₹0", "days_left": 6, "payday": "31 Jan 2027",
+           "held": "₹4,210", "card_bills": "₹9,800", "other_bills": "₹1,150", "shortfall": "₹6,740"}""",
+    )
+    val affordAbroad = done(
+        "check_affordability",
+        """{"currency": "INR", "price": "€90", "price_in_home_currency": "₹8,370", "affordable": true,
+           "available_until_payday_after": "₹52,630", "per_day_after": "₹1,697", "days_left": 31}""",
     )
     val afford = done(
         "check_affordability",

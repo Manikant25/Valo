@@ -23,7 +23,9 @@ import com.manikant.valo.core.designsystem.component.ValoNavRail
 import com.manikant.valo.core.designsystem.component.ValoNavRailCentre
 import com.manikant.valo.core.designsystem.component.ValoNavRailItem
 import com.manikant.valo.core.designsystem.component.ValoTopBar
+import com.manikant.valo.core.designsystem.spotlight.spotlightTarget
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.feature.onboarding.api.TourTarget
 import com.manikant.valo.navigation.TopLevelDestination
 import com.manikant.valo.navigation.ValoAppState
 
@@ -93,7 +95,12 @@ private fun SectionsBottomBar(current: TopLevelDestination, onSelect: (TopLevelD
             val label = stringResource(section.label)
             val icon = section.icon
             if (icon == null) {
-                ValoBottomBarCentre(selected = selected, onClick = { onSelect(section) }, label = label)
+                ValoBottomBarCentre(
+                    selected = selected,
+                    onClick = { onSelect(section) },
+                    label = label,
+                    modifier = Modifier.spotlightTarget(TourTarget.AskValo),
+                )
             } else {
                 ValoBottomBarItem(
                     selected = selected,
@@ -116,6 +123,7 @@ private fun SectionsRail(current: TopLevelDestination, onSelect: (TopLevelDestin
                 selected = current == centre,
                 onClick = { onSelect(centre) },
                 label = stringResource(centre.label),
+                modifier = Modifier.spotlightTarget(TourTarget.AskValo),
             )
         },
     ) {

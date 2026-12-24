@@ -85,6 +85,20 @@ internal class ToolScope(private val ledger: ToolLedger) {
     /** Whether any transaction in the ledger is at [name], as a merchant filter would match it. */
     fun anyAt(name: String): Boolean = snapshot.transactions.any { merchantMatches(it, name) }
 
+    /**
+     * The name the user knows the merchant [text] names by: one whose name matches it as a merchant
+     * filter would, or only one named exactly [text] when [exact]. `null` when no payment was there.
+     */
+    fun merchantNamed(text: String, exact: Boolean): String? {
+        val wanted = normalize(ledger.merchantAliases[text] ?: text)
+        if (wanted.isEmpty()) return null
+        return snapshot.transactions.firstNotNullOfOrNull { txn ->
+            val known = txn.merchantId?.let(ledger.names::get) ?: Payees.name(txn)
+            val candidates = listOfNotNull(txn.merchantId, known, Payees.name(txn)).map(::normalize)
+            known.takeIf { candidates.any { it == wanted || (!exact && it.startsWith(wanted)) } }
+        }
+    }
+
     fun categoryOf(txn: Transaction): String = SpendEngine(snapshot).categoryOf(txn)
 
     fun channelOf(txn: Transaction): SpendChannel = SpendChannel.of(snapshot.typeOf(txn))

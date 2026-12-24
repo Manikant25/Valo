@@ -18,6 +18,7 @@ import com.manikant.valo.core.designsystem.component.LocalPrivacyMode
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.domain.tools.ToolOutcome
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -104,5 +105,23 @@ class ResultCardViewsTest {
         rule.onNodeWithText("₹64,455.67", useUnmergedTree = true).assertDoesNotExist()
         rule.onNodeWithText("₹25,093", useUnmergedTree = true).assertDoesNotExist()
         rule.onNodeWithContentDescription("Rent: Amount hidden").assertExists()
+    }
+
+    @Test
+    fun `in privacy mode no amount shows inside a sentence or pill either`() {
+        show(listOf(card(CardFixtures.compare), card(CardFixtures.owed), card(CardFixtures.cut)), hidden = true)
+        rule.onNodeWithText("14% less", useUnmergedTree = true).assertExists()
+        listOf("₹10,253", "₹17,559.85", "₹10,230").forEach {
+            rule.onAllNodesWithText(it, substring = true, useUnmergedTree = true).assertCountEquals(0)
+        }
+    }
+
+    @Test
+    fun `a comparison's change keeps its share and loses its amount`() {
+        assertEquals("14% less", maskedChange("₹10,253 less (14%)"))
+        assertEquals("3% more", maskedChange("€1.234,50 more (3%)"))
+        assertEquals("more", maskedChange("$2,000 more"))
+        assertEquals("the same", maskedChange("the same"))
+        assertNull(maskedChange("up by ₹2,000"))
     }
 }

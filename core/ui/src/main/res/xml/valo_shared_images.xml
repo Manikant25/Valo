@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- D-05: only the cache folder of chart images is shared, never the database or other files. -->
+<paths>
+    <cache-path
+        name="charts"
+        path="shared_charts/" />
+</paths>
