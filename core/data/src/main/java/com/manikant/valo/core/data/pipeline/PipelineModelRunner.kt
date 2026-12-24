@@ -24,7 +24,8 @@ import kotlinx.coroutines.withContext
  * applied, so work stopped half way resumes without asking again. Only one run at a time.
  */
 internal class PipelineModelRunner(
-    private val lock: Mutex,
+    /** The repository's gate: answers are applied through it, so a restore holds them back. */
+    private val gate: PipelineGate,
     private val holder: PipelineStateHolder,
     private val model: ExtractionModelHost,
     private val answers: ModelAnswerStore,
@@ -33,6 +34,7 @@ internal class PipelineModelRunner(
     /** The repository's current session; read under [lock] only. */
     private val session: () -> PipelineSession,
 ) {
+    private val lock = gate.lock
     private val runLock = Mutex()
 
     private class Waiting(val session: PipelineSession, val id: String, val request: ExtractionRequest)
@@ -130,7 +132,7 @@ internal class PipelineModelRunner(
         }
     }
 
-    private suspend fun apply(waiting: Waiting, answer: LlmExtraction?) = lock.withLock {
+    private suspend fun apply(waiting: Waiting, answer: LlmExtraction?) = gate.write {
         withContext(workDispatcher) {
             val current = session()
             if (current !== waiting.session) return@withContext

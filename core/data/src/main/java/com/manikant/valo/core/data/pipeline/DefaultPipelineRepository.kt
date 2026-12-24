@@ -35,7 +35,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
@@ -77,10 +76,12 @@ internal class DefaultPipelineRepository(
     private val regions: RegionPackSource = RegionPackSource.NONE,
     /** The packs the generator's personas were written for: personas are read with these, whatever is active. */
     private val fixtureRegions: ActiveRegions = ActiveRegions.NONE,
+    /** Closed by a restore, so nothing here writes over the restored data before the restart. */
+    private val gate: PipelineGate = PipelineGate(),
 ) : PipelineRepository {
 
     private val fixtures = PersonaFixtureReader(fixtureFiles, fixtureRegions)
-    private val lock = Mutex()
+    private val lock = gate.lock
     private val ready = CompletableDeferred<Unit>()
     private var session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), ActiveRegions.NONE)
     private val holder = PipelineStateHolder(store, homeCurrency)
@@ -89,7 +90,7 @@ internal class DefaultPipelineRepository(
     private var restoredFixture = false
 
     private val modelRunner =
-        PipelineModelRunner(lock, holder, model, answers, workDispatcher, nanoTime) { session }
+        PipelineModelRunner(gate, holder, model, answers, workDispatcher, nanoTime) { session }
 
     override val state: StateFlow<PipelineState> = holder.state
 
@@ -335,10 +336,13 @@ internal class DefaultPipelineRepository(
         holder.reset(PipelineState(ledger = LedgerView.empty(homeCurrency.homeCurrency())))
     }
 
-    /** Waits for the restore, then runs [block] under the lock on the work dispatcher, showing [kind] meanwhile. */
+    /**
+     * Waits for the restore, then runs [block] under the lock on the work dispatcher, showing [kind]
+     * meanwhile. While the [gate] is closed (a backup is being restored) it waits.
+     */
     private suspend fun <T> change(kind: ActivityKind, block: suspend () -> T): T {
         ready.await()
-        return lock.withLock {
+        return gate.write {
             withContext(workDispatcher) {
                 holder.progress(kind, 0)
                 try {
@@ -356,7 +360,7 @@ internal class DefaultPipelineRepository(
      * is traced, and the ledger is rebuilt by the next backfill, import or review.
      */
     private suspend fun onLive(message: RawMessage) {
-        val waits = lock.withLock {
+        val waits = gate.write {
             withContext(workDispatcher) {
                 when (session.kind) {
                     SessionKind.FIXTURE -> holder.skipLive()
