@@ -11,11 +11,13 @@ import com.manikant.valo.core.database.InMemoryPlanStore
 import com.manikant.valo.core.model.Budget
 import com.manikant.valo.core.model.Goal
 import com.manikant.valo.core.model.GoalTracking
+import com.manikant.valo.core.model.MoneyMonth
 import com.manikant.valo.core.model.WishStatus
 import com.manikant.valo.domain.engines.GoalStatus
 import com.manikant.valo.domain.engines.PayMethod
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -25,6 +27,8 @@ import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,7 +53,9 @@ class PlanRepositoryTest {
         tracking = GoalTracking.VIRTUAL_ENVELOPE,
     )
 
-    private fun TestScope.repository(): Pair<DefaultPipelineRepository, DefaultPlanRepository> {
+    private fun TestScope.repository(
+        moneyMonth: MoneyMonth = MoneyMonth.CALENDAR,
+    ): Pair<DefaultPipelineRepository, DefaultPlanRepository> {
         val pipeline = DefaultPipelineRepository(
             regions = INDIA_PACKS,
             fixtureRegions = INDIA,
@@ -68,6 +74,7 @@ class PlanRepositoryTest {
             clock = clock,
             scope = backgroundScope,
             workDispatcher = StandardTestDispatcher(testScheduler),
+            moneyMonth = flowOf(moneyMonth),
             newId = { "id-${ids++}" },
         )
         return pipeline to plan
@@ -109,6 +116,33 @@ class PlanRepositoryTest {
         val whatIf = snapshot.whatIf("trip", category, 30)
         assertNotNull(whatIf)
         assertTrue(checkNotNull(whatIf?.projectedDate) <= checkNotNull(progress.projectedDate))
+    }
+
+    @Test
+    fun `budgets run on pay cycles when the money month is payday to payday`() = runTest {
+        val (pipeline, plan) = repository(MoneyMonth.PAYDAY_TO_PAYDAY)
+        pipeline.loadPersona("salaried")
+        runCurrent()
+        plan.saveBudget(Budget("groceries", Money.ofMajor(5_000, Currency.INR)))
+        runCurrent()
+
+        val pace = plan.ready().budgets.single()
+        assertTrue(pace.payCycle)
+        assertTrue(pace.month.start <= LocalDate(2026, 12, 11) && LocalDate(2026, 12, 11) <= pace.month.endInclusive)
+        assertNotEquals(LocalDate(2026, 12, 1), pace.month.start)
+    }
+
+    @Test
+    fun `budgets stay on calendar months without the payday money month`() = runTest {
+        val (pipeline, plan) = repository()
+        pipeline.loadPersona("salaried")
+        runCurrent()
+        plan.saveBudget(Budget("groceries", Money.ofMajor(5_000, Currency.INR)))
+        runCurrent()
+
+        val pace = plan.ready().budgets.single()
+        assertFalse(pace.payCycle)
+        assertEquals(LocalDate(2026, 12, 1), pace.month.start)
     }
 
     @Test
