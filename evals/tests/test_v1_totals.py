@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from evals.tests.helpers import PERSONAS
+from evals.tests.helpers import V1_PERSONAS
 from evals.tests.test_ledger import _walk_numbers
 
 CASH_LIKE = {"BANK_ACCOUNT", "UPI_LITE", "WALLET", "CASH"}
@@ -60,7 +60,7 @@ def _recompute(L: dict, messages: list[dict], statements: list[dict]) -> dict[st
 
 
 def test_totals_match_an_independent_recomputation(v1_ledgers, v1_messages, v1_statements, v1_totals):
-    for p in PERSONAS:
+    for p in V1_PERSONAS:
         T = v1_totals[p]
         assert [m["month"] for m in T["months"]] == MONTHS
         ref = _recompute(v1_ledgers[p], v1_messages[p], v1_statements[p])
@@ -79,7 +79,7 @@ def test_totals_match_an_independent_recomputation(v1_ledgers, v1_messages, v1_s
 
 
 def test_owed_and_balances(v1_ledgers, v1_statements, v1_totals):
-    for p in PERSONAS:
+    for p in V1_PERSONAS:
         L, T = v1_ledgers[p], v1_totals[p]
         inst = {i["id"]: i for i in L["instruments"]}
         owed_ids = sorted(k for k, i in inst.items() if i["type"] in OWED)
@@ -104,7 +104,7 @@ def test_owed_and_balances(v1_ledgers, v1_statements, v1_totals):
 
 
 def test_year_is_the_sum_of_months(v1_totals):
-    for p in PERSONAS:
+    for p in V1_PERSONAS:
         T = v1_totals[p]
         y, ms = T["year"], T["months"]
         _walk_numbers(T)
@@ -123,7 +123,7 @@ def test_year_is_the_sum_of_months(v1_totals):
 def test_rules_that_g2_depends_on(v1_ledgers, v1_totals):
     """Moves between own instruments never change Spent; card spend is in Spent
     in its month but reaches Cash flow only through the bill payment."""
-    for p in PERSONAS:
+    for p in V1_PERSONAS:
         L = v1_ledgers[p]
         inst = {i["id"]: i["type"] for i in L["instruments"]}
         for m in v1_totals[p]["months"]:

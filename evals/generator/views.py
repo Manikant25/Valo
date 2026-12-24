@@ -32,6 +32,11 @@ Spent by merchant, as of a day (not stored; the evals ask it per question):
   closing that day isn't out yet). So a sum over debits alone, or over every
   captured entry, isn't what a tool answers; refunds and late statements move it.
 
+Foreign currencies: every amount here is in rupees. A card spend abroad
+counts at the rupee amount the card bills (the entry's amount_paise; its
+`fx` field has the currency amount and the rate), and the cross-currency
+markup is a FEE like any other.
+
 Owed (credit cards and BNPL, until paid):
   end of month = outstanding after the month's last entry (negative is a
   credit balance); charged = debits, repaid = CARD_BILL_PAYMENT credits,
@@ -44,7 +49,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
 from .ledger import ASSET_TYPES, LIABILITY_TYPES
-from .statements import STATEMENT_TYPES, months
+from .statements import has_statements, months
 
 SPENDING_DEBIT_KINDS = ("PURCHASE", "EMI", "FEE", "INTEREST")
 CASH_OUT_KINDS = SPENDING_DEBIT_KINDS + ("CARD_BILL_PAYMENT",)
@@ -61,7 +66,7 @@ def capture_sources(ledger: dict, messages: list[dict]) -> dict[str, list[str]]:
         for tid in m["ledger_ids"]:
             src[tid].add(m["channel"])
     for e in ledger["transactions"]:
-        if inst[e["instrument_id"]]["type"] in STATEMENT_TYPES:
+        if has_statements(inst[e["instrument_id"]]):
             src[e["id"]].add("statement")
     return {k: sorted(v) for k, v in src.items()}
 

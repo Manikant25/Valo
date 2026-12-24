@@ -44,6 +44,8 @@ SPECIAL_CASES = {
     "otp": "OTP (noise)",
     "promo": "promotion (noise)",
     "scam": "scam (noise)",
+    "fx_card_spend": "card spend abroad in a foreign currency, billed in rupees at the day's rate",
+    "fx_markup": "cross-currency markup charged on a foreign card spend",
 }
 
 
@@ -71,10 +73,14 @@ def counts(ledger: dict, messages: list[dict], sources: dict[str, list[str]]) ->
             c["refund_full" if e["amount_paise"] == orig["amount_paise"] else "refund_partial"] += 1
         elif k == "EMI":
             c["emi_nach" if e["channel"] == "nach" else "emi_card"] += 1
+        elif k == "FEE" and e.get("fx_markup_of"):
+            c["fx_markup"] += 1
         elif k == "FEE":
             c["fee_card" if typ(e) == "CREDIT_CARD" else "fee_bank"] += 1
         elif k == "INTEREST":
             c["interest_card" if typ(e) == "CREDIT_CARD" else "interest_bank"] += 1
+        if e.get("fx"):
+            c["fx_card_spend"] += 1
         if e["mandate_id"]:
             c["autopay_debit"] += 1
         if typ(e) == "CREDIT_CARD" and e["channel"] == "upi" and e["kind"] == "PURCHASE":
@@ -132,6 +138,10 @@ def applicable(persona: dict) -> set[str]:
         out |= {"atm_withdrawal", "unexplained_cash"}
     if any(m.get("kind") == "EMI" and m.get("channel") == "nach" for m in persona.get("mandates", [])):
         out.add("emi_nach")
+    if persona.get("trips") or persona.get("fx_subscriptions"):
+        out.add("fx_card_spend")
+        if persona["fx"].get("markup"):
+            out.add("fx_markup")
     assert out <= set(SPECIAL_CASES)
     return out
 

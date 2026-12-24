@@ -75,6 +75,24 @@ MERCHANTS: dict[str, dict] = {
     "reeltime": {"name": "ReelTime Cinemas", "category": "entertainment", "vpa": "reeltime@tapsy", "online": True},
     "greenleaf_loan": {"name": "Greenleaf Home Finance", "category": "emi_loans", "vpa": "greenleafhf@tidewell"},
     "gas_agency": {"name": "Jyoti Gas Agency", "category": "bills_utilities", "vpa": "jyotigas@kestrel"},
+    "skyhop": {"name": "SkyHop Airways", "category": "travel", "vpa": "skyhop@kestrel"},
+    # Abroad (generator v1 traveller): paid by card in the merchant's currency. `city` is where the
+    # card descriptor says the merchant is; `currency` the only currency it charges in.
+    "cafe_azulejo": {"name": "Cafe Azulejo", "category": "dining_out", "city": "LISBON", "currency": "EUR"},
+    "mercado_fresco": {"name": "Mercado Fresco", "category": "groceries", "city": "LISBON", "currency": "EUR"},
+    "tram_vinte": {"name": "Tram Vinte Transit", "category": "transport", "city": "LISBON", "currency": "EUR"},
+    "museu_lumen": {"name": "Museu Lumen", "category": "entertainment", "city": "LISBON", "currency": "EUR"},
+    "loja_atlantica": {"name": "Loja Atlantica", "category": "shopping", "city": "PORTO", "currency": "EUR"},
+    "hotel_miradouro": {"name": "Hotel Miradouro", "category": "travel", "city": "LISBON", "currency": "EUR"},
+    "gasthof_linde": {"name": "Gasthof Linde", "category": "dining_out", "city": "VIENNA", "currency": "EUR"},
+    "pension_adler": {"name": "Pension Adler", "category": "travel", "city": "VIENNA", "currency": "EUR"},
+    "liberty_bagels": {"name": "Liberty Bagel Co", "category": "dining_out", "city": "NEW YORK", "currency": "USD"},
+    "corner_fresh": {"name": "Corner Fresh Market", "category": "groceries", "city": "NEW YORK", "currency": "USD"},
+    "metrocab": {"name": "MetroCab Rides", "category": "transport", "city": "NEW YORK", "currency": "USD"},
+    "skyline_deck": {"name": "Skyline Deck", "category": "entertainment", "city": "NEW YORK", "currency": "USD"},
+    "harbor_lights": {"name": "Harbor Lights Hotel", "category": "travel", "city": "NEW YORK", "currency": "USD"},
+    "pixelforge": {"name": "PixelForge", "category": "subscriptions", "city": "SAN FRANCISCO", "currency": "USD"},
+    "cloudvault": {"name": "CloudVault Storage", "category": "subscriptions", "city": "SEATTLE", "currency": "USD"},
 }
 
 # People: landlords, family, friends, clients, employers. All invented.
@@ -93,6 +111,8 @@ PEOPLE: dict[str, dict] = {
     "bluepeak": {"name": "Bluepeak Media LLP", "vpa": "bluepeakmedia@tidewell"},
     "orchid_labs": {"name": "Orchid Labs Pvt Ltd", "vpa": "orchidlabs@zenora"},
     "northwind": {"name": "Northwind Studio", "vpa": "northwindstudio@kestrel"},
+    "farhan_qureshi": {"name": "Farhan Qureshi", "vpa": "farhanq.rent@zenora"},
+    "polaris_tech": {"name": "Polaris Systems Pvt Ltd", "vpa": "polarissystems@zenora"},
 }
 
 

@@ -16,6 +16,11 @@ deliberately incomplete, as on a real phone:
 * UPI Lite and wallet spends often have no SMS, and some have no
   notification either (gaps the app must show as unexplained);
 * cash never produces a message.
+
+The foreign-currency formats (catalogue split v1: a card spend abroad and its
+markup) render only for the traveller's foreign entries. A card whose
+statement the user never imports (`statements: False`) has every SMS arrive:
+the app has no other source for it.
 """
 
 from __future__ import annotations
@@ -58,7 +63,7 @@ BALANCE_INFO_RATE = 500     # per-mille per bank account per month
 def v1_formats(catalogue: Catalogue) -> list[Format]:
     seen = catalogue.select(split="seen")
     promoted = [catalogue.by_id(fid) for fid in PROMOTED_HELDOUT]
-    return seen + promoted
+    return seen + promoted + catalogue.select(split="v1")
 
 
 def reserved_formats(catalogue: Catalogue) -> list[Format]:
@@ -112,7 +117,8 @@ def build_messages_v1(ledger: dict, catalogue: Catalogue, seed: int, *, noise: b
         sms = choose(sms_formats, e, view)
         notif = choose(notif_formats, e, view)
         sms_roll, notif_roll = rng.randrange(1000), rng.randrange(1000)
-        sent_sms = sms is not None and sms_roll < SMS_RATE.get(inst["type"], 0)
+        always = inst.get("statements") is False
+        sent_sms = sms is not None and (always or sms_roll < SMS_RATE.get(inst["type"], 0))
         if sent_sms:
             out.append(render_entry(sms, e, view, rng))
         if notif is not None and notif_roll < (NOTIFY_WITH_SMS if sent_sms else NOTIFY_WITHOUT_SMS):

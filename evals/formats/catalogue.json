@@ -3,7 +3,7 @@
   "about": [
     "Structure of Indian bank, card, UPI, UPI Lite, wallet, BNPL, mandate and statement messages, written from public descriptions of common sender formats.",
     "No raw message is stored: every amount, account, name, reference number, date, phone number and URL is a {placeholder}. Institution names, sender headers, apps and merchants are filled in by the generator from a fictional world (evals/generator/world.py).",
-    "split=seen: the 10 financial formats generator v0 renders into the persona fixtures (and the noise formats used there). split=heldout: formats kept out of the v0 fixtures and few-shot examples; the S1 extraction eval set renders them. Generator v1 (fixtures/v1) also renders the 25 held-out formats for special cases (evals/generator/messages_v1.py PROMOTED_HELDOUT); the other held-out formats, layout variants of seen formats and held-out noise, are reserved and never appear in any fixture.",
+    "split=seen: the 10 financial formats generator v0 renders into the persona fixtures (and the noise formats used there). split=heldout: formats kept out of the v0 fixtures and few-shot examples; the S1 extraction eval set renders them. Generator v1 (fixtures/v1) also renders the 25 held-out formats for special cases (evals/generator/messages_v1.py PROMOTED_HELDOUT); the other held-out formats, layout variants of seen formats and held-out noise, are reserved and never appear in any fixture. split=v1: formats only generator v1 renders (foreign-currency card alerts for the traveller), never in the v0 fixtures or the extraction set.",
     "Optional segments are written [[ ... ]] and are dropped when a placeholder inside them has no value for the ledger entry (for example no counterparty on a card bill payment credit)."
   ],
   "truth_fields": {
@@ -15,7 +15,8 @@
     "merchant": "the counterparty text exactly as printed (name, VPA or card descriptor), else null",
     "ref_no": "reference printed in the message (UPI RRN, IMPS ref, NEFT UTR, wallet txn id), else null",
     "balance": "integer paise of the balance printed after the transaction: available balance for accounts, UPI Lite and wallets, available limit for credit cards; null if not printed",
-    "date": "ISO date (YYYY-MM-DD) of the transaction when the message prints one, else null"
+    "date": "ISO date (YYYY-MM-DD) of the transaction when the message prints one, else null",
+    "currency": "only on foreign-currency formats: ISO 4217 code of amount, which is then in that currency's minor units (cents); absent means rupees"
   },
   "placeholders": {
     "amount": "transaction amount (truth: amount); on non-transaction formats an amount mentioned in the text",
@@ -47,7 +48,8 @@
     "url": "fictional link on the reserved .example domain",
     "phone": "fictional phone number (scams)",
     "offer_amount": "amount in a promo or scam",
-    "percent": "promo percentage"
+    "percent": "promo percentage",
+    "currency": "ISO 4217 code of the amount when it isn't in rupees, e.g. EUR (truth: currency)"
   },
   "styles": {
     "amount": ["2dp", "grouped_2dp", "grouped_compact", "compact", "short"],
@@ -963,6 +965,40 @@
       "styles": {"amount": "grouped_2dp"},
       "balance_semantics": null,
       "notes": "Reward-points scam pushing a remote-access or fake app."
+    },
+    {
+      "id": "card_spend_fx",
+      "split": "v1",
+      "category": "card",
+      "channel": "sms",
+      "sender": "header_t",
+      "class": "transaction",
+      "is_txn": true,
+      "source": "txn",
+      "applies_to": {"instrument_types": ["CREDIT_CARD"], "directions": ["DEBIT"], "channels": ["card"], "kinds": ["PURCHASE"],
+                     "fx": true},
+      "template": "Intl txn: {currency} {amount} spent on {bank} Credit Card {card} at {merchant} on {date}:{time}. Avl Lmt: INR {balance}. Not you? Call {helpline}",
+      "fields": ["amount", "currency", "account_last4", "date", "merchant", "balance"],
+      "styles": {"amount": "2dp", "date": "yyyy-mm-dd", "time": "HH:MM:SS", "card": "XX", "merchant": "descriptor"},
+      "balance_semantics": "available_limit",
+      "notes": "Credit card spend abroad: the amount is in the merchant's currency (truth: amount in its minor units, and currency); the available limit is in rupees, after the rupee bill. The rupee amount is only on the statement."
+    },
+    {
+      "id": "card_fx_markup",
+      "split": "v1",
+      "category": "card",
+      "channel": "sms",
+      "sender": "header_s",
+      "class": "transaction",
+      "is_txn": true,
+      "source": "txn",
+      "applies_to": {"instrument_types": ["CREDIT_CARD"], "directions": ["DEBIT"], "channels": ["charge"], "kinds": ["FEE"],
+                     "fx": true},
+      "template": "Rs.{amount} charged to your {bank} Credit Card {card} on {date} towards {merchant} on an international transaction.",
+      "fields": ["amount", "account_last4", "date", "merchant"],
+      "styles": {"amount": "grouped_2dp", "date": "dd-mm-yyyy", "card": "XX", "merchant": "name"},
+      "balance_semantics": null,
+      "notes": "Cross-currency markup (with GST) on a foreign card spend, in rupees; paise amounts."
     }
   ]
 }

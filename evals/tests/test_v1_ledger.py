@@ -1,4 +1,4 @@
-"""Generator v1 ledgers: 4 personas x 12 months, consistent links, every special case."""
+"""Generator v1 ledgers: 5 personas x 12 months, consistent links, every special case."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ from evals.generator.personas_v1 import PERSONAS_V1
 from evals.generator.special_cases import SPECIAL_CASES, applicable, counts
 from evals.generator.views import capture_sources
 from evals.tests import test_ledger as v0
-from evals.tests.helpers import PERSONAS
+from evals.tests.helpers import V1_PERSONAS
 
 
-def test_four_personas_over_twelve_months(v1_ledgers, v1_manifest):
-    assert sorted(v1_ledgers) == sorted(PERSONAS)
+def test_five_personas_over_twelve_months(v1_ledgers, v1_manifest):
+    assert sorted(v1_ledgers) == sorted(V1_PERSONAS)
     assert v1_manifest["generator_version"].startswith("1.")
     for L in v1_ledgers.values():
         assert L["days"] == 365 and L["amount_unit"] == "paise"
@@ -84,14 +84,16 @@ def test_special_case_applicability_per_persona():
         "student": everyone | {"upi_lite_topup", "unexplained_upi_lite", "wallet_topup", "unexplained_wallet"},
         "family": everyone | card | {"internal_transfer", "bnpl_bill_payment", "partial_bill_payment", "interest_card",
                                      "emi_nach"},
+        "traveller": everyone | card | {"internal_transfer", "partial_bill_payment", "interest_card", "fx_card_spend",
+                                        "fx_markup"},
     }
-    for p in PERSONAS:
+    for p in V1_PERSONAS:
         assert applicable(PERSONAS_V1[p]) == expected[p], p
     assert set().union(*expected.values()) == set(SPECIAL_CASES), "every special case is covered by some persona"
 
 
 def test_every_applicable_special_case_occurs(v1_ledgers, v1_messages, v1_manifest):
-    for p in PERSONAS:
+    for p in V1_PERSONAS:
         L, msgs = v1_ledgers[p], v1_messages[p]
         got = counts(L, msgs, capture_sources(L, msgs))
         assert got == v1_manifest["personas"][p]["special_cases"], p

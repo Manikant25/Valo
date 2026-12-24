@@ -12,7 +12,7 @@ import pytest
 
 from evals.generator.io import read_jsonl
 from evals.generator.views import captured_by, spent_by_merchant
-from evals.tests.helpers import FIXTURES_V1, PERSONAS
+from evals.tests.helpers import FIXTURES_V1, V1_PERSONAS
 
 AFTER_ALL = date(2027, 1, 31)  # every message received, every statement out
 
@@ -51,7 +51,7 @@ def test_a_statement_closing_today_is_not_out_yet():
     assert not {"fam-t0780", "fam-t0783"} & captured_by(messages, statements, end)
 
 
-@pytest.mark.parametrize("persona", PERSONAS)
+@pytest.mark.parametrize("persona", V1_PERSONAS)
 def test_merchants_add_up_to_the_months_spent(persona):
     """Once everything is out, each month's merchants add up to totals.json's Spent."""
     ledger, messages, statements = _load(persona)

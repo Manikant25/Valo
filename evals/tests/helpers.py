@@ -16,6 +16,8 @@ EVALS_DIR = Path(__file__).resolve().parent.parent
 FIXTURES = EVALS_DIR / "fixtures"
 FIXTURES_V1 = FIXTURES / "v1"
 PERSONAS = ("salaried", "freelancer", "student", "family")
+# Generator v1 adds the traveller (euros and dollars on a rupee card); it has no v0 fixture.
+V1_PERSONAS = PERSONAS + ("traveller",)
 
 _DENY = re.compile(r"\b(" + "|".join(re.escape(n) for n in REAL_NAME_DENYLIST) + r")\b", re.IGNORECASE)
 
@@ -33,7 +35,8 @@ def check_truth(msg: dict, fmt: Format, view: LedgerView) -> None:
     t = msg["truth"]
     text = msg["text"]
     where = f"{msg.get('id')} [{fmt.id}] {text!r}"
-    assert list(t) == list(TRUTH_FIELDS), where
+    fx = view.txns[msg["ledger_ids"][0]].get("fx") if t["is_txn"] else None
+    assert list(t) == list(TRUTH_FIELDS) + (["currency"] if fx and "currency" in fmt.fields else []), where
     assert msg["class"] == fmt.cls, where
     if not t["is_txn"]:
         assert not fmt.is_txn, where
@@ -44,7 +47,13 @@ def check_truth(msg: dict, fmt: Format, view: LedgerView) -> None:
     assert len(msg["ledger_ids"]) == 1, where
     e = view.txns[msg["ledger_ids"][0]]
     inst = view.inst[e["instrument_id"]]
-    assert (t["kind"], t["direction"], t["amount"]) == (e["kind"], e["direction"], e["amount_paise"]), where
+    if "currency" in t:
+        # a spend abroad: the text prints what was spent, in its currency; the ledger has the rupee bill
+        assert (t["currency"], t["amount"]) == (fx["currency"], fx["amount_minor"]), where
+        assert f"{t['currency']} {format_amount(t['amount'], fmt.style('amount', '2dp'))}" in text, where
+        assert (t["kind"], t["direction"]) == (e["kind"], e["direction"]), where
+    else:
+        assert (t["kind"], t["direction"], t["amount"]) == (e["kind"], e["direction"], e["amount_paise"]), where
     assert isinstance(t["amount"], int) and t["amount"] > 0, where
 
     style = fmt.style("amount", "2dp")
