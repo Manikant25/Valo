@@ -7,6 +7,7 @@
     <string name="widgets_hide_always">Always</string>
     <string name="widgets_hide_never">Never</string>
     <string name="widgets_hide_privacy_note">While privacy mode is on, the widget always hides the amount.</string>
+    <string name="widgets_hide_app_lock_note">While app lock is on, the widget shows no money at all, only a way to open Valo.</string>
 
     <string name="widget_name">Safe to spend</string>
     <string name="widget_description">Today\'s safe-to-spend and the days to payday, from the ledger on this phone.</string>
