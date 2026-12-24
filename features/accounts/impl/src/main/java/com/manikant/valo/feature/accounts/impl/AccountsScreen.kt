@@ -25,6 +25,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.EmptyState
+import com.manikant.valo.core.designsystem.component.LocalBarsPadding
 import com.manikant.valo.core.designsystem.component.SkeletonCard
 import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.StatusTone
@@ -32,6 +33,7 @@ import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.core.designsystem.util.plus
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.ui.adaptive.ValoListDetail
 import com.manikant.valo.core.ui.money.AmountText
@@ -70,7 +72,8 @@ internal fun AccountsScreen(state: AccountsUiState, actions: AccountsActions, mo
                     title = stringResource(R.string.accounts_detail_empty),
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(rememberScrollState())
+                        .padding(LocalBarsPadding.current),
                 )
             }
         },
@@ -83,6 +86,7 @@ private fun AccountsList(state: AccountsUiState, openDetail: (String) -> Unit) {
         AccountsUiState.Loading -> Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(LocalBarsPadding.current)
                 .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
         ) { repeat(LOADING_CARDS) { SkeletonCard(Modifier.fillMaxWidth()) } }
@@ -93,6 +97,7 @@ private fun AccountsList(state: AccountsUiState, openDetail: (String) -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
+                .padding(LocalBarsPadding.current)
                 .testTag(ACCOUNTS_EMPTY_TAG),
         )
 
@@ -106,7 +111,9 @@ private fun ReadyList(state: AccountsUiState.Ready, openDetail: (String) -> Unit
         modifier = Modifier
             .fillMaxSize()
             .testTag(ACCOUNTS_LIST_TAG),
-        contentPadding = PaddingValues(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.lg),
+        // Under the shell's glass bars, clear of them at rest (#211).
+        contentPadding = LocalBarsPadding.current +
+            PaddingValues(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.lg),
         verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
     ) {
         if (state.toConfirm > 0) {

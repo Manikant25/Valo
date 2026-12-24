@@ -1,5 +1,12 @@
 package com.manikant.valo.feature.onboarding.impl
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -17,7 +24,12 @@ import kotlinx.serialization.Serializable
  * screen may open), then replaces it with Home.
  */
 fun NavGraphBuilder.onboardingScreen(hooks: OnboardingHooks) {
-    composable<OnboardingRoute> { OnboardingScreen(hooks = hooks) }
+    composable<OnboardingRoute> {
+        // The shell leaves full screens edge to edge (#211): keep clear of the system bars here.
+        Box(Modifier.windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
+            OnboardingScreen(hooks = hooks)
+        }
+    }
 }
 
 /**

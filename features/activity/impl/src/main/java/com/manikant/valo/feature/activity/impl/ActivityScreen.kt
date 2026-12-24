@@ -1,6 +1,7 @@
 package com.manikant.valo.feature.activity.impl
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -10,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.manikant.valo.core.designsystem.component.EmptyState
+import com.manikant.valo.core.designsystem.component.LocalBarsPadding
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.ui.adaptive.ValoListDetail
@@ -31,7 +33,8 @@ internal fun ActivityScreen(modifier: Modifier = Modifier) {
                 body = stringResource(R.string.activity_empty_body),
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .padding(LocalBarsPadding.current),
             )
         },
         detail = {
@@ -39,7 +42,8 @@ internal fun ActivityScreen(modifier: Modifier = Modifier) {
                 title = stringResource(R.string.activity_detail_empty),
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .padding(LocalBarsPadding.current),
             )
         },
     )
