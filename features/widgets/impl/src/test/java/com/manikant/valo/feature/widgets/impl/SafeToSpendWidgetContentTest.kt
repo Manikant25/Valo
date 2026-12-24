@@ -64,6 +64,15 @@ class SafeToSpendWidgetContentTest {
     }
 
     @Test
+    fun withAppLockOnItOnlyOffersToOpenValo() = render(WidgetModel.Locked) {
+        onNode(hasText("Open Valo to see it")).assertExists()
+        onNode(hasText("Hidden while app lock is on")).assertExists()
+        onNode(hasText("₹")).assertDoesNotExist()
+        onNode(hasText("Payday")).assertDoesNotExist()
+        onNode(hasContentDescriptionEqualTo("Valo")).assertExists()
+    }
+
+    @Test
     fun withoutANumberItSaysSoInsteadOfGuessing() = render(WidgetModel.NotAvailable) {
         onNode(hasText("Not worked out yet")).assertExists()
         onNode(hasText("Open Valo to see why")).assertExists()

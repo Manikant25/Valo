@@ -12,8 +12,8 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Redraws the widget when what it shows changes (the ledger's safe-to-spend, privacy mode, the
- * numbering or the widget's own option), for as long as the process lives. It costs nothing
+ * Redraws the widget when what it shows changes (the ledger's safe-to-spend, privacy mode, app lock,
+ * the numbering or the widget's own option), for as long as the process lives. It costs nothing
  * without a widget: [start] then returns without watching anything, and the widget starts it
  * when one is added.
  */

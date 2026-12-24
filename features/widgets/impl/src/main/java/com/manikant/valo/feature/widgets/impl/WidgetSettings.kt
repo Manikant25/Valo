@@ -19,8 +19,10 @@ import java.io.IOException
 
 /**
  * When the widget (W-01) shows "₹ ••••" instead of safe-to-spend. Privacy mode (T-04) hides it
- * whatever is chosen here. Each value has an explicit [storageKey], so renaming a constant never
- * resets the user's choice.
+ * whatever is chosen here, and app lock (L-01) goes further: while it is on the widget shows no
+ * money at all, only "Open Valo". With both off, the default stays [WhenLocked], as APP_SPEC §8.8
+ * says (hidden by default when the device is locked). Each value has an explicit [storageKey], so
+ * renaming a constant never resets the user's choice.
  */
 enum class HideAmounts(internal val storageKey: String) {
     /** Hidden on the lock screen, shown on the home screen, which only shows once the phone is unlocked. */

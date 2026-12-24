@@ -13,7 +13,11 @@ import kotlinx.datetime.daysUntil
  * privacy mode and numbering, and the widget's own [HideAmounts] option.
  */
 internal data class WidgetInputs(
-    val safeToSpend: SafeToSpend,
+    /**
+     * `null` while app lock is on: the widget then doesn't read the ledger at all, so no amount is
+     * held in memory for a widget that can't show it.
+     */
+    val safeToSpend: SafeToSpend?,
     val privacyMode: Boolean,
     /** `null` until the user picks one: the widget then follows the device locale, like the app. */
     val numbering: NumberingStyle?,
@@ -41,6 +45,14 @@ internal sealed interface WidgetModel {
         override val mood = WidgetMood.Idle
     }
 
+    /**
+     * App lock is on: the widget says "Open Valo" and shows nothing of the money (no amount, mask or
+     * payday), whatever the hide-amounts option says, because the widget sits outside the lock.
+     */
+    data object Locked : WidgetModel {
+        override val mood = WidgetMood.Idle
+    }
+
     data class Available(
         /** The formatted amount, or the masked "₹ ••••" when [hidden]. */
         val amount: String,
@@ -61,6 +73,25 @@ internal fun amountsHidden(privacyMode: Boolean, option: HideAmounts, onLockScre
         HideAmounts.WhenLocked -> onLockScreen
         HideAmounts.Never -> false
     }
+
+/**
+ * What to draw for [inputs]: [WidgetModel.Locked] while app lock is on, otherwise [widgetModel].
+ * [onLockScreen] is true when the widget sits on the lock screen (a keyguard host).
+ */
+internal fun widgetModel(
+    inputs: WidgetInputs,
+    today: LocalDate,
+    onLockScreen: Boolean,
+    localeNumbering: () -> NumberingStyle,
+): WidgetModel {
+    val safeToSpend = inputs.safeToSpend ?: return WidgetModel.Locked
+    return widgetModel(
+        safeToSpend = safeToSpend,
+        today = today,
+        hidden = amountsHidden(inputs.privacyMode, inputs.hideAmounts, onLockScreen),
+        numbering = inputs.numbering ?: localeNumbering(),
+    )
+}
 
 /**
  * Works out what to draw. A hidden amount is never formatted, so the drawn widget holds no digits
