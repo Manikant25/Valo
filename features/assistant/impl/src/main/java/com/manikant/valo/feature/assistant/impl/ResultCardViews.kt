@@ -1,6 +1,7 @@
 package com.manikant.valo.feature.assistant.impl
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
@@ -36,6 +37,13 @@ internal fun ResultCardView(
     forImage: Boolean = false,
 ) {
     val frame = CardFrame(modifier, onHowValoGotThis, animate && !forImage, onShare, forImage)
+    // A card arriving with an answer rolls its hero figure up to its value as its chart grows.
+    CompositionLocalProvider(LocalCardArriving provides frame.animate) { CardFor(card, frame) }
+}
+
+@Suppress("CyclomaticComplexMethod") // One branch per kind of card.
+@Composable
+private fun CardFor(card: ResultCard, frame: CardFrame) {
     when (card) {
         is ResultCard.Spend -> SpendCard(card, frame)
         is ResultCard.CashFlow -> CashFlowCard(card, frame)
@@ -95,6 +103,7 @@ private fun SpendCard(card: ResultCard.Spend, frame: CardFrame) {
                     .filter { it.isNotEmpty() }.joinToString(", "),
                 description = describe(title, card.period),
                 animate = frame.animate,
+                rollCentre = frame.animate,
             )
 
             else -> RankedBars(marks, describe(title, card.period), animate = frame.animate)

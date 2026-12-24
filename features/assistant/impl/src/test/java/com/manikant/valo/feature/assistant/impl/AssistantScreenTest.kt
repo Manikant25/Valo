@@ -1,5 +1,6 @@
 package com.manikant.valo.feature.assistant.impl
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -8,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.manikant.valo.ai.assistant.AdviceTopic
 import com.manikant.valo.ai.assistant.GateVerdict
@@ -198,7 +200,8 @@ class AssistantScreenTest {
     @Test
     fun `an answer opens how Valo got it`() {
         show(AssistantPreviewData.answered)
-        rule.onNodeWithText("How Valo got this").performScrollTo().performClick()
+        // Scrolled into view it may sit under the glass composer, so click it by its action.
+        rule.onNodeWithText("How Valo got this").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         rule.onNodeWithText("1. Looked up your spending").assertExists()
         rule.onNodeWithText("For 1 Dec – 19 Dec").assertExists()
         rule.onNodeWithText("Grouped by category").assertExists()

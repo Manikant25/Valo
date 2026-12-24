@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -24,6 +25,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoSheet
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.domain.tools.ResolvedTerm
 
@@ -40,11 +43,22 @@ internal fun FilterChip(term: ResolvedTerm, onEdit: (() -> Unit)?, modifier: Mod
     } else {
         stringResource(R.string.assistant_filter_included, included)
     }
+    val haptics = LocalValoHaptics.current
     AssistChip(
-        onClick = { onEdit?.invoke() },
+        onClick = {
+            if (onEdit != null) {
+                haptics.perform(ValoHapticEvent.Tick)
+                onEdit()
+            }
+        },
         enabled = onEdit != null,
         modifier = modifier,
         label = { Text(label, maxLines = CHIP_MAX_LINES, overflow = TextOverflow.Ellipsis) },
+        border = AssistChipDefaults.assistChipBorder(
+            enabled = onEdit != null,
+            borderColor = ValoTheme.colors.border.subtle,
+            disabledBorderColor = ValoTheme.colors.border.subtle,
+        ),
     )
 }
 

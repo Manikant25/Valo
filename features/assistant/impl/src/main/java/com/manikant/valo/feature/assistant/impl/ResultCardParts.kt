@@ -64,7 +64,14 @@ internal fun Caption(text: String) {
  * need the amount as a number; if it doesn't read back, screen readers hear the text itself.
  */
 @Composable
-internal fun ShownAmount(shown: ResultCard.Shown, style: TextStyle, color: Color = Color.Unspecified) {
+internal fun ShownAmount(
+    shown: ResultCard.Shown,
+    style: TextStyle,
+    color: Color = Color.Unspecified,
+    rolling: Boolean = false,
+    // What shows while the figure rolls in; screen readers always hear the amount itself.
+    displayText: String = shown.text,
+) {
     val numbering = LocalNumberingStyle.current
     val spoken = remember(shown, numbering) {
         val currency = shown.currency
@@ -72,11 +79,12 @@ internal fun ShownAmount(shown: ResultCard.Shown, style: TextStyle, color: Color
         if (currency != null && minor != null) AmountWords.spoken(Money(minor, currency), numbering) else shown.text
     }
     AmountText(
-        text = shown.text,
+        text = displayText,
         spokenText = spoken,
         maskedText = maskedAmount(shown.currency?.symbol.orEmpty()),
         style = style,
         color = color,
+        rolling = rolling,
     )
 }
 

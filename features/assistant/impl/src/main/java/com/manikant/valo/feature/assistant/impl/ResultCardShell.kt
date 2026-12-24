@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -38,6 +39,9 @@ import com.manikant.valo.core.designsystem.component.Meter
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.chart.ChartValue
 import com.manikant.valo.core.designsystem.component.maskedAmount
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.rollInText
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.ui.money.LocalNumberingStyle
 import com.manikant.valo.feature.assistant.impl.ResultCard.Direction
@@ -115,14 +119,22 @@ private fun CardTitle(title: String, period: String) {
     }
 }
 
+/**
+ * True while a card is drawn for an answer that just arrived (not a reopened chat): its hero
+ * figure rolls up to its value.
+ */
+internal val LocalCardArriving = staticCompositionLocalOf { false }
+
 /** The hero figure, large, with its words beside it ("₹41,120 spent, 1–23 Dec"). */
 @Composable
 internal fun Hero(value: ResultCard.Shown, words: String) {
+    val arriving = LocalCardArriving.current
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
         itemVerticalAlignment = Alignment.Bottom,
     ) {
-        ShownAmount(value, ValoTheme.typography.displayAmount)
+        val text = rollInText(value.text, enabled = arriving)
+        ShownAmount(value, ValoTheme.typography.displayAmount, rolling = arriving, displayText = text)
         Text(
             words,
             modifier = Modifier.padding(bottom = ValoTheme.spacing.xs),
@@ -190,9 +202,15 @@ private fun CardFooter(transactions: Int?, coveragePercent: Int?, actions: Foote
 
 @Composable
 private fun FooterButtons(actions: FooterActions) {
+    val haptics = LocalValoHaptics.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         actions.onHowValoGotThis?.let {
-            TextButton(onClick = it) {
+            TextButton(
+                onClick = {
+                    haptics.perform(ValoHapticEvent.Tick)
+                    it()
+                },
+            ) {
                 Text(stringResource(R.string.assistant_how), style = ValoTheme.typography.labelLg)
             }
         }
@@ -209,7 +227,12 @@ private fun FooterButtons(actions: FooterActions) {
         }
         val asList = actions.asList
         if (asList != null) {
-            IconButton(onClick = actions.onToggle) {
+            IconButton(
+                onClick = {
+                    haptics.perform(ValoHapticEvent.Tick)
+                    actions.onToggle()
+                },
+            ) {
                 Icon(
                     painterResource(if (asList) R.drawable.ic_valo_chart else R.drawable.ic_valo_list),
                     contentDescription = stringResource(

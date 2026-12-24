@@ -24,6 +24,11 @@ import com.manikant.valo.ai.assistant.ScamText
 import com.manikant.valo.core.designsystem.character.ValoCharacter
 import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.character.ValoMood
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.RiseInOnce
+import com.manikant.valo.core.designsystem.motion.firstTime
+import com.manikant.valo.core.designsystem.motion.riseInIf
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.domain.tools.ResolvedTerm
 
@@ -38,7 +43,7 @@ internal fun UserBubble(message: ChatMessage.FromUser, modifier: Modifier = Modi
                 .semantics { contentDescription = "$label: ${message.text}" },
             shape = ValoTheme.shapes.lg,
             color = ValoTheme.colors.accent.container,
-            contentColor = ValoTheme.colors.accent.onContainer,
+            contentColor = ValoTheme.colors.content.primary,
         ) {
             Text(message.text, Modifier.padding(ValoTheme.spacing.md), style = ValoTheme.typography.bodyLg)
         }
@@ -52,7 +57,9 @@ internal fun UserBubble(message: ChatMessage.FromUser, modifier: Modifier = Modi
  * only when [animateCard], for answers given while the chat is open), which [onShareCard] shares
  * as a picture (D-05) when it is a chart. [onEditFilter]
  * is null when the answer can't be worked out again. A saved note is confirmed instead, with a way
- * to "What Valo knows" ([onOpenNotes]).
+ * to "What Valo knows" ([onOpenNotes]). Before the first words arrive, a shimmering
+ * [TypingBubble] stands in for the text. [rises] lets the card rise in, and its charts grow, only
+ * the first time it shows.
  */
 @Composable
 internal fun ValoBubble(
@@ -63,7 +70,9 @@ internal fun ValoBubble(
     onOpenNotes: () -> Unit = {},
     animateCard: Boolean = false,
     onShareCard: ((ResultCard) -> Unit)? = null,
+    rises: RiseInOnce? = null,
 ) {
+    val text = answerText(message)
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
         ValoCharacter(
             if (message.guarded != null) ValoMood.Guarding else ValoMood.Idle,
@@ -73,54 +82,72 @@ internal fun ValoBubble(
             Modifier.widthIn(max = BUBBLE_MAX_WIDTH),
             verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
         ) {
-            Surface(
-                shape = ValoTheme.shapes.lg,
-                color = ValoTheme.colors.surface.card,
-                contentColor = ValoTheme.colors.content.primary,
-            ) {
-                Column(
-                    Modifier.padding(ValoTheme.spacing.md),
-                    verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
-                ) {
-                    val text = answerText(message)
-                    when {
-                        text.isNotEmpty() -> Text(text, style = ValoTheme.typography.bodyLg)
+            // Waiting for the first words: the shimmering dots instead of an empty bubble.
+            if (text.isEmpty() && message.streaming) {
+                TypingBubble(WAITING)
+            } else {
+                AnswerBubble(message, text, onHowValoGotThis, onEditFilter, onOpenNotes)
+            }
+            message.card?.let { card ->
+                // The card rises in just after its bubble, and its charts grow, the first time only.
+                val firstShow = rises?.firstTime("card-${message.id}") ?: true
+                val animate = animateCard && firstShow
+                AnswerCard(
+                    card,
+                    message,
+                    onHowValoGotThis,
+                    animate,
+                    onShareCard,
+                    Modifier.riseInIf(animate, index = 1),
+                )
+            }
+        }
+    }
+}
 
-                        // Waiting for the first words: a quiet ellipsis instead of an empty bubble.
-                        message.streaming -> Text(
-                            WAITING,
-                            style = ValoTheme.typography.bodyLg,
-                            color = ValoTheme.colors.content.tertiary,
-                        )
-                    }
-                    if (message.grounding == Grounding.TEMPLATE && !message.streaming) {
-                        Text(
-                            stringResource(R.string.assistant_template_note),
-                            style = ValoTheme.typography.caption,
-                            color = ValoTheme.colors.content.secondary,
-                        )
-                    }
-                    if (message.stopped) {
-                        Text(
-                            stringResource(R.string.assistant_stopped),
-                            style = ValoTheme.typography.caption,
-                            color = ValoTheme.colors.content.secondary,
-                        )
-                    }
-                    if (!message.streaming) {
-                        message.filterTerms.forEach { term ->
-                            FilterChip(term, onEdit = onEditFilter?.let { edit -> { edit(term) } })
-                        }
-                    }
-                    AnswerFooter(message, onHowValoGotThis)
-                    if (message.savedNote != null) {
-                        TextButton(onClick = onOpenNotes) {
-                            Text(stringResource(R.string.assistant_note_open), style = ValoTheme.typography.labelLg)
-                        }
-                    }
+@Composable
+private fun AnswerBubble(
+    message: ChatMessage.FromValo,
+    text: String,
+    onHowValoGotThis: () -> Unit,
+    onEditFilter: ((ResolvedTerm) -> Unit)?,
+    onOpenNotes: () -> Unit,
+) {
+    Surface(
+        shape = ValoTheme.shapes.lg,
+        color = ValoTheme.colors.surface.card,
+        contentColor = ValoTheme.colors.content.primary,
+    ) {
+        Column(
+            Modifier.padding(ValoTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
+        ) {
+            if (text.isNotEmpty()) Text(text, style = ValoTheme.typography.bodyLg)
+            if (message.grounding == Grounding.TEMPLATE && !message.streaming) {
+                Text(
+                    stringResource(R.string.assistant_template_note),
+                    style = ValoTheme.typography.caption,
+                    color = ValoTheme.colors.content.secondary,
+                )
+            }
+            if (message.stopped) {
+                Text(
+                    stringResource(R.string.assistant_stopped),
+                    style = ValoTheme.typography.caption,
+                    color = ValoTheme.colors.content.secondary,
+                )
+            }
+            if (!message.streaming) {
+                message.filterTerms.forEach { term ->
+                    FilterChip(term, onEdit = onEditFilter?.let { edit -> { edit(term) } })
                 }
             }
-            message.card?.let { card -> AnswerCard(card, message, onHowValoGotThis, animateCard, onShareCard) }
+            AnswerFooter(message, onHowValoGotThis)
+            if (message.savedNote != null) {
+                TextButton(onClick = onOpenNotes) {
+                    Text(stringResource(R.string.assistant_note_open), style = ValoTheme.typography.labelLg)
+                }
+            }
         }
     }
 }
@@ -133,10 +160,12 @@ private fun AnswerCard(
     onHowValoGotThis: () -> Unit,
     animate: Boolean,
     onShare: ((ResultCard) -> Unit)?,
+    modifier: Modifier = Modifier,
 ) {
     val share = onShare?.takeIf { card.shareable && !message.streaming }
     ResultCardView(
         card,
+        modifier = modifier,
         onHowValoGotThis = onHowValoGotThis,
         animate = animate,
         onShare = share?.let { { it(card) } },
@@ -210,7 +239,13 @@ private fun AnswerFooter(message: ChatMessage.FromValo, onHowValoGotThis: () -> 
     }
     // With a card, "How Valo got this" sits in the card's footer.
     if (message.card == null) {
-        TextButton(onClick = onHowValoGotThis) {
+        val haptics = LocalValoHaptics.current
+        TextButton(
+            onClick = {
+                haptics.perform(ValoHapticEvent.Tick)
+                onHowValoGotThis()
+            },
+        ) {
             Text(stringResource(R.string.assistant_how), style = ValoTheme.typography.labelLg)
         }
     }
