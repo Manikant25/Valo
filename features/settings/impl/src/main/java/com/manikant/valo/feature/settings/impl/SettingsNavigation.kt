@@ -34,7 +34,8 @@ import org.koin.compose.viewmodel.koinViewModel
  * ([SendFeedbackRoute], opened with [onOpenFeedback], usually [navigateToSendFeedback]). [onNavigate] opens one of this
  * feature's routes (`:app` passes the NavController's `navigate`). `:app` passes
  * [securitySection] (T-04, from the lock feature) and, in debug builds only, [developerEntry]
- * (the card that opens T-11 Developer). Onboarding can open [RestoreBackupRoute] directly.
+ * (the card that opens T-11 Developer), and [onOpenDataSources] (C-04 Data sources, from
+ * onboarding). Onboarding can open [RestoreBackupRoute] directly.
  * [reauthenticator] (from the lock feature) asks for the fingerprint, face or screen lock before a
  * restore replaces the data and before Delete everything (T-10).
  */
@@ -46,11 +47,13 @@ fun NavGraphBuilder.settingsScreen(
     securitySection: (@Composable () -> Unit)? = null,
     onOpenFeedback: (() -> Unit)? = null,
     developerEntry: (@Composable () -> Unit)? = null,
+    onOpenDataSources: (() -> Unit)? = null,
 ) {
     composable<SettingsRoute> {
         SettingsScreen(
             onBack = onBack,
             onOpenBrain = onOpenBrain,
+            onOpenDataSources = onOpenDataSources,
             onOpenYourData = { onNavigate(YourDataRoute) },
             securitySection = securitySection,
             onOpenFeedback = onOpenFeedback,

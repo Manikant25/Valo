@@ -23,7 +23,8 @@ import com.manikant.valo.feature.settings.impl.data.YourDataEntry
 
 /**
  * T-01 Settings (APP_SPEC §8.7), as a shell: what will be here, and no made-up data. `:app`
- * passes [onOpenBrain] (T-05 Valo's brain), [onOpenYourData] (T-07 Your data), [securitySection]
+ * passes [onOpenBrain] (T-05 Valo's brain), [onOpenDataSources] (C-04 Data sources),
+ * [onOpenYourData] (T-07 Your data), [securitySection]
  * (T-04 Security, from the lock feature) and [onOpenFeedback] (beta Send feedback). Debug builds pass
  * [developerEntry], the card that opens T-11 Developer; release builds have neither the card nor
  * its text.
@@ -33,6 +34,7 @@ internal fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenBrain: (() -> Unit)? = null,
+    onOpenDataSources: (() -> Unit)? = null,
     onOpenYourData: (() -> Unit)? = null,
     securitySection: (@Composable () -> Unit)? = null,
     onOpenFeedback: (() -> Unit)? = null,
@@ -67,6 +69,9 @@ internal fun SettingsScreen(
                     Text(stringResource(R.string.settings_brain_entry), style = ValoTheme.typography.titleSm)
                 }
             }
+            if (onOpenDataSources != null) {
+                DataSourcesEntry(onOpenDataSources, Modifier.padding(horizontal = ValoTheme.spacing.gutter))
+            }
             if (onOpenYourData != null) {
                 YourDataEntry(
                     onOpen = onOpenYourData,
@@ -83,6 +88,24 @@ internal fun SettingsScreen(
                 Box(Modifier.padding(horizontal = ValoTheme.spacing.gutter)) { developerEntry() }
             }
         }
+    }
+}
+
+/** Opens C-04 Data sources: what Valo reads, whether it may, and statements to import. */
+@Composable
+private fun DataSourcesEntry(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    ValoCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(SETTINGS_DATA_SOURCES_TAG),
+        onClick = onOpen,
+    ) {
+        Text(stringResource(R.string.settings_data_sources_entry), style = ValoTheme.typography.titleMd)
+        Text(
+            text = stringResource(R.string.settings_data_sources_body),
+            style = ValoTheme.typography.bodyMd,
+            color = ValoTheme.colors.content.secondary,
+        )
     }
 }
 
@@ -108,11 +131,16 @@ private fun FeedbackEntry(onOpen: () -> Unit, modifier: Modifier = Modifier) {
 const val SETTINGS_TEST_TAG = "settings"
 internal const val SETTINGS_FEEDBACK_TAG = "settings-feedback"
 
+/** The entry that opens C-04 Data sources. */
+const val SETTINGS_DATA_SOURCES_TAG = "settings_data_sources"
+
 /** The entry that opens T-05 Valo's brain. */
 const val SETTINGS_BRAIN_TAG = "settings_brain"
 
 @ValoPreviews
 @Composable
 private fun SettingsScreenPreview() {
-    ValoPreviewTheme { SettingsScreen(onBack = {}, onOpenYourData = {}, onOpenFeedback = {}) }
+    ValoPreviewTheme {
+        SettingsScreen(onBack = {}, onOpenDataSources = {}, onOpenYourData = {}, onOpenFeedback = {})
+    }
 }

@@ -16,6 +16,8 @@ android {
 // :core:ui's money components.
 dependencies {
     implementation(projects.features.home.api)
+    // The onboarding tour points at Home's cards (TourTarget).
+    implementation(projects.features.onboarding.api)
     implementation(projects.core.data)
     implementation(projects.core.datastore)
     implementation(projects.core.ui)
