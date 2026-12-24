@@ -3,6 +3,7 @@ package com.manikant.valo.feature.alerts.impl
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,6 +29,9 @@ import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.component.ValoScaffold
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -82,17 +86,21 @@ internal fun ScamWarningScreen(
                 modifier = Modifier.fillMaxSize().padding(padding),
             )
 
-            is ScamWarningUiState.Shown -> Warning(state.alert, state.help, onMarkSafe, Modifier.padding(padding))
+            is ScamWarningUiState.Shown -> Warning(state.alert, state.help, onMarkSafe, padding)
         }
     }
 }
 
 @Composable
-private fun Warning(alert: ScamAlert, help: ScamText, onMarkSafe: () -> Unit, modifier: Modifier = Modifier) {
+private fun Warning(alert: ScamAlert, help: ScamText, onMarkSafe: () -> Unit, padding: PaddingValues) {
+    val haptics = LocalValoHaptics.current
+    // The bar's padding goes inside the scroll, so the warning scrolls under the glass top bar.
+    // The sections rise in one after another; the warning's icon pulses gently.
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .padding(padding)
             .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),
     ) {
@@ -100,24 +108,35 @@ private fun Warning(alert: ScamAlert, help: ScamText, onMarkSafe: () -> Unit, mo
             title = stringResource(R.string.scam_warning_title),
             message = stringResource(R.string.scam_warning_from, alert.sender),
             tone = StatusTone.Critical,
+            modifier = Modifier.riseIn(0),
+            pulseIcon = true,
         )
-        Section(stringResource(R.string.scam_warning_why_title)) {
+        Section(stringResource(R.string.scam_warning_why_title), Modifier.riseIn(1)) {
             Text(stringResource(AlertWording.scamReason(alert.rule)), style = ValoTheme.typography.bodyLg)
         }
-        Section(stringResource(R.string.scam_warning_do_title)) {
+        Section(stringResource(R.string.scam_warning_do_title), Modifier.riseIn(2)) {
             listOf(R.string.scam_warning_dont_share, R.string.scam_warning_dont_click, R.string.scam_warning_bank_never)
                 .forEach { Text("• " + stringResource(it), style = ValoTheme.typography.bodyLg) }
         }
-        HelplineActions(help)
-        TextButton(onClick = onMarkSafe, modifier = Modifier.fillMaxWidth().testTag(SCAM_WARNING_SAFE_TEST_TAG)) {
+        HelplineActions(help, Modifier.riseIn(HELP_RISE))
+        TextButton(
+            onClick = {
+                haptics.perform(ValoHapticEvent.Confirm)
+                onMarkSafe()
+            },
+            modifier = Modifier
+                .riseIn(SAFE_RISE)
+                .fillMaxWidth()
+                .testTag(SCAM_WARNING_SAFE_TEST_TAG),
+        ) {
             Text(stringResource(R.string.scam_warning_mark_safe))
         }
     }
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
+private fun Section(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
         Text(title, style = ValoTheme.typography.titleMd, modifier = Modifier.semantics { heading() })
         content()
     }
@@ -125,7 +144,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 
 /** The pack's helpline and reporting site as actions; with none, where to turn instead. */
 @Composable
-private fun HelplineActions(help: ScamText) {
+private fun HelplineActions(help: ScamText, modifier: Modifier = Modifier) {
     val uris = LocalUriHandler.current
     val open = { uri: String ->
         // No dialler or browser on the phone: the text on the button still says where to go.
@@ -134,7 +153,7 @@ private fun HelplineActions(help: ScamText) {
     }
     val helpline = help.helpline
     val site = help.reportSite
-    Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
         if (helpline != null) {
             ValoButton(onClick = { open("tel:$helpline") }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.scam_warning_call, helpline))
@@ -160,6 +179,10 @@ private fun HelplineActions(help: ScamText) {
 /** Lets UI tests find the screen and its "Mark as safe" button. */
 const val SCAM_WARNING_TEST_TAG = "scam_warning"
 internal const val SCAM_WARNING_SAFE_TEST_TAG = "scam_warning_safe"
+
+/** Where the helpline actions and "Mark as safe" come in the warning's rise, after the sections. */
+private const val HELP_RISE = 3
+private const val SAFE_RISE = 4
 
 @ValoPreviews
 @Composable

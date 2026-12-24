@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -35,9 +35,15 @@ import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.ValoScaffold
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.firstTime
+import com.manikant.valo.core.designsystem.motion.rememberRiseInOnce
+import com.manikant.valo.core.designsystem.motion.riseInIf
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.core.designsystem.util.plus
 import com.manikant.valo.core.ui.money.AmountText
 import com.manikant.valo.core.ui.money.LocalNumberingStyle
 import com.manikant.valo.feature.alerts.impl.engine.Alert
@@ -127,18 +133,35 @@ private fun AlertList(
     onMarkAllRead: () -> Unit,
 ) {
     val wording = rememberWording()
+    val haptics = LocalValoHaptics.current
+    // Cards rise in one after another when the inbox opens (not again on scrolling back); a
+    // dismissed card fades and the cards below close the gap.
+    val rises = rememberRiseInOnce()
+    val still = ValoTheme.motion.reduceMotion
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(padding).testTag(ALERT_LIST_TEST_TAG),
-        contentPadding = PaddingValues(
+        // The bar's padding goes inside the list, so the cards scroll under the glass top bar.
+        modifier = Modifier.fillMaxSize().testTag(ALERT_LIST_TEST_TAG),
+        contentPadding = padding + PaddingValues(
             horizontal = ValoTheme.spacing.gutter,
             vertical = ValoTheme.spacing.md,
         ),
         verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
     ) {
-        item(key = "filters") { Filters(state.filter, onFilter) }
+        item(key = "filters") {
+            Filters(state.filter) { kind ->
+                haptics.perform(ValoHapticEvent.Tick)
+                onFilter(kind)
+            }
+        }
         if (state.hasUnread) {
             item(key = "read-all") {
-                TextButton(onClick = onMarkAllRead) { Text(stringResource(R.string.alerts_mark_all_read)) }
+                TextButton(
+                    onClick = {
+                        haptics.perform(ValoHapticEvent.Confirm)
+                        onMarkAllRead()
+                    },
+                    modifier = if (still) Modifier else Modifier.animateItem(fadeInSpec = null),
+                ) { Text(stringResource(R.string.alerts_mark_all_read)) }
             }
         }
         if (shown.isEmpty()) {
@@ -150,10 +173,19 @@ private fun AlertList(
                 )
             }
         }
-        items(shown, key = { it.alert.id }) { item ->
-            AlertCard(item, wording.words(item.alert), onOpen = {
-                onOpen(item.alert)
-            }, onDismiss = { onDismiss(item.alert.id) })
+        itemsIndexed(shown, key = { _, item -> item.alert.id }) { index, item ->
+            AlertCard(
+                item,
+                wording.words(item.alert),
+                onOpen = { onOpen(item.alert) },
+                onDismiss = {
+                    haptics.perform(ValoHapticEvent.Tick)
+                    onDismiss(item.alert.id)
+                },
+                modifier = Modifier
+                    .then(if (still) Modifier else Modifier.animateItem(fadeInSpec = null))
+                    .riseInIf(rises.firstTime(item.alert.id), index),
+            )
         }
     }
 }
@@ -180,14 +212,25 @@ private fun Filters(selected: AlertKind?, onFilter: (AlertKind?) -> Unit) {
 }
 
 @Composable
-private fun AlertCard(item: InboxAlert, words: AlertWords, onOpen: () -> Unit, onDismiss: () -> Unit) {
-    ValoCard(onClick = onOpen, modifier = Modifier.fillMaxWidth().testTag(ALERT_ITEM_TEST_TAG)) {
+private fun AlertCard(
+    item: InboxAlert,
+    words: AlertWords,
+    onOpen: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ValoCard(onClick = onOpen, modifier = modifier.fillMaxWidth().testTag(ALERT_ITEM_TEST_TAG)) {
         Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                StatusPill(stringResource(item.alert.kind.label), item.alert.kind.tone)
+                // A scam's pill icon pulses gently; brick stays on scams only.
+                StatusPill(
+                    stringResource(item.alert.kind.label),
+                    item.alert.kind.tone,
+                    pulseIcon = item.alert.kind == AlertKind.SCAM,
+                )
                 if (!item.read) {
                     Text(
                         stringResource(R.string.alerts_unread),
