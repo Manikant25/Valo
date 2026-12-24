@@ -96,4 +96,20 @@ class ValoPoseTest {
         val mouths = clocks.map { ValoPose.of(ValoMood.Speaking, it).mouthOpen }.toSet()
         assertNotEquals(1, mouths.size)
     }
+
+    @Test
+    fun `unlocking opens the padlock pose and leaves the others alone`() {
+        val locked = ValoPose.of(ValoMood.Locked, ValoClock.STILL, reduceMotion = true)
+        assertEquals(locked, locked.unlocking(0f))
+        val open = locked.unlocking(1f)
+        assertEquals(1f, open.unlock)
+        assertEquals(1f, open.eyeOpen)
+        assertEquals(0f, open.lift, 0.001f)
+        assertEquals(0f, open.lockGlint)
+        val midway = locked.unlocking(0.7f)
+        assertTrue("hops on the way", midway.lift > 0f)
+        assertTrue(midway.smile >= 0f)
+        val happy = ValoPose.of(ValoMood.Happy, ValoClock.STILL, reduceMotion = true)
+        assertEquals(happy, happy.unlocking(1f))
+    }
 }

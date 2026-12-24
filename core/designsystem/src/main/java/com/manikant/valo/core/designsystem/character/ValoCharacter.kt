@@ -60,6 +60,9 @@ import kotlin.random.Random
  * Without [limbs] (#211's empty states, where Valo rests on a disc) it is the coin alone: no
  * hands, feet or ground shadow; the face, the breathing and the blink stay.
  *
+ * [unlock] (read while drawing, so it can animate without recomposing) opens the [ValoMood.Locked]
+ * pose: 0 holds the padlock, 1 has it gone, eyes open (see [ValoPose.unlocking]).
+ *
  * Decorative unless [contentDescription] is given.
  */
 @Composable
@@ -70,6 +73,7 @@ fun ValoCharacter(
     channelShares: List<Float> = emptyList(),
     contentDescription: String? = null,
     limbs: Boolean = true,
+    unlock: (() -> Float)? = null,
 ) {
     val motion = ValoTheme.motion
     val reduceMotion = motion.reduceMotion
@@ -85,7 +89,7 @@ fun ValoCharacter(
         }
     }
     Canvas(described.size(size)) {
-        val pose = ValoPose.of(mood, clock(), reduceMotion)
+        val pose = ValoPose.of(mood, clock(), reduceMotion).unlocking(unlock?.invoke() ?: 0f)
         scale(this.size.minDimension / GRID, pivot = Offset.Zero) {
             drawValo(pose, colors.character, rowColors, channelShares, limbs)
         }
@@ -158,6 +162,23 @@ private fun ValoCharacterMoodsPreview() {
                     size = ValoCharacterSize.Hero,
                     channelShares = listOf(0.4f, 0.8f, 0.1f, 0.3f, 0f, 0.2f),
                 )
+            }
+        }
+    }
+}
+
+/** L-01's unlock at its start, half way and done. */
+@Suppress("MagicNumber") // Sample progress.
+@ValoPreviews
+@Composable
+private fun ValoUnlockPreview() {
+    ValoPreviewTheme {
+        Row(
+            Modifier.padding(ValoTheme.spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
+        ) {
+            listOf(0f, 0.5f, 1f).forEach { progress ->
+                ValoCharacter(ValoMood.Locked, size = ValoCharacterSize.Companion * 1.4f, unlock = { progress })
             }
         }
     }
