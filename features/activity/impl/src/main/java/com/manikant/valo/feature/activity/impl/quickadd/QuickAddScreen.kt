@@ -68,8 +68,10 @@ internal fun QuickAddDestination(onBack: () -> Unit, viewModel: QuickAddViewMode
                 permission.launch(Manifest.permission.RECORD_AUDIO)
             },
             onMicNotNow = viewModel::onMicRationaleClosed,
+            onSave = viewModel::onSave,
         ),
     )
+    LaunchedEffect(state.saved) { if (state.saved) onBack() }
 }
 
 @Composable
@@ -104,7 +106,7 @@ internal fun QuickAddScreen(state: QuickAddUiState, actions: QuickAddActions, mo
                     color = ValoTheme.colors.content.secondary,
                 )
 
-                is QuickAddPreview.Ready -> DraftCard(preview.draft, Modifier.riseIn())
+                is QuickAddPreview.Ready -> DraftCard(preview.draft, state.saving, actions.onSave, Modifier.riseIn())
             }
         }
     }
@@ -116,6 +118,7 @@ const val QUICK_ADD_FIELD_TEST_TAG = "quick_add_field"
 const val QUICK_ADD_MIC_TEST_TAG = "quick_add_mic"
 const val QUICK_ADD_DRAFT_TEST_TAG = "quick_add_draft"
 const val QUICK_ADD_RATIONALE_TEST_TAG = "quick_add_rationale"
+const val QUICK_ADD_SAVE_TEST_TAG = "quick_add_save"
 
 @ValoPreviews
 @Composable

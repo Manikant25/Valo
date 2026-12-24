@@ -156,9 +156,9 @@ internal fun VoiceProblemBanner(problem: VoiceFailure, actions: QuickAddActions)
     }
 }
 
-/** The confirm step: what was read, for the user to check. Nothing here is saved. */
+/** The confirm step: what was read, for the user to check, and Save to put it in the ledger. */
 @Composable
-internal fun DraftCard(draft: QuickAddDraft, modifier: Modifier = Modifier) {
+internal fun DraftCard(draft: QuickAddDraft, saving: Boolean, onSave: () -> Unit, modifier: Modifier = Modifier) {
     val transaction = draft.transaction
     val credit = transaction.direction == Direction.CREDIT
     ValoCard(modifier.testTag(QUICK_ADD_DRAFT_TEST_TAG)) {
@@ -200,10 +200,21 @@ internal fun DraftCard(draft: QuickAddDraft, modifier: Modifier = Modifier) {
                 )
             }
             Text(
-                stringResource(R.string.quick_add_not_saved),
+                stringResource(
+                    if (draft.paidWith == null || draft.paidWith == InstrumentType.CASH) {
+                        R.string.quick_add_save_hint
+                    } else {
+                        R.string.quick_add_save_hint_other
+                    },
+                ),
                 style = ValoTheme.typography.caption,
                 color = ValoTheme.colors.content.secondary,
             )
+            ValoButton(
+                onClick = onSave,
+                enabled = !saving,
+                modifier = Modifier.fillMaxWidth().testTag(QUICK_ADD_SAVE_TEST_TAG),
+            ) { Text(stringResource(R.string.quick_add_save)) }
         }
     }
 }

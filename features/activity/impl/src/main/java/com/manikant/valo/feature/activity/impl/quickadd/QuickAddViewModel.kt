@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.manikant.valo.core.data.quickadd.QuickAddDraft
 import com.manikant.valo.core.data.quickadd.QuickAddReader
+import com.manikant.valo.core.data.quickadd.QuickAddSaver
 import com.manikant.valo.core.data.quickadd.VoiceEvent
 import com.manikant.valo.core.data.quickadd.VoiceFailure
 import com.manikant.valo.core.data.quickadd.VoiceInput
@@ -62,6 +63,10 @@ internal data class QuickAddUiState(
     /** Show why Valo wants the microphone, before the system asks. */
     val askForMic: Boolean = false,
     val preview: QuickAddPreview = QuickAddPreview.Empty,
+    /** The checked draft is being saved: Save waits. */
+    val saving: Boolean = false,
+    /** Saved to the ledger: the screen closes. */
+    val saved: Boolean = false,
 )
 
 /**
@@ -70,12 +75,14 @@ internal data class QuickAddUiState(
  * microphone permission is asked for on the first tap, after a rationale; refused, or without an
  * on-device recognizer, the screen explains and typing carries on.
  *
- * Nothing here writes to the ledger: the preview is for the user to check.
+ * Nothing is written to the ledger until the user checks the preview and taps Save ([onSave]).
  */
+@Suppress("TooManyFunctions") // One per thing the screen can do: type, voice, permission, save.
 internal class QuickAddViewModel(
     private val reader: QuickAddReader,
     private val voice: VoiceInput,
     private val languageTag: () -> String,
+    private val saver: QuickAddSaver,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(QuickAddUiState())
@@ -129,6 +136,18 @@ internal class QuickAddViewModel(
         } else {
             _state.update { it.copy(problem = VoiceFailure.PERMISSION_DENIED) }
             _feedback.trySend(QuickAddFeedback.PROBLEM)
+        }
+    }
+
+    /** Saves the checked draft to the ledger, once; the screen closes when it is in. */
+    fun onSave() {
+        val draft = (_state.value.preview as? QuickAddPreview.Ready)?.draft ?: return
+        if (_state.value.saving || _state.value.saved) return
+        cancelListening()
+        _state.update { it.copy(saving = true) }
+        viewModelScope.launch {
+            saver.save(draft)
+            _state.update { it.copy(saving = false, saved = true) }
         }
     }
 
@@ -210,4 +229,5 @@ internal class QuickAddActions(
     val onOpenSettings: () -> Unit = {},
     val onMicContinue: () -> Unit = {},
     val onMicNotNow: () -> Unit = {},
+    val onSave: () -> Unit = {},
 )

@@ -2,6 +2,7 @@ package com.manikant.valo.feature.activity.impl.quickadd
 
 import com.manikant.valo.core.data.quickadd.QuickAddDraft
 import com.manikant.valo.core.data.quickadd.QuickAddReader
+import com.manikant.valo.core.data.quickadd.QuickAddSaver
 import com.manikant.valo.core.data.quickadd.VoiceEvent
 import com.manikant.valo.core.data.quickadd.VoiceFailure
 import com.manikant.valo.core.data.quickadd.VoiceInput
@@ -60,6 +61,8 @@ class QuickAddViewModelTest {
         fun send(event: VoiceEvent) = checkNotNull(onEvent) { "not listening" }(event)
     }
 
+    private val saved = mutableListOf<QuickAddDraft>()
+    private val saver = QuickAddSaver { saved += it }
     private val reader = FakeReader()
     private val voice = FakeVoice()
     private lateinit var viewModel: QuickAddViewModel
@@ -69,11 +72,26 @@ class QuickAddViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        viewModel = QuickAddViewModel(reader, voice, languageTag = { "en-GB" })
+        viewModel = QuickAddViewModel(reader, voice, languageTag = { "en-GB" }, saver = saver)
     }
 
     @After
     fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun `save puts the checked draft in the ledger once, then the screen closes`() {
+        viewModel.onSave()
+        assertTrue("nothing to save without a draft", saved.isEmpty())
+
+        viewModel.onTextChange("paid 40 to Sam for lunch")
+        val draft = (state.preview as QuickAddPreview.Ready).draft
+        viewModel.onSave()
+        viewModel.onSave()
+
+        assertEquals(listOf(draft), saved)
+        assertTrue(state.saved)
+        assertFalse(state.saving)
+    }
 
     @Test
     fun `starts idle with nothing to check`() {
@@ -265,7 +283,7 @@ class QuickAddViewModelTest {
                 return VoiceSession.NONE
             }
         }
-        val viewModel = QuickAddViewModel(reader, failing, languageTag = { "en" })
+        val viewModel = QuickAddViewModel(reader, failing, languageTag = { "en" }, saver = saver)
 
         viewModel.onMicTap(micAllowed = true)
 

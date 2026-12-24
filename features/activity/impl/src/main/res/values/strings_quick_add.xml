@@ -34,6 +34,9 @@
     <string name="quick_add_paid_with">Paid with</string>
     <string name="quick_add_when">When</string>
     <string name="quick_add_guessed">I guessed part of this. Check it before saving.</string>
-    <string name="quick_add_not_saved">Nothing is saved yet: saving to your ledger comes with Add transaction.</string>
+    <string name="quick_add_save">Save</string>
+    <string name="quick_add_save_hint">Saved as cash, unless you said how you paid.</string>
+    <string name="quick_add_save_hint_other">Saved to your ledger as you checked it.</string>
     <string name="quick_add_no_amount">Add an amount, like 500.</string>
+    <string name="activity_quick_add">Add an expense</string>
 </resources>
