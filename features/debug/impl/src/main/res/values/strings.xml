@@ -197,6 +197,8 @@
     <string name="debug_review_confirm">Confirm</string>
     <string name="debug_review_edit">Edit and confirm</string>
     <string name="debug_review_dismiss">No money moved</string>
+    <string name="debug_review_trust_sender">Confirm and trust sender</string>
+    <string name="debug_review_unexpected_sender">This message is in a known bank format but came from a sender that bank doesn\'t use, so it could be fake. Check it in your bank\'s app before confirming. Confirm counts it once; trusting the sender reads its next message in this format on its own.</string>
     <string name="debug_review_edit_title">What the message says</string>
     <string name="debug_review_date">Date (yyyy-mm-dd)</string>
     <string name="debug_review_printed">Enter values as the message prints them: a template is only learned when every value is in the text.</string>
