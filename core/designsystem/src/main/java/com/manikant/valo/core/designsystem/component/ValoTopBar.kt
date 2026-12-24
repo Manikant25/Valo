@@ -1,5 +1,6 @@
 package com.manikant.valo.core.designsystem.component
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -26,14 +28,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import com.manikant.valo.core.designsystem.R
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.pressScale
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 
 /**
- * The top bar (APP_SPEC §7): the screen [title] (a heading for screen readers), an optional back
- * arrow, and [actions] at the end. On the app's main sections the actions are
- * [PrivacyToggleAction], [AlertsAction] and [AvatarAction], in that order.
+ * The top bar (APP_SPEC §7): the screen [title] (a heading for screen readers), an optional
+ * back arrow (a press shrinks it, a tap plays the tick haptic), and [actions] at the end. On
+ * the app's main sections the actions are [PrivacyToggleAction], [AlertsAction] and
+ * [AvatarAction], in that order.
  *
  * It is glass (#211): give it the screen's [glass] and the content scrolls under it, blurred
  * through the canvas tint, with a hairline where the bar meets it. Without [glass] it is the
@@ -75,7 +81,16 @@ private fun TopAppBarContent(
         },
         navigationIcon = {
             if (onBack != null) {
-                IconButton(onClick = onBack) {
+                val haptics = LocalValoHaptics.current
+                val interactionSource = remember { MutableInteractionSource() }
+                IconButton(
+                    onClick = {
+                        haptics.perform(ValoHapticEvent.Tick)
+                        onBack()
+                    },
+                    modifier = Modifier.pressScale(interactionSource),
+                    interactionSource = interactionSource,
+                ) {
                     Icon(painterResource(R.drawable.ic_valo_back), stringResource(R.string.valo_back))
                 }
             }
@@ -96,15 +111,20 @@ private fun TopAppBarContent(
 /**
  * Privacy mode (T-04): an eye that hides every amount in the app. A toggle for screen readers:
  * "Hide amounts", on or off. The icon shows the current state: an open eye while amounts show,
- * a crossed-out eye while they're hidden.
+ * a crossed-out eye while they're hidden. Showing amounts plays the reveal haptic, hiding them a
+ * tick. The amounts themselves only swap their text (see `AmountText`).
  */
 @Composable
 fun PrivacyToggleAction(hidden: Boolean, onHiddenChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val label = stringResource(R.string.valo_privacy_mode)
     val state = stringResource(if (hidden) R.string.valo_privacy_on else R.string.valo_privacy_off)
+    val haptics = LocalValoHaptics.current
     IconToggleButton(
         checked = hidden,
-        onCheckedChange = onHiddenChange,
+        onCheckedChange = { hide ->
+            haptics.perform(if (hide) ValoHapticEvent.Tick else ValoHapticEvent.Reveal)
+            onHiddenChange(hide)
+        },
         modifier = modifier.semantics {
             contentDescription = label
             stateDescription = state
