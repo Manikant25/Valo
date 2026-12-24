@@ -21,7 +21,9 @@ import com.manikant.valo.feature.assistant.impl.ResultCard.RowLabel
 /**
  * The [card] under an answer (K-01), drawn as a chart with its figures as a list a tap away. Every
  * figure is the tool's own text; amounts read back as numbers only size the marks. [animate] is
- * false for answers from an earlier visit, so a reopened chat doesn't replay its charts.
+ * false for answers from an earlier visit, so a reopened chat doesn't replay its charts. [onShare]
+ * opens D-05's share sheet; [forImage] draws the card for that sheet's picture (no buttons, no
+ * list view, no animation).
  */
 @Suppress("CyclomaticComplexMethod") // One branch per kind of card.
 @Composable
@@ -30,8 +32,10 @@ internal fun ResultCardView(
     modifier: Modifier = Modifier,
     onHowValoGotThis: (() -> Unit)? = null,
     animate: Boolean = true,
+    onShare: (() -> Unit)? = null,
+    forImage: Boolean = false,
 ) {
-    val frame = CardFrame(modifier, onHowValoGotThis, animate)
+    val frame = CardFrame(modifier, onHowValoGotThis, animate && !forImage, onShare, forImage)
     when (card) {
         is ResultCard.Spend -> SpendCard(card, frame)
         is ResultCard.CashFlow -> CashFlowCard(card, frame)
@@ -54,7 +58,13 @@ internal fun ResultCardView(
 internal data class TableLine(val label: String, val value: ChartValue)
 
 /** What every card passes on to its shell and charts. */
-internal data class CardFrame(val modifier: Modifier, val onHowValoGotThis: (() -> Unit)?, val animate: Boolean)
+internal data class CardFrame(
+    val modifier: Modifier,
+    val onHowValoGotThis: (() -> Unit)?,
+    val animate: Boolean,
+    val onShare: (() -> Unit)? = null,
+    val forImage: Boolean = false,
+)
 
 /**
  * Spending: by category a donut with the total in the hole; by merchant, channel, account or
@@ -69,8 +79,7 @@ private fun SpendCard(card: ResultCard.Spend, frame: CardFrame) {
     ResultCardShell(
         title = title,
         period = card.period,
-        onHowValoGotThis = frame.onHowValoGotThis,
-        modifier = frame.modifier,
+        frame = frame,
         hero = if (donut) null else ({ Hero(card.total, stringResource(R.string.assistant_card_hero_spent)) }),
         table = marks.map { TableLine(it.label, it.value) } + TableLine(title, card.total.chartValue()),
         transactions = card.transactions,
@@ -105,8 +114,7 @@ private fun CashFlowCard(card: ResultCard.CashFlow, frame: CardFrame) {
     ResultCardShell(
         title = title,
         period = card.period,
-        onHowValoGotThis = frame.onHowValoGotThis,
-        modifier = frame.modifier,
+        frame = frame,
         hero = { Hero(card.net, stringResource(R.string.assistant_card_hero_difference)) },
         table = listOf(
             TableLine(inLabel, card.moneyIn.chartValue()),
@@ -167,8 +175,7 @@ private fun ComparisonCard(card: ResultCard.Comparison, frame: CardFrame) {
     ResultCardShell(
         title = title,
         period = "",
-        onHowValoGotThis = frame.onHowValoGotThis,
-        modifier = frame.modifier,
+        frame = frame,
         table = listOf(
             TableLine(a.label, a.value),
             TableLine(b.label, b.value),

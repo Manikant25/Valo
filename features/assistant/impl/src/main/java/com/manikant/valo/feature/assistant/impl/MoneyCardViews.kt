@@ -66,8 +66,7 @@ internal fun OwedCard(card: ResultCard.Owed, frame: CardFrame) {
     ResultCardShell(
         title = title,
         period = "",
-        onHowValoGotThis = frame.onHowValoGotThis,
-        modifier = frame.modifier,
+        frame = frame,
         hero = { Hero(card.total, stringResource(R.string.assistant_card_hero_owed)) },
         table = rows.map { TableLine(it.label, it.value ?: ChartValue("")) } +
             listOfNotNull(
@@ -122,8 +121,7 @@ internal fun DuesCard(card: ResultCard.Dues, frame: CardFrame) {
     ResultCardShell(
         title = stringResource(R.string.assistant_card_dues),
         period = card.period,
-        onHowValoGotThis = frame.onHowValoGotThis,
-        modifier = frame.modifier,
+        frame = frame,
         hero = { Hero(card.openTotal, if (card.paidCount > 0) "$open · $paid" else open) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
@@ -182,8 +180,7 @@ internal fun SafeToSpendCard(card: ResultCard.SafeToSpend, frame: CardFrame) {
     ResultCardShell(
         title = title,
         period = card.payday,
-        onHowValoGotThis = frame.onHowValoGotThis,
-        modifier = frame.modifier,
+        frame = frame,
         table = listOf(
             TableLine(stringResource(R.string.assistant_card_a_day), card.perDay.chartValue()),
             TableLine(stringResource(R.string.assistant_card_until_payday_total), card.available.chartValue()),
@@ -273,8 +270,7 @@ internal fun AffordabilityCard(card: ResultCard.Affordability, frame: CardFrame)
     ResultCardShell(
         title = title,
         period = "",
-        onHowValoGotThis = frame.onHowValoGotThis,
-        modifier = frame.modifier,
+        frame = frame,
         hero = { Hero(card.perDayAfter, stringResource(R.string.assistant_card_hero_per_day_after)) },
         table = listOf(
             TableLine(priceLabel, card.price.chartValue()),
