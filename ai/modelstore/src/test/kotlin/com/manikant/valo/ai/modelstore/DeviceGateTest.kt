@@ -1,6 +1,8 @@
 package com.manikant.valo.ai.modelstore
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DeviceGateTest {
@@ -12,7 +14,7 @@ class DeviceGateTest {
         // The Fold4 class: 12 GB sold, ~11 GB visible to the kernel.
         assertEquals(12, DeviceGate.nominalGb(DeviceMemory(totalBytes = 11L * GIB)))
         assertEquals(12, DeviceGate.nominalGb(DeviceMemory(totalBytes = 11_400_000_000)))
-        assertEquals(DeviceTier.Supported, DeviceGate.tier(model, DeviceMemory(totalBytes = 11L * GIB)))
+        assertEquals(DeviceTier.Supported, DeviceGate.tier(model, DeviceMemory(totalBytes = 11L * GIB), ARM64))
     }
 
     @Test
@@ -49,13 +51,35 @@ class DeviceGateTest {
     }
 
     @Test
+    fun aPhoneWithoutA64BitRuntimeAbiIsLiteWhateverItsMemory() {
+        // #183: the APK has no 32-bit LiteRT-LM runtime. A 32-bit-only phone, or the app running as a
+        // 32-bit process, reports no 64-bit ABI.
+        val big = DeviceMemory(totalBytes = 15L * GIB)
+        assertEquals(DeviceTier.Unsupported, DeviceGate.tier(model, big, abis = emptyList()))
+        assertFalse(DeviceGate.hasRuntime(emptyList()))
+        assertFalse(DeviceGate.hasRuntime(listOf("armeabi-v7a", "armeabi", "x86")))
+    }
+
+    @Test
+    fun the64BitAbisTheRuntimeShipsForPassTheGate() {
+        assertTrue(DeviceGate.hasRuntime(ARM64))
+        assertTrue(DeviceGate.hasRuntime(listOf("x86_64"))) // the emulator
+        val big = DeviceMemory(totalBytes = 15L * GIB)
+        assertEquals(DeviceTier.Supported, DeviceGate.tier(model, big, listOf("x86_64", "arm64-v8a")))
+        // A 64-bit ABI the runtime has no build for doesn't count.
+        assertEquals(DeviceTier.Unsupported, DeviceGate.tier(model, big, listOf("riscv64")))
+    }
+
+    @Test
     fun aPhoneBeyondTheListKeepsItsOwnSize() {
         assertEquals(48, DeviceGate.nominalGb(DeviceMemory(totalBytes = 48L * GIB)))
     }
 
-    private fun tierFor(totalGib: Double) = DeviceGate.tier(model, DeviceMemory(totalBytes = (totalGib * GIB).toLong()))
+    private fun tierFor(totalGib: Double) =
+        DeviceGate.tier(model, DeviceMemory(totalBytes = (totalGib * GIB).toLong()), ARM64)
 
     private companion object {
         const val GIB = 1024L * 1024 * 1024
+        val ARM64 = listOf("arm64-v8a")
     }
 }
