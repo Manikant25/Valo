@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manikant.valo.ai.modelstore.ModelState
 import com.manikant.valo.core.designsystem.character.ValoCharacter
@@ -50,12 +51,15 @@ internal fun DoneContent(
             CounterRow(R.string.onboarding_import_cards, state.found.cards)
             CounterRow(R.string.onboarding_done_transactions, state.found.transactions)
             if (showBrain) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                // A gap between label and status, which takes the rest of the row and wraps there.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md)) {
                     Text(stringResource(R.string.onboarding_done_brain), style = ValoTheme.typography.bodyLg)
                     Text(
                         stringResource(brainStatus(state.brain)),
+                        modifier = Modifier.weight(1f),
                         style = ValoTheme.typography.bodyMd,
                         color = ValoTheme.colors.content.secondary,
+                        textAlign = TextAlign.End,
                     )
                 }
             }

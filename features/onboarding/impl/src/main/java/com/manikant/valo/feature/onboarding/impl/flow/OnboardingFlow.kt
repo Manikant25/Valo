@@ -83,9 +83,22 @@ internal object OnboardingFlow {
     fun canSkipRest(step: OnboardingStep, path: OnboardingPath): Boolean =
         path == OnboardingPath.Fresh && step in OPTIONAL
 
-    /** Where a restart resumes: the saved [step] when it belongs to [path], else the start. */
-    fun resumeAt(step: OnboardingStep, path: OnboardingPath): OnboardingStep =
-        step.takeIf { it in steps(path) } ?: steps(path).first()
+    /**
+     * Where a restart resumes: the saved [step] when it belongs to [path], else the start. After a
+     * backup was [restored] on the transfer screen (the restore restarts the app), the screen after
+     * the transfer: permissions, which don't move between phones, then You're set.
+     */
+    fun resumeAt(
+        step: OnboardingStep,
+        path: OnboardingPath,
+        restored: Boolean = false,
+        needsPermissions: Boolean = true,
+    ): OnboardingStep = when {
+        restored && path == OnboardingPath.MovingPhones && step == Transfer ->
+            next(Transfer, path, needsPermissions) ?: Done
+
+        else -> step.takeIf { it in steps(path) } ?: steps(path).first()
+    }
 
     /** 1-based position of [step] and the path's length, for the progress indicator. */
     fun position(step: OnboardingStep, path: OnboardingPath): Pair<Int, Int> {

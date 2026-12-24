@@ -22,6 +22,8 @@ internal data class OnboardingUiState(
     val canGoBack: Boolean,
     val canSkip: Boolean,
     val canSkipRest: Boolean,
+    /** A backup replaced this phone's data on the transfer screen; the app has restarted since. */
+    val restoredFromBackup: Boolean = false,
 )
 
 /** Something the screen does once. */
@@ -52,7 +54,14 @@ internal class OnboardingViewModel(
         viewModelScope.launch {
             val stored = preferences.preferences.first().onboarding.currentStep
             val extras = store.extras.first()
-            show(OnboardingFlow.resumeAt(stored, extras.path), extras.path, save = false)
+            val resume = OnboardingFlow.resumeAt(
+                step = stored,
+                path = extras.path,
+                restored = extras.restoredFromBackup,
+                needsPermissions = needsPermissions(extras),
+            )
+            // Saved when it moved on from the step stored (after a restore), so the next start agrees.
+            show(resume, extras.path, save = resume != stored)
         }
     }
 
@@ -143,6 +152,7 @@ internal class OnboardingViewModel(
             canGoBack = OnboardingFlow.previous(step, path, needsPermissions = true) != null,
             canSkip = OnboardingFlow.canSkip(step, path),
             canSkipRest = OnboardingFlow.canSkipRest(step, path),
+            restoredFromBackup = store.extras.first().restoredFromBackup,
         )
     }
 

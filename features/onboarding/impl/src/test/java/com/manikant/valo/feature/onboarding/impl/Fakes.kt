@@ -17,8 +17,12 @@ import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.datastore.LockTimeout
 import com.manikant.valo.core.datastore.OnboardingStep
 import com.manikant.valo.core.datastore.ThemePreference
+import com.manikant.valo.core.model.NotificationApp
+import com.manikant.valo.core.model.NotificationApps
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.UserProfile
+import com.manikant.valo.feature.alerts.api.AlertPreferences
+import com.manikant.valo.feature.alerts.api.AlertType
 import com.manikant.valo.feature.onboarding.impl.steps.BankingRegions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -128,4 +132,19 @@ internal class FakeRegions(private val suggested: List<String> = listOf("AA")) :
     }
 
     override fun fallbackCurrency(): Currency = Currency.USD
+}
+
+/** The alert switches in memory, as Alerts settings would keep them. */
+internal class FakeAlertPreferences(initial: Set<AlertType> = emptySet()) : AlertPreferences {
+    override val enabled = MutableStateFlow(initial)
+
+    override suspend fun setEnabled(type: AlertType, on: Boolean) = enabled.update { if (on) it + type else it - type }
+}
+
+/** The notification app list in memory: switches flip `read`, as the capture module's store would. */
+internal class FakeNotificationApps(vararg initial: NotificationApp) : NotificationApps {
+    override val apps = MutableStateFlow(initial.toList())
+
+    override suspend fun setRead(packageName: String, read: Boolean) =
+        apps.update { list -> list.map { if (it.packageName == packageName) it.copy(read = read) else it } }
 }

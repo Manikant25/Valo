@@ -20,6 +20,7 @@ import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
+import com.manikant.valo.core.model.NotificationApp
 import com.manikant.valo.feature.onboarding.impl.R
 import com.manikant.valo.feature.onboarding.impl.flow.DataSource
 import com.manikant.valo.feature.onboarding.impl.steps.PermissionAsk
@@ -123,6 +124,7 @@ internal fun PermissionsStep(onContinue: () -> Unit) {
             )
         },
         onNotNow = viewModel::decline,
+        onAppRead = viewModel::setAppRead,
         onContinue = onContinue,
     )
 }
@@ -135,6 +137,7 @@ internal fun PermissionsContent(
     onNotNow: (DataSource) -> Unit,
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
+    onAppRead: (packageName: String, read: Boolean) -> Unit = { _, _ -> },
 ) {
     when (val ask = state.asking) {
         is PermissionAsk.Runtime -> StepLayout(
@@ -176,7 +179,10 @@ internal fun PermissionsContent(
             primaryLabel = stringResource(R.string.onboarding_continue),
             onPrimary = onContinue,
             modifier = modifier,
-        ) { Declined(state.declined) }
+        ) {
+            if (state.choosingApps) NotificationAppChoice(state.notificationApps, onAppRead)
+            Declined(state.declined)
+        }
     }
 }
 
@@ -215,6 +221,42 @@ private fun DataSourcesPreview() {
                 SourceRow(DataSource.Statements, enabled = true, hasAccess = true),
             ),
             onToggle = { _, _ -> },
+            onContinue = {},
+        )
+    }
+}
+
+@ValoPreviews
+@Composable
+private fun SmsPermissionPreview() {
+    ValoPreviewTheme {
+        PermissionsContent(
+            state = SourcesUiState(asking = PermissionAsk.Runtime(DataSource.Sms, listOf("preview.permission.SMS"))),
+            onAllow = {},
+            onOpenAppInfo = {},
+            onNotNow = {},
+            onContinue = {},
+        )
+    }
+}
+
+@ValoPreviews
+@Composable
+private fun NotificationAppsPreview() {
+    ValoPreviewTheme {
+        PermissionsContent(
+            state = SourcesUiState(
+                choosingApps = true,
+                notificationApps = listOf(
+                    NotificationApp("com.example.kestrelbank", "Kestrel Bank", known = true, read = true),
+                    NotificationApp("com.example.paykite", "PayKite", known = true, read = false),
+                    NotificationApp("com.example.walletowl", "Wallet Owl", known = false, read = true),
+                    NotificationApp("com.example.chat", "com.example.chat", known = false, read = false),
+                ),
+            ),
+            onAllow = {},
+            onOpenAppInfo = {},
+            onNotNow = {},
             onContinue = {},
         )
     }
