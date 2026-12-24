@@ -203,6 +203,15 @@ private fun PrivacyPreview() {
 
 @ValoPreviews
 @Composable
+private fun AppLockPreview() {
+    // The lock feature's own settings card is drawn by `:app`; a stand-in here.
+    ValoPreviewTheme {
+        AppLockStep(setup = { ValoCard { Note("Use fingerprint or face to open Valo") } }, onContinue = {})
+    }
+}
+
+@ValoPreviews
+@Composable
 private fun TransferPreview() {
     ValoPreviewTheme { TransferStep(restored = false, onRestoreBackup = {}, onContinue = {}, onSetUpFresh = {}) }
 }
