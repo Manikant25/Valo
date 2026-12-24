@@ -14,8 +14,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.manikant.valo.core.designsystem.component.EmptyState
+import com.manikant.valo.core.designsystem.component.EmptyStateArt
 import com.manikant.valo.core.designsystem.component.LocalBarsPadding
 import com.manikant.valo.core.designsystem.component.ValoButton
+import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -23,7 +25,8 @@ import com.manikant.valo.core.ui.adaptive.ValoListDetail
 
 /**
  * A-01 Activity (APP_SPEC §8.2), as a shell: what will be here, and no made-up data. The app shell
- * supplies the title and the navigation around it.
+ * supplies the title and the navigation around it. Valo rests on its disc and the words, then
+ * the quick-add button, rise in (#211).
  */
 @Composable
 internal fun ActivityScreen(modifier: Modifier = Modifier, onQuickAdd: () -> Unit = {}) {
@@ -42,6 +45,7 @@ internal fun ActivityScreen(modifier: Modifier = Modifier, onQuickAdd: () -> Uni
                         .weight(1f)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState()),
+                    art = EmptyStateArt.ValoOnDisc,
                 )
                 // A-04: a cash expense, typed or said, checked, then saved to the ledger.
                 ValoButton(
@@ -49,6 +53,7 @@ internal fun ActivityScreen(modifier: Modifier = Modifier, onQuickAdd: () -> Uni
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(ValoTheme.spacing.gutter)
+                        .riseIn(index = 3)
                         .testTag(ACTIVITY_QUICK_ADD_TEST_TAG),
                 ) { Text(stringResource(R.string.activity_quick_add)) }
             }
@@ -60,6 +65,7 @@ internal fun ActivityScreen(modifier: Modifier = Modifier, onQuickAdd: () -> Uni
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(LocalBarsPadding.current),
+                art = EmptyStateArt.ValoOnDisc,
             )
         },
     )
