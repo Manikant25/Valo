@@ -2,6 +2,7 @@ package com.manikant.valo.core.data
 
 import android.app.ActivityManager
 import com.manikant.valo.ai.assistant.FileExampleVectorStore
+import com.manikant.valo.ai.assistant.review.MonthlyReviewWriter
 import com.manikant.valo.core.data.assistant.AssistantRuntime
 import com.manikant.valo.core.data.assistant.ChatHistory
 import com.manikant.valo.core.data.assistant.DefaultNoteRepository
@@ -53,6 +54,8 @@ import com.manikant.valo.core.data.regions.DeviceRegionSignals
 import com.manikant.valo.core.data.regions.FixtureRegions
 import com.manikant.valo.core.data.regions.PreferencesRegionPacks
 import com.manikant.valo.core.data.regions.RegionPackSource
+import com.manikant.valo.core.data.review.DefaultMonthlyReviewRepository
+import com.manikant.valo.core.data.review.MonthlyReviewRepository
 import com.manikant.valo.core.data.statement.ImporterStatementReader
 import com.manikant.valo.core.data.statement.StatementReader
 import com.manikant.valo.core.database.LedgerStore
@@ -98,7 +101,8 @@ private const val CAPTURE_QUEUE_DIR = "capture-queue"
  * the spreadsheet export (`SpreadsheetExportRepository`, D-04) pages through them; Delete
  * everything (`DeleteEverything`, T-10) needs `securityModule`'s `DatabaseKeyEraser`. Live
  * messages that arrive before the ledger opens wait, sealed by `securityModule`'s `SealedBox`, in
- * `noBackupFilesDir` (#192).
+ * `noBackupFilesDir` (#192). The monthly review (`MonthlyReviewRepository`, H-04) composes its
+ * facts from the same ledger and Plan's goals, and has the shared model rewrite them.
  */
 val dataModule = module {
     single<LedgerStore> {
@@ -261,6 +265,17 @@ val dataModule = module {
             noteCommands = PackNoteCommands(regions = get()),
             safety = get(),
             goals = GoalSource.of(get()),
+        )
+    }
+    single<MonthlyReviewRepository> {
+        val host = get<ExtractionModelHost>()
+        DefaultMonthlyReviewRepository(
+            pipeline = get<PipelineRepository>().state,
+            plan = get(),
+            // The model the chat and extraction share; null in lite mode.
+            writer = MonthlyReviewWriter(model = { host.engine() }),
+            clock = Clock.System,
+            workDispatcher = Dispatchers.Default,
         )
     }
 }
