@@ -3,9 +3,13 @@ package com.manikant.valo.feature.onboarding.impl
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.manikant.valo.feature.onboarding.api.DataSourcesRoute
 import com.manikant.valo.feature.onboarding.api.OnboardingRoute
+import com.manikant.valo.feature.onboarding.impl.sources.DataSourcesRouteScreen
+import com.manikant.valo.feature.onboarding.impl.sources.NotificationAppsRouteScreen
 import com.manikant.valo.feature.onboarding.impl.ui.OnboardingHooks
 import com.manikant.valo.feature.onboarding.impl.ui.OnboardingScreen
+import kotlinx.serialization.Serializable
 
 /**
  * Adds Onboarding to the app's NavHost: a full screen with its own progress bar (the shell shows no
@@ -27,3 +31,21 @@ fun NavController.finishOnboarding(home: Any) {
         launchSingleTop = true
     }
 }
+
+/**
+ * Adds C-04 Data sources ([DataSourcesRoute]) and its notification app list to the app's NavHost,
+ * both full screens with a back arrow.
+ */
+fun NavGraphBuilder.dataSourcesScreen(navController: NavController, onBack: () -> Unit) {
+    composable<DataSourcesRoute> {
+        DataSourcesRouteScreen(
+            onBack = onBack,
+            onChooseApps = { navController.navigate(NotificationAppsRoute) { launchSingleTop = true } },
+        )
+    }
+    composable<NotificationAppsRoute> { NotificationAppsRouteScreen(onBack = onBack) }
+}
+
+/** C-04's notification app list; only Data sources opens it. */
+@Serializable
+internal data object NotificationAppsRoute
