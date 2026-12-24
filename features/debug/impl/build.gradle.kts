@@ -12,6 +12,7 @@ android {
 dependencies {
     implementation(projects.features.debug.api)
     implementation(projects.features.accounts.api)
+    implementation(projects.features.activity.api)
     implementation(projects.core.data)
     implementation(projects.ai.llm)
     implementation(libs.kotlinx.serialization.json)
