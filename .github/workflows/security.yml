@@ -44,8 +44,13 @@ jobs:
       - name: Install Android platform 37.1
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null
 
+      # The graph plugin resolves every configuration of every project, including ones no build
+      # task uses and gradle/verification-metadata.xml may not list; it only reads the graph and
+      # builds nothing, so verification failures are logged here rather than failing the job.
       - name: Submit the dependency graph
         uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          additional-arguments: --dependency-verification=lenient
 
       - name: Dependency review
         if: github.event_name == 'pull_request'
