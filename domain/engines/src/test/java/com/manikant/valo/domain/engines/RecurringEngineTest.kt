@@ -60,6 +60,16 @@ class RecurringEngineTest {
     }
 
     @Test
+    fun `a plan in the subscriptions category whose amount varies is still a subscription (#171)`() {
+        val charges = listOf(412_00L, 649_00L, 655_00L, 661_00L).mapIndexed { i, paise ->
+            charge("s$i", "2026-0${i + 1}-12", paise)
+        }
+        val series = recurring(*charges.toTypedArray()).series.single()
+        assertEquals(RecurringKind.SUBSCRIPTION, series.kind)
+        assertFalse(series.fixedPrice)
+    }
+
+    @Test
     fun `a bill whose amount varies is found from four payments, at the median of the last three`() {
         val bills = listOf(1_780_00L, 2_100_00L, 2_710_00L, 1_967_00L).mapIndexed { i, paise ->
             charge("b$i", "2026-0${i + 1}-09", paise, merchant = "k-citypower", category = "bills_utilities")
