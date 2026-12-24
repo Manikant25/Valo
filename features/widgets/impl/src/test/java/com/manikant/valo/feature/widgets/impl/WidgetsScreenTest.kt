@@ -36,6 +36,8 @@ class WidgetsScreenTest {
         compose.onNodeWithTag(hideOptionTag(HideAmounts.WhenLocked)).assertIsSelected()
         compose.onNodeWithTag(hideOptionTag(HideAmounts.Always)).assertIsNotSelected()
         compose.onNodeWithText("While privacy mode is on, the widget always hides the amount.").assertExists()
+        compose.onNodeWithText("While app lock is on, the widget shows no money at all, only a way to open Valo.")
+            .assertExists()
 
         compose.onNodeWithText("Always").performClick()
         assertEquals(listOf(HideAmounts.Always), picked)

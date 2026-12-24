@@ -1,5 +1,6 @@
 package com.manikant.valo.core.data.portability
 
+import com.manikant.valo.core.data.pipeline.PipelineGate
 import com.manikant.valo.core.database.archive.ArchiveTableStore
 import com.manikant.valo.core.database.archive.ArchiveTables
 import com.manikant.valo.core.datastore.AppPreferencesRepository
@@ -44,7 +45,8 @@ data class BackupSummary(
  * Restoring replaces what is on this phone, in one database transaction: a wrong passphrase, a
  * damaged or newer file leaves the phone as it was. The data is written into this phone's
  * encrypted database under its own key. The app should restart afterwards, since in-memory state
- * (the pipeline's session, caches) still describes the old data.
+ * (the pipeline's session, caches) still describes the old data; until then the pipeline writes
+ * nothing, so the restored ledger stays as restored.
  */
 interface BackupRepository {
 
@@ -57,7 +59,10 @@ interface BackupRepository {
      */
     suspend fun inspect(input: InputStream, passphrase: CharArray): BackupSummary
 
-    /** Replaces this phone's data with the backup in [input]. Throws [ArchiveProblemException]. */
+    /**
+     * Replaces this phone's data with the backup in [input]. Throws [ArchiveProblemException].
+     * Once it has replaced the data, the pipeline stays paused until the app restarts.
+     */
     suspend fun restore(input: InputStream, passphrase: CharArray): BackupSummary
 }
 
@@ -68,6 +73,8 @@ internal class DefaultBackupRepository(
     /** Where the key derivation and the streaming run: CPU-bound, then IO-bound. */
     private val workDispatcher: CoroutineDispatcher,
     private val kdf: Argon2idParams = Argon2idParams.DEFAULT,
+    /** The pipeline's gate, closed from just before the restore's commit until the restart. */
+    private val pipeline: PipelineGate = PipelineGate(),
 ) : BackupRepository {
 
     override suspend fun create(out: OutputStream, passphrase: CharArray, includeChat: Boolean): BackupSummary =
@@ -102,8 +109,17 @@ internal class DefaultBackupRepository(
     override suspend fun restore(input: InputStream, passphrase: CharArray): BackupSummary =
         withContext(workDispatcher) {
             open(input, passphrase).use { reader ->
-                // The reader throws on a missing end line, so a cut-short archive rolls back.
-                tables.replace(reader)
+                // The pipeline's session still holds the old data: a rebuild after the commit
+                // would write it over the restored ledger, so it waits for the restart (#191).
+                pipeline.pause()
+                var replaced = false
+                try {
+                    // The reader throws on a missing end line, so a cut-short archive rolls back.
+                    tables.replace(reader)
+                    replaced = true
+                } finally {
+                    if (!replaced) pipeline.resume()
+                }
                 reader.settings?.let { ArchiveSettings.apply(it, preferences) }
                 BackupSummary.of(reader.manifest)
             }

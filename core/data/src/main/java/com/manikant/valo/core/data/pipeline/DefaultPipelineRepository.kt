@@ -35,7 +35,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
@@ -53,7 +52,9 @@ import kotlin.time.Duration.Companion.seconds
  * - **After a restart** the stored ledger is shown as it was ([PipelineState.restored]), then
  *   caught up: the SMS inbox is read again where there is access, the stored inputs are added,
  *   and the ledger is rebuilt, so what arrived meanwhile is in it and every new message updates
- *   it. A stored generator persona stays as it is.
+ *   it. The stored ledger is an input of that rebuild and every later one ([CarriedLedger]): what
+ *   this phone can't read again (a restore from another phone, a deleted SMS) is kept, never
+ *   dropped. A stored generator persona stays as it is.
  * - **Live capture** starts with the repository: notifications (and SMS in the full build) are
  *   collected from the start and processed, after the catch-up, as they arrive, unless a
  *   generator persona is loaded.
@@ -77,10 +78,12 @@ internal class DefaultPipelineRepository(
     private val regions: RegionPackSource = RegionPackSource.NONE,
     /** The packs the generator's personas were written for: personas are read with these, whatever is active. */
     private val fixtureRegions: ActiveRegions = ActiveRegions.NONE,
+    /** Closed by a restore, so nothing here writes over the restored data before the restart. */
+    private val gate: PipelineGate = PipelineGate(),
 ) : PipelineRepository {
 
     private val fixtures = PersonaFixtureReader(fixtureFiles, fixtureRegions)
-    private val lock = Mutex()
+    private val lock = gate.lock
     private val ready = CompletableDeferred<Unit>()
     private var session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), ActiveRegions.NONE)
     private val holder = PipelineStateHolder(store, homeCurrency)
@@ -89,7 +92,7 @@ internal class DefaultPipelineRepository(
     private var restoredFixture = false
 
     private val modelRunner =
-        PipelineModelRunner(lock, holder, model, answers, workDispatcher, nanoTime) { session }
+        PipelineModelRunner(gate, holder, model, answers, workDispatcher, nanoTime) { session }
 
     override val state: StateFlow<PipelineState> = holder.state
 
@@ -168,9 +171,10 @@ internal class DefaultPipelineRepository(
 
     /**
      * Brings a restored ledger up to date: reads the SMS inbox again where there is access (which
-     * adds the stored inputs and rebuilds), else rebuilds from the stored inputs alone. With
-     * neither, or for a generator persona, the stored ledger stays as it is. A failure leaves the
-     * stored ledger shown and live capture running.
+     * adds the stored inputs and rebuilds), else rebuilds from the stored inputs alone; the stored
+     * ledger is an input of both, so neither drops what it held. With neither, or for a generator
+     * persona, the stored ledger stays as it is. A failure leaves the stored ledger shown and live
+     * capture running.
      */
     @Suppress("TooGenericExceptionCaught") // Whatever fails, live messages must still be processed.
     private suspend fun catchUp() {
@@ -247,10 +251,11 @@ internal class DefaultPipelineRepository(
         read.size
     }
 
-    override suspend fun confirm(itemId: String, correction: ExtractedTransaction?) = change(ActivityKind.REBUILDING) {
-        session.confirm(itemId, correction)?.let { store.saveLearnedTemplate(it) }
-        holder.rebuild(session)
-    }
+    override suspend fun confirm(itemId: String, correction: ExtractedTransaction?, rememberSender: Boolean) =
+        change(ActivityKind.REBUILDING) {
+            session.confirm(itemId, correction, rememberSender)?.let { store.saveLearnedTemplate(it) }
+            holder.rebuild(session)
+        }
 
     override suspend fun dismiss(itemId: String) = change(ActivityKind.REBUILDING) {
         session.dismiss(itemId)
@@ -335,10 +340,13 @@ internal class DefaultPipelineRepository(
         holder.reset(PipelineState(ledger = LedgerView.empty(homeCurrency.homeCurrency())))
     }
 
-    /** Waits for the restore, then runs [block] under the lock on the work dispatcher, showing [kind] meanwhile. */
+    /**
+     * Waits for the restore, then runs [block] under the lock on the work dispatcher, showing [kind]
+     * meanwhile. While the [gate] is closed (a backup is being restored) it waits.
+     */
     private suspend fun <T> change(kind: ActivityKind, block: suspend () -> T): T {
         ready.await()
-        return lock.withLock {
+        return gate.write {
             withContext(workDispatcher) {
                 holder.progress(kind, 0)
                 try {
@@ -356,7 +364,7 @@ internal class DefaultPipelineRepository(
      * is traced, and the ledger is rebuilt by the next backfill, import or review.
      */
     private suspend fun onLive(message: RawMessage) {
-        val waits = lock.withLock {
+        val waits = gate.write {
             withContext(workDispatcher) {
                 when (session.kind) {
                     SessionKind.FIXTURE -> holder.skipLive()
@@ -389,8 +397,8 @@ internal class DefaultPipelineRepository(
     }
 
     /**
-     * Leaves a persona or a restored ledger for real capture, keeping what the user taught and the
-     * stored notifications and statements.
+     * Leaves a persona or a restored ledger for real capture, keeping what the user taught, the
+     * stored notifications and statements, and the stored ledger itself as an input.
      */
     private suspend fun startRealSession() {
         if (session.kind == SessionKind.REAL) return
@@ -407,6 +415,8 @@ internal class DefaultPipelineRepository(
         if (!leavingFixture) {
             val stored = LedgerInputJson.decode(store.ledgerInputs())
             session.restore(stored.captures, stored.statements)
+            // What the stored ledger holds that the inputs no longer reproduce stays (#191).
+            session.carry(store.loadLedger())
         }
     }
 

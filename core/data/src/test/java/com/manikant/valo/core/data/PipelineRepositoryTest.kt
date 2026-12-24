@@ -21,6 +21,7 @@ import com.manikant.valo.core.model.ParsedBy
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.core.model.TxnLink
+import com.manikant.valo.core.model.rawMessage
 import com.manikant.valo.domain.ingest.review.ReviewReason
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -200,6 +201,23 @@ class PipelineRepositoryTest {
         assertEquals(1, store.templates.size)
         assertEquals("ZENBNK", store.templates.values.single().senderHeader)
     }
+
+    @Test
+    fun `a known format from an unexpected sender waits, and trusting the sender stores a learned template`() =
+        runTest {
+            val real = inbox.first { it.id == IMPS_DEBIT }
+            val spoofed = rawMessage(SourceType.SMS, "ZENBNK", real.body, real.receivedAt)
+            val repository = repository(FakeSource(SourceType.SMS, history = listOf(spoofed)))
+            repository.backfill(SourceType.SMS)
+            val item = repository.state.value.reviewQueue.single()
+            assertEquals(setOf(ReviewReason.UNEXPECTED_SENDER), item.reasons)
+            assertNull(repository.state.value.ledger.transactionForSource(spoofed.id))
+
+            repository.confirm(item.id, rememberSender = true)
+
+            assertEquals(MessageOutcome.CONFIRMED, repository.state.value.message(spoofed.id)!!.outcome)
+            assertEquals("zenbnk", store.templates.values.single().senderHeader)
+        }
 
     @Test
     fun `without statements, a transfer's credit pairs with the IMPS debit the template reads after it`() = runTest {

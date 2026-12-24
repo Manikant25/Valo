@@ -2,6 +2,7 @@ package com.manikant.valo.core.data.pipeline
 
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.database.StoredLedger
 import com.manikant.valo.core.model.CardCycle
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentChoice
@@ -34,6 +35,13 @@ internal class LedgerInputs(
     val regions: ActiveRegions,
     /** What the user decided about instruments: applied on every rebuild. */
     val choices: List<InstrumentChoice> = emptyList(),
+    /** The stored ledger the session started from: kept where the rest doesn't reproduce it ([CarriedLedger]). */
+    val carried: StoredLedger = StoredLedger.EMPTY,
+    /**
+     * Messages read again that moved no money (noise, a notice, dismissed by the user): a carried
+     * transaction from one of them goes, as the pipeline reads it now.
+     */
+    val notMoney: Set<String> = emptySet(),
 )
 
 internal class BuiltLedger(
@@ -48,7 +56,7 @@ internal class BuiltLedger(
  * captured, never on the order it arrived in, so a rebuild after each change gives the ledger
  * the app would have had with everything at once. Instrument ids are deterministic too, so a
  * statement's chosen instrument stays valid across rebuilds, and so do the user's instrument
- * choices.
+ * choices. What a stored ledger holds that the inputs no longer reproduce is kept ([CarriedLedger]).
  */
 internal object LedgerBuilder {
 
@@ -68,7 +76,7 @@ internal object LedgerBuilder {
         val reconciled = Reconciler(registry).reconcile(inputs.captured, statements.map { it.second }, cycles)
         // Merchants and owed anchors as the assistant's evals build them too (AssistantLedger).
         val resolved = AssistantLedger.resolve(reconciled, inputs.regions, inputs.rules)
-        val view = LedgerView(
+        val built = LedgerView(
             instruments = resolved.ledger.instruments,
             transactions = resolved.ledger.transactions,
             sources = resolved.ledger.sources,
@@ -78,6 +86,7 @@ internal object LedgerBuilder {
             merchantAliases = resolved.merchantAliases,
             homeCurrency = homeCurrency,
         )
+        val view = CarriedLedger.merge(built, inputs.carried, registry.choices, inputs.notMoney)
         val rejected = reconciled.rejectedStatements.toSet()
         val summaries = statements.map { (pending, statement) -> summarize(pending, statement, view, rejected) }
         val anchors = AssistantLedger.owedAnchors(statements.map { it.second }, view.instruments, rejected)

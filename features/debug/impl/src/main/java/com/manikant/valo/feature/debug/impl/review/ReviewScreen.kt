@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.domain.ingest.review.ReviewItem
+import com.manikant.valo.domain.ingest.review.ReviewReason
 import com.manikant.valo.feature.debug.impl.R
 import com.manikant.valo.feature.debug.impl.messages.ExtractionFields
 import com.manikant.valo.feature.debug.impl.ui.DebugScaffold
@@ -55,15 +56,31 @@ private fun ReviewCard(item: ReviewItem, viewModel: ReviewViewModel, onMessage: 
             style = ValoTheme.typography.bodyMd,
             modifier = Modifier.padding(vertical = ValoTheme.spacing.xs),
         )
+        val unexpectedSender = ReviewReason.UNEXPECTED_SENDER in item.reasons
         FlowRow(horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
             item.reasons.forEach {
-                Tag(stringResource(it.label()), container = ValoTheme.colors.status.cautionContainer)
+                val container = if (it == ReviewReason.UNEXPECTED_SENDER) {
+                    ValoTheme.colors.status.criticalContainer
+                } else {
+                    ValoTheme.colors.status.cautionContainer
+                }
+                Tag(stringResource(it.label()), container = container)
             }
         }
+        if (unexpectedSender) Note(stringResource(R.string.debug_review_unexpected_sender))
         item.proposal?.let { ExtractionFields(it) } ?: Note(stringResource(R.string.debug_message_not_parsed))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
             Button(onClick = { viewModel.confirm(item) }, enabled = !busy && item.proposal != null) {
                 Text(stringResource(R.string.debug_review_confirm))
+            }
+            if (unexpectedSender) {
+                OutlinedButton(
+                    onClick = { viewModel.confirmAndTrustSender(item) },
+                    enabled =
+                    !busy && item.proposal != null,
+                ) {
+                    Text(stringResource(R.string.debug_review_trust_sender))
+                }
             }
             OutlinedButton(onClick = { viewModel.edit(item) }, enabled = !busy) {
                 Text(stringResource(R.string.debug_review_edit))

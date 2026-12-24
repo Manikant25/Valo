@@ -27,7 +27,8 @@ import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 
 /**
- * W-01's options (APP_SPEC §8.8): when the safe-to-spend widget hides its amount. Opens from the
+ * W-01's options (APP_SPEC §8.8): when the safe-to-spend widget hides its amount (app lock and
+ * privacy mode hide it whatever is picked, as the notes under the choice say). Opens from the
  * app and from the widget's own settings on the home screen. [hideAmounts] is `null` until read.
  */
 @Composable
@@ -69,6 +70,11 @@ internal fun WidgetsScreen(
                 }
                 Text(
                     text = stringResource(R.string.widgets_hide_privacy_note),
+                    style = ValoTheme.typography.caption,
+                    color = ValoTheme.colors.content.tertiary,
+                )
+                Text(
+                    text = stringResource(R.string.widgets_hide_app_lock_note),
                     style = ValoTheme.typography.caption,
                     color = ValoTheme.colors.content.tertiary,
                 )

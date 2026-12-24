@@ -36,6 +36,9 @@ import kotlinx.datetime.toLocalDateTime
  *    [TemplateParser], then the [LlmExtractor]. A failed or reversed payment gets that kind.
  * 4. **Validate** ([ExtractionValidator]): accepted readings go to the ledger, everything else to
  *    the [reviewQueue] with its reasons. With no LLM, messages no template reads go to review too.
+ *    A built-in template's reading of an SMS from a sender its pack doesn't verify goes to review
+ *    whatever its checks say ([ReviewReason.UNEXPECTED_SENDER]); a learned template is the
+ *    user's own, so its sender is trusted.
  *
  * Confirming a review item ([confirm]) can teach a learned template. Calls are serialised by a
  * lock, so one pipeline can be shared; its state (learned templates, review items, balance
@@ -148,10 +151,17 @@ class IngestPipeline(
         }
     }
 
-    /** Confirms a review item; see [ReviewQueue.confirm]. Its balance then counts for later checks. */
-    suspend fun confirm(itemId: String, correction: ExtractedTransaction? = null): Confirmation = lock.withLock {
+    /**
+     * Confirms a review item; see [ReviewQueue.confirm] (and its [rememberSender] for an
+     * unexpected sender). Its balance then counts for later checks.
+     */
+    suspend fun confirm(
+        itemId: String,
+        correction: ExtractedTransaction? = null,
+        rememberSender: Boolean = false,
+    ): Confirmation = lock.withLock {
         awaiting.remove(itemId)
-        val confirmation = reviewQueue.confirm(itemId, correction)
+        val confirmation = reviewQueue.confirm(itemId, correction, rememberSender)
         val (message, extraction) = confirmation.captured
         validator.record(message, extraction)
         examples.remember(message, extraction)
@@ -182,7 +192,12 @@ class IngestPipeline(
 
     /** A parser's reading of a transaction message, or why there is none. */
     private sealed interface Reading {
-        class Parsed(val extraction: ExtractedTransaction, val learnedTemplateId: String?) : Reading
+        /** [unexpectedSender]: a built-in template read it from a sender its pack doesn't verify. */
+        class Parsed(
+            val extraction: ExtractedTransaction,
+            val learnedTemplateId: String?,
+            val unexpectedSender: Boolean = false,
+        ) : Reading
 
         class Failed(val reason: ReviewReason) : Reading
     }
@@ -202,7 +217,10 @@ class IngestPipeline(
         val byTemplate = if (byLearned != null) null else templates.parse(message, receivedOn)
         return when {
             byLearned != null -> Reading.Parsed(byLearned.extraction, byLearned.template.id)
-            byTemplate is TemplateMatch.Transaction -> Reading.Parsed(byTemplate.extraction, null)
+
+            byTemplate is TemplateMatch.Transaction ->
+                Reading.Parsed(byTemplate.extraction, null, unexpectedSender = !byTemplate.senderVerified)
+
             else -> byModel(message, receivedOn)
         }
     }
@@ -231,15 +249,19 @@ class IngestPipeline(
             validation == null ->
                 review(ReviewItem(message, null, setOf(ReviewReason.OUTCOME_CONFLICT)), classification)
 
-            validation.accepted -> {
+            validation.accepted && !reading.unexpectedSender -> {
                 validator.record(message, validation.extraction)
                 IngestResult.Accepted(CapturedTransaction(message, validation.extraction), classification)
             }
 
-            else -> review(
-                ReviewItem(message, validation.extraction, validation.reasons, reading.learnedTemplateId),
-                classification,
-            )
+            else -> {
+                val reasons = if (reading.unexpectedSender) {
+                    validation.reasons + ReviewReason.UNEXPECTED_SENDER
+                } else {
+                    validation.reasons
+                }
+                review(ReviewItem(message, validation.extraction, reasons, reading.learnedTemplateId), classification)
+            }
         }
     }
 

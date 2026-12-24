@@ -32,4 +32,11 @@ enum class ReviewReason {
 
     /** Confidence fell below the review threshold. */
     LOW_CONFIDENCE,
+
+    /**
+     * A built-in SMS format read the message, but the sender isn't one the format's region pack
+     * expects for it (a phone number, an unknown or promotional ID, another bank's code): it may
+     * be spoofed, so it waits for the user however well it reads.
+     */
+    UNEXPECTED_SENDER,
 }

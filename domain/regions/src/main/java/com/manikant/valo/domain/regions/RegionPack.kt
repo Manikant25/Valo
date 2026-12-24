@@ -78,10 +78,22 @@ enum class DateOrder { DAY_MONTH_YEAR, MONTH_DAY_YEAR, YEAR_MONTH_DAY }
 /**
  * A region's SMS sender-ID scheme. India's DLT headers (`VM-HDFCBK-S`: operator and circle, the
  * entity's code, a message-type suffix) are one; others are plain alphanumeric IDs or short codes.
+ *
+ * The scheme is also the first half of sender verification: a built-in SMS format's reading
+ * counts on its own only when the sender is one the scheme reads and [sendsAlerts] allows, and,
+ * for a format that names its institution's codes, one of those codes. A reading from any other
+ * sender waits for the user (spoofed alphanumeric senders are possible in many countries).
  */
 fun interface SenderScheme {
     /** The entity code [sender] carries under this scheme (`"HDFCBK"`), or `null` when it isn't one of its senders. */
     fun code(sender: String): String?
+
+    /**
+     * Whether the region's rules let [sender] send account alerts at all: a sender the scheme
+     * reads that isn't registered for marketing only (India's promotional `-P` headers).
+     * By default, every sender the scheme reads.
+     */
+    fun sendsAlerts(sender: String): Boolean = code(sender) != null
 }
 
 /** Which ordered noise stage of the classifier a rule belongs to; each stage gives a message class. */

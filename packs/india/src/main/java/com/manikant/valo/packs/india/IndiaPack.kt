@@ -241,10 +241,22 @@ object IndiaPack : RegionPack {
         Regex("""\A(?=[\s\S]*(?:${first.pattern}))(?=[\s\S]*(?:${second.pattern}))""", RegexOption.IGNORE_CASE)
 }
 
-/** India's DLT sender headers: `VM-HDFCBK-S` is operator and circle, the entity's code, a message-type suffix. */
+/**
+ * India's DLT sender headers: `VM-HDFCBK-S` is operator and circle, the entity's code, a
+ * message-type suffix. The suffixes TRAI publishes are `-P` promotional, `-S` service, `-T`
+ * transactional and `-G` government; older headers carry none. A bank's account alerts are
+ * service or transactional messages, so a promotional header never sends one.
+ */
 object DltSenders : SenderScheme {
 
-    private val HEADER = Regex("""^[A-Z]{2}-([A-Z0-9]{3,9})(?:-[A-Z])?$""")
+    private val HEADER = Regex("""^[A-Z]{2}-([A-Z0-9]{3,9})(?:-([A-Z]))?$""")
+
+    private const val PROMOTIONAL = "P"
 
     override fun code(sender: String): String? = HEADER.matchEntire(sender.trim())?.groupValues?.get(1)
+
+    override fun sendsAlerts(sender: String): Boolean {
+        val header = HEADER.matchEntire(sender.trim()) ?: return false
+        return header.groupValues[2] != PROMOTIONAL
+    }
 }

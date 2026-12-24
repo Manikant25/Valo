@@ -1,6 +1,7 @@
 package com.manikant.valo.packs.india
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,6 +16,16 @@ class IndiaPackTest {
         assertNull(DltSenders.code("+915546407684"))
         assertNull(DltSenders.code("PayKite"))
         assertNull(DltSenders.code("com.paykite.app"))
+    }
+
+    @Test
+    fun `service, transactional, government and unsuffixed headers may send alerts, promotional ones not`() {
+        listOf("VM-ZENBNK-S", "CP-ZENBNK-T", "AD-ZENBNK", "JD-GOVTIN-G").forEach {
+            assertTrue(it, DltSenders.sendsAlerts(it))
+        }
+        assertFalse(DltSenders.sendsAlerts("VM-ZENBNK-P"))
+        assertEquals("ZENBNK", DltSenders.code("VM-ZENBNK-P"))
+        listOf("+915546407684", "ZENBNK", "PayKite").forEach { assertFalse(it, DltSenders.sendsAlerts(it)) }
     }
 
     @Test

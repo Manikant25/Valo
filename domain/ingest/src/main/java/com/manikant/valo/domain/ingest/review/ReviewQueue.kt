@@ -38,6 +38,10 @@ data class Confirmation(val captured: CapturedTransaction, val learned: LearnedT
  *   learned template that read it, so the next message in that format needs nobody.
  *
  * Built-in template readings teach nothing: a built-in template already knows the format.
+ * An item from an unexpected sender ([ReviewReason.UNEXPECTED_SENDER]) teaches nothing either,
+ * unless the user asks to remember the sender: then it teaches a learned template for that sender
+ * and format, and learned templates run before the built-in ones, so the sender's next message
+ * in that format counts on its own.
  * Dismissing an item means it moved no money. The rough review UI comes with the debug screens.
  * Not thread-safe: the pipeline calls it under its lock.
  */
@@ -56,9 +60,11 @@ class ReviewQueue(private val learned: LearnedTemplates, private val zone: TimeZ
 
     /**
      * Confirms item [id] as proposed, or as [correction] when the user changed or entered the
-     * fields. Throws if there is no such item, or nothing to confirm.
+     * fields. [rememberSender] matters only for an item from an unexpected sender: the user
+     * trusts that sender for this format from now on. Throws if there is no such item, or
+     * nothing to confirm.
      */
-    fun confirm(id: String, correction: ExtractedTransaction? = null): Confirmation {
+    fun confirm(id: String, correction: ExtractedTransaction? = null, rememberSender: Boolean = false): Confirmation {
         val item = requireNotNull(items[id]) { "no review item $id" }
         val proposal = item.proposal
         val confirmed = when {
@@ -68,8 +74,13 @@ class ReviewQueue(private val learned: LearnedTemplates, private val zone: TimeZ
         }
         val receivedOn = item.message.receivedAt.toLocalDateTime(zone).date
         val template = when {
+            ReviewReason.UNEXPECTED_SENDER in item.reasons ->
+                if (rememberSender) learned.learn(item.message, confirmed, receivedOn) else null
+
             correction == null && item.learnedTemplateId != null -> learned.verified(item.learnedTemplateId)
+
             correction == null && confirmed.parsedBy == ParsedBy.TEMPLATE -> null
+
             else -> learned.learn(item.message, confirmed, receivedOn)
         }
         items.remove(id)

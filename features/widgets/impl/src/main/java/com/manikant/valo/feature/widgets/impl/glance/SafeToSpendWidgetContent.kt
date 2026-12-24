@@ -31,7 +31,8 @@ import com.manikant.valo.core.designsystem.R as DesignR
 
 /**
  * W-01's layout (APP_SPEC §8.8): Valo's face for the [model]'s mood, "Safe to spend today", the
- * amount (or "₹ ••••" when hidden) and the days to payday. A tap anywhere runs [onOpen] (Home).
+ * amount (or "₹ ••••" when hidden) and the days to payday; with app lock on, only "Open Valo".
+ * A tap anywhere runs [onOpen] (Home, behind app lock).
  */
 @Composable
 internal fun SafeToSpendWidgetContent(model: WidgetModel, onOpen: Action) {
@@ -59,27 +60,32 @@ internal fun SafeToSpendWidgetContent(model: WidgetModel, onOpen: Action) {
                 maxLines = 1,
             )
             when (model) {
-                WidgetModel.NotAvailable -> {
-                    Text(
-                        text = context.getString(R.string.widget_unavailable),
-                        style = TextStyle(
-                            color = GlanceTheme.colors.onSurface,
-                            fontSize = BODY_SIZE.sp,
-                            fontWeight = FontWeight.Medium,
-                        ),
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = context.getString(R.string.widget_unavailable_body),
-                        style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = LABEL_SIZE.sp),
-                        maxLines = 1,
-                    )
-                }
-
+                WidgetModel.NotAvailable -> MessageLines(R.string.widget_unavailable, R.string.widget_unavailable_body)
+                WidgetModel.Locked -> MessageLines(R.string.widget_locked, R.string.widget_locked_body)
                 is WidgetModel.Available -> AvailableLines(model)
             }
         }
     }
+}
+
+/** A short [message] and a quieter [body] in place of the amount. */
+@Composable
+private fun MessageLines(message: Int, body: Int) {
+    val context = LocalContext.current
+    Text(
+        text = context.getString(message),
+        style = TextStyle(
+            color = GlanceTheme.colors.onSurface,
+            fontSize = BODY_SIZE.sp,
+            fontWeight = FontWeight.Medium,
+        ),
+        maxLines = 1,
+    )
+    Text(
+        text = context.getString(body),
+        style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = LABEL_SIZE.sp),
+        maxLines = 1,
+    )
 }
 
 @Composable

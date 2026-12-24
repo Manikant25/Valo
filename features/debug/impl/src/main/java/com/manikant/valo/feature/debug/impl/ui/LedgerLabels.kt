@@ -80,6 +80,7 @@ internal fun ReviewReason.label(): Int = when (this) {
     ReviewReason.REFERENCE_NOT_IN_TEXT -> R.string.debug_reason_reference
     ReviewReason.BALANCE_DOES_NOT_ADD_UP -> R.string.debug_reason_chain
     ReviewReason.LOW_CONFIDENCE -> R.string.debug_reason_confidence
+    ReviewReason.UNEXPECTED_SENDER -> R.string.debug_reason_unexpected_sender
 }
 
 /** `food_delivery` → `Food delivery`: category ids are English words already. */
