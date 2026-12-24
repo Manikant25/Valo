@@ -52,11 +52,12 @@ class ModelCatalogTest {
     @Test
     fun theFold4GetsTheBrainAndA4GbPhoneIsLite() {
         val brain = ModelCatalog.brain
-        assertEquals(DeviceTier.Supported, DeviceGate.tier(brain, DeviceMemory(totalBytes = 11_200_000_000)))
-        assertEquals(DeviceTier.Unsupported, DeviceGate.tier(brain, DeviceMemory(totalBytes = 3_600_000_000)))
+        assertEquals(DeviceTier.Supported, DeviceGate.tier(brain, DeviceMemory(totalBytes = 11_200_000_000), ARM64))
+        assertEquals(DeviceTier.Unsupported, DeviceGate.tier(brain, DeviceMemory(totalBytes = 3_600_000_000), ARM64))
     }
 
     private companion object {
+        val ARM64 = listOf("arm64-v8a")
         val ALLOWED_LICENCES = setOf("Apache-2.0", "MIT")
     }
 }
