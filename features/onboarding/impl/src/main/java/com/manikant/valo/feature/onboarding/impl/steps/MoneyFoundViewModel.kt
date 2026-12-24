@@ -4,24 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.manikant.valo.ai.modelstore.ModelState
 import com.manikant.valo.ai.modelstore.ModelStore
-import com.manikant.valo.core.data.pipeline.ImportProblem
 import com.manikant.valo.core.data.pipeline.PickedFile
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineState
-import com.manikant.valo.core.data.pipeline.StatementImportOutcome
-import com.manikant.valo.core.data.pipeline.StatementTarget
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.feature.onboarding.impl.flow.DataSource
 import com.manikant.valo.feature.onboarding.impl.flow.OnboardingStateStore
 import com.manikant.valo.feature.onboarding.impl.flow.SourceAccess
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** What Valo has found so far: O-08's live counters, O-09's list and O-14's summary. */
@@ -36,20 +31,6 @@ internal data class MoneyFound(
     val labels: List<String> = emptyList(),
     val busy: Boolean = false,
 )
-
-/** How the last statement import went. */
-internal sealed interface ImportStatus {
-    data object Idle : ImportStatus
-
-    data object Importing : ImportStatus
-
-    data class Imported(val lines: Int) : ImportStatus
-
-    /** The PDF is locked: ask for its password and try again. */
-    data class NeedsPassword(val file: PickedFile, val type: InstrumentType, val wrong: Boolean) : ImportStatus
-
-    data class Failed(val problem: ImportProblem) : ImportStatus
-}
 
 internal data class MoneyFoundUiState(
     val found: MoneyFound = MoneyFound(),
@@ -73,11 +54,11 @@ internal class MoneyFoundViewModel(
     brain: ModelStore,
 ) : ViewModel() {
 
-    private val importStatus = MutableStateFlow<ImportStatus>(ImportStatus.Idle)
+    private val importer = StatementImporter(pipeline, viewModelScope)
     private var readStarted = false
 
     val state: StateFlow<MoneyFoundUiState> =
-        combine(pipeline.state, store.extras, importStatus, brain.state) { pipelineState, extras, import, model ->
+        combine(pipeline.state, store.extras, importer.status, brain.state) { pipelineState, extras, import, model ->
             val chosen = access.chosen(extras)
             MoneyFoundUiState(
                 found = pipelineState.toFound(),
@@ -103,24 +84,10 @@ internal class MoneyFoundViewModel(
     }
 
     /** Imports a statement the user picked, as a bank account's or a card's. */
-    fun importStatement(file: PickedFile, type: InstrumentType, password: CharArray? = null) {
-        importStatus.value = ImportStatus.Importing
-        viewModelScope.launch {
-            val outcome = pipeline.importStatement(file, password, StatementTarget.ByNumber(type, last4 = null))
-            password?.fill(' ')
-            importStatus.value = when (outcome) {
-                is StatementImportOutcome.Imported -> ImportStatus.Imported(outcome.statement.lines)
+    fun importStatement(file: PickedFile, type: InstrumentType, password: CharArray? = null) =
+        importer.import(file, type, password)
 
-                is StatementImportOutcome.Failed -> when (outcome.problem) {
-                    ImportProblem.NeedsPassword -> ImportStatus.NeedsPassword(file, type, wrong = false)
-                    ImportProblem.WrongPassword -> ImportStatus.NeedsPassword(file, type, wrong = true)
-                    else -> ImportStatus.Failed(outcome.problem)
-                }
-            }
-        }
-    }
-
-    fun dismissImportStatus() = importStatus.update { ImportStatus.Idle }
+    fun dismissImportStatus() = importer.dismiss()
 }
 
 private val CARD_TYPES = setOf(InstrumentType.CREDIT_CARD, InstrumentType.DEBIT_CARD)
