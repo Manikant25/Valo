@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,15 +18,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -41,6 +50,9 @@ import com.manikant.valo.feature.alerts.impl.engine.AlertKind
 import com.manikant.valo.feature.alerts.impl.notify.notificationsAllowed
 import com.manikant.valo.feature.alerts.impl.store.AlertSettings
 import org.koin.compose.viewmodel.koinViewModel
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /**
  * The alert notification settings, with the Android 13+ notification permission: turning an alert
@@ -70,6 +82,7 @@ internal fun AlertSettingsRoute(onBack: () -> Unit, viewModel: AlertSettingsView
             }
         },
         onAmountsOnLockScreen = viewModel::setAmountsOnLockScreen,
+        onQuietHours = { viewModel.setQuietHours(it.quietHours, it.quietFrom, it.quietUntil) },
         onOpenSystemSettings = { context.startActivity(systemNotificationSettings(context)) },
     )
 }
@@ -81,6 +94,8 @@ internal fun AlertSettingsScreen(
     onBack: () -> Unit,
     onToggle: (AlertKind, Boolean) -> Unit,
     onAmountsOnLockScreen: (Boolean) -> Unit,
+    /** The settings with quiet hours changed: the switch or one of its times. */
+    onQuietHours: (AlertSettings) -> Unit,
     onOpenSystemSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -118,6 +133,7 @@ internal fun AlertSettingsScreen(
                         onToggle(kind, it)
                     }
                 }
+                QuietHours(settings, onQuietHours)
                 SwitchRow(
                     stringResource(R.string.alert_settings_lock_screen),
                     stringResource(R.string.alert_settings_lock_screen_body),
@@ -151,6 +167,89 @@ private fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (
     }
 }
 
+/** The quiet hours switch and, while it is on, the times they start and end, each set with a clock. */
+@Composable
+private fun QuietHours(settings: AlertSettings, onChange: (AlertSettings) -> Unit) {
+    var editing by remember { mutableStateOf<QuietEnd?>(null) }
+    SwitchRow(
+        stringResource(R.string.alert_settings_quiet),
+        stringResource(R.string.alert_settings_quiet_body),
+        settings.quietHours,
+    ) { onChange(settings.copy(quietHours = it)) }
+    if (settings.quietHours) {
+        TimeRow(stringResource(R.string.alert_settings_quiet_from), settings.quietFrom) { editing = QuietEnd.FROM }
+        TimeRow(stringResource(R.string.alert_settings_quiet_until), settings.quietUntil) { editing = QuietEnd.UNTIL }
+    }
+    editing?.let { end ->
+        QuietTimeDialog(
+            minutes = if (end == QuietEnd.FROM) settings.quietFrom else settings.quietUntil,
+            onDismiss = { editing = null },
+            onSet = { minutes ->
+                editing = null
+                onChange(
+                    if (end ==
+                        QuietEnd.FROM
+                    ) {
+                        settings.copy(quietFrom = minutes)
+                    } else {
+                        settings.copy(quietUntil = minutes)
+                    },
+                )
+            },
+        )
+    }
+}
+
+private enum class QuietEnd { FROM, UNTIL }
+
+@Composable
+private fun TimeRow(label: String, minutes: Int, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = ValoTheme.spacing.xs),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = ValoTheme.typography.bodyLg)
+        Text(timeText(minutes), style = ValoTheme.typography.titleSm, color = ValoTheme.colors.content.secondary)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QuietTimeDialog(minutes: Int, onDismiss: () -> Unit, onSet: (Int) -> Unit) {
+    val context = LocalContext.current
+    val state = rememberTimePickerState(
+        initialHour = minutes / MINUTES_PER_HOUR,
+        initialMinute = minutes % MINUTES_PER_HOUR,
+        is24Hour = DateFormat.is24HourFormat(context),
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { TimePicker(state = state) },
+        confirmButton = {
+            TextButton(onClick = { onSet(state.hour * MINUTES_PER_HOUR + state.minute) }) {
+                Text(stringResource(R.string.alert_settings_quiet_set))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.alert_settings_quiet_cancel)) }
+        },
+    )
+}
+
+/** "10:00 PM" or "22:00", as the phone writes times. */
+@Composable
+private fun timeText(minutes: Int): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val time = LocalTime.of(minutes / MINUTES_PER_HOUR, minutes % MINUTES_PER_HOUR)
+    return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(time)
+}
+
+private const val MINUTES_PER_HOUR = 60
+
 /** The kinds in the order the settings list them, with their title and explanation. */
 private val SETTING_ROWS = listOf(
     Triple(AlertKind.SCAM, R.string.alert_settings_scams, R.string.alert_settings_scams_body),
@@ -175,6 +274,7 @@ private fun AlertSettingsPreview() {
             onBack = {},
             onToggle = { _, _ -> },
             onAmountsOnLockScreen = {},
+            onQuietHours = {},
             onOpenSystemSettings = {},
         )
     }

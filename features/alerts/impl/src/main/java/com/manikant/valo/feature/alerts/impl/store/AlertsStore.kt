@@ -18,6 +18,8 @@ import java.io.IOException
 /**
  * Which alerts may post a notification (APP_SPEC §9), each off until the user turns it on, and
  * whether amounts may show on the lock screen (off: the lock screen shows "Valo has an update").
+ * Quiet hours (APP_SPEC §4 O-11: 10 pm to 8 am by default) hold every alert but a scam warning
+ * until they end. Times are minutes after midnight, on the phone's clock.
  */
 @Serializable
 data class AlertSettings(
@@ -26,7 +28,17 @@ data class AlertSettings(
     val refunds: Boolean = false,
     val scams: Boolean = false,
     val amountsOnLockScreen: Boolean = false,
+    val quietHours: Boolean = true,
+    val quietFrom: Int = DEFAULT_QUIET_FROM,
+    val quietUntil: Int = DEFAULT_QUIET_UNTIL,
 ) {
+    /** Whether [minuteOfDay] falls in quiet hours; a window may run past midnight. */
+    fun isQuiet(minuteOfDay: Int): Boolean = when {
+        !quietHours || quietFrom == quietUntil -> false
+        quietFrom < quietUntil -> minuteOfDay in quietFrom until quietUntil
+        else -> minuteOfDay >= quietFrom || minuteOfDay < quietUntil
+    }
+
     fun notifies(kind: AlertKind): Boolean = when (kind) {
         AlertKind.PACE -> pace
         AlertKind.DUE -> dues
@@ -43,6 +55,11 @@ data class AlertSettings(
 
     /** Any alert that waits for the daily check (dues and refunds) is on. */
     val needsDailyCheck: Boolean get() = dues || refunds
+
+    companion object {
+        const val DEFAULT_QUIET_FROM = 22 * 60
+        const val DEFAULT_QUIET_UNTIL = 8 * 60
+    }
 }
 
 /**
@@ -62,6 +79,10 @@ data class AlertsState(
     /** The day (ISO) [sentToday] counts for. */
     val sentOn: String? = null,
     val sentToday: Int = 0,
+    /** Alert id → the day (ISO) it may notify again: a due reminder the user asked to see tomorrow. */
+    val remindOn: Map<String, String> = emptyMap(),
+    /** The day (ISO) the user snoozed pace notifications for ("Snooze today"). */
+    val paceSnoozedOn: String? = null,
 ) {
     /** The lists cut to their newest entries, so the file stays small. */
     fun trimmed(): AlertsState = copy(
@@ -69,6 +90,7 @@ data class AlertsState(
         dismissed = dismissed.takeLast(MAX_IDS),
         seen = seen.takeLast(MAX_IDS),
         scams = scams.sortedBy { it.receivedAtMillis }.takeLast(MAX_SCAMS),
+        remindOn = remindOn.entries.toList().takeLast(MAX_IDS).associate { it.key to it.value },
     )
 
     companion object {

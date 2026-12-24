@@ -38,6 +38,10 @@ interface AlertNotifier {
  *   hasn't dismissed it. Alerts considered while their kind was off never notify later.
  * - At most [DAILY_CAP] non-urgent notifications a day; past it, alerts go to the inbox only.
  *   Scam warnings ignore the cap.
+ * - During quiet hours only scam warnings are considered; every other alert is left for the
+ *   first check after them (the watcher's on the next live message, the morning work's for dues).
+ * - "Remind tomorrow" leaves a due reminder out until that day; "Snooze today" keeps pace alerts
+ *   in the inbox only for the rest of the day.
  * - Nothing notifies while the ledger is being restored or a generator persona is loaded.
  */
 class AlertsChecker(private val store: AlertsStore, private val notifier: AlertNotifier, private val clock: Clock) {
@@ -48,15 +52,17 @@ class AlertsChecker(private val store: AlertsStore, private val notifier: AlertN
         if (state.activity?.kind == ActivityKind.RESTORING || state.fixture != null) return@withLock
         val stored = keepLiveScams(state)
         val now = clock.now()
-        val today = now.toLocalDateTime(state.ledger.snapshot.zone).date
+        val local = now.toLocalDateTime(state.ledger.snapshot.zone)
+        val today = local.date
+        val quiet = stored.settings.isQuiet(local.hour * MINUTES_PER_HOUR + local.minute)
         val candidates = engine.alerts(state.ledger, today, stored.scams)
-            .filter { it.kind in kinds && !it.isIn(stored.seen) && !it.isIn(stored.dismissed) }
+            .filter { it.kind in kinds && it.isDueFor(stored, today, quiet) }
             .sortedBy { it.at }
         if (candidates.isEmpty()) return@withLock
 
         var sentToday = if (stored.sentOn == today.toString()) stored.sentToday else 0
         val allowed = notifier.canNotify()
-        candidates.filter { allowed && stored.settings.notifies(it.kind) && it.isFresh(now, today) }.forEach { alert ->
+        candidates.filter { allowed && it.mayNotify(stored, now, today) }.forEach { alert ->
             val urgent = alert.kind == AlertKind.SCAM
             if (urgent || sentToday < DAILY_CAP) {
                 notifier.post(alert, stored.settings)
@@ -68,6 +74,7 @@ class AlertsChecker(private val store: AlertsStore, private val notifier: AlertN
                 seen = current.seen + candidates.map { it.id }.filter { it !in current.seen },
                 sentOn = today.toString(),
                 sentToday = sentToday,
+                remindOn = current.remindOn - candidates.map { it.id }.toSet(),
             )
         }
     }
@@ -82,6 +89,21 @@ class AlertsChecker(private val store: AlertsStore, private val notifier: AlertN
         }
     }
 
+    /**
+     * Whether this check considers the alert: not considered before, dismissed or put off until a
+     * later day, and outside quiet hours unless it is a scam warning.
+     */
+    private fun Alert.isDueFor(stored: AlertsState, today: LocalDate, quiet: Boolean): Boolean {
+        val putOff = stored.remindOn[id]?.let { it > today.toString() } ?: false
+        return !isIn(stored.seen) && !isIn(stored.dismissed) && !putOff && (!quiet || kind == AlertKind.SCAM)
+    }
+
+    /** Its kind is on, it is still fresh, and pace alerts aren't snoozed for today. */
+    private fun Alert.mayNotify(stored: AlertsState, now: Instant, today: LocalDate): Boolean {
+        val snoozed = kind == AlertKind.PACE && stored.paceSnoozedOn == today.toString()
+        return stored.settings.notifies(kind) && isFresh(now, today) && !snoozed
+    }
+
     /** A scam from the last day, a pace alert of today; dues and refunds stay current while they last. */
     private fun Alert.isFresh(now: Instant, today: LocalDate): Boolean = when (this) {
         is ScamAlert -> now - at < 1.days
@@ -92,5 +114,7 @@ class AlertsChecker(private val store: AlertsStore, private val notifier: AlertN
     companion object {
         /** Non-urgent notifications a day (APP_SPEC §9). */
         const val DAILY_CAP = 3
+
+        private const val MINUTES_PER_HOUR = 60
     }
 }
