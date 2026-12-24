@@ -31,6 +31,8 @@ data class AlertSettings(
     val quietHours: Boolean = true,
     val quietFrom: Int = DEFAULT_QUIET_FROM,
     val quietUntil: Int = DEFAULT_QUIET_UNTIL,
+    /** The monthly review's notification on the 1st (H-04). */
+    val monthlyReview: Boolean = false,
 ) {
     /** Whether [minuteOfDay] falls in quiet hours; a window may run past midnight. */
     fun isQuiet(minuteOfDay: Int): Boolean = when {
@@ -83,6 +85,8 @@ data class AlertsState(
     val remindOn: Map<String, String> = emptyMap(),
     /** The day (ISO) the user snoozed pace notifications for ("Snooze today"). */
     val paceSnoozedOn: String? = null,
+    /** The last month (ISO, `2026-11`) the monthly review was considered for a notification. */
+    val reviewNotifiedFor: String? = null,
 ) {
     /** The lists cut to their newest entries, so the file stays small. */
     fun trimmed(): AlertsState = copy(

@@ -91,6 +91,12 @@ internal fun AlertSettingsRoute(onBack: () -> Unit, viewModel: AlertSettingsView
                 permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         },
+        onMonthlyReview = { on ->
+            viewModel.setMonthlyReview(on)
+            if (on && !allowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        },
         onAmountsOnLockScreen = viewModel::setAmountsOnLockScreen,
         onQuietHours = { viewModel.setQuietHours(it.quietHours, it.quietFrom, it.quietUntil) },
         onOpenSystemSettings = { context.startActivity(systemNotificationSettings(context)) },
@@ -108,6 +114,7 @@ internal fun AlertSettingsScreen(
     onQuietHours: (AlertSettings) -> Unit,
     onOpenSystemSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    onMonthlyReview: (Boolean) -> Unit = {},
 ) {
     ValoScaffold(
         title = stringResource(R.string.alert_settings_title),
@@ -129,7 +136,7 @@ internal fun AlertSettingsScreen(
                 style = ValoTheme.typography.bodyLg,
                 color = ValoTheme.colors.content.secondary,
             )
-            val anyOn = settings != null && AlertKind.entries.any(settings::notifies)
+            val anyOn = settings != null && (AlertKind.entries.any(settings::notifies) || settings.monthlyReview)
             if (anyOn && !notificationsAllowed) {
                 Banner(
                     modifier = Modifier.riseIn(1),
@@ -141,33 +148,53 @@ internal fun AlertSettingsScreen(
                 )
             }
             if (settings != null) {
-                SETTING_ROWS.forEachIndexed { index, (kind, title, body) ->
-                    SwitchRow(
-                        stringResource(title),
-                        stringResource(body),
-                        settings.notifies(kind),
-                        Modifier.riseIn(index + ROWS_AFTER),
-                    ) {
-                        onToggle(kind, it)
-                    }
-                }
-                QuietHours(settings, onQuietHours, Modifier.riseIn(SETTING_ROWS.size + ROWS_AFTER))
-                SwitchRow(
-                    stringResource(R.string.alert_settings_lock_screen),
-                    stringResource(R.string.alert_settings_lock_screen_body),
-                    settings.amountsOnLockScreen,
-                    Modifier.riseIn(SETTING_ROWS.size + ROWS_AFTER + 1),
-                    onAmountsOnLockScreen,
-                )
+                SettingRows(settings, onToggle, onMonthlyReview, onQuietHours, onAmountsOnLockScreen)
             }
             Text(
                 stringResource(R.string.alert_settings_limit),
-                modifier = Modifier.riseIn(SETTING_ROWS.size + ROWS_AFTER + 2),
+                modifier = Modifier.riseIn(SETTING_ROWS.size + ROWS_AFTER + EXTRA_ROWS),
                 style = ValoTheme.typography.caption,
                 color = ValoTheme.colors.content.secondary,
             )
         }
     }
+}
+
+/** The alert switches, the monthly review, quiet hours and lock-screen amounts, rising in after the intro. */
+@Composable
+private fun SettingRows(
+    settings: AlertSettings,
+    onToggle: (AlertKind, Boolean) -> Unit,
+    onMonthlyReview: (Boolean) -> Unit,
+    onQuietHours: (AlertSettings) -> Unit,
+    onAmountsOnLockScreen: (Boolean) -> Unit,
+) {
+    SETTING_ROWS.forEachIndexed { index, (kind, title, body) ->
+        SwitchRow(
+            stringResource(title),
+            stringResource(body),
+            settings.notifies(kind),
+            Modifier.riseIn(index + ROWS_AFTER),
+        ) {
+            onToggle(kind, it)
+        }
+    }
+    val next = SETTING_ROWS.size + ROWS_AFTER
+    SwitchRow(
+        title = stringResource(R.string.alert_settings_review),
+        body = stringResource(R.string.alert_settings_review_body),
+        checked = settings.monthlyReview,
+        modifier = Modifier.riseIn(next),
+        onChange = onMonthlyReview,
+    )
+    QuietHours(settings, onQuietHours, Modifier.riseIn(next + 1))
+    SwitchRow(
+        stringResource(R.string.alert_settings_lock_screen),
+        stringResource(R.string.alert_settings_lock_screen_body),
+        settings.amountsOnLockScreen,
+        Modifier.riseIn(next + 2),
+        onAmountsOnLockScreen,
+    )
 }
 
 /** A setting with its switch; flipping it ticks, and the thumb springs across (Material's own). */
@@ -304,6 +331,9 @@ private const val MINUTES_PER_HOUR = 60
 /** The rows rise in after the intro and the banner. */
 private const val ROWS_AFTER = 2
 
+/** The rows after the alert switches: the monthly review, quiet hours and lock-screen amounts. */
+private const val EXTRA_ROWS = 3
+
 /** The kinds in the order the settings list them, with their title and explanation. */
 private val SETTING_ROWS = listOf(
     Triple(AlertKind.SCAM, R.string.alert_settings_scams, R.string.alert_settings_scams_body),
@@ -323,7 +353,7 @@ const val ALERT_SETTINGS_TEST_TAG = "alert_settings"
 private fun AlertSettingsPreview() {
     ValoPreviewTheme {
         AlertSettingsScreen(
-            settings = AlertSettings(scams = true, dues = true),
+            settings = AlertSettings(scams = true, dues = true, monthlyReview = true),
             notificationsAllowed = false,
             onBack = {},
             onToggle = { _, _ -> },

@@ -16,6 +16,8 @@ android {
 // traces) and its pack safety (the scam helpline). Daily checks run on WorkManager.
 dependencies {
     implementation(projects.features.alerts.api)
+    // The monthly review's notification opens Home's review screen.
+    implementation(projects.features.home.api)
     implementation(projects.core.data)
     implementation(projects.core.datastore)
     implementation(projects.core.ui)

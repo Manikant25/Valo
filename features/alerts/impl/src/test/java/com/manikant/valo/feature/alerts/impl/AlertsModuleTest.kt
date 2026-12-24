@@ -3,6 +3,7 @@ package com.manikant.valo.feature.alerts.impl
 import android.content.Context
 import com.manikant.valo.core.data.assistant.SafetySource
 import com.manikant.valo.core.data.pipeline.PipelineRepository
+import com.manikant.valo.core.data.review.MonthlyReviewRepository
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +24,7 @@ class AlertsModuleTest {
             extraTypes = listOf(
                 Context::class,
                 PipelineRepository::class,
+                MonthlyReviewRepository::class,
                 SafetySource::class,
                 AppPreferencesRepository::class,
                 // Plain values the module passes itself.

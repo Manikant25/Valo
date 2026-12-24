@@ -65,6 +65,11 @@
     <string name="alert_settings_quiet_until">Until</string>
     <string name="alert_settings_quiet_set">Set</string>
     <string name="alert_settings_quiet_cancel">Cancel</string>
+    <string name="alert_channel_review">Monthly review</string>
+    <string name="review_notification_title">Your %1$s review is ready</string>
+    <string name="review_notification_body">A few facts about your month, and what changed.</string>
+    <string name="alert_settings_review">Monthly review</string>
+    <string name="alert_settings_review_body">On the 1st, a short look back at last month. No amounts in the notification.</string>
 
     <!-- Alert settings. -->
     <string name="alert_settings_intro">Valo works these out on your phone. Turn on the ones you want as notifications; every alert is in the Alerts inbox either way.</string>

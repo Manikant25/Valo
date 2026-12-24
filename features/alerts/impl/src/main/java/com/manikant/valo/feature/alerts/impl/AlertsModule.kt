@@ -1,5 +1,8 @@
 package com.manikant.valo.feature.alerts.impl
 
+import com.manikant.valo.core.common.money.NumberingStyle
+import com.manikant.valo.core.data.pipeline.PipelineRepository
+import com.manikant.valo.core.data.review.MonthlyReviewRepository
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.feature.alerts.api.AlertPreferences
 import com.manikant.valo.feature.alerts.api.UnreadAlerts
@@ -9,6 +12,12 @@ import com.manikant.valo.feature.alerts.impl.notify.AlertsWatcher
 import com.manikant.valo.feature.alerts.impl.notify.AndroidAlertNotifier
 import com.manikant.valo.feature.alerts.impl.notify.DailyCheckScheduler
 import com.manikant.valo.feature.alerts.impl.notify.WorkManagerDailyCheckScheduler
+import com.manikant.valo.feature.alerts.impl.review.AndroidMonthlyReviewNotifier
+import com.manikant.valo.feature.alerts.impl.review.MonthlyReviewChecker
+import com.manikant.valo.feature.alerts.impl.review.MonthlyReviewNotifier
+import com.manikant.valo.feature.alerts.impl.review.MonthlyReviewScheduler
+import com.manikant.valo.feature.alerts.impl.review.ReviewFactsSource
+import com.manikant.valo.feature.alerts.impl.review.WorkManagerMonthlyReviewScheduler
 import com.manikant.valo.feature.alerts.impl.store.AlertsStore
 import com.manikant.valo.feature.alerts.impl.store.FileAlertsStore
 import com.manikant.valo.feature.alerts.impl.store.StoreAlertPreferences
@@ -28,8 +37,9 @@ import kotlin.time.Clock
 
 /**
  * Alerts' Koin module, added to the graph by `:app`: the inbox (N-01, and the bell's badge), the
- * checks that post notifications, the alert switches for onboarding ([AlertPreferences]), and the
- * screens' ViewModels. `:app` calls [startAlerts] once the graph is up.
+ * checks that post notifications, the monthly review's notification on the 1st, the alert
+ * switches for onboarding ([AlertPreferences]), and the screens' ViewModels. `:app` calls
+ * [startAlerts] once the graph is up.
  */
 val alertsModule: Module = module {
     single<AlertsStore> {
@@ -48,6 +58,19 @@ val alertsModule: Module = module {
     }
     single { AlertsChecker(store = get(), notifier = get(), clock = Clock.System) }
     single<DailyCheckScheduler> { WorkManagerDailyCheckScheduler(androidContext(), Clock.System) }
+    single<MonthlyReviewNotifier> { AndroidMonthlyReviewNotifier(androidContext()) }
+    single<ReviewFactsSource> {
+        val pipeline = get<PipelineRepository>()
+        val reviews = get<MonthlyReviewRepository>()
+        // The notification has no amounts, so any style will do. Never about a generator persona.
+        ReviewFactsSource {
+            if (pipeline.state.value.fixture != null) null else reviews.facts(NumberingStyle.International)
+        }
+    }
+    single<MonthlyReviewScheduler> { WorkManagerMonthlyReviewScheduler(androidContext(), Clock.System) }
+    single {
+        MonthlyReviewChecker(store = get(), notifier = get(), facts = get(), clock = Clock.System, scheduler = get())
+    }
     single {
         AlertsWatcher(
             pipeline = get(),
@@ -55,6 +78,7 @@ val alertsModule: Module = module {
             checker = get(),
             scheduler = get(),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            reviewScheduler = get(),
         )
     }
     viewModel { AlertsViewModel(inbox = get(), store = get()) }

@@ -28,6 +28,10 @@ internal class AlertSettingsViewModel(private val store: AlertsStore) : ViewMode
         }
     }
 
+    fun setMonthlyReview(on: Boolean) {
+        viewModelScope.launch { store.update { it.copy(settings = it.settings.copy(monthlyReview = on)) } }
+    }
+
     fun setAmountsOnLockScreen(on: Boolean) {
         viewModelScope.launch { store.update { it.copy(settings = it.settings.copy(amountsOnLockScreen = on)) } }
     }
