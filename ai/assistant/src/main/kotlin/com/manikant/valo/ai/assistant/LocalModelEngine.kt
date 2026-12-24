@@ -38,10 +38,11 @@ import kotlinx.coroutines.withContext
  * - **Invalid arguments** go back to the model as a structured error, once. **A reply that looks
  *   like a call but isn't** gets one retry too.
  * - **Plain text** is the answer. It streams as [AssistantEvent.AnswerDelta] as soon as it can't
- *   be a tool call any more. Before it counts, [GroundingChecker] checks its numbers against the
- *   results, snapshot, notes and chat. A number from nowhere retracts the answer and asks once
- *   more, with the numbers named; a second miss shows [TemplateAnswer] (the last result's
- *   figures), or fails as [FailureReason.UNGROUNDED] when no result ran.
+ *   be a tool call any more; an answer written as `{"answer": "…"}` streams its string. Before
+ *   it counts, [GroundingChecker] checks its numbers against the results, snapshot, notes and
+ *   chat. A number from nowhere retracts the answer and asks once more, with the numbers named;
+ *   a second miss shows [TemplateAnswer] (the last result's figures), or fails as
+ *   [FailureReason.UNGROUNDED] when no result ran.
  *
  * Every question gets its own session, opened with the system prompt already read: the first one
  * when it's asked, each later one in the background (on [prepareDispatcher]) as soon as the
@@ -274,35 +275,56 @@ class LocalModelEngine(
         }
 
         /**
-         * The model's whole reply to [message]. A [constrain]ed reply matches [ReplySchema] and is
-         * read whole. Otherwise text that can no longer be a tool call is streamed as it comes;
-         * until then the reply is held back.
+         * The model's whole reply to [message], streaming its answer as it comes. Until the reply
+         * shows what it is, it is held back. An answer object (`{"answer": "…"}`, the only answer
+         * a [constrain]ed reply can give, and on the phone the usual way the model writes any
+         * answer) streams its string as it decodes ([JsonAnswerStream]). Unconstrained text that
+         * can no longer be a tool call streams as it is. Anything else, a tool call above all, is
+         * read whole.
          */
         private suspend fun reply(message: String, constrain: Boolean): Reply {
             val text = StringBuilder()
-            var streamed = false
+            var stream = Stream.HELD
+            var shown = 0
             val options = GenerationOptions(
                 maxOutputTokens = MAX_OUTPUT_TOKENS,
                 jsonSchema = if (constrain) ReplySchema.json else null,
             )
             session.generate(message, options).collect { token ->
                 text.append(token.text)
-                when {
-                    constrain -> Unit
+                if (stream == Stream.HELD) stream = streamFor(text, constrain)
+                when (stream) {
+                    Stream.HELD -> Unit
 
-                    streamed -> events.emit(AssistantEvent.AnswerDelta(token.text))
+                    Stream.TEXT -> {
+                        val piece = if (shown == 0) text.toString().trimStart() else token.text
+                        shown += piece.length
+                        events.emit(AssistantEvent.AnswerDelta(piece))
+                    }
 
-                    !ToolCallParser.mayBeCall(text.toString()) -> {
-                        streamed = true
-                        events.emit(AssistantEvent.AnswerDelta(text.toString().trimStart()))
+                    Stream.ANSWER_OBJECT -> {
+                        val value = checkNotNull(JsonAnswerStream.valueSoFar(text))
+                        if (value.length > shown) {
+                            events.emit(AssistantEvent.AnswerDelta(value.substring(shown)))
+                            shown = value.length
+                        }
                     }
                 }
             }
-            return Reply(text.toString(), streamed)
+            return Reply(text.toString(), streamed = shown > 0)
+        }
+
+        private fun streamFor(text: CharSequence, constrain: Boolean): Stream = when {
+            JsonAnswerStream.valueSoFar(text) != null -> Stream.ANSWER_OBJECT
+            !constrain && !ToolCallParser.mayBeCall(text.toString()) -> Stream.TEXT
+            else -> Stream.HELD
         }
     }
 
     private class Reply(val text: String, val streamed: Boolean)
+
+    /** How a reply streams, once it shows what it is. */
+    private enum class Stream { HELD, TEXT, ANSWER_OBJECT }
 
     companion object {
         /** PROJECT §8: at most 3 tool calls per question. */

@@ -153,12 +153,61 @@ class LocalModelEngineTest {
     }
 
     @Test
-    fun `a constrained direct answer needs no tool`() = runTest {
+    fun `a constrained direct answer needs no tool, and streams`() = runTest {
         val events = engine(
             ScriptedLlm("""{"answer": "Hi! Ask me about your money."}""", constrained = true),
         ).events("Hi")
         assertEquals("Hi! Ask me about your money.", (events.last() as AssistantEvent.Answered).answer.text)
         assertTrue(events.none { it is AssistantEvent.CheckingData })
+        val deltas = events.filterIsInstance<AssistantEvent.AnswerDelta>()
+        assertTrue("streams in pieces", deltas.size > 1)
+        assertEquals("Hi! Ask me about your money.", deltas.joinToString("") { it.text })
+    }
+
+    @Test
+    fun `a constrained tool call shows nothing`() = runTest {
+        val events = engine(ScriptedLlm(spendCall, "You've spent ₹2,500.", constrained = true)).events("Spent?")
+        val checking = events.indexOfFirst { it is AssistantEvent.CheckingData }
+        assertTrue(events.subList(0, checking).none { it is AssistantEvent.AnswerDelta })
+        assertTrue(AssistantEvent.AnswerRetracted !in events)
+    }
+
+    @Test
+    fun `an answer written as an answer object after a result streams its words only`() = runTest {
+        // How the phone's runtime writes answers after a tool result (#169).
+        val answer = """You've spent ₹2,500 this month, all on \"groceries\"."""
+        val llm = ScriptedLlm(spendCall, """{"answer": "$answer"}""", constrained = true)
+        val events = engine(llm).events("How much did I spend this month?")
+
+        val deltas = events.filterIsInstance<AssistantEvent.AnswerDelta>()
+        assertTrue("streams in pieces", deltas.size > 1)
+        val words = "You've spent ₹2,500 this month, all on \"groceries\"."
+        assertEquals(words, deltas.joinToString("") { it.text })
+        assertTrue(deltas.none { '{' in it.text || '\\' in it.text })
+        assertEquals(words, (events.last() as AssistantEvent.Answered).answer.text)
+        assertTrue(AssistantEvent.AnswerRetracted !in events)
+    }
+
+    @Test
+    fun `a streamed answer object with a number from nowhere is retracted`() = runTest {
+        val llm = ScriptedLlm(spendCall, """{"answer": "You've spent ₹3,100."}""", "You've spent ₹2,500.")
+        val events = engine(llm).events("How much did I spend?")
+
+        val retracted = events.indexOf(AssistantEvent.AnswerRetracted)
+        assertTrue("retracted", retracted > 0)
+        assertTrue(events.subList(0, retracted).any { it is AssistantEvent.AnswerDelta })
+        assertEquals("You've spent ₹2,500.", (events.last() as AssistantEvent.Answered).answer.text)
+    }
+
+    @Test
+    fun `an answer object cut off before its end is retracted and asked again`() = runTest {
+        val llm = ScriptedLlm(spendCall, """{"answer": "You've spent ₹2,5""", "You've spent ₹2,500.")
+        val events = engine(llm).events("Spent?")
+
+        val retracted = events.indexOf(AssistantEvent.AnswerRetracted)
+        assertTrue("retracted", retracted > 0)
+        assertTrue(events.subList(0, retracted).any { it is AssistantEvent.AnswerDelta })
+        assertEquals("You've spent ₹2,500.", (events.last() as AssistantEvent.Answered).answer.text)
     }
 
     @Test
