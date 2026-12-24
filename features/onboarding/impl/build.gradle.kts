@@ -13,6 +13,8 @@ android {
 
 dependencies {
     implementation(projects.features.onboarding.api)
+    // Moving phones: a backup restore (D-03) tells onboarding before the app restarts.
+    implementation(projects.features.settings.api)
     implementation(projects.core.data)
     implementation(projects.core.datastore)
     implementation(projects.core.ui)

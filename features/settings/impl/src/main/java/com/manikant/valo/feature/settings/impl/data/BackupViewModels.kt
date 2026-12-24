@@ -6,6 +6,7 @@ import com.manikant.valo.core.data.portability.ArchiveProblem
 import com.manikant.valo.core.data.portability.ArchiveProblemException
 import com.manikant.valo.core.data.portability.BackupRepository
 import com.manikant.valo.core.data.portability.BackupSummary
+import com.manikant.valo.feature.settings.api.BackupRestoredListener
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -86,10 +87,15 @@ internal sealed interface RestoreState {
     data class Done(val summary: BackupSummary) : RestoreState
 }
 
+/**
+ * D-03, restoring a backup. Once the data is replaced, every [BackupRestoredListener] is told before
+ * the screen offers the restart, so what they record survives it (onboarding resumes at permissions).
+ */
 internal class RestoreViewModel(
     private val repository: BackupRepository,
     private val documents: DocumentStreams,
     private val ioDispatcher: CoroutineDispatcher,
+    private val listeners: List<BackupRestoredListener>,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow<RestoreState>(RestoreState.PickFile)
@@ -130,7 +136,9 @@ internal class RestoreViewModel(
         viewModelScope.launch {
             mutableState.value = try {
                 val input = withContext(ioDispatcher) { documents.openInput(current.uri) }
-                RestoreState.Done(repository.restore(input, words))
+                val summary = repository.restore(input, words)
+                tellListeners()
+                RestoreState.Done(summary)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
@@ -138,6 +146,17 @@ internal class RestoreViewModel(
             } finally {
                 forget()
             }
+        }
+    }
+
+    /** The data is already replaced: a listener that can't record it doesn't turn the restore into a failure. */
+    private suspend fun tellListeners() = listeners.forEach { listener ->
+        try {
+            listener.onBackupRestored()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: IOException) {
+            Unit
         }
     }
 

@@ -16,6 +16,7 @@ import com.manikant.valo.feature.onboarding.impl.steps.SourcesUiState
 import com.manikant.valo.feature.onboarding.impl.ui.NotificationsContent
 import com.manikant.valo.feature.onboarding.impl.ui.OnboardingFrame
 import com.manikant.valo.feature.onboarding.impl.ui.PermissionsContent
+import com.manikant.valo.feature.onboarding.impl.ui.TransferStep
 import com.manikant.valo.feature.onboarding.impl.ui.WelcomeContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -90,6 +91,41 @@ class OnboardingScreensTest {
             ValoTheme { NotificationsContent(access = AlertsAccess.Denied, onTurnOn = {}, onContinue = { moved++ }) }
         }
         compose.onNodeWithText("Alerts stay in Valo's Alerts inbox", substring = true).assertExists()
+        compose.onNodeWithText("Continue").performClick()
+        assertEquals(1, moved)
+    }
+
+    @Test
+    fun theTransferOffersTheBackupAndShowsPhoneToPhoneAsComingSoon() {
+        var restore = 0
+        var fresh = 0
+        compose.setContent {
+            ValoTheme {
+                TransferStep(
+                    restored = false,
+                    onRestoreBackup = { restore++ },
+                    onContinue = {},
+                    onSetUpFresh = { fresh++ },
+                )
+            }
+        }
+        compose.onNodeWithText("Phone-to-phone transfer").assertExists()
+        compose.onNodeWithText("Coming soon", substring = true).assertExists()
+        compose.onNodeWithText("Restore from a backup file").performClick()
+        compose.onNodeWithText("Set up fresh instead").performClick()
+        assertEquals(1 to 1, restore to fresh)
+    }
+
+    @Test
+    fun afterARestoreTheTransferOnlyMovesOn() {
+        var moved = 0
+        compose.setContent {
+            ValoTheme {
+                TransferStep(restored = true, onRestoreBackup = {}, onContinue = { moved++ }, onSetUpFresh = {})
+            }
+        }
+        compose.onNodeWithText("Your backup is restored on this phone.").assertExists()
+        compose.onNodeWithText("Restore from a backup file").assertDoesNotExist()
         compose.onNodeWithText("Continue").performClick()
         assertEquals(1, moved)
     }

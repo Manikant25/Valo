@@ -57,10 +57,16 @@
     <string name="onboarding_lock_body">Lock Valo with your fingerprint, face or screen lock. Recommended: your money stays private even if someone picks up your unlocked phone.</string>
     <string name="onboarding_lock_skip_warning">Anyone with your unlocked phone could see your spending.</string>
 
-    <!-- D-01 placeholder -->
+    <!-- Moving phones: backup restore (D-03); phone-to-phone transfer (D-01) is coming soon -->
     <string name="onboarding_transfer_title">Bring your data across</string>
-    <string name="onboarding_transfer_body">Moving everything straight from your old phone, or restoring a backup file, is coming soon. For now you can set Valo up fresh here: your messages are read again on this phone.</string>
+    <string name="onboarding_transfer_body">Restore the backup file you made on your old phone. Permissions don\'t move between phones, so Valo asks for them again next.</string>
     <string name="onboarding_transfer_fresh">Set up fresh instead</string>
+    <string name="onboarding_transfer_restore">Restore from a backup file</string>
+    <string name="onboarding_transfer_backup">Backup file</string>
+    <string name="onboarding_transfer_backup_line">Make one on your old phone in Settings, Your data, Back up to a file. You need the file and its passphrase.</string>
+    <string name="onboarding_transfer_direct">Phone-to-phone transfer</string>
+    <string name="onboarding_transfer_direct_soon">Coming soon: moving everything straight from your old phone over Wi-Fi.</string>
+    <string name="onboarding_transfer_restored">Your backup is restored on this phone.</string>
 
     <!-- O-05 Meet Valo's brain -->
     <string name="onboarding_brain_title">Meet Valo\'s brain</string>

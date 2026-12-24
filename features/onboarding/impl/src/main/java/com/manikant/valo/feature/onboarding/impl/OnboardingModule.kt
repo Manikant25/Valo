@@ -11,6 +11,7 @@ import com.manikant.valo.feature.onboarding.impl.flow.ONBOARDING_STATE_FILE
 import com.manikant.valo.feature.onboarding.impl.flow.OnboardingGate
 import com.manikant.valo.feature.onboarding.impl.flow.OnboardingStateStore
 import com.manikant.valo.feature.onboarding.impl.flow.OnboardingViewModel
+import com.manikant.valo.feature.onboarding.impl.flow.RestoreMarker
 import com.manikant.valo.feature.onboarding.impl.flow.SourceAccess
 import com.manikant.valo.feature.onboarding.impl.flow.TourViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.AboutYouViewModel
@@ -22,6 +23,7 @@ import com.manikant.valo.feature.onboarding.impl.steps.MoneyFoundViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.NoticedViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.RegionViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.SourcesViewModel
+import com.manikant.valo.feature.settings.api.BackupRestoredListener
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,6 +31,7 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
+import org.koin.dsl.bind
 import org.koin.dsl.module
 import kotlin.time.Clock
 
@@ -53,6 +56,8 @@ val onboardingModule: Module = module {
         )
     }
     factory { SourceAccess { get<PipelineRepository>().captureSources() } }
+    // A restore started from the moving-phones transfer screen resumes at permissions after the restart.
+    factory { RestoreMarker(preferences = get(), store = get()) } bind BackupRestoredListener::class
     factory<BankingRegions> { DeviceBankingRegions(androidContext(), registry = get()) }
 
     viewModelOf(::OnboardingViewModel)
