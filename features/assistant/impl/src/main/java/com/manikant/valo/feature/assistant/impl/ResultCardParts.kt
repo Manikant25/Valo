@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.manikant.valo.core.common.money.AmountWords
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.designsystem.component.AmountText
+import com.manikant.valo.core.designsystem.component.LocalPrivacyMode
 import com.manikant.valo.core.designsystem.component.Meter
 import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.StatusTone
@@ -80,6 +81,14 @@ internal fun ShownAmount(shown: ResultCard.Shown, style: TextStyle, color: Color
 }
 
 /**
+ * The amount inside a sentence ("From ₹10,230 spent…"): masked in privacy mode, like every
+ * [ShownAmount], so a caption or pill never gives away a hidden figure (nor a shared picture, D-05).
+ */
+@Composable
+internal fun ResultCard.Shown.inSentence(): String =
+    if (LocalPrivacyMode.current) maskedAmount(currency?.symbol.orEmpty()) else text
+
+/**
  * A line of a list card: [title] and an optional [subtitle] on the left, the [amount] on the
  * right with an optional [badge] under it.
  */
@@ -110,3 +119,18 @@ internal fun MoreLine(more: Int) {
 }
 
 private const val PERCENT = 100f
+
+/**
+ * A comparison's change ("₹10,253 less (14%)") with its amount taken out, for privacy mode and
+ * shared pictures: "14% less", or just "less" without a percentage. Null when it doesn't read as
+ * the tool's wording, so nothing unknown is shown.
+ */
+internal fun maskedChange(change: String): String? {
+    if (change == SAME_CHANGE) return change
+    return CHANGE_TEXT.matchEntire(change)?.destructured?.let { (word, percent) ->
+        if (percent.isEmpty()) word else "$percent% $word"
+    }
+}
+
+private const val SAME_CHANGE = "the same"
+private val CHANGE_TEXT = Regex("""\S.* (less|more)(?: \((\d+)%\))?""")

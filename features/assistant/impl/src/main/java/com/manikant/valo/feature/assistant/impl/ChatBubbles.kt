@@ -49,7 +49,8 @@ internal fun UserBubble(message: ChatMessage.FromUser, modifier: Modifier = Modi
  * Valo's answer, on the left beside the avatar: the text (growing while it streams), a filter chip
  * for each fuzzy word it turned into a filter, then what it is based on and "How Valo got this"
  * when tools were used; below the bubble, the result card with the figures it used (charts grow in
- * only when [animateCard], for answers given while the chat is open). [onEditFilter]
+ * only when [animateCard], for answers given while the chat is open), which [onShareCard] shares
+ * as a picture (D-05) when it is a chart. [onEditFilter]
  * is null when the answer can't be worked out again. A saved note is confirmed instead, with a way
  * to "What Valo knows" ([onOpenNotes]).
  */
@@ -61,6 +62,7 @@ internal fun ValoBubble(
     onEditFilter: ((ResolvedTerm) -> Unit)? = null,
     onOpenNotes: () -> Unit = {},
     animateCard: Boolean = false,
+    onShareCard: ((ResultCard) -> Unit)? = null,
 ) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
         ValoCharacter(
@@ -118,9 +120,27 @@ internal fun ValoBubble(
                     }
                 }
             }
-            message.card?.let { ResultCardView(it, onHowValoGotThis = onHowValoGotThis, animate = animateCard) }
+            message.card?.let { card -> AnswerCard(card, message, onHowValoGotThis, animateCard, onShareCard) }
         }
     }
+}
+
+/** The answer's result card; a chart gets its share button once the answer is complete. */
+@Composable
+private fun AnswerCard(
+    card: ResultCard,
+    message: ChatMessage.FromValo,
+    onHowValoGotThis: () -> Unit,
+    animate: Boolean,
+    onShare: ((ResultCard) -> Unit)?,
+) {
+    val share = onShare?.takeIf { card.shareable && !message.streaming }
+    ResultCardView(
+        card,
+        onHowValoGotThis = onHowValoGotThis,
+        animate = animate,
+        onShare = share?.let { { it(card) } },
+    )
 }
 
 /** A plain Valo line with no tools, such as the first-open intro. */

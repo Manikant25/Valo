@@ -209,6 +209,61 @@ class PlanEnginesTest {
         assertEquals(PaceStatus.ON_TRACK, rolled.status)
     }
 
+    @Test
+    fun `on pay cycles a budget runs from payday to the day before the next`() {
+        // Paid on the 25th; today is 11 Dec, so the cycle is 25 Nov to 24 Dec.
+        val payday =
+            Payday("acme", PaydayRule.DayOfMonth(25), inr(80_000_00), listOf(date("2026-10-25"), date("2026-11-25")))
+        val ledger = snapshot(
+            listOf(
+                txn("o1", "2026-11-10", ACCOUNT, TxnKind.PURCHASE, 3_000_00, category = "dining_out"),
+                txn("c1", "2026-11-26", ACCOUNT, TxnKind.PURCHASE, 1_500_00, category = "dining_out"),
+                txn("c2", "2026-12-05", ACCOUNT, TxnKind.PURCHASE, 1_000_00, category = "dining_out"),
+            ),
+        )
+        val pace = BudgetEngine(
+            ledger,
+        ).pace(Budget("dining_out", inr(4_000_00)), today, BudgetPeriods.payCycles(payday))!!
+
+        assertEquals(DateRange(date("2026-11-25"), date("2026-12-24")), pace.month)
+        assertTrue(pace.payCycle)
+        assertEquals("the 10 Nov spend is last cycle's", inr(2_500_00), pace.spent)
+        // 17 of 30 days gone.
+        assertEquals(17f / 30, pace.elapsed, 0.0001f)
+    }
+
+    @Test
+    fun `rollover on pay cycles carries what the cycle before left`() {
+        val payday =
+            Payday("acme", PaydayRule.DayOfMonth(25), inr(80_000_00), listOf(date("2026-10-25"), date("2026-11-25")))
+        val ledger = snapshot(
+            listOf(txn("o1", "2026-11-10", ACCOUNT, TxnKind.PURCHASE, 3_000_00, category = "dining_out")),
+        )
+        val budget = Budget("dining_out", inr(4_000_00), rollover = true)
+        val pace = BudgetEngine(ledger).pace(budget, today, BudgetPeriods.payCycles(payday))!!
+        // The cycle 25 Oct to 24 Nov spent 3,000 of 4,000.
+        assertEquals(inr(5_000_00), pace.limit)
+    }
+
+    @Test
+    fun `a salary paid early doesn't let the cycle before overlap this one`() {
+        // Due on the 1st, paid on 29 Nov: today's cycle starts on the 29th.
+        val payday =
+            Payday("acme", PaydayRule.DayOfMonth(1), inr(80_000_00), listOf(date("2026-11-01"), date("2026-11-29")))
+        val periods = BudgetPeriods.payCycles(payday)
+        val current = periods.containing(date("2026-12-01"))
+        assertEquals(date("2026-11-29"), current.start)
+        assertTrue(date("2026-12-01") in current.start..current.endInclusive)
+        val ledger = snapshot(
+            listOf(txn("x", "2026-11-30", ACCOUNT, TxnKind.PURCHASE, 1_000_00, category = "dining_out")),
+        )
+        val pace = BudgetEngine(
+            ledger,
+        ).pace(Budget("dining_out", inr(4_000_00), rollover = true), date("2026-12-01"), periods)!!
+        assertEquals("the 30 Nov spend counts once, in this cycle", inr(1_000_00), pace.spent)
+        assertEquals(inr(8_000_00), pace.limit)
+    }
+
     // ---- AffordabilityEngine -----------------------------------------------------------------
 
     private val safe = SafeToSpend.Available(

@@ -140,6 +140,7 @@ class AlertsScreensTest {
                     onBack = {},
                     onToggle = { kind, on -> toggled += kind to on },
                     onAmountsOnLockScreen = {},
+                    onQuietHours = {},
                     onOpenSystemSettings = {},
                 )
             }
@@ -148,5 +149,27 @@ class AlertsScreensTest {
         rule.onNodeWithText("Due-date reminders").performClick()
         rule.onNodeWithText("Scam warnings").performClick()
         assertEquals(listOf(AlertKind.DUE to true, AlertKind.SCAM to false), toggled)
+    }
+
+    @Test
+    fun `quiet hours show their times while on, and turning them off keeps the times`() {
+        val changes = mutableListOf<AlertSettings>()
+        rule.setContent {
+            ValoTheme {
+                AlertSettingsScreen(
+                    settings = AlertSettings(),
+                    notificationsAllowed = true,
+                    onBack = {},
+                    onToggle = { _, _ -> },
+                    onAmountsOnLockScreen = {},
+                    onQuietHours = { changes += it },
+                    onOpenSystemSettings = {},
+                )
+            }
+        }
+        rule.onNodeWithText("From").assertExists()
+        rule.onNodeWithText("Until").assertExists()
+        rule.onNodeWithText("Quiet hours").performScrollTo().performClick()
+        assertEquals(listOf(AlertSettings(quietHours = false)), changes)
     }
 }

@@ -17,7 +17,7 @@ import com.manikant.valo.capture.quickadd.QuickAddVocabulary as Words
 /**
  * Reads a typed quick-add sentence ("Gave 500 to Raju for milk, cash", "paid 1,200 rent",
  * "got 2k from Amit", "Raju ko 300 diye") into a raw message and a draft transaction, with fixed
- * rules and no model. Voice input will feed the same parser with the recognised text.
+ * rules and no model. Voice input feeds the same parser with the text recognised on the phone.
  *
  * - **Amount:** one marked with ₹, Rs, INR or rupees wins; otherwise the first number. `5k` and
  *   `1.5 lakh` are understood. No amount (or only zero) means `null`: the sheet asks for one.
@@ -167,8 +167,10 @@ class QuickAddParser(private val currency: Currency = Currency.INR) {
         /** [com.manikant.valo.core.model.RawMessage.sender] of every quick-add message. */
         const val SENDER = "user"
 
+        /** The confidence of a reading with a clear direction and one amount; anything lower asks to be checked. */
+        const val CONFIDENT = 0.9f
+
         private const val MAX_PHRASE_WORDS = 4
-        private const val CONFIDENT = 0.9f
         private const val GUESSED_DIRECTION = 0.6f
         private const val PENALTY = 0.2f
         private const val MIN_CONFIDENCE = 0.3f

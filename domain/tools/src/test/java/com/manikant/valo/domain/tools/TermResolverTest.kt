@@ -52,18 +52,61 @@ class TermResolverTest {
     }
 
     @Test
+    fun `a merchant the question names is a merchant term, named as the user knows it (#165)`() {
+        val paid = { name: String -> name.equals("Campus Canteen", ignoreCase = true) }
+        val named = { text: String, _: Boolean -> "Campus Canteen".takeIf { paid(text) } }
+        val question = "Am I spending more at campus canteen than last month?"
+        val terms = resolver.resolve(question, isMerchantName = paid, merchantName = named, seen = paid).terms
+        assertEquals(listOf("Campus Canteen"), terms.single().merchants)
+
+        val call =
+            ToolCall(
+                "compare_periods",
+                Json.parseToJsonElement("""{"filter": {"categories": ["dining_out"]}}""").jsonObject,
+            )
+        val fixed = QuestionTerms(question, terms).apply(call)
+        assertEquals("""{"merchants":["Campus Canteen"]}""", fixed.args.getValue("filter").toString())
+    }
+
+    @Test
+    fun `one capitalised word is a merchant only when a merchant has exactly that name`() {
+        val named = { text: String, exact: Boolean -> "RideRoo".takeIf { exact && text == "RideRoo" } }
+        val terms = resolver.resolve("What if I halve RideRoo?", seen = { false }, merchantName = named).terms
+        assertEquals(listOf("RideRoo"), terms.single().merchants)
+        // A word a phrase uses stays a term, and a lower-case word is never a merchant.
+        val any = { _: String, _: Boolean -> "Food Hub" }
+        assertEquals(
+            "food",
+            resolver.resolve("Food this month?", seen = {
+                false
+            }, merchantName = any).terms.single().concept,
+        )
+        assertTrue(resolver.resolve("what if i halve rideroo?", seen = { false }, merchantName = named).terms.isEmpty())
+    }
+
+    @Test
     fun `a term word inside the name of a merchant the user paid is that merchant`() {
         val paid = { name: String -> name.equals("Food Court Express", ignoreCase = true) }
-        assertTrue(resolver.resolve("How much at Food Court Express this month?", paid, paid).terms.isEmpty())
-        val both = resolver.resolve("Food at Food Court Express or anywhere else?", paid, paid).terms.single()
-        assertEquals("food", both.concept)
-        assertEquals("Food", both.phrase)
+        val alone = resolver.resolve(
+            "How much at Food Court Express this month?",
+            isMerchantName = paid,
+            seen = paid,
+        ).terms.single()
+        assertEquals(listOf("Food Court Express"), alone.merchants)
+        assertTrue(alone.categories.isEmpty())
+        val both = resolver.resolve(
+            "Food at Food Court Express or anywhere else?",
+            isMerchantName = paid,
+            seen = paid,
+        ).terms
+        assertEquals("food", both.first().concept)
+        assertEquals("Food", both.first().phrase)
+        assertEquals(listOf("Food Court Express"), both.last().merchants)
         // A name the user never paid is just words.
         assertEquals(
             "food",
-            resolver.resolve("How much at Food Court Express?", {
-                false
-            }) { false }.terms.single().concept,
+            resolver.resolve("How much at Food Court Express?", isMerchantName = { false }, seen = { false })
+                .terms.single().concept,
         )
     }
 

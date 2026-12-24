@@ -3,4 +3,11 @@
 
     <!-- Alert notifications (APP_SPEC §9), each off until the user turns it on; asked for on Android 13+. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <!-- The buttons on alert notifications (APP_SPEC W-04); only Valo's own notifications send it. -->
+        <receiver
+            android:name=".notify.AlertActionReceiver"
+            android:exported="false" />
+    </application>
 </manifest>

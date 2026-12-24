@@ -57,6 +57,14 @@
     <string name="alert_channel_refunds">Money waiting</string>
     <!-- The lock screen's version of every notification, without amounts. -->
     <string name="alert_public_text">Valo has an update</string>
+    <string name="alert_action_snooze_today">Snooze today</string>
+    <string name="alert_action_remind_tomorrow">Remind tomorrow</string>
+    <string name="alert_settings_quiet">Quiet hours</string>
+    <string name="alert_settings_quiet_body">Alerts wait until quiet hours end. Scam warnings still come through.</string>
+    <string name="alert_settings_quiet_from">From</string>
+    <string name="alert_settings_quiet_until">Until</string>
+    <string name="alert_settings_quiet_set">Set</string>
+    <string name="alert_settings_quiet_cancel">Cancel</string>
 
     <!-- Alert settings. -->
     <string name="alert_settings_intro">Valo works these out on your phone. Turn on the ones you want as notifications; every alert is in the Alerts inbox either way.</string>

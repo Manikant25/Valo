@@ -21,6 +21,13 @@ internal class AlertSettingsViewModel(private val store: AlertsStore) : ViewMode
         viewModelScope.launch { store.update { it.copy(settings = it.settings.with(kind, on)) } }
     }
 
+    /** Quiet hours on or off, and their window in minutes after midnight. */
+    fun setQuietHours(on: Boolean, from: Int, until: Int) {
+        viewModelScope.launch {
+            store.update { it.copy(settings = it.settings.copy(quietHours = on, quietFrom = from, quietUntil = until)) }
+        }
+    }
+
     fun setAmountsOnLockScreen(on: Boolean) {
         viewModelScope.launch { store.update { it.copy(settings = it.settings.copy(amountsOnLockScreen = on)) } }
     }

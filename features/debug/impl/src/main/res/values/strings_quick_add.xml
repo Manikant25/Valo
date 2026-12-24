@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hub entry for quick add (text and voice), which lives in :features:activity until A-04 saves entries. -->
+    <string name="debug_hub_quick_add">Quick add</string>
+    <string name="debug_hub_quick_add_body">Type or say a sentence and see the draft it reads as. Voice uses the on-device recognizer only. Nothing is saved.</string>
+</resources>

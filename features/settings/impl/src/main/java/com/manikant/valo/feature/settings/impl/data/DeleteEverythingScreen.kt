@@ -30,19 +30,26 @@ import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.component.ValoScaffold
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.feature.lock.api.Reauthenticator
 import com.manikant.valo.feature.settings.impl.R
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * T-10 Delete everything: what goes and what stays, a way to turn off notification access first,
- * then two confirmations: typing [DELETE_CONFIRM_WORD], and a final dialog. Valo closes afterwards
- * and the next launch is a first launch.
+ * then two confirmations: typing [DELETE_CONFIRM_WORD], and a final dialog. Between them the user
+ * proves it's them with [reauthenticator] (fingerprint, face or screen lock); on a phone without a
+ * screen lock the typed word stands in. Valo closes afterwards and the next launch is a first launch.
  */
 @Composable
-internal fun DeleteEverythingScreenRoute(onBack: () -> Unit, viewModel: DeleteEverythingViewModel = koinViewModel()) {
+internal fun DeleteEverythingScreenRoute(
+    onBack: () -> Unit,
+    reauthenticator: Reauthenticator,
+    viewModel: DeleteEverythingViewModel = koinViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(state) { if (state == DeleteState.RestartNeeded) restartApp(context) }
@@ -57,6 +64,7 @@ internal fun DeleteEverythingScreenRoute(onBack: () -> Unit, viewModel: DeleteEv
             }
         },
         onDelete = viewModel::deleteEverything,
+        reauthenticator = reauthenticator,
     )
 }
 
@@ -67,9 +75,13 @@ internal fun DeleteEverythingScreen(
     onOpenNotificationAccess: () -> Unit,
     onDelete: (typed: String) -> Unit,
     modifier: Modifier = Modifier,
+    reauthenticator: Reauthenticator = NoScreenLockReauthenticator,
 ) {
     var typed by remember { mutableStateOf("") }
     var confirming by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    val promptTitle = stringResource(R.string.delete_prompt_title)
+    val haptics = LocalValoHaptics.current
     val busy = state != DeleteState.Idle
     BackHandler(enabled = busy) {}
     ValoScaffold(
@@ -92,11 +104,15 @@ internal fun DeleteEverythingScreen(
                 ),
                 modifier = Modifier.fillMaxWidth().testTag(DELETE_CONFIRM_FIELD_TAG),
             )
+            problem?.let { Banner(message = it, tone = StatusTone.Critical) }
             if (busy) {
                 Working(stringResource(R.string.delete_deleting))
             } else {
                 ValoButton(
-                    onClick = { confirming = true },
+                    onClick = {
+                        problem = null
+                        reauthenticator.guard(promptTitle, onExplain = { problem = it }, haptics) { confirming = true }
+                    },
                     enabled = typed.trim() == DELETE_CONFIRM_WORD,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
@@ -108,24 +124,32 @@ internal fun DeleteEverythingScreen(
         }
     }
     if (confirming) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.delete_dialog_title)) },
-            text = { Text(stringResource(R.string.delete_dialog_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirming = false
-                        onDelete(typed)
-                    },
-                    modifier = Modifier.testTag(DELETE_DIALOG_CONFIRM_TAG),
-                ) { Text(stringResource(R.string.delete_dialog_confirm)) }
+        FinalConfirmation(
+            onConfirm = {
+                confirming = false
+                onDelete(typed)
             },
-            dismissButton = {
-                TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.delete_dialog_cancel)) }
-            },
+            onDismiss = { confirming = false },
         )
     }
+}
+
+/** The last word before the data goes. */
+@Composable
+private fun FinalConfirmation(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.delete_dialog_title)) },
+        text = { Text(stringResource(R.string.delete_dialog_body)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm, modifier = Modifier.testTag(DELETE_DIALOG_CONFIRM_TAG)) {
+                Text(stringResource(R.string.delete_dialog_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.delete_dialog_cancel)) }
+        },
+    )
 }
 
 /** What is deleted, what stays, and the system setting Valo can't turn off itself. */
