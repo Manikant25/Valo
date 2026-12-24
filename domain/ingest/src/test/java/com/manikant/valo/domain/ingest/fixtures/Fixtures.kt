@@ -102,6 +102,13 @@ data class Persona(
 object Fixtures {
     val PERSONAS = listOf("salaried", "freelancer", "student", "family")
 
+    /**
+     * Generator v1 only: spends euros and dollars on a rupee card. Its ledger amounts are the rupee
+     * bills while a spend-abroad alert prints the foreign amount, so the end-to-end comparisons
+     * over [PERSONAS] leave it out; the template checks read its messages.
+     */
+    const val TRAVELLER = "traveller"
+
     private val json = Json { ignoreUnknownKeys = true }
 
     /** `evals/fixtures`: the Gradle-provided `valo.fixtures` property, or found walking up from here. */
@@ -144,6 +151,9 @@ object Fixtures {
 
     fun inr(paise: Long) = Money(paise, Currency.INR)
 
+    /** A message's amount is in rupees unless its truth names a `currency` (a spend abroad). */
+    private fun currencyOf(truth: JsonObject): Currency = truth.string("currency")?.let(Currency::of) ?: Currency.INR
+
     private fun readMessages(file: File): List<FixtureMessage> =
         file.readLines().filter { it.isNotBlank() }.map { message(json.parseToJsonElement(it).jsonObject) }
 
@@ -164,7 +174,7 @@ object Fixtures {
             truth = Truth(
                 isTxn = truth.getValue("is_txn").jsonPrimitive.boolean,
                 kind = truth.string("kind")?.let(TxnKind::valueOf),
-                amount = truth.long("amount")?.let(::inr),
+                amount = truth.long("amount")?.let { Money(it, currencyOf(truth)) },
                 direction = truth.string("direction")?.let(Direction::valueOf),
                 accountLast4 = truth.string("account_last4"),
                 merchant = truth.string("merchant"),

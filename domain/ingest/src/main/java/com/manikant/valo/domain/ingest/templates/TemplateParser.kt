@@ -41,6 +41,9 @@ sealed interface TemplateMatch {
  * A template only matches the whole message, and every field it captures must read cleanly: an
  * amount through [AmountText] (integer [com.manikant.valo.core.common.money.Money], never a
  * float), a date through [DateText]. Anything that doesn't read is no match rather than a guess.
+ * An amount is in [currency] unless the format captures a `currency` group (a card spend abroad
+ * prints "EUR 42.50"): then it is in that ISO 4217 currency, and an unknown code is no match. The
+ * balance stays in [currency] (a card's available limit is in rupees whatever was spent).
  *
  * **Sender verification.** An SMS reading counts only from a sender the format's own pack
  * verifies: one its [com.manikant.valo.domain.regions.SenderScheme] reads and lets send alerts,
@@ -131,7 +134,10 @@ class TemplateParser(
         message: RawMessage,
         receivedOn: LocalDate,
     ): ExtractedTransaction? {
-        val amount = groups["amount"]?.let { AmountText.parse(it, currency) }?.takeUnless { it.isZero }
+        // An unknown code reads as no amount, so no match.
+        val spentIn = groups["currency"].let { code -> if (code == null) currency else Currency.forCode(code) }
+        val amount = spentIn?.let { groups["amount"]?.let { printed -> AmountText.parse(printed, it) } }
+            ?.takeUnless { it.isZero }
         val balance = Optional.read(groups["balance"]) { AmountText.parse(it, currency) }
         val date = Optional.read(groups["date"]) { DateText.parse(it, receivedOn) }
         if (amount == null || balance == null || date == null) return null

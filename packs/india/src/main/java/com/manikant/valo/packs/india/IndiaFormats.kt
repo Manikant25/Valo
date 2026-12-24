@@ -7,15 +7,16 @@ import com.manikant.valo.domain.regions.formats.MessageFormat
 import com.manikant.valo.domain.regions.formats.Shape
 
 /**
- * India's 26 message formats, parsed without a model.
+ * India's 28 message formats, parsed without a model.
  *
- * **Synthetic formats (17)** (PLAN S2 "top 15 senders"): the 10 financial formats of the
+ * **Synthetic formats (19)** (PLAN S2 "top 15 senders"): the 10 financial formats of the
  * catalogue's seen split, the 5 most frequent other transaction formats in the generator v1
  * inboxes (`upi_lite_spend_sms`, `wallet_debit_sms`, `card_upi_spend`, `upi_lite_topup_notif`,
- * `bank_debit_card_pos`), and the IMPS debit and NEFT credit (`bank_imps_debit`,
+ * `bank_debit_card_pos`), the IMPS debit and NEFT credit (`bank_imps_debit`,
  * `bank_salary_neft_credit`), so both legs of a transfer between the user's own accounts are read
- * without a statement. Each pattern is the catalogue template (`evals/formats/catalogue.json`)
- * with its placeholders as named groups.
+ * without a statement, and a card spend abroad with its cross-currency markup (`card_spend_fx`,
+ * `card_fx_markup`), the traveller's. Each pattern is the catalogue template
+ * (`evals/formats/catalogue.json`) with its placeholders as named groups.
  *
  * **Real bank formats (9)**, seen on a real phone and matched only from that bank's sender code
  * ([BANK_FORMATS]): HDFC UPI debits, HDFC and Axis credit card spends, card bill payments
@@ -27,12 +28,16 @@ import com.manikant.valo.domain.regions.formats.Shape
  *
  * Group names: `amount`, `balance` (for a card, the available limit), `date`, `account` (last
  * four digits), `merchant`, `ref`; `mode` (UPI, IMPS, ATM, CHRG, INT.PD…) and `refund` feed the
- * kind; `total`, `min`, `due` and `mandate` belong to notices.
+ * kind; `currency` is the amount's ISO code when the message names one (a spend abroad), else the
+ * amount is in rupees; `total`, `min`, `due` and `mandate` belong to notices.
  */
 internal object IndiaFormats {
 
     private const val NUMBER = """\d[\d,]*(?:\.\d{1,2})?"""
     private const val AMOUNT = """(?<amount>$NUMBER)"""
+
+    /** An ISO 4217 code printed before a foreign amount: checked by the parser after. */
+    private const val CURRENCY = """(?<currency>[A-Z]{3})"""
     private const val BALANCE = """(?<balance>$NUMBER)"""
     private const val ACCOUNT = """[Xx*]{1,12}(?<account>\d{4})"""
 
@@ -193,6 +198,20 @@ internal object IndiaFormats {
             credit(),
             """INR $AMOUNT credited to your A/c $ACCOUNT on $DATE via NEFT from $MERCHANT\. UTR $REF\. """ +
                 """Avl Bal: INR $BALANCE""",
+        ),
+        MessageFormat(
+            "card_spend_fx",
+            Channel.SMS,
+            debit(),
+            """Intl txn: $CURRENCY $AMOUNT spent on $NAME Credit Card $ACCOUNT at $MERCHANT """ +
+                """on $DATE:\d{2}:\d{2}:\d{2}\. Avl Lmt: INR $BALANCE\. Not you\? Call $PHONE""",
+        ),
+        MessageFormat(
+            "card_fx_markup",
+            Channel.SMS,
+            debit(TxnKind.FEE),
+            """Rs\.$AMOUNT charged to your $NAME Credit Card $ACCOUNT on $DATE towards $MERCHANT """ +
+                """on an international transaction\.""",
         ),
     )
 
