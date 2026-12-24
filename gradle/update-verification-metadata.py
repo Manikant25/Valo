@@ -6,6 +6,9 @@ Dependabot Gradle pull request, then review and commit the diff:
 
     python3 gradle/update-verification-metadata.py
 
+On Dependabot's Gradle pull requests, .github/workflows/dependabot-verification.yml runs it on
+Linux and pushes the result to the pull request's branch.
+
 It runs every Gradle task the CI workflows and actions run (read from .github), with the SBOM
 init script, so that configurations resolved only while a task runs (lint, ktlint, detekt,
 Roborazzi, CycloneDX) are recorded as well as the ones `help` resolves. Gradle records what it

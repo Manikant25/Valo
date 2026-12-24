@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +40,7 @@ import com.manikant.valo.core.designsystem.character.ValoMood
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -120,7 +120,9 @@ internal fun ImportContent(
                     InstrumentType.BANK_ACCOUNT to R.string.onboarding_import_bank_statement,
                     InstrumentType.CREDIT_CARD to R.string.onboarding_import_card_statement,
                 ).forEach { (type, label) ->
-                    OutlinedButton(onClick = { onImport(type) }, enabled = idle, modifier = Modifier.fillMaxWidth()) {
+                    ValoOutlinedButton(onClick = {
+                        onImport(type)
+                    }, enabled = idle, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -236,7 +238,7 @@ internal fun ConfirmAccountsContent(
             Note(stringResource(R.string.onboarding_accounts_none))
         } else {
             ValoCard { found.labels.forEach { Text(it, style = ValoTheme.typography.bodyLg) } }
-            OutlinedButton(onClick = onReview, modifier = Modifier.fillMaxWidth()) {
+            ValoOutlinedButton(onClick = onReview, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.onboarding_accounts_review))
             }
         }

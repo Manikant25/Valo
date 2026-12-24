@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,6 +25,8 @@ import com.manikant.valo.ai.assistant.ScamText
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.EmptyState
 import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.component.ValoButton
+import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
@@ -136,7 +136,7 @@ private fun HelplineActions(help: ScamText) {
     val site = help.reportSite
     Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
         if (helpline != null) {
-            Button(onClick = { open("tel:$helpline") }, modifier = Modifier.fillMaxWidth()) {
+            ValoButton(onClick = { open("tel:$helpline") }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.scam_warning_call, helpline))
             }
             Text(
@@ -148,7 +148,7 @@ private fun HelplineActions(help: ScamText) {
             Text(stringResource(R.string.scam_warning_call_bank), style = ValoTheme.typography.bodyLg)
         }
         if (site != null) {
-            OutlinedButton(onClick = { open("https://$site") }, modifier = Modifier.fillMaxWidth()) {
+            ValoOutlinedButton(onClick = { open("https://$site") }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.scam_warning_report, site))
             }
         } else {

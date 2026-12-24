@@ -1,0 +1,220 @@
+name: Dependabot verification metadata
+
+# Dependabot can't update gradle/verification-metadata.xml (#195), so its Gradle pull requests
+# fail the build until gradle/update-verification-metadata.py runs on their branch. This workflow
+# runs the script on Linux and pushes the regenerated file back to the Dependabot branch.
+#
+# Two jobs, so the job that runs the pull request's code never holds a write token:
+#   regenerate  read-only token. Builds the branch (Gradle, plugins and dependencies at the new
+#               versions) through the script and uploads the metadata file as an artifact.
+#   push        write token. Runs nothing from the branch: it checks the artifact is a Gradle
+#               verification file, commits that one path and pushes it, then dispatches the Android
+#               build and the eval subset on the branch. A push made with GITHUB_TOKEN starts no
+#               push run, and its pull_request runs wait for approval in the merge box, so the
+#               build is started with workflow_dispatch, which GITHUB_TOKEN may trigger.
+#
+# The commit message carries [dependabot skip], so Dependabot keeps rebasing the branch over the
+# commit; each rebase runs this workflow again. Without it (or after someone else pushes to the
+# branch), comment `@dependabot recreate` on the pull request.
+#
+# By hand: Actions → Dependabot verification metadata → Run workflow, with a dependabot/ branch.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: The dependabot/ branch to regenerate the metadata on
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || inputs.branch }}
+  cancel-in-progress: true
+
+jobs:
+  regenerate:
+    # Only Dependabot's own Gradle pull requests in this repository: Dependabot opened the pull
+    # request, its branch lives here (not in a fork), and Dependabot made the push that started
+    # the run (not someone pushing to its branch). github.actor alone could be spoofed (zizmor
+    # bot-conditions); here it only narrows the other checks. By hand, any dependabot/ branch.
+    if: >- # zizmor: ignore[bot-conditions]
+      (github.event_name == 'pull_request' &&
+       github.actor == 'dependabot[bot]' &&
+       github.event.pull_request.user.login == 'dependabot[bot]' &&
+       startsWith(github.head_ref, 'dependabot/gradle/') &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && startsWith(inputs.branch, 'dependabot/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.diff.outputs.sha }}
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - name: Check the branch name
+        env:
+          BRANCH: ${{ github.head_ref || inputs.branch }}
+        run: |
+          if ! [[ "$BRANCH" =~ ^dependabot/[A-Za-z0-9._/-]+$ ]] || [[ "$BRANCH" == *..* ]]; then
+            echo "::error::Not a dependabot/ branch name"
+            exit 1
+          fi
+
+      # The pull request's head commit, not the merge commit: the result is pushed to the branch.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || format('refs/heads/{0}', inputs.branch) }}
+          persist-credentials: false
+
+      # The same Java, Gradle and SDK as the Android build.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Install Android platform 37.1
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null
+
+      # Runs every Gradle task CI runs with --write-verification-metadata, then adds aapt2's macOS
+      # jar (Linux resolves only its own). A failing task doesn't stop it (--continue): the Android
+      # build on the new commit is what decides whether the update is good.
+      - name: Regenerate the verification metadata
+        run: python3 gradle/update-verification-metadata.py
+
+      - name: Did it change?
+        id: diff
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if git diff --quiet -- gradle/verification-metadata.xml; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "gradle/verification-metadata.xml is already up to date." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat -- gradle/verification-metadata.xml
+          fi
+
+      - name: Upload the metadata
+        if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verification-metadata
+          path: gradle/verification-metadata.xml
+          if-no-files-found: error
+          retention-days: 1
+
+  push:
+    needs: regenerate
+    if: needs.regenerate.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the metadata commit to the Dependabot branch
+      actions: write # dispatch the Android build and the eval subset on it
+    env:
+      BRANCH: ${{ github.head_ref || inputs.branch }}
+      # The commit the metadata was generated on: the pull request's head, or for a run by hand the
+      # branch tip the regenerate job checked out.
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha || needs.regenerate.outputs.sha }}
+    steps:
+      - name: Check the branch name
+        run: |
+          if ! [[ "$BRANCH" =~ ^dependabot/[A-Za-z0-9._/-]+$ ]] || [[ "$BRANCH" == *..* ]]; then
+            echo "::error::Not a dependabot/ branch name"
+            exit 1
+          fi
+          if ! [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::No commit SHA from the regenerate job"
+            exit 1
+          fi
+
+      # Credentials stay for the push. No step below runs code from the branch.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/${{ env.BRANCH }}
+          persist-credentials: true
+
+      - name: Download the metadata
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verification-metadata
+          path: ${{ runner.temp }}/metadata
+
+      # The artifact comes from a job that ran the branch's build, so treat it as data: it must be
+      # one Gradle verification file of a sane size, and it lands on that one path only.
+      - name: Check the file
+        env:
+          FILE: ${{ runner.temp }}/metadata/verification-metadata.xml
+        run: |
+          python3 -I - "$FILE" <<'EOF'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+
+          path = sys.argv[1]
+          if os.path.getsize(path) > 16 * 1024 * 1024:
+              sys.exit("verification-metadata.xml is over 16 MiB")
+          root = ET.parse(path).getroot()
+          if root.tag != "{https://schema.gradle.org/dependency-verification}verification-metadata":
+              sys.exit(f"Not a Gradle verification metadata file: root element {root.tag}")
+          print(f"{len(root.findall('.//{*}component'))} components")
+          EOF
+
+      - name: Commit and push
+        id: commit
+        env:
+          FILE: ${{ runner.temp }}/metadata/verification-metadata.xml
+        run: |
+          tip="$(git rev-parse HEAD)"
+          if [ "$tip" != "$EXPECTED_SHA" ]; then
+            echo "::notice::$BRANCH moved on since the metadata was generated; its new commit gets its own run."
+            exit 0
+          fi
+          cp "$FILE" gradle/verification-metadata.xml
+          changes="$(git status --porcelain)"
+          if [ -z "$changes" ]; then
+            echo "gradle/verification-metadata.xml is already up to date." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ "$changes" != " M gradle/verification-metadata.xml" ]; then
+            echo "::error::Unexpected changes besides gradle/verification-metadata.xml"
+            printf '%s\n' "$changes"
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet \
+            -m "Update Gradle dependency verification metadata [dependabot skip]" \
+            -m "Regenerated with python3 gradle/update-verification-metadata.py by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            -- gradle/verification-metadata.xml
+          # A plain push only fast-forwards: if Dependabot pushed in the meantime, it is rejected.
+          if ! git push origin "HEAD:refs/heads/$BRANCH"; then
+            if [ "$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)" != "$EXPECTED_SHA" ]; then
+              echo "::notice::$BRANCH moved on during the run; its new commit gets its own run."
+              exit 0
+            fi
+            exit 1
+          fi
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+          echo "Pushed $(git rev-parse --short HEAD) to $BRANCH." >> "$GITHUB_STEP_SUMMARY"
+
+      # Runs on the branch's own copy of each workflow, so the branch must include the
+      # workflow_dispatch trigger of android.yml (any branch Dependabot made or rebased after it).
+      - name: Start the Android build and the eval subset
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for workflow in android.yml eval-subset.yml; do
+            if ! gh workflow run "$workflow" --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"; then
+              echo "::error::Could not start $workflow on $BRANCH. If the branch predates its workflow_dispatch trigger, comment @dependabot rebase on the pull request."
+              exit 1
+            fi
+            echo "Started $workflow on $BRANCH: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/$workflow" >> "$GITHUB_STEP_SUMMARY"
+          done

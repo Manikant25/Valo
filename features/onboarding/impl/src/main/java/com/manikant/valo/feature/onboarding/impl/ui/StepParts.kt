@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -24,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 
 /**
@@ -72,7 +72,7 @@ internal fun StepLayout(
             verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Button(onClick = onPrimary, enabled = primaryEnabled, modifier = Modifier.fillMaxWidth()) {
+            ValoButton(onClick = onPrimary, enabled = primaryEnabled, modifier = Modifier.fillMaxWidth()) {
                 Text(primaryLabel)
             }
             if (secondaryLabel != null && onSecondary != null) {

@@ -4,6 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Started on a Dependabot branch by dependabot-verification.yml after it pushes new verification
+  # metadata (its GITHUB_TOKEN push starts no run of its own), and by hand on any branch.
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

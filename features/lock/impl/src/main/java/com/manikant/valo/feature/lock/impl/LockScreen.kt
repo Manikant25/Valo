@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,6 +27,7 @@ import com.manikant.valo.core.designsystem.character.ValoCharacter
 import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.character.ValoMood
 import com.manikant.valo.core.designsystem.character.valoLandingSpot
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -104,7 +104,7 @@ internal fun LockScreen(
 
 @Composable
 private fun LockButton(label: String, onClick: () -> Unit) {
-    Button(
+    ValoButton(
         onClick = onClick,
         modifier = Modifier
             .padding(top = ValoTheme.spacing.sm)
@@ -112,7 +112,7 @@ private fun LockButton(label: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .testTag(LOCK_BUTTON_TEST_TAG),
     ) {
-        Text(label, style = ValoTheme.typography.labelLg)
+        Text(label)
     }
 }
 

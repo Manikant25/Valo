@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
@@ -33,7 +31,9 @@ import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.plan.PlanSnapshot
 import com.manikant.valo.core.data.plan.PlanState
 import com.manikant.valo.core.designsystem.component.SkeletonCard
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.model.Goal
@@ -117,7 +117,7 @@ private fun GoalForm(snapshot: PlanSnapshot, existing: Goal?, padding: PaddingVa
             priority = it
         }
         if (target != null && date > snapshot.today) FeasibilityCard(snapshot, existing, target, date)
-        Button(
+        ValoButton(
             onClick = { draft?.let(onSave) },
             enabled = draft != null,
             modifier = Modifier.fillMaxWidth().testTag(GOAL_SAVE_TAG),
@@ -129,7 +129,7 @@ private fun GoalForm(snapshot: PlanSnapshot, existing: Goal?, padding: PaddingVa
 @Composable
 private fun TargetDateField(date: LocalDate, today: LocalDate, onDate: (LocalDate) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(onClick = { picking = true }, modifier = Modifier.testTag(GOAL_DATE_TAG)) {
+    ValoOutlinedButton(onClick = { picking = true }, modifier = Modifier.testTag(GOAL_DATE_TAG)) {
         Text(stringResource(R.string.plan_goal_date, fullDate(date)))
     }
     if (picking) {

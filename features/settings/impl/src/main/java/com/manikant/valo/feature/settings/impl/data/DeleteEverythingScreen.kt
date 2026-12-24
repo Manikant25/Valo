@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,6 +27,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.component.ValoButton
+import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
@@ -95,7 +95,7 @@ internal fun DeleteEverythingScreen(
             if (busy) {
                 Working(stringResource(R.string.delete_deleting))
             } else {
-                Button(
+                ValoButton(
                     onClick = { confirming = true },
                     enabled = typed.trim() == DELETE_CONFIRM_WORD,
                     colors = ButtonDefaults.buttonColors(
@@ -136,7 +136,7 @@ private fun WhatHappens(busy: Boolean, onOpenNotificationAccess: () -> Unit) {
     Text(stringResource(R.string.delete_what_stays_title), style = ValoTheme.typography.titleSm)
     Text(stringResource(R.string.delete_what_stays), style = ValoTheme.typography.bodyMd)
     Caption(stringResource(R.string.delete_notification_access))
-    OutlinedButton(onClick = onOpenNotificationAccess, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+    ValoOutlinedButton(onClick = onOpenNotificationAccess, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.delete_open_notification_access))
     }
 }

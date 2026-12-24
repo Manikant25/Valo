@@ -5,8 +5,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,6 +21,8 @@ import com.manikant.valo.core.data.portability.ArchiveProblem
 import com.manikant.valo.core.data.portability.BackupSummary
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.component.ValoButton
+import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
@@ -80,7 +80,7 @@ internal fun RestoreScreen(
             when (state) {
                 RestoreState.PickFile -> {
                     Text(stringResource(R.string.restore_intro), style = ValoTheme.typography.bodyMd)
-                    Button(onClick = onPickFile, modifier = Modifier.fillMaxWidth().testTag(RESTORE_PICK_TAG)) {
+                    ValoButton(onClick = onPickFile, modifier = Modifier.fillMaxWidth().testTag(RESTORE_PICK_TAG)) {
                         Text(stringResource(R.string.restore_choose_file))
                     }
                 }
@@ -97,7 +97,7 @@ internal fun RestoreScreen(
                         message = errorText(state.error),
                         tone = StatusTone.Critical,
                     )
-                    OutlinedButton(onClick = onStartOver, modifier = Modifier.fillMaxWidth()) {
+                    ValoOutlinedButton(onClick = onStartOver, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.restore_start_over))
                     }
                 }
@@ -108,7 +108,7 @@ internal fun RestoreScreen(
                         message = stringResource(R.string.restore_done),
                         tone = StatusTone.Positive,
                     )
-                    Button(onClick = onRestart, modifier = Modifier.fillMaxWidth().testTag(RESTORE_RESTART_TAG)) {
+                    ValoButton(onClick = onRestart, modifier = Modifier.fillMaxWidth().testTag(RESTORE_RESTART_TAG)) {
                         Text(stringResource(R.string.restore_restart))
                     }
                 }
@@ -131,7 +131,7 @@ private fun PassphraseStep(state: RestoreState.EnterPassphrase, onCheck: (String
     if (state.checking) {
         Working(stringResource(R.string.restore_checking))
     } else {
-        Button(
+        ValoButton(
             onClick = { onCheck(words) },
             enabled = words.isNotEmpty(),
             modifier = Modifier.fillMaxWidth().testTag(RESTORE_CHECK_TAG),
@@ -162,7 +162,7 @@ private fun ConfirmStep(summary: BackupSummary, onRestore: () -> Unit, onPickFil
         stringResource(if (summary.includesChat) R.string.restore_summary_chat else R.string.restore_summary_no_chat),
     )
     Banner(message = stringResource(R.string.restore_replace_warning), tone = StatusTone.Caution)
-    Button(onClick = onRestore, modifier = Modifier.fillMaxWidth().testTag(RESTORE_CONFIRM_TAG)) {
+    ValoButton(onClick = onRestore, modifier = Modifier.fillMaxWidth().testTag(RESTORE_CONFIRM_TAG)) {
         Text(stringResource(R.string.restore_confirm))
     }
     TextButton(onClick = onPickFile) { Text(stringResource(R.string.restore_other_file)) }

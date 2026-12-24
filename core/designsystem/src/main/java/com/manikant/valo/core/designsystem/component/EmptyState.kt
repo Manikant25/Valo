@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -68,8 +67,8 @@ fun EmptyState(
             )
         }
         if (actionLabel != null && onAction != null) {
-            Button(onClick = onAction, modifier = Modifier.padding(top = ValoTheme.spacing.sm)) {
-                Text(actionLabel, style = ValoTheme.typography.labelLg)
+            ValoButton(onClick = onAction, modifier = Modifier.padding(top = ValoTheme.spacing.sm)) {
+                Text(actionLabel)
             }
         }
     }

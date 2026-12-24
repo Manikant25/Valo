@@ -199,7 +199,7 @@ private fun AlertCard(item: InboxAlert, words: AlertWords, onOpen: () -> Unit, o
             Text(
                 words.title,
                 style = ValoTheme.typography.titleSm,
-                fontWeight = if (item.read) FontWeight.Normal else FontWeight.SemiBold,
+                fontWeight = if (item.read) FontWeight.Normal else FontWeight.Medium,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
