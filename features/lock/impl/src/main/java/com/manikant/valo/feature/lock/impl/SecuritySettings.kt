@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -30,6 +31,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manikant.valo.core.datastore.AppLockSettings
 import com.manikant.valo.core.datastore.LockTimeout
 import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -94,7 +97,7 @@ internal fun SecuritySettingsCard(
     modifier: Modifier = Modifier,
 ) {
     ValoCard(modifier.testTag(SECURITY_TEST_TAG)) {
-        Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md)) {
+        Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg)) {
             Text(
                 text = stringResource(R.string.security_title),
                 modifier = Modifier.semantics { heading() },
@@ -130,15 +133,19 @@ internal fun SecuritySettingsCard(
 
 @Composable
 private fun SwitchRow(title: String, body: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, tag: String) {
+    val haptics = LocalValoHaptics.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .testTag(tag)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+            .toggleable(value = checked, role = Role.Switch) {
+                haptics.perform(ValoHapticEvent.Tick)
+                onCheckedChange(it)
+            },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
             Text(title, style = ValoTheme.typography.titleSm)
             Text(body, style = ValoTheme.typography.bodyMd, color = ValoTheme.colors.content.secondary)
         }
@@ -149,29 +156,30 @@ private fun SwitchRow(title: String, body: String, checked: Boolean, onCheckedCh
 
 @Composable
 private fun TimeoutChoices(selected: LockTimeout, onSelected: (LockTimeout) -> Unit) {
+    val haptics = LocalValoHaptics.current
     Column(Modifier.selectableGroup()) {
         Text(
             text = stringResource(R.string.security_timeout),
             modifier = Modifier.padding(bottom = ValoTheme.spacing.xs),
-            style = ValoTheme.typography.labelLg,
+            style = ValoTheme.typography.labelSm,
             color = ValoTheme.colors.content.secondary,
         )
         LockTimeout.entries.forEach { timeout ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = ValoTheme.spacing.minTouchTarget)
                     .testTag("$SECURITY_TIMEOUT_TAG-${timeout.name}")
-                    .selectable(selected = timeout == selected, role = Role.RadioButton) { onSelected(timeout) },
+                    .selectable(selected = timeout == selected, role = Role.RadioButton) {
+                        if (timeout != selected) haptics.perform(ValoHapticEvent.Tick)
+                        onSelected(timeout)
+                    },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RadioButton(selected = timeout == selected, onClick = null)
                 Text(
                     text = stringResource(timeout.label),
-                    modifier = Modifier.padding(
-                        start = ValoTheme.spacing.sm,
-                        top = ValoTheme.spacing.sm,
-                        bottom = ValoTheme.spacing.sm,
-                    ),
+                    modifier = Modifier.padding(start = ValoTheme.spacing.sm),
                     style = ValoTheme.typography.bodyLg,
                 )
             }
