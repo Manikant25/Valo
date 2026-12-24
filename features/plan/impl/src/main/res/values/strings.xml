@@ -116,13 +116,16 @@
     <!-- P-04 budgets -->
     <string name="plan_budgets_intro">Set a monthly amount for the categories you want to keep an eye on.</string>
     <string name="plan_budgets_pace_hint">The tick shows how much of the month has gone.</string>
+    <string name="plan_budgets_pace_hint_cycle">The tick shows how much of this pay cycle has gone.</string>
     <string name="plan_pace_on_track">On track</string>
     <string name="plan_pace_at_risk">Running ahead</string>
     <string name="plan_pace_over">Over</string>
     <string name="plan_budget_spent">Spent this month</string>
+    <string name="plan_budget_spent_cycle">Spent this pay cycle</string>
     <string name="plan_budget_left">Left</string>
     <string name="plan_budget_over">Over by</string>
     <string name="plan_budget_rolled_over">Includes what was left last month.</string>
+    <string name="plan_budget_rolled_over_cycle">Includes what was left last pay cycle.</string>
     <string name="plan_suggestions_title">Suggested budgets</string>
     <string name="plan_suggestions_body">From what you spent in each of the last 3 months, rounded up.</string>
     <string name="plan_suggestion_add">Add</string>

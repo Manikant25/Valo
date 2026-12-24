@@ -68,7 +68,12 @@ internal fun BudgetsScreen(
                     if (snapshot.budgets.isEmpty()) {
                         Caption(stringResource(R.string.plan_budgets_intro))
                     } else {
-                        Caption(stringResource(R.string.plan_budgets_pace_hint))
+                        val cycles = snapshot.budgets.any { it.payCycle }
+                        Caption(
+                            stringResource(
+                                if (cycles) R.string.plan_budgets_pace_hint_cycle else R.string.plan_budgets_pace_hint,
+                            ),
+                        )
                     }
                     snapshot.budgets.forEach { pace -> BudgetCard(pace) { editing = pace.budget.categoryId } }
                     SuggestionsCard(snapshot, onAdd = { editing = it })
@@ -112,14 +117,21 @@ private fun BudgetCard(pace: BudgetPace, onEdit: () -> Unit) {
             status = pace.status,
             modifier = Modifier.padding(vertical = ValoTheme.spacing.sm),
         )
-        LabelAmountRow(stringResource(R.string.plan_budget_spent), pace.spent)
+        LabelAmountRow(
+            stringResource(if (pace.payCycle) R.string.plan_budget_spent_cycle else R.string.plan_budget_spent),
+            pace.spent,
+        )
         if (pace.left.isNegative) {
             LabelAmountRow(stringResource(R.string.plan_budget_over), -pace.left, emphasis = true)
         } else {
             LabelAmountRow(stringResource(R.string.plan_budget_left), pace.left, emphasis = true)
         }
         if (pace.limit != pace.budget.monthly) {
-            Caption(stringResource(R.string.plan_budget_rolled_over))
+            Caption(
+                stringResource(
+                    if (pace.payCycle) R.string.plan_budget_rolled_over_cycle else R.string.plan_budget_rolled_over,
+                ),
+            )
         }
     }
 }
