@@ -9,6 +9,7 @@ import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.InstrumentType
+import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.domain.engines.LedgerSnapshot
 import com.manikant.valo.domain.ingest.review.ReviewItem
@@ -95,6 +96,13 @@ interface PipelineRepository {
      * then trusts that sender for the message's format, and its next message in it counts on its own.
      */
     suspend fun confirm(itemId: String, correction: ExtractedTransaction? = null, rememberSender: Boolean = false)
+
+    /**
+     * Adds a quick-add the user checked (A-04): [message] is the sentence (`QUICK_ADD`),
+     * [transaction] what they confirmed. It goes into the ledger and is stored, so it survives a
+     * restart; it teaches no template, and it is cash unless the sentence names how it was paid.
+     */
+    suspend fun addQuickAdd(message: RawMessage, transaction: ExtractedTransaction)
 
     /** The user says review item [itemId] moved no money. */
     suspend fun dismiss(itemId: String)

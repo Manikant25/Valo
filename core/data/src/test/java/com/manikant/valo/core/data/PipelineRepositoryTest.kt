@@ -37,6 +37,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PipelineRepositoryTest {
@@ -435,6 +436,40 @@ class PipelineRepositoryTest {
             assertFalse(restarted.state.value.restored)
             assertTrue(restarted.state.value.ledger.sources.any { it.rawRef == notification.id })
         }
+    }
+
+    @Test
+    fun `a confirmed quick-add is cash in the ledger, teaches nothing, and stays after a restart`() = runTest {
+        val first = repository()
+        runCurrent()
+        val message =
+            rawMessage(SourceType.QUICK_ADD, "user", "Gave 500 to Raju for milk", Instant.parse("2026-03-10T04:30:00Z"))
+        val draft = ExtractedTransaction(
+            rawMessageId = message.id,
+            kind = TxnKind.PURCHASE,
+            amount = Money.ofMajor(500, Currency.INR),
+            direction = Direction.DEBIT,
+            accountLast4 = null,
+            merchant = "Raju",
+            refNo = null,
+            balance = null,
+            date = LocalDate(2026, 3, 10),
+            parsedBy = ParsedBy.USER,
+            confidence = 1f,
+        )
+        first.addQuickAdd(message, draft)
+        first.addQuickAdd(message, draft)
+        runCurrent()
+
+        val saved = first.state.value.ledger.transactions.filter { it.amount == Money.ofMajor(500, Currency.INR) }
+        assertEquals("a double tap is one entry", 1, saved.size)
+        assertEquals("i-cash", saved.single().instrumentId)
+        assertTrue(store.learnedTemplates().isEmpty())
+        assertTrue(message.id in store.inputs)
+
+        val restarted = repository()
+        runCurrent()
+        assertTrue(restarted.state.value.ledger.sources.any { it.rawRef == message.id })
     }
 
     @Test

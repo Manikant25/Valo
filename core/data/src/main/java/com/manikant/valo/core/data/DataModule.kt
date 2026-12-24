@@ -45,7 +45,9 @@ import com.manikant.valo.core.data.profile.DefaultUserProfileRepository
 import com.manikant.valo.core.data.profile.UserProfileRepository
 import com.manikant.valo.core.data.quickadd.OnDeviceVoiceInput
 import com.manikant.valo.core.data.quickadd.ParserQuickAddReader
+import com.manikant.valo.core.data.quickadd.PipelineQuickAddSaver
 import com.manikant.valo.core.data.quickadd.QuickAddReader
+import com.manikant.valo.core.data.quickadd.QuickAddSaver
 import com.manikant.valo.core.data.quickadd.VoiceInput
 import com.manikant.valo.core.data.regions.DeviceRegionSignals
 import com.manikant.valo.core.data.regions.FixtureRegions
@@ -174,6 +176,7 @@ val dataModule = module {
         )
     }
     single<QuickAddReader> { ParserQuickAddReader(homeCurrency = get()) }
+    single<QuickAddSaver> { PipelineQuickAddSaver(pipeline = get()) }
     single<VoiceInput> { OnDeviceVoiceInput(androidContext()) }
     single<ExtractionPromptSource> { AssetExtractionPrompts(androidContext().assets) }
     single { ExtractionModelHost(model = get(), prompts = get(), ioDispatcher = Dispatchers.IO) }

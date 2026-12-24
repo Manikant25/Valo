@@ -13,6 +13,11 @@ import java.util.Locale
  */
 val activityModule: Module = module {
     viewModel {
-        QuickAddViewModel(reader = get(), voice = get(), languageTag = { VoiceLanguages.tagFor(Locale.getDefault()) })
+        QuickAddViewModel(
+            reader = get(),
+            voice = get(),
+            languageTag = { VoiceLanguages.tagFor(Locale.getDefault()) },
+            saver = get(),
+        )
     }
 }

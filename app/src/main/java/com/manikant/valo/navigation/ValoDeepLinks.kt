@@ -2,6 +2,7 @@ package com.manikant.valo.navigation
 
 import com.manikant.valo.feature.accounts.api.AccountsRoute
 import com.manikant.valo.feature.activity.api.ActivityRoute
+import com.manikant.valo.feature.activity.api.QuickAddRoute
 import com.manikant.valo.feature.alerts.api.AlertsRoute
 import com.manikant.valo.feature.assistant.api.AssistantRoute
 import com.manikant.valo.feature.assistant.api.ScamCheckRoute
@@ -27,6 +28,7 @@ internal object ValoDeepLinks {
     val table: List<DeepLink> = listOf(
         DeepLink(uriPattern = "$SCHEME://home", route = HomeRoute),
         DeepLink(uriPattern = "$SCHEME://activity", route = ActivityRoute),
+        DeepLink(uriPattern = "$SCHEME://quick-add", route = QuickAddRoute),
         DeepLink(uriPattern = "$SCHEME://assistant", route = AssistantRoute),
         DeepLink(uriPattern = "$SCHEME://scam-check", route = ScamCheckRoute()),
         DeepLink(uriPattern = "$SCHEME://plan", route = PlanRoute),

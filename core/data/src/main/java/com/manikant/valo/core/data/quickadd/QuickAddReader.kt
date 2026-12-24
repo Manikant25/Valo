@@ -2,6 +2,7 @@ package com.manikant.valo.core.data.quickadd
 
 import com.manikant.valo.capture.quickadd.QuickAddParser
 import com.manikant.valo.core.data.money.HomeCurrencySource
+import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.RawMessage
@@ -46,4 +47,14 @@ internal class ParserQuickAddReader(
             QuickAddDraft(it.message, it.draft, it.counterparty, it.purpose, it.paidWith)
         }
     }
+}
+
+/** Saves a quick-add the user checked into the ledger (A-04). */
+fun interface QuickAddSaver {
+    suspend fun save(draft: QuickAddDraft)
+}
+
+/** Through the pipeline: stored, rebuilt into the ledger, cash unless the sentence says otherwise. */
+internal class PipelineQuickAddSaver(private val pipeline: PipelineRepository) : QuickAddSaver {
+    override suspend fun save(draft: QuickAddDraft) = pipeline.addQuickAdd(draft.message, draft.transaction)
 }

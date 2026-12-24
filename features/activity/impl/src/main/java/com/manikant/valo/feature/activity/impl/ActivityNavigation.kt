@@ -10,13 +10,13 @@ import com.manikant.valo.feature.activity.impl.quickadd.QuickAddDestination
  * Adds Activity to the app's NavHost. It is one of the main sections: `:app` draws the top bar and
  * the bottom bar or rail around it, and switches to it with the section's saved state.
  */
-fun NavGraphBuilder.activitySection() {
-    composable<ActivityRoute> { ActivityScreen() }
+fun NavGraphBuilder.activitySection(onQuickAdd: () -> Unit = {}) {
+    composable<ActivityRoute> { ActivityScreen(onQuickAdd = onQuickAdd) }
 }
 
 /**
- * Adds quick add (text and voice). Only the developer screens open it until A-04 can save an entry
- * to the ledger; then Activity's + and the *Add cash expense* shortcut (W-02) will.
+ * Adds quick add (text and voice), the A-04 entry: Activity's *Add an expense*, the *Add cash
+ * expense* shortcut (W-02) and the developer screens open it. A checked entry is saved to the ledger.
  */
 fun NavGraphBuilder.quickAddScreen(onBack: () -> Unit) {
     composable<QuickAddRoute> { QuickAddDestination(onBack = onBack) }

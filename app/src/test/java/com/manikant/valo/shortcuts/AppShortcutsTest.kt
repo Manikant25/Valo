@@ -18,15 +18,15 @@ class AppShortcutsTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
 
     @Test
-    fun shortcutsAreAskValoThenScamCheckWithTheirLabels() {
+    fun shortcutsAreAddCashThenAskValoThenScamCheckWithTheirLabels() {
         val infos = AppShortcuts.shortcutInfos(context)
-        assertEquals(listOf("ask_valo", "scam_check"), infos.map { it.id })
-        assertEquals(listOf("Ask Valo", "Check for scams"), infos.map { it.shortLabel.toString() })
+        assertEquals(listOf("add_cash", "ask_valo", "scam_check"), infos.map { it.id })
+        assertEquals(listOf("Add cash", "Ask Valo", "Check for scams"), infos.map { it.shortLabel.toString() })
         assertEquals(
-            listOf("Ask Valo about your money", "Check a message for scams"),
+            listOf("Add cash expense", "Ask Valo about your money", "Check a message for scams"),
             infos.map { it.longLabel.toString() },
         )
-        assertEquals(listOf(0, 1), infos.map { it.rank })
+        assertEquals(listOf(0, 1, 2), infos.map { it.rank })
     }
 
     @Test
