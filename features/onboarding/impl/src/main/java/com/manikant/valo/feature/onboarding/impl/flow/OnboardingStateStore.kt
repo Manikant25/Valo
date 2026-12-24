@@ -43,6 +43,8 @@ internal data class OnboardingExtras(
      * it survives the restore and the restart that follows it.
      */
     val restoredFromBackup: Boolean = false,
+    /** O-13 has switched on the recommended alerts once (scam warnings); the user's changes stand after that. */
+    val alertDefaultsApplied: Boolean = false,
 )
 
 internal interface OnboardingStateStore {
@@ -74,6 +76,7 @@ internal class DataStoreOnboardingStateStore(private val dataStore: DataStore<Pr
             prefs[TERMS] = next.termsAccepted
             prefs[TOUR] = next.tourPending
             prefs[RESTORED] = next.restoredFromBackup
+            prefs[ALERT_DEFAULTS] = next.alertDefaultsApplied
         }
     }
 
@@ -89,6 +92,7 @@ internal class DataStoreOnboardingStateStore(private val dataStore: DataStore<Pr
         termsAccepted = this[TERMS] ?: false,
         tourPending = this[TOUR] ?: false,
         restoredFromBackup = this[RESTORED] ?: false,
+        alertDefaultsApplied = this[ALERT_DEFAULTS] ?: false,
     )
 
     /** Key names are the on-disk format: never rename one without a migration. */
@@ -99,6 +103,7 @@ internal class DataStoreOnboardingStateStore(private val dataStore: DataStore<Pr
         val TERMS = booleanPreferencesKey("terms_accepted")
         val TOUR = booleanPreferencesKey("tour_pending")
         val RESTORED = booleanPreferencesKey("restored_from_backup")
+        val ALERT_DEFAULTS = booleanPreferencesKey("alert_defaults_applied")
     }
 }
 

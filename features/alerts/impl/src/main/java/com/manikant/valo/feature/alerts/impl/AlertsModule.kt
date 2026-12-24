@@ -1,6 +1,7 @@
 package com.manikant.valo.feature.alerts.impl
 
 import com.manikant.valo.core.datastore.AppPreferencesRepository
+import com.manikant.valo.feature.alerts.api.AlertPreferences
 import com.manikant.valo.feature.alerts.api.UnreadAlerts
 import com.manikant.valo.feature.alerts.impl.notify.AlertNotifier
 import com.manikant.valo.feature.alerts.impl.notify.AlertsChecker
@@ -10,6 +11,7 @@ import com.manikant.valo.feature.alerts.impl.notify.DailyCheckScheduler
 import com.manikant.valo.feature.alerts.impl.notify.WorkManagerDailyCheckScheduler
 import com.manikant.valo.feature.alerts.impl.store.AlertsStore
 import com.manikant.valo.feature.alerts.impl.store.FileAlertsStore
+import com.manikant.valo.feature.alerts.impl.store.StoreAlertPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,8 +28,8 @@ import kotlin.time.Clock
 
 /**
  * Alerts' Koin module, added to the graph by `:app`: the inbox (N-01, and the bell's badge), the
- * checks that post notifications, and the screens' ViewModels. `:app` calls
- * [startAlerts] once the graph is up.
+ * checks that post notifications, the alert switches for onboarding ([AlertPreferences]), and the
+ * screens' ViewModels. `:app` calls [startAlerts] once the graph is up.
  */
 val alertsModule: Module = module {
     single<AlertsStore> {
@@ -38,6 +40,8 @@ val alertsModule: Module = module {
     single {
         AlertsInbox(pipeline = get(), store = get(), clock = Clock.System, workDispatcher = Dispatchers.Default)
     } bind UnreadAlerts::class
+    // The same switches for onboarding's notifications step (O-13).
+    single<AlertPreferences> { StoreAlertPreferences(store = get()) }
     single<AlertNotifier> {
         val preferences = get<AppPreferencesRepository>()
         AndroidAlertNotifier(androidContext()) { preferences.preferences.first().numberingStyle }

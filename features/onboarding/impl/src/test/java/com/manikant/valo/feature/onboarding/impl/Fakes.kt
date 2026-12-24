@@ -19,6 +19,8 @@ import com.manikant.valo.core.datastore.OnboardingStep
 import com.manikant.valo.core.datastore.ThemePreference
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.UserProfile
+import com.manikant.valo.feature.alerts.api.AlertPreferences
+import com.manikant.valo.feature.alerts.api.AlertType
 import com.manikant.valo.feature.onboarding.impl.steps.BankingRegions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -128,4 +130,11 @@ internal class FakeRegions(private val suggested: List<String> = listOf("AA")) :
     }
 
     override fun fallbackCurrency(): Currency = Currency.USD
+}
+
+/** The alert switches in memory, as Alerts settings would keep them. */
+internal class FakeAlertPreferences(initial: Set<AlertType> = emptySet()) : AlertPreferences {
+    override val enabled = MutableStateFlow(initial)
+
+    override suspend fun setEnabled(type: AlertType, on: Boolean) = enabled.update { if (on) it + type else it - type }
 }

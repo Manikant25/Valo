@@ -7,6 +7,7 @@ import com.manikant.valo.core.data.plan.PlanRepository
 import com.manikant.valo.core.data.profile.UserProfileRepository
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.domain.regions.RegionPackRegistry
+import com.manikant.valo.feature.alerts.api.AlertPreferences
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -27,6 +28,7 @@ class OnboardingModuleTest {
                 PipelineRepository::class,
                 PlanRepository::class,
                 RegionPackRegistry::class,
+                AlertPreferences::class,
                 Function0::class,
                 // Passed by the module itself.
                 Clock::class,

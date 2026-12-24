@@ -272,11 +272,18 @@
 
     <!-- O-13 Notifications -->
     <string name="onboarding_notifications_title">Stay ahead with alerts</string>
-    <string name="onboarding_notifications_body">A few kinds of alert, only when they matter. You can turn each kind on or off in Alerts settings.</string>
+    <string name="onboarding_notifications_body">A few kinds of alert, only when they matter. Choose which ones may notify you; you can change this later in Alerts settings.</string>
+    <string name="onboarding_notifications_type_dues">Bills and dues</string>
+    <string name="onboarding_notifications_type_pace">Spending pace</string>
+    <string name="onboarding_notifications_type_refunds">Refunds</string>
+    <string name="onboarding_notifications_type_scams">Scam warnings</string>
+    <string name="onboarding_notifications_example">Example: %1$s</string>
+    <string name="onboarding_notifications_refund">A failed payment\'s refund hasn\'t arrived after 5 days.</string>
+    <string name="onboarding_notifications_recommended">Recommended: a scam warning can stop a loss before it happens.</string>
+    <string name="onboarding_notifications_none">No alert will notify you. They still collect in Valo\'s Alerts inbox.</string>
     <string name="onboarding_notifications_due">Your card bill is due in 3 days.</string>
     <string name="onboarding_notifications_pace">Food delivery is ahead of its usual pace this month.</string>
     <string name="onboarding_notifications_scam">This message looks like a scam. Don\'t share your code.</string>
-    <string name="onboarding_notifications_sample">Example</string>
     <string name="onboarding_notifications_turn_on">Turn on alerts</string>
     <string name="onboarding_notifications_on">Alerts are on.</string>
     <string name="onboarding_notifications_denied">Alerts stay in Valo\'s Alerts inbox instead. You can turn notifications on later.</string>

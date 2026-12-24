@@ -15,6 +15,7 @@ import com.manikant.valo.feature.onboarding.impl.flow.RestoreMarker
 import com.manikant.valo.feature.onboarding.impl.flow.SourceAccess
 import com.manikant.valo.feature.onboarding.impl.flow.TourViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.AboutYouViewModel
+import com.manikant.valo.feature.onboarding.impl.steps.AlertChoicesViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.BankingRegions
 import com.manikant.valo.feature.onboarding.impl.steps.BrainViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.DeviceBankingRegions
@@ -69,4 +70,5 @@ val onboardingModule: Module = module {
     viewModel { NoticedViewModel(pipeline = get(), profile = get(), clock = Clock.System) }
     viewModelOf(::AboutYouViewModel)
     viewModel { GoalViewModel(plan = get()) }
+    viewModelOf(::AlertChoicesViewModel)
 }
