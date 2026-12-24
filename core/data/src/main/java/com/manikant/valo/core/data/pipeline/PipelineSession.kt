@@ -1,6 +1,7 @@
 package com.manikant.valo.core.data.pipeline
 
 import com.manikant.valo.core.data.fixture.FixtureTruth
+import com.manikant.valo.core.database.StoredLedger
 import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.LearnedTemplate
@@ -57,6 +58,9 @@ internal class PipelineSession(
     private val cardStatements = mutableListOf<Pair<RawMessage, MessageNotice.CardStatement>>()
     private val statements = mutableListOf<PendingStatement>()
 
+    /** The stored ledger a real session started from, kept where its inputs don't reproduce it. */
+    private var carried = StoredLedger.EMPTY
+
     /** Real inputs the phone can't read again (notifications, statements) not yet stored. */
     private val unsavedCaptures = mutableListOf<CapturedTransaction>()
     private val unsavedStatements = mutableListOf<PendingStatement>()
@@ -68,8 +72,30 @@ internal class PipelineSession(
 
     fun reviewQueue() = pipeline.reviewQueue.pending
 
-    fun inputs() =
-        LedgerInputs(captured.toList(), cardStatements.toList(), statements.toList(), rules, regions, choices)
+    fun inputs() = LedgerInputs(
+        captured.toList(),
+        cardStatements.toList(),
+        statements.toList(),
+        rules,
+        regions,
+        choices,
+        carried,
+        if (carried.transactions.isEmpty()) emptySet() else notMoney(),
+    )
+
+    /** Messages this session read that moved no money: noise, a notice, or what the user dismissed. */
+    private fun notMoney(): Set<String> = firstTrace.entries
+        .filter { (_, index) -> traces[index].outcome in NOT_MONEY }
+        .mapTo(HashSet()) { it.key }
+
+    /**
+     * Makes [ledger], the stored ledger this session takes over from (a restore's, or earlier
+     * processes'), one of its inputs: every rebuild keeps what the other inputs don't reproduce,
+     * so a transaction whose message this phone can't read again is never dropped.
+     */
+    fun carry(ledger: StoredLedger) {
+        carried = ledger
+    }
 
     /**
      * Puts back what an earlier process stored: notifications captured then (without their text)
@@ -188,5 +214,9 @@ internal class PipelineSession(
     private fun updateTrace(messageId: String, change: (MessageTrace) -> MessageTrace) {
         val index = firstTrace[messageId] ?: return
         traces[index] = change(traces[index])
+    }
+
+    private companion object {
+        val NOT_MONEY = setOf(MessageOutcome.DROPPED, MessageOutcome.NOTICE, MessageOutcome.DISMISSED)
     }
 }

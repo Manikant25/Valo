@@ -102,6 +102,18 @@ class FakeLedgerStore : LedgerStore {
 
     private fun checkOpen() = check(isOpen) { "The database isn't open" }
 
+    /** Replaces everything with what [other] holds, as restoring its backup does. */
+    fun restoreFrom(other: FakeLedgerStore) {
+        ledger = other.ledger
+        templates.clear()
+        templates.putAll(other.templates)
+        storedRules = other.storedRules
+        choices.clear()
+        choices.putAll(other.choices)
+        inputs.clear()
+        inputs.putAll(other.inputs)
+    }
+
     override suspend fun clearAll() {
         checkOpen()
         clears++
