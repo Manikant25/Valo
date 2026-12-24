@@ -49,7 +49,8 @@ class ToolSchemasTest {
             ),
         )
         val hinted = ToolSchemas.tools.filter { it.hint != null }.map { it.name }
-        assertEquals(listOf(ToolSchemas.EXPLAIN_BALANCE_CHANGE), hinted)
+        assertEquals(listOf(ToolSchemas.EXPLAIN_BALANCE_CHANGE, ToolSchemas.GET_UNEXPLAINED_OUTFLOWS), hinted)
+        assertTrue(list.contains("- get_unexplained_outflows(range): untracked"))
         assertTrue(list.contains("""- filter: {"categories": ["emi_loans"]}; keys categories, merchants,"""))
     }
 

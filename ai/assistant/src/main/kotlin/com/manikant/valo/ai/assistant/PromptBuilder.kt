@@ -193,13 +193,15 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
             ToolSchemas.GET_UPCOMING_DUES to listOf("open_total"),
             // With categories named in words, the model would list them and skip the total (#171).
             ToolSchemas.GET_TOTAL_SPEND to listOf("total"),
+            // Asked for in words, so the answer doesn't copy the key ("unexplained_total ₹0").
+            ToolSchemas.GET_UNEXPLAINED_OUTFLOWS to listOf("unexplained_total"),
         )
 
         private val RULES = listOf(
-            """For a money question, reply with only one tool call: {"tool": name, "args": {...}}. Then answer """ +
+            """For a money question, reply with one tool call: {"tool": name, "args": {...}}. Then answer """ +
                 "from its result in plain text, or call one more tool. " +
-                """If no data is needed, or the snapshot already answers, reply {"answer": "..."}.""",
-            "Copy amounts, dates and percentages exactly from results or the snapshot. Never add up, convert or " +
+                """If no data is needed or the snapshot answers, reply {"answer": "..."}.""",
+            "Copy amounts, dates and percentages exactly from results or the snapshot. Never add, convert or " +
                 "invent numbers.",
             "Ranges are names from the list, never dates; with no period given, use this_month. " +
                 "view is spent, unless the question is about money leaving accounts (cash_flow).",

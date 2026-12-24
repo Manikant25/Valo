@@ -238,6 +238,7 @@ object ToolSchemas {
             GET_UNEXPLAINED_OUTFLOWS,
             "ATM cash, stored-value and wallet top-ups not yet accounted for",
             listOf(range),
+            hint = "untracked",
         ),
         ToolSpec(
             LIST_TRANSACTIONS,
