@@ -163,8 +163,8 @@ internal class PipelineSession(
     }
 
     /** Confirms a review item; returns the template it taught, if any, for storing. */
-    suspend fun confirm(itemId: String, correction: ExtractedTransaction?): LearnedTemplate? {
-        val confirmation = pipeline.confirm(itemId, correction)
+    suspend fun confirm(itemId: String, correction: ExtractedTransaction?, rememberSender: Boolean): LearnedTemplate? {
+        val confirmation = pipeline.confirm(itemId, correction, rememberSender)
         captured += confirmation.captured
         keep(confirmation.captured)
         updateTrace(itemId) {

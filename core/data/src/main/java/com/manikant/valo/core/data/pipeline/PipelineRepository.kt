@@ -89,8 +89,12 @@ interface PipelineRepository {
      */
     suspend fun runModelWork(request: ModelWorkRequest, maxMessages: Int? = null): ModelRunOutcome
 
-    /** Confirms review item [itemId] as proposed, or as the user's [correction]; teaches a learned template. */
-    suspend fun confirm(itemId: String, correction: ExtractedTransaction? = null)
+    /**
+     * Confirms review item [itemId] as proposed, or as the user's [correction]; teaches a learned
+     * template. An item from an unexpected sender teaches one only with [rememberSender]: the user
+     * then trusts that sender for the message's format, and its next message in it counts on its own.
+     */
+    suspend fun confirm(itemId: String, correction: ExtractedTransaction? = null, rememberSender: Boolean = false)
 
     /** The user says review item [itemId] moved no money. */
     suspend fun dismiss(itemId: String)

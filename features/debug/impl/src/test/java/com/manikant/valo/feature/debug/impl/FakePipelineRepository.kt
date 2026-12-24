@@ -29,6 +29,9 @@ class FakePipelineRepository(initial: PipelineState = PipelineState()) : Pipelin
     val loads = mutableListOf<Triple<String, Boolean, Boolean>>()
     val backfills = mutableListOf<Int?>()
     val confirmed = mutableListOf<Pair<String, ExtractedTransaction?>>()
+
+    /** Ids of the items confirmed with their sender remembered. */
+    val trustedSenders = mutableListOf<String>()
     val dismissed = mutableListOf<String>()
     val imports = mutableListOf<Triple<PickedFile, String?, StatementTarget>>()
     var clears = 0
@@ -64,8 +67,9 @@ class FakePipelineRepository(initial: PipelineState = PipelineState()) : Pipelin
         return limit ?: BACKFILL_ALL
     }
 
-    override suspend fun confirm(itemId: String, correction: ExtractedTransaction?) {
+    override suspend fun confirm(itemId: String, correction: ExtractedTransaction?, rememberSender: Boolean) {
         confirmed += itemId to correction
+        if (rememberSender) trustedSenders += itemId
     }
 
     override suspend fun dismiss(itemId: String) {
