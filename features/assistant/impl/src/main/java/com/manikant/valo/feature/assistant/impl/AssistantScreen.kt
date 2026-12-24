@@ -47,6 +47,7 @@ import com.manikant.valo.core.data.assistant.RestReason
 import com.manikant.valo.core.designsystem.character.ValoCharacter
 import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.component.Banner
+import com.manikant.valo.core.designsystem.component.LocalBarsPadding
 import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.domain.tools.ResolvedTerm
@@ -81,8 +82,16 @@ internal fun AssistantScreen(
     var editing by remember { mutableStateOf<Pair<Long, ResolvedTerm>?>(null) }
     var sharing by remember { mutableStateOf<ResultCard?>(null) }
     // Tags as resource ids: the first-token Macrobenchmark finds the input and buttons with UI Automator.
+    // The header and the input stay put, so the chat keeps clear of the shell's bars rather than
+    // running under them; the shell has consumed the bars' insets, so imePadding adds only what
+    // the keyboard covers beyond the bottom bar.
     Column(
-        modifier.semantics { testTagsAsResourceId = true }.testTag(ASSISTANT_TEST_TAG).fillMaxSize().imePadding(),
+        modifier
+            .semantics { testTagsAsResourceId = true }
+            .testTag(ASSISTANT_TEST_TAG)
+            .fillMaxSize()
+            .padding(LocalBarsPadding.current)
+            .imePadding(),
     ) {
         ChatHeader(state, HeaderActions(onClear, onOpenWhatValoKnows, onOpenScamCheck, onNewChat, onOpenHistory))
         if (state.resting) RestingBanner(state.status)
