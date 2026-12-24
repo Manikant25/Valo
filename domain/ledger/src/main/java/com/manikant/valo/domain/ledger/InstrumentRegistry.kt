@@ -33,6 +33,9 @@ class InstrumentRegistry(
 ) {
 
     private val byId = LinkedHashMap<String, Instrument>()
+
+    /** Numbered instruments typed as accounts only because nothing said otherwise, with their issuer code. */
+    private val guessed = HashMap<String, String?>()
     private val log = EvidenceLog(regions)
 
     /** The user's own names and payees that pay into their instruments. */
@@ -69,7 +72,12 @@ class InstrumentRegistry(
         val cue = MessageHints.instrumentType(message.body, extraction.merchant, regions)
         val last4 = extraction.accountLast4
         val found = when {
-            last4 != null -> numbered(last4, InstrumentNames.numberedType(cue), regions.senderCode(message.sender))
+            last4 != null -> numbered(
+                last4,
+                InstrumentNames.numberedType(cue),
+                regions.senderCode(message.sender),
+                typeStated = cue in STATED_NUMBERED_TYPES,
+            )
 
             cue != null && cue in InstrumentNames.PROVIDED_TYPES -> provided(
                 cue,
@@ -91,10 +99,30 @@ class InstrumentRegistry(
     /**
      * The account or card ending in [last4], discovered as [type] if new. Also used for card
      * statements, whose cycles name the card by its last-4 digits.
+     *
+     * A message that names no type ([typeStated] false) discovers an account, but only as a guess:
+     * the first message that calls it a card makes it one, whichever comes first. So the type
+     * doesn't depend on which alert is read first (a template's or the model's), and a credit
+     * card's first alert without a type cue can't turn it into an account whose "balance" is the
+     * card's available limit. A confirmed instrument keeps the type the user gave it.
      */
-    fun numbered(last4: String, type: InstrumentType, issuer: String? = null): Instrument =
-        byId.values.firstOrNull { it.last4 == last4 }
-            ?: add(InstrumentNames.numbered(last4, type, issuer, issuer?.let(regions::bankName)))
+    fun numbered(last4: String, type: InstrumentType, issuer: String? = null, typeStated: Boolean = true): Instrument {
+        val known = byId.values.firstOrNull { it.last4 == last4 }
+        return when {
+            known == null -> add(InstrumentNames.numbered(last4, type, issuer, issuer?.let(regions::bankName))).also {
+                if (!typeStated && !it.confirmedByUser) guessed[it.id] = issuer
+            }
+
+            typeStated && type in CARD_TYPES && known.id in guessed -> {
+                val code = issuer ?: guessed[known.id]
+                guessed.remove(known.id)
+                val named = InstrumentNames.numbered(last4, type, code, code?.let(regions::bankName))
+                known.copy(type = named.type, issuer = named.issuer, label = named.label).also { byId[known.id] = it }
+            }
+
+            else -> known
+        }
+    }
 
     /**
      * The UPI Lite, wallet, BNPL account or UPI handle of [provider] (an app or issuer key, or the
@@ -161,6 +189,12 @@ class InstrumentRegistry(
     private fun add(instrument: Instrument): Instrument =
         byId[choices.canonicalId(instrument.id)] ?: byId.getOrPut(instrument.id) { instrument }
 }
+
+/** The numbered types a message can name; any other cue (or none) leaves a last-4 a guessed account. */
+private val STATED_NUMBERED_TYPES =
+    setOf(InstrumentType.BANK_ACCOUNT, InstrumentType.CREDIT_CARD, InstrumentType.DEBIT_CARD)
+
+private val CARD_TYPES = setOf(InstrumentType.CREDIT_CARD, InstrumentType.DEBIT_CARD)
 
 /** The app name and the SMS sender code of one provider ("Pocketly", "PCKTLY") are the same provider. */
 private fun sameProvider(known: String?, key: String, type: InstrumentType): Boolean =

@@ -26,6 +26,8 @@ internal object MessageHints {
         cue("""debit\s*card""") to InstrumentType.DEBIT_CARD,
         // HDFC prints its credit cards as "HDFC Bank Card x1049" and writes to its "Cardmember".
         cue("""bank\s+card|card\s*member|card\s+ending""") to InstrumentType.CREDIT_CARD,
+        // Only a credit card has a limit: "Spent Card no. XX1049 … Avl Lmt INR 12,300".
+        cue("""(?:avl|avail|available)\.?\s*(?:credit\s*)?(?:lmt|limit)""") to InstrumentType.CREDIT_CARD,
         cue("""wallet""") to InstrumentType.WALLET,
         cue("""pay\s*later|postpaid|your\s+(?:[a-z]+\s+)?bill""") to InstrumentType.BNPL,
         cue("""a/c|acct|account""") to InstrumentType.BANK_ACCOUNT,
