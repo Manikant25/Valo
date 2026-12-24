@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -23,6 +24,8 @@ import com.manikant.valo.core.ui.feedback.NUMBER_LOOKS_WRONG_SAVE_TAG
 import com.manikant.valo.core.ui.feedback.NUMBER_LOOKS_WRONG_TAG
 import com.manikant.valo.core.ui.feedback.numberLooksWrongProblemTag
 import com.manikant.valo.core.ui.feedback.numberLooksWrongTargetTag
+import com.manikant.valo.core.ui.share.SHARE_CHART_AMOUNTS_TAG
+import com.manikant.valo.core.ui.share.SHARE_CHART_NAMES_TAG
 import com.manikant.valo.feature.home.impl.coverage.COVERAGE_SCREEN_TAG
 import com.manikant.valo.feature.home.impl.coverage.CoverageScreen
 import com.manikant.valo.feature.home.impl.coverage.CoverageUiState
@@ -143,6 +146,18 @@ class HomeScreenTest {
 
         compose.onNodeWithText("Spent in November", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("No cards or pay-later accounts yet.", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun whereItWentCanBeSharedAsAPicture() {
+        show(HomeUiState.Ready(HomePreviewData.snapshot, SafeToSpend.NotAvailableYet))
+
+        compose.onNodeWithTag(CATEGORIES_SHARE_TAG).performScrollTo().performClick()
+
+        compose.onNodeWithText("Share this chart").assertExists()
+        compose.onNodeWithTag(SHARE_CHART_AMOUNTS_TAG).assertIsOff()
+        // Categories aren't names: nothing to hide but the amounts.
+        compose.onNodeWithTag(SHARE_CHART_NAMES_TAG).assertDoesNotExist()
     }
 
     @Test

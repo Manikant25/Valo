@@ -109,6 +109,12 @@
     <string name="assistant_card_afford_title">Can you afford it?</string>
     <string name="assistant_card_show_list">Show as a list</string>
     <string name="assistant_card_show_chart">Show as a chart</string>
+    <!-- D-05 Share a chart: the card's share button, and what a left-out name shows as in the picture. -->
+    <string name="assistant_card_share">Share this chart</string>
+    <string name="assistant_share_name">Name %1$d</string>
+    <string name="assistant_share_account">Account %1$d</string>
+    <string name="assistant_share_payment">Payment %1$d</string>
+    <string name="assistant_share_payee">Payee %1$d</string>
     <string name="assistant_card_hero_spent">spent</string>
     <string name="assistant_card_hero_in_all">in all</string>
     <string name="assistant_card_hero_difference">difference</string>

@@ -79,6 +79,7 @@ internal fun AssistantScreen(
 ) {
     var explained by remember { mutableStateOf<ChatMessage.FromValo?>(null) }
     var editing by remember { mutableStateOf<Pair<Long, ResolvedTerm>?>(null) }
+    var sharing by remember { mutableStateOf<ResultCard?>(null) }
     // Tags as resource ids: the first-token Macrobenchmark finds the input and buttons with UI Automator.
     Column(
         modifier.semantics { testTagsAsResourceId = true }.testTag(ASSISTANT_TEST_TAG).fillMaxSize().imePadding(),
@@ -90,12 +91,14 @@ internal fun AssistantScreen(
             onHowValoGotThis = { explained = it },
             onEditFilter = { id, term -> editing = id to term },
             onOpenNotes = onOpenWhatValoKnows,
+            onShareCard = { sharing = it },
             modifier = Modifier.weight(1f),
         )
         if (state.ready && state.messages.isEmpty() && !state.resting) Suggestions(onSuggestion)
         ChatInput(state, onInputChange, onSend, onStop)
     }
     explained?.let { message -> HowValoGotThisSheet(message, onDismiss = { explained = null }) }
+    sharing?.let { card -> ResultCardShareSheet(card, onDismiss = { sharing = null }) }
     editing?.let { (id, term) ->
         FilterEditSheet(
             term,
@@ -210,6 +213,7 @@ private fun Conversation(
     onHowValoGotThis: (ChatMessage.FromValo) -> Unit,
     onEditFilter: (Long, ResolvedTerm) -> Unit,
     onOpenNotes: () -> Unit,
+    onShareCard: (ResultCard) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val list = rememberLazyListState()
@@ -242,6 +246,7 @@ private fun Conversation(
                     },
                     onOpenNotes = onOpenNotes,
                     animateCard = message.id in live,
+                    onShareCard = onShareCard,
                 )
             }
         }
