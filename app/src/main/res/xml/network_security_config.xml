@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+   Valo talks to the network only to download the on-device model over HTTPS (APP_SPEC §5, §11),
+   and the downloader also checks the file's SHA-256 before it is used. No cleartext traffic, in
+   any build, and only the system's certificate authorities: certificates the user (or a
+   management profile) installs are not trusted, so they can't be used to read or change the
+   download.
+
+   NetworkSecurityConfigTest checks this file; checkNetworkAccess checks the hosts in release dex.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

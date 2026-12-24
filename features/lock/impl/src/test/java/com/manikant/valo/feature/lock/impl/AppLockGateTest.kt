@@ -92,6 +92,14 @@ class AppLockGateTest {
         compose.waitUntil { !secure() }
     }
 
+    @Test
+    fun `with screenshots allowed, app lock on Android 13 and newer leaves screenshots allowed`() {
+        // Robolectric runs a recent SDK, where the recent-apps preview is hidden on its own.
+        show(AppLockSettings(enabled = true, blockScreenshots = false))
+        compose.waitUntil { !secure() }
+        compose.onNodeWithTag(LOCK_BUTTON_TEST_TAG).assertExists()
+    }
+
     private fun secure(): Boolean =
         compose.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0
 

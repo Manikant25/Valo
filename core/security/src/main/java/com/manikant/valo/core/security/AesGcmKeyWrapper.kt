@@ -25,6 +25,9 @@ class AesGcmKeyWrapper(private val keyProvider: WrappingKeyProvider) {
         return byteArrayOf(FORMAT_VERSION, iv.size.toByte()) + iv + ciphertext
     }
 
+    /** Destroys the wrapping key: every blob it made becomes unreadable. */
+    fun deleteKey() = keyProvider.deleteKey()
+
     /** Reverses [wrapWithNewKey]; throws [DatabaseKeyException] when that isn't possible. */
     fun unwrap(blob: ByteArray, associatedData: ByteArray): ByteArray {
         val key = keyProvider.existingKey() ?: throw DatabaseKeyException(Reason.WRAPPING_KEY_MISSING)

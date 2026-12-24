@@ -19,11 +19,12 @@ import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.feature.settings.impl.data.YourDataEntry
 
 /**
  * T-01 Settings (APP_SPEC §8.7), as a shell: what will be here, and no made-up data. `:app`
- * passes [onOpenBrain] (T-05 Valo's brain), [securitySection] (T-04 Security, from the lock
- * feature) and [onOpenFeedback] (beta Send feedback). Debug builds pass
+ * passes [onOpenBrain] (T-05 Valo's brain), [onOpenYourData] (T-07 Your data), [securitySection]
+ * (T-04 Security, from the lock feature) and [onOpenFeedback] (beta Send feedback). Debug builds pass
  * [developerEntry], the card that opens T-11 Developer; release builds have neither the card nor
  * its text.
  */
@@ -32,6 +33,7 @@ internal fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenBrain: (() -> Unit)? = null,
+    onOpenYourData: (() -> Unit)? = null,
     securitySection: (@Composable () -> Unit)? = null,
     onOpenFeedback: (() -> Unit)? = null,
     developerEntry: (@Composable () -> Unit)? = null,
@@ -64,6 +66,12 @@ internal fun SettingsScreen(
                 ) {
                     Text(stringResource(R.string.settings_brain_entry), style = ValoTheme.typography.titleSm)
                 }
+            }
+            if (onOpenYourData != null) {
+                YourDataEntry(
+                    onOpen = onOpenYourData,
+                    modifier = Modifier.padding(horizontal = ValoTheme.spacing.gutter),
+                )
             }
             if (securitySection != null) {
                 Box(Modifier.padding(horizontal = ValoTheme.spacing.gutter)) { securitySection() }
@@ -106,5 +114,5 @@ const val SETTINGS_BRAIN_TAG = "settings_brain"
 @ValoPreviews
 @Composable
 private fun SettingsScreenPreview() {
-    ValoPreviewTheme { SettingsScreen(onBack = {}, onOpenFeedback = {}) }
+    ValoPreviewTheme { SettingsScreen(onBack = {}, onOpenYourData = {}, onOpenFeedback = {}) }
 }

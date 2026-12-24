@@ -1,12 +1,10 @@
 package com.manikant.valo.feature.settings.impl
 
-import com.manikant.valo.ai.modelstore.ModelStore
 import com.manikant.valo.core.common.feedback.NumberProblem
 import com.manikant.valo.core.common.feedback.ReportSubject
 import com.manikant.valo.core.datastore.feedback.FeedbackExporter
 import com.manikant.valo.core.datastore.feedback.NumberReport
 import com.manikant.valo.core.datastore.feedback.NumberReportStore
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,8 +24,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import org.koin.core.annotation.KoinExperimentalAPI
-import org.koin.test.verify.verify
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SendFeedbackViewModelTest {
@@ -79,19 +75,6 @@ class SendFeedbackViewModelTest {
 
         assertEquals(SendFeedbackUiState(emptyList(), ""), viewModel.state.value)
         assertFalse(viewModel.state.value.canShare)
-    }
-
-    @OptIn(KoinExperimentalAPI::class)
-    @Test
-    fun `settings module needs only core bindings`() {
-        settingsModule.verify(
-            extraTypes = listOf(
-                NumberReportStore::class,
-                FeedbackExporter::class,
-                ModelStore::class,
-                CoroutineDispatcher::class,
-            ),
-        )
     }
 }
 

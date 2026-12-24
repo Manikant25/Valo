@@ -26,6 +26,7 @@ import com.manikant.valo.shell.ShellViewModel
 import com.manikant.valo.shortcuts.PublishShortcutsTask
 import com.manikant.valo.startup.LoadAppLockTask
 import com.manikant.valo.startup.LoadHomeSnapshotTask
+import com.manikant.valo.startup.LoadOnboardingTask
 import com.manikant.valo.startup.StartWidgetUpdatesTask
 import com.manikant.valo.startup.StartupLogger
 import com.manikant.valo.startup.StartupTask
@@ -68,6 +69,7 @@ val appModule = module {
     factoryOf(::PublishShortcutsTask) bind StartupTask::class
     factoryOf(::StartWidgetUpdatesTask) bind StartupTask::class
     factoryOf(::LoadAppLockTask) bind StartupTask::class
+    factoryOf(::LoadOnboardingTask) bind StartupTask::class
     viewModel {
         StartupViewModel(
             tasks = getAll<StartupTask>(),

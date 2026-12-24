@@ -33,10 +33,10 @@ import org.koin.compose.viewmodel.koinViewModel
  * it is invisible, hidden from screen readers and covered by the lock screen, which takes every
  * touch. The prompt opens by itself each time Valo locks, once the screen is in front.
  *
- * It also applies the screen privacy settings to the window: `FLAG_SECURE` (blank screenshots,
- * recordings and recent-apps preview) while "Block screenshots" is on, which is the default and
- * applies before the setting is read; and, on Android 13+, no recent-apps preview while app lock
- * is on.
+ * It also applies the screen privacy settings to the window (see [screenPrivacy]): `FLAG_SECURE`
+ * (blank screenshots, recordings and recent-apps preview) while "Block screenshots" is on, which is
+ * the default and applies before the setting is read; and no recent-apps preview while app lock is
+ * on.
  */
 @Composable
 fun AppLockGate(content: @Composable () -> Unit) {
@@ -120,12 +120,33 @@ private fun SecureWindowEffect(blockScreenshots: Boolean, hideInRecents: Boolean
 }
 
 internal fun Activity.applyScreenPrivacy(blockScreenshots: Boolean, hideInRecents: Boolean) {
-    if (blockScreenshots) {
+    val privacy = screenPrivacy(blockScreenshots, hideInRecents, Build.VERSION.SDK_INT)
+    if (privacy.secureWindow) {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
     } else {
         window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        setRecentsScreenshotEnabled(!blockScreenshots && !hideInRecents)
+        setRecentsScreenshotEnabled(privacy.recentsPreview)
     }
+}
+
+/**
+ * What the window allows. [secureWindow]: `FLAG_SECURE`, which blanks screenshots, recordings and
+ * the recent-apps preview. [recentsPreview]: whether recent apps may show what Valo shows, applied
+ * with `setRecentsScreenshotEnabled` on Android 13+.
+ */
+internal data class ScreenPrivacy(val secureWindow: Boolean, val recentsPreview: Boolean)
+
+/**
+ * "Block screenshots" blanks everything. With only app lock on, recent apps must still not show
+ * balances behind the lock: Android 13+ hides the preview alone, so screenshots stay allowed, but
+ * Android 10 to 12 can only hide it with `FLAG_SECURE`, so there screenshots come out blank too.
+ */
+internal fun screenPrivacy(blockScreenshots: Boolean, hideInRecents: Boolean, sdkInt: Int): ScreenPrivacy {
+    val canHidePreviewAlone = sdkInt >= Build.VERSION_CODES.TIRAMISU
+    return ScreenPrivacy(
+        secureWindow = blockScreenshots || (hideInRecents && !canHidePreviewAlone),
+        recentsPreview = !blockScreenshots && !hideInRecents,
+    )
 }

@@ -16,6 +16,7 @@ import com.manikant.valo.core.database.dao.ModelAnswerDao
 import com.manikant.valo.core.database.dao.RuleDao
 import com.manikant.valo.core.database.dao.TransactionDao
 import com.manikant.valo.core.database.dao.UserNoteDao
+import com.manikant.valo.core.database.dao.UserProfileDao
 import com.manikant.valo.core.database.entity.BudgetEntity
 import com.manikant.valo.core.database.entity.CardCycleEntity
 import com.manikant.valo.core.database.entity.ChatConversationEntity
@@ -34,6 +35,7 @@ import com.manikant.valo.core.database.entity.TransactionEntity
 import com.manikant.valo.core.database.entity.TxnLinkEntity
 import com.manikant.valo.core.database.entity.TxnSourceEntity
 import com.manikant.valo.core.database.entity.UserNoteEntity
+import com.manikant.valo.core.database.entity.UserProfileEntity
 
 /**
  * The ledger database. Every version's schema is exported to `core/database/schemas/` and checked
@@ -57,6 +59,7 @@ import com.manikant.valo.core.database.entity.UserNoteEntity
         CoolingOffItemEntity::class,
         UserNoteEntity::class,
         InstrumentChoiceEntity::class,
+        UserProfileEntity::class,
 
         ModelAnswerEntity::class,
         ChatMessageEntity::class,
@@ -86,6 +89,8 @@ abstract class ValoDatabase : RoomDatabase() {
 
     abstract fun userNoteDao(): UserNoteDao
 
+    abstract fun userProfileDao(): UserProfileDao
+
     abstract fun instrumentChoiceDao(): InstrumentChoiceDao
 
     abstract fun modelAnswerDao(): ModelAnswerDao
@@ -95,7 +100,7 @@ abstract class ValoDatabase : RoomDatabase() {
     abstract fun ledgerInputDao(): LedgerInputDao
 
     companion object {
-        const val VERSION = 8
+        const val VERSION = 9
         const val FILE_NAME = "valo.db"
     }
 }

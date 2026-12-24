@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import com.manikant.valo.debug.DeveloperScreens
 import com.manikant.valo.feature.accounts.impl.accountsSection
+import com.manikant.valo.feature.accounts.impl.navigateToAccountsConfirm
 import com.manikant.valo.feature.activity.impl.activitySection
 import com.manikant.valo.feature.alerts.impl.alertsScreen
 import com.manikant.valo.feature.assistant.impl.assistantSection
@@ -16,7 +17,10 @@ import com.manikant.valo.feature.home.api.HomeRoute
 import com.manikant.valo.feature.home.impl.homeScreen
 import com.manikant.valo.feature.home.impl.navigateToHomeCoverage
 import com.manikant.valo.feature.lock.impl.SecuritySettingsSection
+import com.manikant.valo.feature.onboarding.api.OnboardingRoute
+import com.manikant.valo.feature.onboarding.impl.finishOnboarding
 import com.manikant.valo.feature.onboarding.impl.onboardingScreen
+import com.manikant.valo.feature.onboarding.impl.ui.OnboardingHooks
 import com.manikant.valo.feature.plan.impl.planSection
 import com.manikant.valo.feature.settings.api.BrainRoute
 import com.manikant.valo.feature.settings.impl.navigateToSendFeedback
@@ -35,20 +39,24 @@ import com.manikant.valo.feature.widgets.impl.widgetsScreen
  *   (K-03) from the chat. Scam check also opens for a message shared to Valo (W-03). Plan's
  *   goal editor, budgets, dues calendar, subscriptions, "Can I afford it?" and cooling-off list
  *   (P-02, P-04 to P-08) open from P-01 the same way.
- * - Onboarding and the widget's options are registered but not linked from any screen yet: setup
- *   (O-01) will open the first, and Settings the widget's options (the launcher already opens them
- *   through the widget's own settings activity). App lock (L-01) is no destination: `MainActivity`
+ * - Onboarding (O-01 to O-14) is the start destination until setup is done ([startAtOnboarding]);
+ *   finishing it replaces it with Home. It opens the accounts editor (O-09) and shows the lock
+ *   feature's settings card (O-04).
+ * - The widget's options are registered but not linked from any screen yet: Settings will open them
+ *   (the launcher already opens them through the widget's own settings activity).
+ * - App lock (L-01) is no destination: `MainActivity`
  *   draws it over this whole NavHost, so no route or deep link gets past it.
- * - Settings shows the lock feature's Security section (T-04) and opens Send feedback (beta).
+ * - Settings shows the lock feature's Security section (T-04) and opens Your data (T-07) with its
+ *   backup and restore screens, and Send feedback (beta).
  * - Debug builds add the developer screens and their entry on Home and in Settings ([DeveloperScreens]).
  */
 @Composable
-internal fun ValoNavHost(appState: ValoAppState, modifier: Modifier = Modifier) {
+internal fun ValoNavHost(appState: ValoAppState, startAtOnboarding: Boolean, modifier: Modifier = Modifier) {
     val navController = appState.navController
     val developerEntry = remember(navController) { DeveloperScreens.entry?.invoke(navController) }
     NavHost(
         navController = navController,
-        startDestination = HomeRoute,
+        startDestination = if (startAtOnboarding) OnboardingRoute else HomeRoute,
         modifier = modifier,
     ) {
         homeScreen(
@@ -69,12 +77,19 @@ internal fun ValoNavHost(appState: ValoAppState, modifier: Modifier = Modifier) 
         alertsScreen(navController = navController, onBack = appState::navigateBack)
         settingsScreen(
             onBack = appState::navigateBack,
+            onNavigate = { navController.navigate(it) },
             onOpenBrain = { navController.navigate(BrainRoute) { launchSingleTop = true } },
             securitySection = { SecuritySettingsSection() },
             onOpenFeedback = navController::navigateToSendFeedback,
             developerEntry = developerEntry,
         )
-        onboardingScreen(onBack = appState::navigateBack)
+        onboardingScreen(
+            OnboardingHooks(
+                onFinished = { navController.finishOnboarding(home = HomeRoute) },
+                onOpenAccounts = navController::navigateToAccountsConfirm,
+                appLockSetup = { SecuritySettingsSection() },
+            ),
+        )
         widgetsScreen(onBack = appState::navigateBack)
 
         DeveloperScreens.destinations(this, navController)

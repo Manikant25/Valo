@@ -159,11 +159,14 @@ internal class SpendTools(private val ledger: ToolLedger, private val scope: Too
             put("spent_in_90_days", text.money(cut.spent))
             put("cut_percent", cut.percent)
             put("monthly_saving", text.money(cut.monthlySaving))
-            if (call.has("goal_id")) put("goal", "Goal dates aren't tracked yet.")
+            // Without the second half, the model answered "goal dates aren't tracked" and left out
+            // the saving the question asked for (#165).
+            if (call.has("goal_id")) put("goal", CUT_GOAL_NOTE)
         }
     }
 
     private companion object {
         const val UNKNOWN = "unknown"
+        const val CUT_GOAL_NOTE = "Goal dates aren't tracked yet; the monthly saving is what this cut adds to it."
     }
 }

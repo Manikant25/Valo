@@ -137,7 +137,7 @@ class AppShellScreensTest {
                     privacyMode = false,
                     onPrivacyModeChange = {},
                     unreadAlerts = 0,
-                ) { modifier -> ValoNavHost(appState, modifier) }
+                ) { modifier -> ValoNavHost(appState, startAtOnboarding = false, modifier = modifier) }
             }
         }
 
