@@ -49,9 +49,10 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
         }
         if (problems.isNotEmpty()) {
             throw GradleException(
-                "Release APK has debug-only content or logging:\n" + problems.joinToString("\n") {
-                    "  - $it"
-                },
+                "Release APK has debug-only content, logging or the wrong runtime libraries:\n" +
+                    problems.joinToString("\n") {
+                        "  - $it"
+                    },
             )
         }
         report.get().asFile.writeText("OK\n")
@@ -66,14 +67,15 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
 fun Project.configureReleaseContentCheck() {
     val aggregate = tasks.register("checkReleaseContents") {
         group = "verification"
-        description = "Checks that release APKs contain no developer screens, playground, fixtures or logging."
+        description =
+            "Checks that release APKs contain no developer screens, playground, fixtures, logging or 32-bit LiteRT libraries."
     }
     val components = extensions.getByType<ApplicationAndroidComponentsExtension>()
     components.onVariants(components.selector().withBuildType("release")) { variant ->
         val taskName = "checkReleaseContents" + variant.name.replaceFirstChar(Char::uppercaseChar)
         val variantTask = tasks.register<CheckReleaseContentsTask>(taskName) {
             group = "verification"
-            description = "Checks the ${variant.name} APK for debug-only content."
+            description = "Checks the ${variant.name} APK for debug-only content and its runtime libraries."
             apkDirectory.set(variant.artifacts.get(SingleArtifact.APK))
             artifactsLoader.set(variant.artifacts.getBuiltArtifactsLoader())
             report.set(layout.buildDirectory.file("reports/release-contents/${variant.name}.txt"))

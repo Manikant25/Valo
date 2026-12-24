@@ -44,9 +44,10 @@ sealed interface TemplateMatch {
  *
  * **Sender verification.** An SMS reading counts only from a sender the format's own pack
  * verifies: one its [com.manikant.valo.domain.regions.SenderScheme] reads and lets send alerts,
- * and, for a real bank's format, that bank's sender code, whatever prefix or suffix the scheme
- * adds. Shared text and app notifications (filtered by posting package) count as verified. When
- * no verified sender's format reads an SMS, a format read from any other sender (a phone number,
+ * and, for a real bank's format, one of that bank's sender codes as the scheme matches them
+ * ([com.manikant.valo.domain.regions.SenderScheme.sentBy]), whatever prefix or suffix it adds.
+ * Shared text and app notifications (filtered by posting package) count as verified. When no
+ * verified sender's format reads an SMS, a format read from any other sender (a phone number,
  * an unknown ID, a promotional header, another bank's code) is returned with
  * [TemplateMatch.Transaction.senderVerified] `false`: a perfectly formatted "bank" SMS from an
  * unexpected sender is not trusted, it goes to the user. Notices are never read from one.
@@ -102,7 +103,8 @@ class TemplateParser(
      */
     private fun verified(pack: RegionPack, format: MessageFormat, sender: String): Boolean {
         val code = pack.senders.code(sender) ?: return false
-        return pack.senders.sendsAlerts(sender) && (format.senders.isEmpty() || code in format.senders)
+        return pack.senders.sendsAlerts(sender) &&
+            (format.senders.isEmpty() || pack.senders.sentBy(code, format.senders))
     }
 
     private fun read(

@@ -197,6 +197,47 @@ class InstrumentRegistryTest {
         assertEquals(InstrumentType.CREDIT_CARD, resolve(InstrumentRegistry(regions = INDIA), spent).type)
     }
 
+    @Test
+    fun `an available limit names a credit card`() {
+        val spent = kestrel("m1", "Spent Card no. XX7406 INR 420 at STREAMLY on 10-03-26. Avl Lmt INR 12,300")
+        assertEquals(InstrumentType.CREDIT_CARD, resolve(InstrumentRegistry(regions = INDIA), spent).type)
+    }
+
+    @Test
+    fun `a number first seen without a type becomes a card when a later alert calls it one`() {
+        val registry = InstrumentRegistry(regions = INDIA)
+        val first = resolve(registry, kestrel("m1", "INR 420 spent on XX7406 at STREAMLY on 10-03-26"))
+        assertEquals("a guess until something says otherwise", InstrumentType.BANK_ACCOUNT, first.type)
+
+        val card = resolve(registry, kestrel("m2", "INR 99 spent on Kestrel Bank Credit Card XX7406 at CAFE"))
+        assertEquals(first.instrumentId, card.instrumentId)
+        assertEquals(InstrumentType.CREDIT_CARD, card.type)
+        val instrument = registry.instrument("i-7406")!!
+        assertEquals(InstrumentType.CREDIT_CARD, instrument.type)
+        assertEquals(registry.numbered("7406", InstrumentType.CREDIT_CARD, "KSTRBK").label, instrument.label)
+        assertFalse(instrument.label, "A/c" in instrument.label)
+    }
+
+    @Test
+    fun `the card's type doesn't depend on which alert is read first`() {
+        val registry = InstrumentRegistry(regions = INDIA)
+        resolve(registry, kestrel("m2", "INR 99 spent on Kestrel Bank Credit Card XX7406 at CAFE"))
+        val later = resolve(registry, kestrel("m1", "INR 420 spent on XX7406 at STREAMLY on 10-03-26"))
+        assertEquals(InstrumentType.CREDIT_CARD, later.type)
+        assertEquals(InstrumentType.CREDIT_CARD, registry.instrument("i-7406")!!.type)
+    }
+
+    @Test
+    fun `a number the text calls an account stays one`() {
+        val registry = InstrumentRegistry(regions = INDIA)
+        resolve(registry, kestrel("m1", "INR 420 debited from Kestrel Bank A/c XX7406"))
+        resolve(registry, kestrel("m2", "INR 99 spent on Kestrel Bank Credit Card XX7406 at CAFE"))
+        assertEquals(InstrumentType.BANK_ACCOUNT, registry.instrument("i-7406")!!.type)
+    }
+
+    private fun kestrel(id: String, body: String) =
+        Msg(id, "2026-03-10 09:00:00", 100_00, last4 = "7406", sender = "AX-KSTRBK-S", body = body)
+
     private fun hdfc(id: String, last4: Int, body: String) =
         Msg(id, "2026-03-10 09:00:00", 100_00, last4 = last4.toString(), sender = "AD-HDFCBK-S", body = body)
 

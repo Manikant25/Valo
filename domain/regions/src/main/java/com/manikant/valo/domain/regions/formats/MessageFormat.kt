@@ -26,8 +26,9 @@ class Groups(private val match: MatchResult, private val names: Set<String>) {
 /**
  * One known message format of a region pack: a full-match regex whose named groups are the
  * extraction fields. [senders] limits an SMS format to the sender codes of the bank that prints it
- * (as the pack's [com.manikant.valo.domain.regions.SenderScheme] reads them); empty means any
- * sender the scheme recognises.
+ * (as the pack's [com.manikant.valo.domain.regions.SenderScheme] reads them, and matched by its
+ * [com.manikant.valo.domain.regions.SenderScheme.sentBy]); empty means any sender the scheme
+ * recognises.
  *
  * Group names: `amount`, `balance` (for a card, the available limit), `date`, `account` (last
  * four digits), `merchant`, `ref`; a shape's kind function may read others (`mode`, `refund`);
