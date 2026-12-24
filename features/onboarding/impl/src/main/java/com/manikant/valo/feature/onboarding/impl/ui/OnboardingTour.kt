@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manikant.valo.core.designsystem.character.ValoCharacter
 import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.character.ValoMood
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
@@ -69,7 +69,7 @@ internal fun TourCard(step: TourStep, onNext: () -> Unit, onClose: () -> Unit, m
             Note(stringResource(R.string.onboarding_tour_position, step.ordinal + 1, TourStep.entries.size))
             Row {
                 if (!last) TextButton(onClick = onClose) { Text(stringResource(R.string.onboarding_skip)) }
-                Button(onClick = onNext) {
+                ValoButton(onClick = onNext) {
                     Text(stringResource(if (last) R.string.onboarding_tour_done else R.string.onboarding_tour_next))
                 }
             }

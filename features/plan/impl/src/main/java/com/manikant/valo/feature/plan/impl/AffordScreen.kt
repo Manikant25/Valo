@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +31,9 @@ import com.manikant.valo.core.data.plan.PlanState
 import com.manikant.valo.core.designsystem.component.SkeletonCard
 import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.domain.engines.Affordability
@@ -162,10 +162,10 @@ private fun PaymentChoice(
 private fun Decision(done: String?, onCoolOff: () -> Unit, onBuy: () -> Unit, onOpenCoolingOff: () -> Unit) {
     if (done == null) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
-            Button(onClick = onCoolOff, modifier = Modifier.testTag(AFFORD_COOL_TAG)) {
+            ValoButton(onClick = onCoolOff, modifier = Modifier.testTag(AFFORD_COOL_TAG)) {
                 Text(stringResource(R.string.plan_afford_cool_off))
             }
-            OutlinedButton(onClick = onBuy, modifier = Modifier.testTag(AFFORD_BUY_TAG)) {
+            ValoOutlinedButton(onClick = onBuy, modifier = Modifier.testTag(AFFORD_BUY_TAG)) {
                 Text(stringResource(R.string.plan_afford_buy_anyway))
             }
         }
@@ -174,7 +174,7 @@ private fun Decision(done: String?, onCoolOff: () -> Unit, onBuy: () -> Unit, on
             stringResource(if (done == COOLED) R.string.plan_afford_cooled else R.string.plan_afford_bought),
             color = ValoTheme.colors.content.primary,
         )
-        OutlinedButton(onClick = onOpenCoolingOff) { Text(stringResource(R.string.plan_cooling_open)) }
+        ValoOutlinedButton(onClick = onOpenCoolingOff) { Text(stringResource(R.string.plan_cooling_open)) }
     }
 }
 

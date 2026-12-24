@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,7 +24,9 @@ import com.manikant.valo.core.designsystem.component.EmptyState
 import com.manikant.valo.core.designsystem.component.SkeletonCard
 import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.model.CoolingOffItem
@@ -130,10 +130,10 @@ private fun WaitingCard(snapshot: PlanSnapshot, item: CoolingOffItem, now: Insta
             modifier = Modifier.padding(top = ValoTheme.spacing.sm),
             horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
         ) {
-            Button(onClick = {
+            ValoButton(onClick = {
                 actions.onDecide(item.id, WishStatus.BOUGHT)
             }) { Text(stringResource(R.string.plan_cooling_bought)) }
-            OutlinedButton(
+            ValoOutlinedButton(
                 onClick = { actions.onDecide(item.id, WishStatus.DROPPED) },
                 modifier = Modifier.testTag("$WISH_DROP_TAG-${item.id}"),
             ) { Text(stringResource(R.string.plan_cooling_drop)) }

@@ -8,8 +8,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
 
 /**
- * Corner radii (APP_SPEC §10.5): cards `xl`, buttons `md`, chips `full`,
- * bottom sheets `xl` on the top corners ([sheet]). Read through `ValoTheme.shapes`.
+ * Corner radii (APP_SPEC §10.5, restyled for #211): cards `xl`, buttons and chips `full` (pills),
+ * bottom sheets 28 dp on the top corners ([sheet]). Read through `ValoTheme.shapes`.
  */
 @Immutable
 data class ValoShapes(
@@ -19,10 +19,10 @@ data class ValoShapes(
     val lg: CornerBasedShape = RoundedCornerShape(16.dp),
     val xl: CornerBasedShape = RoundedCornerShape(20.dp),
     val full: CornerBasedShape = CircleShape,
-    val sheet: CornerBasedShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+    val sheet: CornerBasedShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
 ) {
     val card: CornerBasedShape get() = xl
-    val button: CornerBasedShape get() = md
+    val button: CornerBasedShape get() = full
     val chip: CornerBasedShape get() = full
 }
 

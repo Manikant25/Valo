@@ -324,7 +324,12 @@ val DarkValoColors: ValoColors = with(ValoPalette) {
             info = Sky300,
             infoContainer = NightInfoContainer,
         ),
-        money = ValoColors.Money(debit = contentPrimary, credit = MossDark, transfer = contentTertiary, owed = Amber300),
+        money = ValoColors.Money(
+            debit = contentPrimary,
+            credit = MossDark,
+            transfer = contentTertiary,
+            owed = Amber300,
+        ),
         channel = ValoColors.Channels(
             card = PlumDark,
             upi = SkyCatDark,

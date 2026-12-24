@@ -85,7 +85,7 @@ fun RowScope.ValoBottomBarItem(
 }
 
 /**
- * The raised Valo button in the middle of [ValoBottomBar]: Valo's mark on an `accent.primary`
+ * The raised Valo button in the middle of [ValoBottomBar]: Valo's mark on an `accent.fill`
  * circle, with its label underneath like the other sections.
  */
 @Composable

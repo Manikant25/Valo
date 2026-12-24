@@ -43,11 +43,10 @@ class ValoFontsTest {
         assertEquals(R.font.figtree_medium, VALO_FONTS[1].primary)
     }
 
-    private fun width(typeface: Typeface, text: String): Float =
-        Paint().apply {
-            this.typeface = typeface
-            textSize = TEXT_SIZE
-        }.measureText(text)
+    private fun width(typeface: Typeface, text: String): Float = Paint().apply {
+        this.typeface = typeface
+        textSize = TEXT_SIZE
+    }.measureText(text)
 
     private companion object {
         const val TEXT_SIZE = 100f

@@ -6,7 +6,6 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.model.NotificationApp
@@ -162,7 +162,7 @@ internal fun PermissionsContent(
             // The direct-APK build on Android 13+: notification access is a restricted setting.
             if (state.directApkBuild && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 Banner(message = stringResource(R.string.onboarding_permission_restricted), tone = StatusTone.Info)
-                OutlinedButton(onClick = onOpenAppInfo) {
+                ValoOutlinedButton(onClick = onOpenAppInfo) {
                     Text(stringResource(R.string.onboarding_permission_open_app_info))
                 }
             }

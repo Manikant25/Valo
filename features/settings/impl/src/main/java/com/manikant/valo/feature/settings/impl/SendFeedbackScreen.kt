@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,6 +23,7 @@ import com.manikant.valo.core.common.feedback.NumberProblem
 import com.manikant.valo.core.common.feedback.ReportSubject
 import com.manikant.valo.core.datastore.feedback.NumberReport
 import com.manikant.valo.core.designsystem.component.SkeletonCard
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
@@ -71,7 +71,7 @@ internal fun SendFeedbackScreen(
             val reports = state.reports
             if (reports == null) SkeletonCard(Modifier.fillMaxWidth(), lines = 3) else SavedReports(reports)
             NoteField(state, onNoteChange)
-            Button(
+            ValoButton(
                 onClick = onShare,
                 enabled = state.canShare,
                 modifier = Modifier

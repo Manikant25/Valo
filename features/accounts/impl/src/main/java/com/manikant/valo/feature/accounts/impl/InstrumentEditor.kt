@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.ValoSheet
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
@@ -83,7 +82,7 @@ internal fun Editor(instrument: Instrument, state: AccountsUiState.Ready, action
                     DayField(R.string.accounts_due_day, dueDay, { dueDay = it }, Modifier.weight(1f))
                 }
             }
-            Button(
+            ValoButton(
                 onClick = { actions.onConfirm(edit) },
                 enabled = !state.busy && edit.isValid && daysTyped,
                 modifier = Modifier

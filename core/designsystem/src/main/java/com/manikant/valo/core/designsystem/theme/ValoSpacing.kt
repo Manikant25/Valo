@@ -21,6 +21,8 @@ data class ValoSpacing(
     val gutter: Dp = 16.dp,
     /** Minimum touch target. */
     val minTouchTarget: Dp = 48.dp,
+    /** Dividers and outlines: the flat look's hairline. */
+    val hairline: Dp = 1.dp,
 ) {
     companion object {
         val Phone = ValoSpacing()
