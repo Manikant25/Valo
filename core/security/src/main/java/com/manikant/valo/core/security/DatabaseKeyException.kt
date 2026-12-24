@@ -16,5 +16,11 @@ class DatabaseKeyException(val reason: Reason, cause: Throwable? = null) :
 
         /** The stored blob is damaged, from an unknown format, or wrapped by a different key. */
         UNREADABLE,
+
+        /**
+         * The key is bound to an unlocked phone and the phone is locked. Not a loss: it can be read
+         * once the user unlocks, so callers wait and try again.
+         */
+        DEVICE_LOCKED,
     }
 }
