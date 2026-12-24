@@ -6,9 +6,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -28,6 +31,7 @@ import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazePerformanceMode
 import dev.chrisbanes.haze.HazeSourceRetention
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurDefaults
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
@@ -83,6 +87,7 @@ internal fun GlassLayer(state: GlassState?, edge: GlassEdge, modifier: Modifier 
         val fallback = colors.glassFallbackTint
         // Styles compare by identity: one per tint, or every recomposition would rebuild the blur.
         val style = remember(tint, fallback) { glassStyle(tint, fallback) }
+        WarmUpAfterFirstFrames()
         Modifier.hazeBlur(
             // Privacy: once the screen under the bar is gone, so is its last blurred frame.
             input = HazeInput.Sources(state.haze, retention = HazeSourceRetention.ClearWhenUnavailable),
@@ -103,6 +108,8 @@ internal fun GlassLayer(state: GlassState?, edge: GlassEdge, modifier: Modifier 
 }
 
 private fun glassStyle(tint: Color, fallback: Color) = HazeBlurStyle {
+    // Read here, so the bars switch to blur on the frame after warm-up without recomposing.
+    blurEnabled(blurWarm.value && HazeBlurDefaults.isBlurEnabledByDefault())
     blurRadius(GlassBlurRadius)
     // The flat look: no grain.
     noiseFactor(0f)
@@ -117,6 +124,24 @@ private fun glassStyle(tint: Color, fallback: Color) = HazeBlurStyle {
     // Android 10 and 11: no blur, so a nearly solid tint (Haze advises a tint over a filter here).
     fallbackColorEffect(HazeColorEffect.tint(fallback))
 }
+
+/**
+ * False until the app's first frames are on screen. The first blur compiles its shaders on the
+ * render thread, which on an emulator added about 90 ms to the first frame of a cold start; until
+ * then the bars draw the fallback tint, so that cost lands after Home is showing. Once per process.
+ */
+private val blurWarm = mutableStateOf(false)
+
+@Composable
+private fun WarmUpAfterFirstFrames() {
+    if (blurWarm.value) return
+    LaunchedEffect(Unit) {
+        repeat(WARM_UP_FRAMES) { withFrameNanos { } }
+        blurWarm.value = true
+    }
+}
+
+private const val WARM_UP_FRAMES = 2
 
 /**
  * Lower blur quality on low-RAM devices, where a full-quality blur costs the most.
