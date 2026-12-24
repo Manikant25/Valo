@@ -61,7 +61,7 @@ fun NavGraphBuilder.assistantSection(
                 state = state,
                 onTextChange = viewModel::onTextChange,
                 onCheck = viewModel::check,
-                modifier = Modifier.padding(padding),
+                contentPadding = padding,
             )
         }
     }

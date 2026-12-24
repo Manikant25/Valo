@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -39,6 +38,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.manikant.valo.core.designsystem.component.EmptyState
 import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.firstTime
+import com.manikant.valo.core.designsystem.motion.rememberRiseInOnce
+import com.manikant.valo.core.designsystem.motion.riseInIf
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 
 /**
@@ -73,6 +77,7 @@ internal fun ChatHistoryScreen(state: ChatHistoryUiState, actions: ChatHistoryAc
 
 @Composable
 private fun HistorySearchField(query: String, onQueryChange: (String) -> Unit) {
+    val haptics = LocalValoHaptics.current
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
@@ -87,7 +92,12 @@ private fun HistorySearchField(query: String, onQueryChange: (String) -> Unit) {
             null
         } else {
             {
-                IconButton(onClick = { onQueryChange("") }) {
+                IconButton(
+                    onClick = {
+                        haptics.perform(ValoHapticEvent.Tick)
+                        onQueryChange("")
+                    },
+                ) {
                     Icon(
                         painterResource(com.manikant.valo.core.designsystem.R.drawable.ic_valo_close),
                         stringResource(R.string.chat_history_search_clear),
@@ -117,22 +127,49 @@ private fun HistoryEmpty(query: String) {
 
 @Composable
 private fun HistoryList(groups: List<HistoryGroup>, onOpen: (Long) -> Unit, onDelete: (Long) -> Unit) {
+    val haptics = LocalValoHaptics.current
+    // Rows rise in one after another when the list first shows (not again on scrolling back); a
+    // deleted row fades and the rows below close the gap.
+    val rises = rememberRiseInOnce()
+    val still = ValoTheme.motion.reduceMotion
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.sm),
         verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
     ) {
+        var position = 0
         groups.forEach { group ->
-            item(key = "day-${group.day}") { HistoryDayHeader(group.day) }
-            items(group.items, key = { it.id }) { item ->
-                ConversationRow(item, onOpen = { onOpen(item.id) }, onDelete = { onDelete(item.id) })
+            val headerAt = position++
+            item(key = "day-${group.day}") {
+                HistoryDayHeader(
+                    group.day,
+                    Modifier
+                        .then(if (still) Modifier else Modifier.animateItem(fadeInSpec = null))
+                        .riseInIf(rises.firstTime("day-${group.day}"), headerAt),
+                )
+            }
+            group.items.forEach { entry ->
+                val rowAt = position++
+                item(key = entry.id) {
+                    ConversationRow(
+                        entry,
+                        onOpen = { onOpen(entry.id) },
+                        onDelete = {
+                            haptics.perform(ValoHapticEvent.Tick)
+                            onDelete(entry.id)
+                        },
+                        modifier = Modifier
+                            .then(if (still) Modifier else Modifier.animateItem(fadeInSpec = null))
+                            .riseInIf(rises.firstTime(entry.id), rowAt),
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun HistoryDayHeader(day: HistoryDay) {
+private fun HistoryDayHeader(day: HistoryDay, modifier: Modifier = Modifier) {
     Text(
         stringResource(
             when (day) {
@@ -142,7 +179,7 @@ private fun HistoryDayHeader(day: HistoryDay) {
                 HistoryDay.EARLIER -> R.string.chat_history_earlier
             },
         ),
-        modifier = Modifier
+        modifier = modifier
             .padding(top = ValoTheme.spacing.md)
             .semantics { heading() },
         style = ValoTheme.typography.labelLg,
@@ -152,9 +189,14 @@ private fun HistoryDayHeader(day: HistoryDay) {
 
 /** One conversation: its title, a line of preview and how long it is, and a bin to delete it. */
 @Composable
-private fun ConversationRow(item: HistoryItem, onOpen: () -> Unit, onDelete: () -> Unit) {
+private fun ConversationRow(
+    item: HistoryItem,
+    onOpen: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val title = item.title.ifBlank { stringResource(R.string.chat_history_untitled) }
-    ValoCard(Modifier.fillMaxWidth(), onClick = onOpen) {
+    ValoCard(modifier.fillMaxWidth(), onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xxs)) {
                 Text(title, style = ValoTheme.typography.titleSm, maxLines = 1, overflow = TextOverflow.Ellipsis)
