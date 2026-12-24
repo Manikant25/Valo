@@ -2,6 +2,7 @@ package com.manikant.valo.core.data.portability
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.core.data.pipeline.PipelineGate
 import com.manikant.valo.core.database.ValoDatabase
 import com.manikant.valo.core.database.archive.ArchiveTableStore
 import com.manikant.valo.core.database.archive.ArchiveTables
@@ -42,16 +43,21 @@ class BackupRepositoryTest {
     private val fast = Argon2idParams(memoryKiB = 64, iterations = 1, parallelism = 1)
     private val passphrase = "a long synthetic passphrase"
 
-    private fun repository(db: ValoDatabase, preferences: MemoryPreferences) = DefaultBackupRepository(
-        tables = ArchiveTableStore({ db }, Dispatchers.IO),
-        preferences = preferences,
-        clock = clock,
-        workDispatcher = Dispatchers.IO,
-        kdf = fast,
-    )
+    /** The new phone's pipeline gate: a restore closes it until the restart. */
+    private val pipeline = PipelineGate()
+
+    private fun repository(db: ValoDatabase, preferences: MemoryPreferences, gate: PipelineGate = PipelineGate()) =
+        DefaultBackupRepository(
+            tables = ArchiveTableStore({ db }, Dispatchers.IO),
+            preferences = preferences,
+            clock = clock,
+            workDispatcher = Dispatchers.IO,
+            kdf = fast,
+            pipeline = gate,
+        )
 
     private val from = repository(oldPhone, oldPreferences)
-    private val into = repository(newPhone, newPreferences)
+    private val into = repository(newPhone, newPreferences, pipeline)
 
     @After
     fun tearDown() {
@@ -119,6 +125,26 @@ class BackupRepositoryTest {
         // The new phone sets up its own lock; onboarding progress is its own too.
         assertFalse(restored.appLock.enabled)
         assertEquals(AppPreferences().onboarding, restored.onboarding)
+    }
+
+    @Test
+    fun aRestoreLeavesThePipelinePausedUntilTheRestart() = runTest {
+        oldPhone.fillSynthetic(transactions = 3)
+        assertFalse(pipeline.isPaused)
+        into.restore(ByteArrayInputStream(backup()), passphrase.toCharArray())
+        // Its session still holds the new phone's old data: it must not write that over the restore.
+        assertTrue(pipeline.isPaused)
+    }
+
+    @Test
+    fun aRestoreThatFailsLeavesThePipelineRunning() = runTest {
+        oldPhone.fillSynthetic(transactions = 3_000)
+        val bytes = backup()
+        assertEquals(ArchiveProblem.WRONG_PASSPHRASE, problemOf(bytes, words = "not it"))
+        assertFalse(pipeline.isPaused)
+        // Cut short: found while the tables are being replaced, so the rollback reopens the gate.
+        assertEquals(ArchiveProblem.DAMAGED, problemOf(bytes.copyOf(bytes.size * 2 / 3)))
+        assertFalse(pipeline.isPaused)
     }
 
     @Test

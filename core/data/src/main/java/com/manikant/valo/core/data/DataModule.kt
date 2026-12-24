@@ -29,6 +29,7 @@ import com.manikant.valo.core.data.money.DeviceCountries
 import com.manikant.valo.core.data.money.HomeCurrencySource
 import com.manikant.valo.core.data.money.PreferencesHomeCurrency
 import com.manikant.valo.core.data.pipeline.DefaultPipelineRepository
+import com.manikant.valo.core.data.pipeline.PipelineGate
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.plan.DefaultPlanRepository
 import com.manikant.valo.core.data.plan.PlanRepository
@@ -109,6 +110,8 @@ val dataModule = module {
         val provider = get<ValoDatabaseProvider>()
         DefaultUserProfileRepository(RoomProfileStore(database = { provider.database }, ioDispatcher = Dispatchers.IO))
     }
+    // Shared by the pipeline and the restore, without making the pipeline start for a restore.
+    single { PipelineGate() }
     single<BackupRepository> {
         val provider = get<ValoDatabaseProvider>()
         DefaultBackupRepository(
@@ -116,6 +119,7 @@ val dataModule = module {
             preferences = get(),
             clock = Clock.System,
             workDispatcher = Dispatchers.IO,
+            pipeline = get(),
         )
     }
     single<SpreadsheetExportRepository> {
@@ -173,6 +177,7 @@ val dataModule = module {
             homeCurrency = get(),
             regions = get(),
             fixtureRegions = get<FixtureRegions>().regions,
+            gate = get(),
         )
     }
     single<HomeRepository> {
