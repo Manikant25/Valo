@@ -17,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.manikant.valo.core.designsystem.theme.LocalValoMotion
 import com.manikant.valo.core.designsystem.theme.ValoMotion
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -55,6 +56,37 @@ class RollingTextTest {
         assertFalse("mid-roll is not the old value", middle.samePixels(reference(OLD_TAG)))
         assertFalse("mid-roll is not the new value", middle.samePixels(reference(NEW_TAG)))
         assertTrue("rests on the new text", capture().samePixels(reference(NEW_TAG)))
+    }
+
+    @Test
+    fun rollInStartsFromZeroAndRestsOnTheText() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ValoTheme {
+                CompositionLocalProvider(LocalValoMotion provides ValoMotion(reduceMotion = false)) {
+                    Column {
+                        RollingText(NEW, modifier = Modifier.testTag(TAG), rollIn = true)
+                        RollingText(NEW, modifier = Modifier.testTag(NEW_TAG))
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        repeat(HALF_ROLL_STEPS) {
+            compose.mainClock.advanceTimeBy(STEP_MILLIS)
+            compose.waitForIdle()
+        }
+        assertFalse("mid-roll-in is not the value yet", capture().samePixels(reference(NEW_TAG)))
+        compose.onNodeWithTag(TAG).assertTextEquals(NEW)
+
+        compose.mainClock.advanceTimeBy(FULL_ROLL_MILLIS)
+        assertTrue("rests on the text", capture().samePixels(reference(NEW_TAG)))
+    }
+
+    @Test
+    fun zeroedKeepsEverythingButTheDigits() {
+        assertEquals("₹0,00,000", zeroed("₹1,21,840"))
+        assertEquals("00% accounted for", zeroed("92% accounted for"))
     }
 
     @Test
