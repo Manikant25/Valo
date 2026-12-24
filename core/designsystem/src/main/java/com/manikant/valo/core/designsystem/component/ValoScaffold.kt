@@ -1,7 +1,9 @@
 package com.manikant.valo.core.designsystem.component
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,7 +19,12 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
 /**
  * A screen outside the main sections (Settings, Alerts, a detail screen): [ValoTopBar] with an
  * optional back arrow and [actions], on `background.canvas`. [content] gets the padding that
- * keeps it clear of the top bar and the system bars.
+ * keeps it clear of the top bar and the system bars, and those insets are consumed, so an
+ * `imePadding()` inside adds only what the keyboard covers beyond them.
+ *
+ * The top bar is glass (#211): apply the padding inside the scroll
+ * (`verticalScroll(…).padding(padding)`) and the content scrolls under the bar, blurred, while
+ * the first item still starts below it.
  */
 @Composable
 fun ValoScaffold(
@@ -27,13 +34,22 @@ fun ValoScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val glass = rememberGlassState()
     Scaffold(
         modifier = modifier,
-        topBar = { ValoTopBar(title = title, onBack = onBack, actions = actions) },
+        topBar = { ValoTopBar(title = title, onBack = onBack, glass = glass, actions = actions) },
         containerColor = ValoTheme.colors.background.canvas,
         contentColor = ValoTheme.colors.content.primary,
-        content = content,
-    )
+    ) { padding ->
+        Box(
+            Modifier
+                .fillMaxSize()
+                .consumeWindowInsets(padding)
+                .glassSource(glass),
+        ) {
+            content(padding)
+        }
+    }
 }
 
 @ValoPreviews

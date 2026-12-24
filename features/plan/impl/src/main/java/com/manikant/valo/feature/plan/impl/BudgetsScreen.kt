@@ -54,8 +54,8 @@ internal fun BudgetsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .verticalScroll(rememberScrollState())
+                .padding(padding)
                 .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.lg)
                 .testTag(BUDGETS_TAG),
             verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),

@@ -36,8 +36,8 @@ internal fun YourDataScreen(onBack: () -> Unit, actions: List<YourDataAction>, m
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .verticalScroll(rememberScrollState())
+                .padding(padding)
                 .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
         ) {
