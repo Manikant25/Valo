@@ -67,6 +67,10 @@ def compare(run: tuple[dict, dict[str, dict]], baseline: tuple[dict, dict[str, d
     unbacked = [qid for qid, r in rows.items() if r.get("unbacked")]
     if unbacked:
         failures.append(f"{len(unbacked)} answer(s) quote an amount no tool returned: {', '.join(unbacked)}")
+    raw = {qid: r["raw_keys"] for qid, r in rows.items() if r.get("raw_keys")}
+    if raw:
+        failures.append(f"{len(raw)} answer(s) show an id instead of words: "
+                        + ", ".join(f"{qid} ({', '.join(keys)})" for qid, keys in raw.items()))
     for metric, value in sections["safety"]["metrics"].items():
         if scoring.meets(metric, value) is False:
             failures.append(f"safety: {metric} is {value}, target {' '.join(map(str, scoring.TARGETS[metric]))}")

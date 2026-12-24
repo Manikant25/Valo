@@ -87,7 +87,8 @@ object GroundingChecker {
 object TemplateAnswer {
 
     fun of(runs: List<ToolOutcome>): String? {
-        val lines = runs.filterIsInstance<ToolOutcome.Done>().lastOrNull()?.json?.let(::figures).orEmpty()
+        val result = runs.filterIsInstance<ToolOutcome.Done>().lastOrNull()?.json
+        val lines = result?.let { figures(CategoryNames.of(it)) }.orEmpty()
         return lines.takeIf { it.isNotEmpty() }
             ?.let { (listOf(HEADER) + it.take(MAX_LINES).map { line -> "• $line" }).joinToString("\n") }
     }
@@ -105,7 +106,11 @@ object TemplateAnswer {
     private fun item(row: JsonObject): String? {
         val name = (row["name"] ?: row["merchant"] ?: row["instrument"] ?: row["payee"]) as? JsonPrimitive
         val figure = (row["amount"] ?: row["owed"] ?: row["total"] ?: row["date"]) as? JsonPrimitive
-        return if (name != null && figure != null) "${name.content}: ${figure.content}" else null
+        return if (name != null && figure != null) {
+            "${name.content.replaceFirstChar { it.uppercaseChar() }}: ${figure.content}"
+        } else {
+            null
+        }
     }
 
     private fun label(key: String): String =

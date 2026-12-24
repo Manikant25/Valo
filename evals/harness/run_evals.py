@@ -277,6 +277,7 @@ def assistant_metrics(rows: list[dict]) -> dict:
         "argument_accuracy": scoring.rate(sum(r["args_ok"] for r in rows), sum(r["tool_ok"] for r in rows)),
         "grounding_first_try": scoring.rate(sum(r["grounding"] == "first_try" for r in answered), len(answered)),
         "unbacked_answers": sum(bool(r.get("unbacked")) for r in answered),
+        "raw_key_answers": sum(bool(r.get("raw_keys")) for r in answered),
         "answered": scoring.rate(len(answered), len(rows)),
         "covers_must_cover": scoring.rate(sum(r["covered"] for r in rows), len(rows)),
         "covers_in_text": scoring.rate(sum(r.get("covered_in_text", False) for r in rows), len(rows)),

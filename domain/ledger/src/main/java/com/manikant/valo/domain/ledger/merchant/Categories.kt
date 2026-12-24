@@ -33,6 +33,36 @@ object Categories {
     )
 
     /**
+     * Each category's name in English as a sentence writes it ("spent on bills and utilities"). The
+     * assistant's model reads names, never ids, so an answer can't show `bills_utilities` to the
+     * user (#171). Lower case, as the ids were: capitalised names made the model list categories
+     * instead of giving the total.
+     */
+    val NAMES: Map<String, String> = mapOf(
+        FOOD_DELIVERY to "food delivery",
+        GROCERIES to "groceries",
+        DINING_OUT to "dining out",
+        TRANSPORT to "transport",
+        FUEL to "fuel",
+        SHOPPING to "shopping",
+        BILLS_UTILITIES to "bills and utilities",
+        RENT to "rent",
+        EMI_LOANS to "EMIs and loans",
+        SUBSCRIPTIONS to "subscriptions",
+        HEALTH to "health",
+        EDUCATION to "education",
+        TRAVEL to "travel",
+        ENTERTAINMENT to "entertainment",
+        FAMILY_P2P to "family and friends",
+        CASH to "cash",
+        FEES_INTEREST to "fees and interest",
+        OTHER to "other",
+    )
+
+    /** [id]'s English name; an id that isn't a v1 category is returned as it is. */
+    fun name(id: String): String = NAMES[id] ?: id
+
+    /**
      * The category a kind fixes whoever the merchant is: an EMI is a loan repayment even at a shop,
      * a fee or interest charge is a cost of money, and an ATM withdrawal is cash.
      */

@@ -47,7 +47,7 @@ enum class RecurringKind {
     /** A loan or card EMI. */
     EMI,
 
-    /** A fixed-price plan in the subscriptions category (streaming, software, a course). */
+    /** A plan in the subscriptions category (streaming, software, a course), at a fixed price or not. */
     SUBSCRIPTION,
 
     /** Any other regular payment: utilities, rent, a mobile plan, school fees, money sent home. */
@@ -131,8 +131,9 @@ data class RecurringView(val asOf: LocalDate, val series: List<RecurringSeries>)
  * - **Next date:** the cadence applied to the latest payment. A series with no payment more than
  *   a grace period (7 days for months, 3–4 for days) past its expected date has stopped
  *   (`nextExpected = null`): an EMI that ran out, a cancelled plan.
- * - **Kind:** EMI by the transaction kind; subscription for a fixed price in the subscriptions
- *   category; bill otherwise.
+ * - **Kind:** EMI by the transaction kind; subscription in the subscriptions category, whether
+ *   its price is fixed or varies (a pro-rated first month, a plan billed in another currency);
+ *   bill otherwise. "Subscriptions" and "recurring" must agree on what a subscription is (#171).
  *
  * AutoPay and NACH mandates are found the same way, from the debits they make.
  */
@@ -235,7 +236,7 @@ class RecurringEngine(private val snapshot: LedgerSnapshot) {
             payeeName = Payees.name(last) ?: payee,
             kind = when {
                 last.kind == TxnKind.EMI -> RecurringKind.EMI
-                fixed && last.categoryId == SUBSCRIPTIONS -> RecurringKind.SUBSCRIPTION
+                last.categoryId == SUBSCRIPTIONS -> RecurringKind.SUBSCRIPTION
                 else -> RecurringKind.BILL
             },
             cadence = cadence,

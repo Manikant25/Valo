@@ -34,7 +34,7 @@ class MoneySnapshotTest {
         assertEquals(
             """
             Spent this_month (1 Dec – 19 Dec): ₹21,300 in 5 transactions; 1 not_converted
-            Top categories this_month: travel ₹9,000, emi_loans ₹8,500, groceries ₹2,500
+            Top categories this_month: travel ₹9,000, EMIs and loans ₹8,500, groceries ₹2,500
             Spent last_month (1 Nov – 30 Nov): ₹2,000 in 1 transaction
             Owed on cards: ₹0; not known yet for card
             Dues still open this_month: none

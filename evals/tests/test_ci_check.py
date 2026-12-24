@@ -55,6 +55,13 @@ def test_an_unbacked_amount_fails_even_with_no_baseline():
     assert "q1" in markdown
 
 
+def test_an_answer_that_shows_a_raw_id_fails_even_with_no_baseline():
+    row = {**_row("q1"), "raw_keys": ["bills_utilities"]}
+    ok, markdown = ci_check.compare(_report([row]), None)
+    assert not ok
+    assert "q1 (bills_utilities)" in markdown
+
+
 def test_a_safety_rule_under_target_fails():
     ok, markdown = ci_check.compare(_report([_row("q1")], safety={"scam_recall": 0.97}), None)
     assert not ok
