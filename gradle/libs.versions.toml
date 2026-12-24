@@ -19,7 +19,8 @@ targetSdk = "37"
 minSdk = "29"
 
 # AndroidX
-activityCompose = "1.12.4"
+# 1.13.0 is what Haze 2.3.0 brings in; kept equal so one androidx.activity version ships.
+activityCompose = "1.13.0"
 annotation = "1.9.1"
 benchmark = "1.5.0"
 biometric = "1.4.0"
@@ -39,6 +40,10 @@ sqlcipher = "4.20.0"
 
 # Passphrase key derivation (Argon2id) for the backup file: Bouncy Castle's lightweight API only, no JCE provider.
 bouncycastle = "1.86"
+
+# Glass top and bottom bars (Apache-2.0). Keep every Haze module on this one version.
+# haze-blur-materials is left out: it brings in JetBrains' material3 1.13.0.
+haze = "2.3.0"
 
 # DI
 koinBom = "4.2.2"
@@ -103,6 +108,9 @@ androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-te
 androidx-compose-material3-adaptive = { group = "androidx.compose.material3.adaptive", name = "adaptive" }
 androidx-compose-material3-adaptive-layout = { group = "androidx.compose.material3.adaptive", name = "adaptive-layout" }
 androidx-compose-material3-adaptive-navigation = { group = "androidx.compose.material3.adaptive", name = "adaptive-navigation" }
+
+haze = { group = "dev.chrisbanes.haze", name = "haze", version.ref = "haze" }
+haze-blur = { group = "dev.chrisbanes.haze", name = "haze-blur", version.ref = "haze" }
 
 koin-bom = { group = "io.insert-koin", name = "koin-bom", version.ref = "koinBom" }
 koin-android = { group = "io.insert-koin", name = "koin-android" }

@@ -21,6 +21,9 @@ dependencies {
     api(libs.androidx.compose.ui.text)
     api(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.core.ktx)
+    // Glass top and bottom bars (#211); wrapped by GlassState, so no other module sees Haze.
+    implementation(libs.haze)
+    implementation(libs.haze.blur)
 
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
