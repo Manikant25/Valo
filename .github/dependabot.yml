@@ -18,8 +18,11 @@ updates:
       # evals and on-device checks run on it.
       - dependency-name: "com.google.ai.edge.litertlm:*"
 
+  # Every action is pinned to a commit SHA with its version in a trailing comment (#195);
+  # Dependabot moves the SHA and the comment together. The composite actions under .github/actions
+  # are listed too: "/" alone covers only .github/workflows.
   - package-ecosystem: github-actions
-    directory: "/"
+    directories: ["/", "/.github/actions/*"]
     schedule:
       interval: weekly
     groups:
