@@ -31,6 +31,8 @@ import com.manikant.valo.core.data.money.PreferencesHomeCurrency
 import com.manikant.valo.core.data.pipeline.DefaultPipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineGate
 import com.manikant.valo.core.data.pipeline.PipelineRepository
+import com.manikant.valo.core.data.pipeline.SealedCaptureQueue
+import com.manikant.valo.core.data.pipeline.unlockEvents
 import com.manikant.valo.core.data.plan.DefaultPlanRepository
 import com.manikant.valo.core.data.plan.PlanRepository
 import com.manikant.valo.core.data.portability.AppDataWipe
@@ -60,6 +62,8 @@ import com.manikant.valo.core.database.ValoDatabase
 import com.manikant.valo.core.database.ValoDatabaseProvider
 import com.manikant.valo.core.database.archive.ArchiveTableStore
 import com.manikant.valo.core.database.export.RoomExportSource
+import com.manikant.valo.core.security.DatabaseKeyEraser
+import com.manikant.valo.core.security.SealedBox
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -68,6 +72,9 @@ import org.koin.dsl.module
 import java.io.File
 import java.time.ZoneId
 import kotlin.time.Clock
+
+/** The sealed messages waiting for the ledger, in `noBackupFilesDir`: useless without this phone's Keystore. */
+private const val CAPTURE_QUEUE_DIR = "capture-queue"
 
 /**
  * The data layer. Needs `databaseModule`, `dataStoreModule` (the home currency and region-pack settings),
@@ -82,7 +89,9 @@ import kotlin.time.Clock
  * The user's notes (`NoteRepository`) are saved from the chat and edited in "What Valo knows".
  * The backup file (`BackupRepository`, APP_SPEC D-03) reads and replaces the database's tables;
  * the spreadsheet export (`SpreadsheetExportRepository`, D-04) pages through them; Delete
- * everything (`DeleteEverything`, T-10) needs `securityModule`'s `DatabaseKeyEraser`.
+ * everything (`DeleteEverything`, T-10) needs `securityModule`'s `DatabaseKeyEraser`. Live
+ * messages that arrive before the ledger opens wait, sealed by `securityModule`'s `SealedBox`, in
+ * `noBackupFilesDir` (#192).
  */
 val dataModule = module {
     single<LedgerStore> {
@@ -133,8 +142,17 @@ val dataModule = module {
     }
     single<DeleteEverything> {
         val context = androidContext()
+        val databaseKey = get<DatabaseKeyEraser>()
+        val captureQueue = get<SealedBox>()
         AppDataWipe(
-            keyEraser = get(),
+            // The database key, and the key pair that seals messages waiting for an unlock.
+            keyEraser = {
+                try {
+                    databaseKey.erase()
+                } finally {
+                    captureQueue.deleteKeys()
+                }
+            },
             systemClear = { context.getSystemService(ActivityManager::class.java).clearApplicationUserData() },
             // Only if Android refuses: every directory the app writes to, the model's included.
             dataDirs = {
@@ -178,6 +196,11 @@ val dataModule = module {
             regions = get(),
             fixtureRegions = get<FixtureRegions>().regions,
             gate = get(),
+            captureQueue = SealedCaptureQueue(
+                directory = { File(androidContext().noBackupFilesDir, CAPTURE_QUEUE_DIR) },
+                box = get(),
+            ),
+            unlocks = unlockEvents(androidContext()),
         )
     }
     single<HomeRepository> {
