@@ -7,6 +7,7 @@ import com.manikant.valo.core.data.portability.DeleteEverything
 import com.manikant.valo.core.data.portability.SpreadsheetExportRepository
 import com.manikant.valo.core.datastore.feedback.FeedbackExporter
 import com.manikant.valo.core.datastore.feedback.NumberReportStore
+import com.manikant.valo.feature.settings.api.BackupRestoredListener
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -31,6 +32,8 @@ class SettingsModuleTest {
                 CoroutineDispatcher::class,
                 NumberReportStore::class,
                 FeedbackExporter::class,
+                // getAll(): a restore may have no listener at all.
+                BackupRestoredListener::class,
             ),
         )
     }

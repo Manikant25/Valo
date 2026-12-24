@@ -57,10 +57,16 @@
     <string name="onboarding_lock_body">Lock Valo with your fingerprint, face or screen lock. Recommended: your money stays private even if someone picks up your unlocked phone.</string>
     <string name="onboarding_lock_skip_warning">Anyone with your unlocked phone could see your spending.</string>
 
-    <!-- D-01 placeholder -->
+    <!-- Moving phones: backup restore (D-03); phone-to-phone transfer (D-01) is coming soon -->
     <string name="onboarding_transfer_title">Bring your data across</string>
-    <string name="onboarding_transfer_body">Moving everything straight from your old phone, or restoring a backup file, is coming soon. For now you can set Valo up fresh here: your messages are read again on this phone.</string>
+    <string name="onboarding_transfer_body">Restore the backup file you made on your old phone. Permissions don\'t move between phones, so Valo asks for them again next.</string>
     <string name="onboarding_transfer_fresh">Set up fresh instead</string>
+    <string name="onboarding_transfer_restore">Restore from a backup file</string>
+    <string name="onboarding_transfer_backup">Backup file</string>
+    <string name="onboarding_transfer_backup_line">Make one on your old phone in Settings, Your data, Back up to a file. You need the file and its passphrase.</string>
+    <string name="onboarding_transfer_direct">Phone-to-phone transfer</string>
+    <string name="onboarding_transfer_direct_soon">Coming soon: moving everything straight from your old phone over Wi-Fi.</string>
+    <string name="onboarding_transfer_restored">Your backup is restored on this phone.</string>
 
     <!-- O-05 Meet Valo's brain -->
     <string name="onboarding_brain_title">Meet Valo\'s brain</string>
@@ -124,6 +130,12 @@
     <string name="onboarding_permission_notifications_denied">That\'s fine. Statements and manual entries still work, and you can turn this on later in Settings.</string>
     <string name="onboarding_permission_not_now">Not now</string>
     <string name="onboarding_permissions_done">You\'re all set with permissions.</string>
+    <string name="onboarding_apps_title">Apps Valo reads</string>
+    <string name="onboarding_apps_known">Bank and payment apps Valo knows. Turn off any you don\'t want read.</string>
+    <string name="onboarding_apps_none_known">I haven\'t found a bank or payment app I know on this phone yet. I\'ll read the ones I know as soon as they send an alert.</string>
+    <string name="onboarding_apps_other_title">Add another app</string>
+    <string name="onboarding_apps_other">Apps that have sent a notification since you allowed access. Valo reads one only if you turn it on, and keeps only its name.</string>
+    <string name="onboarding_apps_other_none">Apps that send a notification from now on show up here, so you can add one Valo doesn\'t know. Only their names are kept.</string>
     <string name="onboarding_permission_granted">Access is on. Thanks!</string>
 
     <!-- O-08 Reading your money -->
@@ -266,11 +278,18 @@
 
     <!-- O-13 Notifications -->
     <string name="onboarding_notifications_title">Stay ahead with alerts</string>
-    <string name="onboarding_notifications_body">A few kinds of alert, only when they matter. You can turn each kind on or off in Alerts settings.</string>
+    <string name="onboarding_notifications_body">A few kinds of alert, only when they matter. Choose which ones may notify you; you can change this later in Alerts settings.</string>
+    <string name="onboarding_notifications_type_dues">Bills and dues</string>
+    <string name="onboarding_notifications_type_pace">Spending pace</string>
+    <string name="onboarding_notifications_type_refunds">Refunds</string>
+    <string name="onboarding_notifications_type_scams">Scam warnings</string>
+    <string name="onboarding_notifications_example">Example: %1$s</string>
+    <string name="onboarding_notifications_refund">A failed payment\'s refund hasn\'t arrived after 5 days.</string>
+    <string name="onboarding_notifications_recommended">Recommended: a scam warning can stop a loss before it happens.</string>
+    <string name="onboarding_notifications_none">No alert will notify you. They still collect in Valo\'s Alerts inbox.</string>
     <string name="onboarding_notifications_due">Your card bill is due in 3 days.</string>
     <string name="onboarding_notifications_pace">Food delivery is ahead of its usual pace this month.</string>
     <string name="onboarding_notifications_scam">This message looks like a scam. Don\'t share your code.</string>
-    <string name="onboarding_notifications_sample">Example</string>
     <string name="onboarding_notifications_turn_on">Turn on alerts</string>
     <string name="onboarding_notifications_on">Alerts are on.</string>
     <string name="onboarding_notifications_denied">Alerts stay in Valo\'s Alerts inbox instead. You can turn notifications on later.</string>

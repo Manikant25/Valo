@@ -37,6 +37,14 @@ internal data class OnboardingExtras(
     val termsAccepted: Boolean = false,
     /** The 3-step tour over Home is still to show (set when O-14 finishes). */
     val tourPending: Boolean = false,
+    /**
+     * A backup file replaced this phone's data during *Moving from another phone?* (D-03). Kept in
+     * this file, which a restore never touches (the archive doesn't carry onboarding progress), so
+     * it survives the restore and the restart that follows it.
+     */
+    val restoredFromBackup: Boolean = false,
+    /** O-13 has switched on the recommended alerts once (scam warnings); the user's changes stand after that. */
+    val alertDefaultsApplied: Boolean = false,
 )
 
 internal interface OnboardingStateStore {
@@ -67,6 +75,8 @@ internal class DataStoreOnboardingStateStore(private val dataStore: DataStore<Pr
             prefs[ABOUT_YOU] = next.aboutYouQuestion
             prefs[TERMS] = next.termsAccepted
             prefs[TOUR] = next.tourPending
+            prefs[RESTORED] = next.restoredFromBackup
+            prefs[ALERT_DEFAULTS] = next.alertDefaultsApplied
         }
     }
 
@@ -81,6 +91,8 @@ internal class DataStoreOnboardingStateStore(private val dataStore: DataStore<Pr
         aboutYouQuestion = this[ABOUT_YOU] ?: 0,
         termsAccepted = this[TERMS] ?: false,
         tourPending = this[TOUR] ?: false,
+        restoredFromBackup = this[RESTORED] ?: false,
+        alertDefaultsApplied = this[ALERT_DEFAULTS] ?: false,
     )
 
     /** Key names are the on-disk format: never rename one without a migration. */
@@ -90,6 +102,8 @@ internal class DataStoreOnboardingStateStore(private val dataStore: DataStore<Pr
         val ABOUT_YOU = intPreferencesKey("about_you_question")
         val TERMS = booleanPreferencesKey("terms_accepted")
         val TOUR = booleanPreferencesKey("tour_pending")
+        val RESTORED = booleanPreferencesKey("restored_from_backup")
+        val ALERT_DEFAULTS = booleanPreferencesKey("alert_defaults_applied")
     }
 }
 

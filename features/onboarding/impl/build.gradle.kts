@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.valo.android.feature.impl)
+    alias(libs.plugins.valo.android.screenshots)
 }
 
 android {
@@ -13,6 +14,10 @@ android {
 
 dependencies {
     implementation(projects.features.onboarding.api)
+    // Moving phones: a backup restore (D-03) tells onboarding before the app restarts.
+    implementation(projects.features.settings.api)
+    // O-13: the per-type alert switches, the same ones as Alerts settings.
+    implementation(projects.features.alerts.api)
     implementation(projects.core.data)
     implementation(projects.core.datastore)
     implementation(projects.core.ui)

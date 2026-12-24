@@ -57,6 +57,7 @@ internal class SpotCheckRunner(
     private val safety: SafetySource,
     /** The packs the personas were written for: their messages are read with them. */
     private val regions: ActiveRegions,
+    /** Where the chat's tools run and its next session opens. */
     private val toolDispatcher: CoroutineDispatcher,
     private val ioDispatcher: CoroutineDispatcher,
     private val nanoTime: () -> Long = System::nanoTime,
@@ -149,6 +150,9 @@ internal class SpotCheckRunner(
             contexts = contexts,
             toolDispatcher = toolDispatcher,
             unloadOnRelease = false,
+            // As the chat wires it (AssistantRuntime). Left to its default, the next question's
+            // session opened on Dispatchers.Default whatever dispatcher the caller gave (#190).
+            prepareDispatcher = toolDispatcher,
         )
         chat = timed to engine
         return chat

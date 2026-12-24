@@ -2,6 +2,8 @@ package com.manikant.valo.feature.onboarding.impl.steps
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.manikant.valo.core.model.NotificationApp
+import com.manikant.valo.core.model.NotificationApps
 import com.manikant.valo.feature.onboarding.impl.flow.DataSource
 import com.manikant.valo.feature.onboarding.impl.flow.OnboardingStateStore
 import com.manikant.valo.feature.onboarding.impl.flow.SourceAccess
@@ -33,6 +35,12 @@ internal data class SourcesUiState(
     val declined: Set<DataSource> = emptySet(),
     /** The build has an SMS source: the direct-APK build, which needs "Allow restricted settings" first. */
     val directApkBuild: Boolean = false,
+    /**
+     * Notification access is granted for a chosen notifications source: O-07 then lets the user
+     * choose whose notifications are read ([notificationApps]).
+     */
+    val choosingApps: Boolean = false,
+    val notificationApps: List<NotificationApp> = emptyList(),
 )
 
 /**
@@ -40,15 +48,25 @@ internal data class SourcesUiState(
  * is saved as it changes. O-07 asks for one source at a time with its rationale first; a denial
  * never blocks: the source is set aside with its fallback (notifications and statements for SMS,
  * statements and manual entry for notifications) and the next one is asked. Access is re-read
- * whenever the screen comes back ([refresh]), since it can change in system settings.
+ * whenever the screen comes back ([refresh]), since it can change in system settings. Once
+ * notification access is granted, O-07 shows whose notifications are read: the known bank and
+ * payment apps on this phone (on by default) and other apps that have posted (off until added).
  */
-internal class SourcesViewModel(private val access: SourceAccess, private val store: OnboardingStateStore) :
-    ViewModel() {
+internal class SourcesViewModel(
+    private val access: SourceAccess,
+    private val store: OnboardingStateStore,
+    private val notificationApps: NotificationApps,
+) : ViewModel() {
 
     private val refreshes = MutableStateFlow(0)
     private val declined = MutableStateFlow<Set<DataSource>>(emptySet())
 
-    val state: StateFlow<SourcesUiState> = combine(store.extras, refreshes, declined) { extras, _, declined ->
+    val state: StateFlow<SourcesUiState> = combine(
+        store.extras,
+        refreshes,
+        declined,
+        notificationApps.apps,
+    ) { extras, _, declined, apps ->
         val chosen = access.chosen(extras)
         val available = access.available()
         SourcesUiState(
@@ -63,6 +81,9 @@ internal class SourcesViewModel(private val access: SourceAccess, private val st
             },
             declined = declined,
             directApkBuild = DataSource.Sms in available,
+            choosingApps =
+            DataSource.Notifications in chosen && access.status(DataSource.Notifications)?.hasAccess == true,
+            notificationApps = apps,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, SourcesUiState())
 
@@ -89,6 +110,11 @@ internal class SourcesViewModel(private val access: SourceAccess, private val st
     /** "Not now" on a rationale, or back from system settings without granting. */
     fun decline(source: DataSource) {
         declined.update { it + source }
+    }
+
+    /** O-07's app list: whether Valo reads [packageName]'s notifications. */
+    fun setAppRead(packageName: String, read: Boolean) {
+        viewModelScope.launch { notificationApps.setRead(packageName, read) }
     }
 
     /** Re-reads access, after a dialog or on coming back from system settings. */

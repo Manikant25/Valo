@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manikant.valo.core.data.pipeline.PickedFile
 import com.manikant.valo.core.designsystem.character.ValoCharacter
@@ -112,12 +113,16 @@ internal fun ImportContent(
         if (state.statementsChosen) {
             SectionHeading(stringResource(R.string.onboarding_import_statement))
             val idle = state.importStatus != ImportStatus.Importing
-            Row(horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
-                OutlinedButton(onClick = { onImport(InstrumentType.BANK_ACCOUNT) }, enabled = idle) {
-                    Text(stringResource(R.string.onboarding_import_bank_statement))
-                }
-                OutlinedButton(onClick = { onImport(InstrumentType.CREDIT_CARD) }, enabled = idle) {
-                    Text(stringResource(R.string.onboarding_import_card_statement))
+            // Stacked, full width: side by side, a narrow screen (a foldable's inner display at a
+            // large font) squeezed the second label into a pill that wrapped mid-word.
+            Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
+                listOf(
+                    InstrumentType.BANK_ACCOUNT to R.string.onboarding_import_bank_statement,
+                    InstrumentType.CREDIT_CARD to R.string.onboarding_import_card_statement,
+                ).forEach { (type, label) ->
+                    OutlinedButton(onClick = { onImport(type) }, enabled = idle, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
             ImportStatusLine(state.importStatus)
@@ -266,6 +271,7 @@ private fun ImportPreview() {
                     busy = true,
                 ),
                 smsReadable = true,
+                statementsChosen = true,
             ),
             onImport = {},
             onPassword = { _, _ -> },

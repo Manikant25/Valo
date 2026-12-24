@@ -23,6 +23,7 @@ import com.manikant.valo.feature.onboarding.impl.onboardingScreen
 import com.manikant.valo.feature.onboarding.impl.ui.OnboardingHooks
 import com.manikant.valo.feature.plan.impl.planSection
 import com.manikant.valo.feature.settings.api.BrainRoute
+import com.manikant.valo.feature.settings.api.RestoreBackupRoute
 import com.manikant.valo.feature.settings.impl.navigateToSendFeedback
 import com.manikant.valo.feature.settings.impl.settingsScreen
 import com.manikant.valo.feature.widgets.impl.widgetsScreen
@@ -40,8 +41,8 @@ import com.manikant.valo.feature.widgets.impl.widgetsScreen
  *   goal editor, budgets, dues calendar, subscriptions, "Can I afford it?" and cooling-off list
  *   (P-02, P-04 to P-08) open from P-01 the same way.
  * - Onboarding (O-01 to O-14) is the start destination until setup is done ([startAtOnboarding]);
- *   finishing it replaces it with Home. It opens the accounts editor (O-09) and shows the lock
- *   feature's settings card (O-04).
+ *   finishing it replaces it with Home. It opens the accounts editor (O-09), shows the lock
+ *   feature's settings card (O-04) and, when moving phones, opens the backup restore (D-03).
  * - The widget's options are registered but not linked from any screen yet: Settings will open them
  *   (the launcher already opens them through the widget's own settings activity).
  * - App lock (L-01) is no destination: `MainActivity`
@@ -88,6 +89,7 @@ internal fun ValoNavHost(appState: ValoAppState, startAtOnboarding: Boolean, mod
                 onFinished = { navController.finishOnboarding(home = HomeRoute) },
                 onOpenAccounts = navController::navigateToAccountsConfirm,
                 appLockSetup = { SecuritySettingsSection() },
+                onRestoreBackup = { navController.navigate(RestoreBackupRoute) { launchSingleTop = true } },
             ),
         )
         widgetsScreen(onBack = appState::navigateBack)

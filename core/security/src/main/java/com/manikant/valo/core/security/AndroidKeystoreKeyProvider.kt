@@ -15,8 +15,16 @@ import javax.crypto.SecretKey
  * The key material never enters the app's memory: the Keystore encrypts and decrypts for us. It
  * isn't backed up or transferred, so app data restored onto another phone can't unwrap the
  * database key there ([existingKey] returns `null`).
+ *
+ * With [unlockedDeviceRequired] the Keystore refuses to use the key while the phone is locked
+ * (#192). Only pass it on Android 15 and later: on Android 12 to 14 such keys are deleted when the
+ * user removes their screen lock, and can't be used at all without one.
  */
-class AndroidKeystoreKeyProvider(private val context: Context, private val alias: String) : WrappingKeyProvider {
+class AndroidKeystoreKeyProvider(
+    private val context: Context,
+    private val alias: String,
+    private val unlockedDeviceRequired: Boolean = false,
+) : WrappingKeyProvider {
 
     override fun existingKey(): SecretKey? {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
@@ -46,6 +54,7 @@ class AndroidKeystoreKeyProvider(private val context: Context, private val alias
             .setKeySize(KEY_SIZE_BITS)
             .setRandomizedEncryptionRequired(true)
             .setIsStrongBoxBacked(strongBox)
+            .setUnlockedDeviceRequired(unlockedDeviceRequired)
             .build()
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
             .apply { init(spec) }
