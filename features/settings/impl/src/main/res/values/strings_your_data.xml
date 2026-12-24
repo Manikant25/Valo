@@ -46,6 +46,7 @@
     <string name="restore_summary_no_chat">Chat history isn\'t included.</string>
     <string name="restore_replace_warning">Restoring replaces everything on this phone with the backup. This can\'t be undone.</string>
     <string name="restore_confirm">Replace and restore</string>
+    <string name="restore_prompt_title">Confirm it\'s you to restore</string>
     <string name="restore_restoring">Restoring… Keep Valo open.</string>
     <string name="restore_done_title">Restored</string>
     <string name="restore_done">Valo will restart to finish. App lock and permissions such as SMS and notifications are set up again on this phone.</string>
@@ -86,6 +87,7 @@
     <string name="delete_dialog_body">All of Valo\'s data on this phone is erased for good, and Valo closes. Next time you open it, it starts fresh.</string>
     <string name="delete_dialog_confirm">Delete</string>
     <string name="delete_dialog_cancel">Cancel</string>
+    <string name="delete_prompt_title">Confirm it\'s you to delete everything</string>
 
     <string name="restore_error_wrong_passphrase">That passphrase doesn\'t open this backup.</string>
     <string name="restore_error_damaged">This backup file is damaged or incomplete.</string>

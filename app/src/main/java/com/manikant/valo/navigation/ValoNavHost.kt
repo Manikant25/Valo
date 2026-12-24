@@ -17,6 +17,7 @@ import com.manikant.valo.feature.home.api.HomeRoute
 import com.manikant.valo.feature.home.impl.homeScreen
 import com.manikant.valo.feature.home.impl.navigateToHomeCoverage
 import com.manikant.valo.feature.lock.impl.SecuritySettingsSection
+import com.manikant.valo.feature.lock.impl.rememberReauthenticator
 import com.manikant.valo.feature.onboarding.api.OnboardingRoute
 import com.manikant.valo.feature.onboarding.impl.finishOnboarding
 import com.manikant.valo.feature.onboarding.impl.onboardingScreen
@@ -48,7 +49,8 @@ import com.manikant.valo.feature.widgets.impl.widgetsScreen
  * - App lock (L-01) is no destination: `MainActivity`
  *   draws it over this whole NavHost, so no route or deep link gets past it.
  * - Settings shows the lock feature's Security section (T-04) and opens Your data (T-07) with its
- *   backup and restore screens, and Send feedback (beta).
+ *   backup and restore screens, and Send feedback (beta). Restore and Delete everything ask for the
+ *   lock feature's re-authentication first (T-10).
  * - Debug builds add the developer screens and their entry on Home and in Settings ([DeveloperScreens]).
  */
 @Composable
@@ -79,6 +81,7 @@ internal fun ValoNavHost(appState: ValoAppState, startAtOnboarding: Boolean, mod
         settingsScreen(
             onBack = appState::navigateBack,
             onNavigate = { navController.navigate(it) },
+            reauthenticator = { rememberReauthenticator() },
             onOpenBrain = { navController.navigate(BrainRoute) { launchSingleTop = true } },
             securitySection = { SecuritySettingsSection() },
             onOpenFeedback = navController::navigateToSendFeedback,
