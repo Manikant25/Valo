@@ -157,8 +157,9 @@ class MainActivity : ComponentActivity() {
      * decelerate). Without a landing spot, the coin slides up and fades instead. With system
      * animations off, the splash is removed at once.
      *
-     * The system can show the splash without an icon (launch from a notification, a deep link or
-     * `am start`, and solid-colour splashes on Android 13+). Then only the background fades.
+     * The system can show the splash without an icon, or with a zero-size icon view (launch from a
+     * notification, a deep link or `am start`, and solid-colour splashes on Android 13+). Then only
+     * the background fades (#167).
      */
     private fun animateSplashExit(provider: SplashScreenViewProvider) {
         if (isReduceMotionEnabled()) {
@@ -170,7 +171,7 @@ class MainActivity : ComponentActivity() {
         val target = landingSpot.coin
         val animators = buildList {
             addAll(backgroundFade(root))
-            if (icon != null) addAll(if (target != null) flight(icon, target) else slideAway(icon))
+            if (icon != null) addAll(iconExit(icon, target))
         }
         AnimatorSet().apply {
             playTogether(animators)
@@ -195,9 +196,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun flight(icon: View, target: Rect): List<Animator> {
+    /**
+     * The coin flies onto [target]. Without a landing spot, or with no flight to make (a zero-size
+     * icon view, #167), the coin slides away instead; for a zero-size view that draws nothing.
+     */
+    private fun iconExit(icon: View, target: Rect?): List<Animator> {
         val at = IntArray(2).also(icon::getLocationInWindow)
-        val flight = splashFlight(at[0].toFloat(), at[1].toFloat(), icon.width.toFloat(), icon.height.toFloat(), target)
+        val flight = target?.let {
+            splashFlight(at[0].toFloat(), at[1].toFloat(), icon.width.toFloat(), icon.height.toFloat(), it)
+        } ?: return slideAway(icon)
         return listOf(
             ObjectAnimator.ofFloat(icon, View.TRANSLATION_X, 0f, flight.dx),
             ObjectAnimator.ofFloat(icon, View.TRANSLATION_Y, 0f, flight.dy),
