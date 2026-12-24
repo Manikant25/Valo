@@ -246,17 +246,23 @@ object IndiaPack : RegionPack {
  * message-type suffix. The suffixes TRAI publishes are `-P` promotional, `-S` service, `-T`
  * transactional and `-G` government; older headers carry none. A bank's account alerts are
  * service or transactional messages, so a promotional header never sends one.
+ *
+ * Real headers are not always upper case: some entities registered a mixed-case code
+ * (`AD-ZenBnk`), and phones show it as sent. The code is read whatever its case and given back in
+ * upper case, so one entity has one code.
  */
 object DltSenders : SenderScheme {
 
-    private val HEADER = Regex("""^[A-Z]{2}-([A-Z0-9]{3,9})(?:-([A-Z]))?$""")
+    private val HEADER = Regex("""^[A-Z]{2}-([A-Z0-9]{3,9})(?:-([A-Z]))?$""", RegexOption.IGNORE_CASE)
 
     private const val PROMOTIONAL = "P"
 
-    override fun code(sender: String): String? = HEADER.matchEntire(sender.trim())?.groupValues?.get(1)
+    override fun code(sender: String): String? = header(sender)?.groupValues?.get(1)?.uppercase()
 
     override fun sendsAlerts(sender: String): Boolean {
-        val header = HEADER.matchEntire(sender.trim()) ?: return false
-        return header.groupValues[2] != PROMOTIONAL
+        val header = header(sender) ?: return false
+        return !header.groupValues[2].equals(PROMOTIONAL, ignoreCase = true)
     }
+
+    private fun header(sender: String) = HEADER.matchEntire(sender.trim())
 }
