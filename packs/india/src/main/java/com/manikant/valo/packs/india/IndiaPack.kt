@@ -250,6 +250,11 @@ object IndiaPack : RegionPack {
  * Real headers are not always upper case: some entities registered a mixed-case code
  * (`AD-ZenBnk`), and phones show it as sent. The code is read whatever its case and given back in
  * upper case, so one entity has one code.
+ *
+ * A bank registers several headers for one brand (alerts, cards, UPI), and DLT ties each header
+ * to its brand, so they keep the brand's first letters and vary the tail (`ZENBNK`, `ZENBUP`). A
+ * bank's format therefore accepts any code with the brand letters of one it names ([sentBy]).
+ * That widens nothing for a spoofer: a sender outside DLT can put any letters in a header.
  */
 object DltSenders : SenderScheme {
 
@@ -257,12 +262,18 @@ object DltSenders : SenderScheme {
 
     private const val PROMOTIONAL = "P"
 
+    /** The leading letters of a code that name its brand. */
+    private const val BRAND_LETTERS = 4
+
     override fun code(sender: String): String? = header(sender)?.groupValues?.get(1)?.uppercase()
 
     override fun sendsAlerts(sender: String): Boolean {
         val header = header(sender) ?: return false
         return !header.groupValues[2].equals(PROMOTIONAL, ignoreCase = true)
     }
+
+    override fun sentBy(code: String, institutionCodes: Set<String>): Boolean =
+        institutionCodes.any { known -> code == known || code.startsWith(known.take(BRAND_LETTERS)) }
 
     private fun header(sender: String) = HEADER.matchEntire(sender.trim())
 }

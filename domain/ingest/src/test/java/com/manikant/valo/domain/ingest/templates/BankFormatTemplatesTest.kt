@@ -161,10 +161,32 @@ class BankFormatTemplatesTest {
     @Test
     fun `a bank's format counts only from that bank's sender code`() {
         assertEquals("hdfc_upi_sent", read(UPI_SENT, "AD-HDFCBK-S")?.first)
-        listOf("AD-ZENBNK-S", "AD-AXISBK-S", "+919000000001", "HDFCBK", "AD-HDFCBK-P").forEach { sender ->
+        listOf(
+            "AD-ZENBNK-S",
+            "AD-AXISBK-S",
+            "+919000000001",
+            "HDFCBK",
+            "AD-HDFCBK-P",
+            "AD-HdfcBk-P",
+            "HDFCAL",
+        ).forEach { sender ->
             assertNull(sender, read(UPI_SENT, sender))
             val match = parser.parse(sms(UPI_SENT, sender), DAY) as TemplateMatch.Transaction
             assertEquals(sender, "hdfc_upi_sent" to false, match.formatId to match.senderVerified)
+        }
+    }
+
+    @Test
+    fun `a bank's header counts in mixed case and from the bank's other codes`() {
+        // Invented headers in the shapes real phones show: a code registered in mixed case, and
+        // a second code of the same bank with its brand letters and another tail.
+        listOf("JD-HdfcBk", "VM-HdfcBk-T", "BP-HDFCAL-S", "AX-HdfcAl").forEach { sender ->
+            assertEquals(sender, "hdfc_upi_sent", read(UPI_SENT, sender)?.first)
+        }
+        val axis = "Payment of INR 8,200 has been received towards your Axis Bank Credit Card XX7730 on 17-03-26 " +
+            "- Axis Bank"
+        listOf("VK-AxisCd", "AD-AXISCD-T").forEach { sender ->
+            assertEquals(sender, "axis_card_payment_received", read(axis, sender)?.first)
         }
     }
 
