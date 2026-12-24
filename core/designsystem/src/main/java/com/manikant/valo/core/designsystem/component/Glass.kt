@@ -1,7 +1,5 @@
 package com.manikant.valo.core.designsystem.component
 
-import android.app.ActivityManager
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,11 +17,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.manikant.valo.core.designsystem.theme.GLASS_SATURATION
 import com.manikant.valo.core.designsystem.theme.GlassBlurRadius
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.core.designsystem.theme.ValoVisualTier
 import com.manikant.valo.core.designsystem.theme.glassFallbackTint
 import com.manikant.valo.core.designsystem.theme.glassHairline
 import com.manikant.valo.core.designsystem.theme.glassTint
@@ -42,10 +40,10 @@ import dev.chrisbanes.haze.rememberHazeState
  * What the glass bars (#211) see through: the screen marked with [glassSource]. Give the same
  * state to the bars ([ValoTopBar], [ValoBottomBar]) and to the content they float over.
  *
- * Blur runs on Android 12 and newer. Android 10 and 11 get a nearly solid tint instead (Haze's
- * scrim fallback), and so does any bar given no state. Blur never animates, so reduced motion
- * changes nothing here. Privacy mode hides amounts as text before they reach the glass; the glass
- * is never what hides them.
+ * How much glass follows the visual tier (`ValoTheme.visualTier`): Full blurs, Reduced blurs at
+ * Haze's performance quality, Basic (Android 11 or older, or animations off) draws a nearly solid
+ * tint, as does any bar given no state. Blur never animates. Privacy mode hides amounts as text
+ * before they reach the glass; the glass is never what hides them.
  */
 @Stable
 class GlassState internal constructor(internal val haze: HazeState)
@@ -80,7 +78,9 @@ internal enum class GlassEdge { Top, Bottom }
 internal fun GlassLayer(state: GlassState?, edge: GlassEdge, modifier: Modifier = Modifier) {
     val colors = ValoTheme.colors
     val hairline = colors.glassHairline
-    val surface = if (state == null) {
+    val tier = ValoTheme.visualTier
+    // Basic (Android 11 or older, or animations off): flat, so the solid tint.
+    val surface = if (state == null || tier == ValoVisualTier.Basic) {
         Modifier.background(colors.glassFallbackTint)
     } else {
         val tint = colors.glassTint
@@ -92,7 +92,12 @@ internal fun GlassLayer(state: GlassState?, edge: GlassEdge, modifier: Modifier 
             // Privacy: once the screen under the bar is gone, so is its last blurred frame.
             input = HazeInput.Sources(state.haze, retention = HazeSourceRetention.ClearWhenUnavailable),
             style = style,
-            performanceMode = rememberGlassPerformanceMode(),
+            // Reduced (Android 12, 4 GB or less, low RAM, battery saver): Haze's cheapest quality.
+            performanceMode = if (tier == ValoVisualTier.Reduced) {
+                HazePerformanceMode.Performance
+            } else {
+                HazePerformanceMode.Default
+            },
         )
     }
     Box(
@@ -121,7 +126,7 @@ private fun glassStyle(tint: Color, fallback: Color) = HazeBlurStyle {
             HazeColorEffect.tint(tint),
         ),
     )
-    // Android 10 and 11: no blur, so a nearly solid tint (Haze advises a tint over a filter here).
+    // Until warm-up, or wherever Haze has no blur: a nearly solid tint (Haze advises a tint here).
     fallbackColorEffect(HazeColorEffect.tint(fallback))
 }
 
@@ -142,18 +147,3 @@ private fun WarmUpAfterFirstFrames() {
 }
 
 private const val WARM_UP_FRAMES = 2
-
-/**
- * Lower blur quality on low-RAM devices, where a full-quality blur costs the most.
- * TODO(#211): read the visual tier (`s6/ui-motion-haptics`) here once it lands.
- */
-@Composable
-private fun rememberGlassPerformanceMode(): HazePerformanceMode {
-    val context = LocalContext.current
-    return remember(context) {
-        val lowRam = context.getSystemService(Context.ACTIVITY_SERVICE)
-            .let { it as? ActivityManager }
-            ?.isLowRamDevice == true
-        if (lowRam) HazePerformanceMode.Performance else HazePerformanceMode.Default
-    }
-}
