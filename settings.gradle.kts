@@ -54,6 +54,7 @@ include(":domain:engines")
 include(":domain:ingest")
 include(":domain:ledger")
 include(":domain:regions")
+include(":domain:review")
 include(":domain:tools")
 
 include(":features:accounts:api")
