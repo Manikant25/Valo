@@ -100,6 +100,7 @@ private fun ModelSection(model: ModelUiState, actions: HubActions) {
                 model.acceptedBy[ParsedBy.LLM] ?: 0,
                 model.inReview,
                 model.dropped,
+                queue.waiting,
             ),
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {

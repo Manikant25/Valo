@@ -81,8 +81,8 @@ enum class DateOrder { DAY_MONTH_YEAR, MONTH_DAY_YEAR, YEAR_MONTH_DAY }
  *
  * The scheme is also the first half of sender verification: a built-in SMS format's reading
  * counts on its own only when the sender is one the scheme reads and [sendsAlerts] allows, and,
- * for a format that names its institution's codes, one of those codes. A reading from any other
- * sender waits for the user (spoofed alphanumeric senders are possible in many countries).
+ * for a format that names its institution's codes, one [sentBy] that institution. A reading from
+ * any other sender waits for the user (spoofed alphanumeric senders are possible in many countries).
  */
 fun interface SenderScheme {
     /** The entity code [sender] carries under this scheme (`"HDFCBK"`), or `null` when it isn't one of its senders. */
@@ -94,6 +94,14 @@ fun interface SenderScheme {
      * By default, every sender the scheme reads.
      */
     fun sendsAlerts(sender: String): Boolean = code(sender) != null
+
+    /**
+     * Whether [code], an entity code this scheme read, belongs to the institution a format names
+     * by [institutionCodes] ([com.manikant.valo.domain.regions.formats.MessageFormat.senders]).
+     * By default, it must be one of them. A scheme under which one institution sends from a family
+     * of codes (one for card alerts, another for UPI) widens this to the family.
+     */
+    fun sentBy(code: String, institutionCodes: Set<String>): Boolean = code in institutionCodes
 }
 
 /** Which ordered noise stage of the classifier a rule belongs to; each stage gives a message class. */

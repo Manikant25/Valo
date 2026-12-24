@@ -34,7 +34,7 @@
     <string name="debug_model_time">Time per extraction</string>
     <string name="debug_model_time_value">%1$d ms average, %2$d ms last (%3$d runs)</string>
     <string name="debug_model_results">Messages</string>
-    <string name="debug_model_results_value">Accepted: %1$d template, %2$d learned, %3$d model. Review: %4$d. Dropped: %5$d.</string>
+    <string name="debug_model_results_value">Accepted: %1$d template, %2$d learned, %3$d model. Review: %4$d (%6$d of them waiting for the model). Dropped: %5$d.</string>
     <string name="debug_model_run">Run model now</string>
     <string name="debug_model_cancel">Stop</string>
     <string name="debug_model_retry">Try loading again</string>
