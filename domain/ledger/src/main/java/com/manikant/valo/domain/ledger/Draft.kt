@@ -106,6 +106,17 @@ internal class Draft(val id: String, first: Observation) {
     val messageBalance: Money?
         get() = observations.firstNotNullOfOrNull { it.balance.takeIf { _ -> it.sourceType != SourceType.STATEMENT } }
 
+    /**
+     * What a spend in another currency cost in its instrument's: the amount the statement line
+     * matched to it billed ([StatementMatcher]), or `null` when none did.
+     */
+    val billedAmount: Money?
+        get() = observations.firstOrNull {
+            it.sourceType == SourceType.STATEMENT &&
+                it.amount.currency != amount.currency
+        }
+            ?.amount
+
     fun sources(): List<TxnSource> = observations.map { TxnSource(id, it.sourceType, it.rawRef, it.parsedBy) }
 
     private companion object {

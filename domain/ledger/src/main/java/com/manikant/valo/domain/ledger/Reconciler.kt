@@ -66,10 +66,9 @@ class Reconciler(private val registry: InstrumentRegistry, private val config: L
             printedCounterparties = ordered.associate { it.id to it.counterparties },
             billedRates = BilledRates.learn(
                 transactions,
-                ordered.associate {
-                    it.id to it.messageBalance
-                },
-                config.zone,
+                printedBalances = ordered.associate { it.id to it.messageBalance },
+                billed = ordered.associate { it.id to it.billedAmount },
+                zone = config.zone,
             ),
         )
     }

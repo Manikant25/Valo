@@ -30,7 +30,9 @@ import kotlin.time.Duration.Companion.hours
  * transaction no message reported moved the balance too. Only balances messages printed are used:
  * a card statement's balance column counts what is owed, an alert's counts what is available.
  *
- * A day with several spends in one currency keeps the rate of the largest, the most precise.
+ * A statement line that billed a spend abroad ([Draft.billedAmount]) gives its rate exactly, ahead of
+ * the balances, and is never taken for a miss. A day with several spends in one currency keeps a
+ * billed one's rate, else the largest spend's, the most precise.
  */
 internal object BilledRates {
 
@@ -46,20 +48,31 @@ internal object BilledRates {
 
     /**
      * [transactions] in ledger order (time, then id); [printedBalances] the balance a message
-     * printed with each one, in the instrument's currency, whatever currency the amount is in.
+     * printed with each one, in the instrument's currency, whatever currency the amount is in;
+     * [billed] what a statement billed a spend in another currency at.
      */
-    fun learn(transactions: List<Transaction>, printedBalances: Map<String, Money?>, zone: TimeZone): List<FxRate> {
-        val learned = transactions.groupBy { it.instrumentId }.values
+    fun learn(
+        transactions: List<Transaction>,
+        printedBalances: Map<String, Money?>,
+        billed: Map<String, Money?>,
+        zone: TimeZone,
+    ): List<FxRate> {
+        val fromBills = transactions.mapNotNull { txn ->
+            billed[txn.id]?.let { Learned(rate(txn, it, zone), txn.amount, txn.id, exact = true) }
+        }
+        val fromBalances = transactions.groupBy { it.instrumentId }.values
             .flatMap { own -> learnOn(own, printedBalances, zone) }
-        return learned.groupBy { it.rate.from to it.rate.to }.values
+            .filter { billed[it.txnId] == null }
+            .groupBy { it.rate.from to it.rate.to }.values
             .flatMap(::plausible)
+        return (fromBills + fromBalances)
             .groupBy { Triple(it.rate.from, it.rate.to, it.rate.date) }.values
-            .map { sameDay -> sameDay.maxBy { it.foreign.minor }.rate }
+            .map { sameDay -> sameDay.maxWith(compareBy({ it.exact }, { it.foreign.minor })).rate }
             .sortedWith(compareBy({ it.from.code }, { it.to.code }, { it.date }))
     }
 
-    /** A learned rate and the foreign amount it came from. */
-    private class Learned(val rate: FxRate, val foreign: Money)
+    /** A learned rate, the foreign amount it came from, and whether a statement billed it ([exact]). */
+    private class Learned(val rate: FxRate, val foreign: Money, val txnId: String, val exact: Boolean = false)
 
     private fun learnOn(own: List<Transaction>, printed: Map<String, Money?>, zone: TimeZone): List<Learned> {
         val sense = sense(own, printed)
@@ -77,7 +90,7 @@ internal object BilledRates {
                 else -> {
                     val moved = (balance - known) * sense
                     val cost = if (txn.direction == Direction.CREDIT) moved else -moved
-                    if (!cost.isNegative && !cost.isZero) learned += Learned(rate(txn, cost, zone), txn.amount)
+                    if (!cost.isNegative && !cost.isZero) learned += Learned(rate(txn, cost, zone), txn.amount, txn.id)
                     balance
                 }
             }
