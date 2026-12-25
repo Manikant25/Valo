@@ -130,7 +130,7 @@ class DataSourcesViewModelTest {
 
         pipeline.importOutcome = StatementImportOutcome.Imported(statement(LocalDate(2026, 11, 30)))
         viewModel.importStatement(file, InstrumentType.CREDIT_CARD, "secret".toCharArray())
-        assertEquals(ImportStatus.Imported(lines = 12), viewModel.state.value.importStatus)
+        assertEquals(ImportStatus.Imported(account = null, 12, 0, 0), viewModel.state.value.importStatus)
         assertEquals(listOf(null, "secret"), pipeline.passwords)
 
         viewModel.dismissImportStatus()

@@ -40,15 +40,24 @@ class PdfStatementImporter(context: Context, private val ioDispatcher: Coroutine
         uri: Uri,
         password: CharArray? = null,
         options: StatementImportOptions = StatementImportOptions(),
-    ): StatementImportResult = withContext(ioDispatcher) {
-        if (!extractor.isSupported) return@withContext StatementImportResult.Rejected(StatementProblem.PdfNotSupported)
+    ): StatementImportResult = when (val opened = open(uri, password)) {
+        is StatementFileRead.Opened -> opened.file.parse(options)
+        is StatementFileRead.Failed -> StatementImportResult.Rejected(opened.problem)
+    }
+
+    /**
+     * Reads the text of the PDF at [uri] into memory, to find the account it prints and parse it
+     * ([StatementFile]) without the password again. [password] is used as in [import].
+     */
+    suspend fun open(uri: Uri, password: CharArray? = null): StatementFileRead = withContext(ioDispatcher) {
+        if (!extractor.isSupported) return@withContext StatementFileRead.Failed(StatementProblem.PdfNotSupported)
         when (val file = FileBytes.read(contentResolver, uri, MAX_BYTES)) {
-            is FileBytes.Failed -> StatementImportResult.Rejected(file.problem)
+            is FileBytes.Failed -> StatementFileRead.Failed(file.problem)
 
             is FileBytes.Read -> try {
                 when (val text = extractor.extract(file.bytes, password)) {
-                    is PdfText.Pages -> PdfStatementTextParser.parse(text.pages, options)
-                    is PdfText.Failed -> StatementImportResult.Rejected(text.problem)
+                    is PdfText.Pages -> StatementFileRead.Opened(StatementFile.pdf(text.pages))
+                    is PdfText.Failed -> StatementFileRead.Failed(text.problem)
                 }
             } finally {
                 // The statement itself is sensitive too; don't leave a copy for the garbage collector.

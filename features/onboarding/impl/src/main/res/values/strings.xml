@@ -160,15 +160,66 @@
     <string name="onboarding_import_bank_statement">Bank account statement</string>
     <string name="onboarding_import_card_statement">Card statement</string>
     <string name="onboarding_import_importing">Importing…</string>
-    <plurals name="onboarding_import_imported">
-        <item quantity="one">Imported %d line.</item>
-        <item quantity="other">Imported %d lines.</item>
+    <string name="onboarding_import_done_title">Statement imported</string>
+    <plurals name="onboarding_import_added_to">
+        <item quantity="one">Added %1$d new line to %2$s.</item>
+        <item quantity="other">Added %1$d new lines to %2$s.</item>
     </plurals>
+    <plurals name="onboarding_import_added">
+        <item quantity="one">Added %d new line.</item>
+        <item quantity="other">Added %d new lines.</item>
+    </plurals>
+    <plurals name="onboarding_import_matched">
+        <item quantity="one">%d of them matched a payment Valo already had.</item>
+        <item quantity="other">%d of them matched payments Valo already had.</item>
+    </plurals>
+    <plurals name="onboarding_import_already">
+        <item quantity="one">%d was already imported from another statement.</item>
+        <item quantity="other">%d were already imported from another statement.</item>
+    </plurals>
+    <plurals name="onboarding_import_nothing_new">
+        <item quantity="one">Nothing new: its %d line was already imported.</item>
+        <item quantity="other">Nothing new: all %d lines were already imported.</item>
+    </plurals>
+    <string name="onboarding_import_empty">The statement has no transactions in its period. Its balances are saved.</string>
     <string name="onboarding_import_password">This file is locked. Enter its password; it\'s used once and never stored.</string>
     <string name="onboarding_import_password_wrong">That password didn\'t open it. Try again.</string>
     <string name="onboarding_import_password_label">Password</string>
     <string name="onboarding_import_open">Open</string>
+    <string name="onboarding_import_failed_title">Nothing was imported</string>
     <string name="onboarding_import_failed">I couldn\'t read that statement. Try a CSV export, or another file.</string>
+    <string name="onboarding_import_failed_csv">I couldn\'t read that statement. Check it\'s your bank\'s CSV export, or try another file.</string>
+    <string name="onboarding_import_no_text">This PDF is a scan, so it has no text to read. Try your bank\'s CSV export.</string>
+    <string name="onboarding_import_pdf_unsupported">This phone can\'t read PDF statements. Try your bank\'s CSV export.</string>
+    <string name="onboarding_import_layout">I couldn\'t find a transactions table in this PDF. Try your bank\'s CSV export.</string>
+    <string name="onboarding_import_too_large">This file is too big to be one statement.</string>
+    <string name="onboarding_import_unreadable_pdf">I couldn\'t open this PDF. Download it again and try once more.</string>
+    <string name="onboarding_import_unreadable_csv">I couldn\'t open this file. If it\'s a CSV, save it as UTF-8 text and try again.</string>
+    <string name="onboarding_import_no_header">I couldn\'t find the column headings (date, description, amounts). Is this a statement export?</string>
+    <string name="onboarding_import_bad_date">Row %1$d has a date I can\'t read: “%2$s”.</string>
+    <string name="onboarding_import_bad_amount">Row %1$d has an amount I can\'t read in %2$s: “%3$s”.</string>
+    <string name="onboarding_import_ambiguous">Row %d has an amount in both the debit and credit columns, or in neither.</string>
+    <string name="onboarding_import_bad_indicator">Row %1$d says neither debit nor credit: “%2$s”.</string>
+    <string name="onboarding_import_row_after_table">Row %d looks like a transaction after the table ended. A row above it may be missing its date.</string>
+    <string name="onboarding_import_cut_short">The file stops in the middle of row %d, so it was probably cut short. Download it again and retry.</string>
+    <string name="onboarding_import_unchecked">Row %d comes after the last balance, so I can\'t check its amount. The file may be cut short.</string>
+    <string name="onboarding_import_running_balance">The balance stops adding up at row %d, so something was read wrongly.</string>
+    <string name="onboarding_import_does_not_balance">The amounts don\'t add up to the closing balance, so something was read wrongly.</string>
+    <string name="onboarding_import_no_transactions">I found no transactions in this file.</string>
+    <string name="onboarding_import_balances_unknown">This file shows no balances, so I can\'t check that it adds up.</string>
+    <string name="onboarding_import_account_not_found">I couldn\'t put it on that account. Pick another one, or add it.</string>
+    <string name="onboarding_account_title">Which account is this statement for?</string>
+    <string name="onboarding_account_no_number">The file doesn\'t show an account or card number. Pick the account it belongs to, or add it.</string>
+    <string name="onboarding_account_unknown_number">The file shows a number ending %s, which isn\'t one of your accounts yet. Pick the account, or add it.</string>
+    <string name="onboarding_account_looks_card">This looks like a credit card statement, not a bank account\'s. Pick the card, or add it.</string>
+    <string name="onboarding_account_looks_bank">This looks like a bank account statement, not a card\'s. Pick the account, or add it.</string>
+    <string name="onboarding_account_add">Add a new one</string>
+    <string name="onboarding_account_type_bank">Bank account</string>
+    <string name="onboarding_account_type_card">Credit card</string>
+    <string name="onboarding_account_name">Name, like Salary account</string>
+    <string name="onboarding_account_last4">Last 4 digits (optional)</string>
+    <string name="onboarding_account_add_import">Add and import</string>
+    <string name="onboarding_account_cancel">Cancel</string>
 
     <!-- O-09 Confirm accounts -->
     <string name="onboarding_accounts_title">Confirm your accounts and cards</string>

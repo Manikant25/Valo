@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * A pipeline in memory for C-04: its capture sources come from [sources], and every statement
- * import answers [importOutcome] (recording the password it was given).
+ * import answers [importOutcome] (recording the password and target it was given).
  */
 internal class FakePipeline(private val sources: FakeSources, initial: PipelineState = PipelineState()) :
     PipelineRepository {
@@ -32,6 +32,8 @@ internal class FakePipeline(private val sources: FakeSources, initial: PipelineS
 
     var importOutcome: StatementImportOutcome = StatementImportOutcome.Failed(ImportProblem.Unreadable)
     val passwords = mutableListOf<String?>()
+    val targets = mutableListOf<StatementTarget>()
+    var discarded = 0
 
     override fun captureSources() = sources.statuses()
 
@@ -41,7 +43,12 @@ internal class FakePipeline(private val sources: FakeSources, initial: PipelineS
         target: StatementTarget,
     ): StatementImportOutcome {
         passwords += password?.concatToString()
+        targets += target
         return importOutcome
+    }
+
+    override fun discardPendingStatement() {
+        discarded++
     }
 
     override suspend fun loadPersona(persona: String, withStatements: Boolean, withMerchantCorrections: Boolean) = Unit

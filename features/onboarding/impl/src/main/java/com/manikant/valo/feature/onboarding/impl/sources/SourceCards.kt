@@ -107,6 +107,8 @@ internal fun StatementsCard(state: DataSourcesUiState, actions: DataSourcesActio
             onImport = actions.onImport,
             onPassword = actions.onPassword,
             onDismissStatus = actions.onDismissImportStatus,
+            onPickAccount = actions.onPickAccount,
+            onAddAccount = actions.onAddAccount,
         )
     }
 }

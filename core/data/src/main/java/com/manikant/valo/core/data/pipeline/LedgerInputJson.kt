@@ -177,6 +177,12 @@ internal object LedgerInputJson {
                 "last4" to JsonPrimitive(target.last4),
             )
 
+            // Imports save an added account as a choice and store it as Existing; by its number otherwise.
+            is StatementTarget.Added -> mapOf(
+                "as" to JsonPrimitive("number"),
+                "last4" to JsonPrimitive(target.last4),
+            )
+
             is StatementTarget.New -> mapOf("as" to JsonPrimitive("new"), "issuer" to JsonPrimitive(target.issuer))
         } + ("type" to JsonPrimitive(target.type.name)),
     )

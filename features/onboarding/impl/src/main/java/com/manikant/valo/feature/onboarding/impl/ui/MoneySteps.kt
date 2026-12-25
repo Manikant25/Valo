@@ -33,12 +33,14 @@ import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.designsystem.theme.withTabularFigures
+import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.feature.onboarding.impl.R
 import com.manikant.valo.feature.onboarding.impl.steps.ImportStatus
 import com.manikant.valo.feature.onboarding.impl.steps.MoneyFound
 import com.manikant.valo.feature.onboarding.impl.steps.MoneyFoundUiState
 import com.manikant.valo.feature.onboarding.impl.steps.MoneyFoundViewModel
+import com.manikant.valo.feature.onboarding.impl.steps.NewAccount
 import com.manikant.valo.feature.onboarding.impl.steps.RatesPrompt
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -57,6 +59,8 @@ internal fun ImportStep(onContinue: () -> Unit) {
         onContinue = onContinue,
         onTurnOnRates = viewModel::turnOnRates,
         onDeclineRates = viewModel::declineRates,
+        onPickAccount = viewModel::useStatementAccount,
+        onAddAccount = viewModel::addStatementAccount,
     )
 }
 
@@ -70,6 +74,8 @@ internal fun ImportContent(
     modifier: Modifier = Modifier,
     onTurnOnRates: () -> Unit = {},
     onDeclineRates: () -> Unit = {},
+    onPickAccount: (ImportStatus.ChooseAccount, Instrument) -> Unit = { _, _ -> },
+    onAddAccount: (ImportStatus.ChooseAccount, NewAccount) -> Unit = { _, _ -> },
 ) {
     val found = state.found
     StepLayout(
@@ -106,7 +112,14 @@ internal fun ImportContent(
         }
         if (state.statementsChosen) {
             SectionHeading(stringResource(R.string.onboarding_import_statement))
-            StatementImportControls(state.importStatus, onImport, onPassword, onDismissStatus)
+            StatementImportControls(
+                state.importStatus,
+                onImport,
+                onPassword,
+                onDismissStatus,
+                onPickAccount,
+                onAddAccount,
+            )
         }
     }
 }

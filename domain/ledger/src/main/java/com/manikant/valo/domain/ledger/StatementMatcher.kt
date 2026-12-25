@@ -37,8 +37,10 @@ internal class StatementMatcher(private val registry: InstrumentRegistry, privat
     fun attach(statements: List<Statement>, drafts: MutableList<Draft>): List<String> {
         val rejected = mutableListOf<String>()
         val attached = HashSet<String>()
+        // Numbers first: a statement the user put on an account another statement discovered finds it.
+        val instruments = statements.sortedBy { it.instrumentId != null }.associate { it.id to instrumentOf(it) }
         statements.sortedBy { it.id }.forEach { statement ->
-            val instrument = instrumentOf(statement)
+            val instrument = instruments[statement.id]
             if (!statement.balances || instrument == null) {
                 rejected += statement.id
             } else {
@@ -60,12 +62,15 @@ internal class StatementMatcher(private val registry: InstrumentRegistry, privat
     }
 
     /**
-     * The instrument the user picked on import, else the one with the statement's last-4 digits;
-     * `null` for an instrument the user said isn't theirs.
+     * The instrument the user picked on import, else the one with the statement's last-4 digits,
+     * of the statement's type (a card statement never registers a bank account); `null` for an
+     * instrument the user said isn't theirs.
      */
     private fun instrumentOf(statement: Statement): Instrument? = statement.instrumentId?.let(registry::instrument)
-        ?: statement.instrumentLast4?.let { registry.numbered(it, InstrumentType.BANK_ACCOUNT) }
-            ?.takeUnless { registry.choices.isNotMine(it.id) }
+        ?: statement.instrumentLast4?.let { last4 ->
+            val type = statement.instrumentType
+            registry.numbered(last4, type ?: InstrumentType.BANK_ACCOUNT, typeStated = type != null)
+        }?.takeUnless { registry.choices.isNotMine(it.id) }
 
     private fun fits(draft: Draft, observation: Observation, line: StatementLine): Boolean {
         val conflicting =

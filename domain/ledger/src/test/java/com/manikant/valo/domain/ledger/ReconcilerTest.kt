@@ -215,6 +215,49 @@ class ReconcilerTest {
     }
 
     @Test
+    fun `a card statement's number registers a card, and its spends stay spends`() {
+        // QA-28 (#243): a card's last 4 digits used to register a bank account.
+        val spend = line("books", LocalDate(2026, 11, 5), 450_00, "ZENORA BOOKS", null)
+        val card = Statement(
+            id = "card-nov",
+            instrumentLast4 = "1049",
+            periodStart = LocalDate(2026, 11, 1),
+            periodEnd = LocalDate(2026, 11, 30),
+            openingBalance = inr(-3_000_00),
+            closingBalance = inr(-3_450_00),
+            lines = listOf(spend),
+            instrumentType = InstrumentType.CREDIT_CARD,
+        )
+
+        val ledger = Reconciler(InstrumentRegistry(regions = INDIA)).reconcile(emptyList(), listOf(card))
+
+        assertEquals(InstrumentType.CREDIT_CARD, ledger.instruments.single { it.last4 == "1049" }.type)
+        assertEquals(Direction.DEBIT, ledger.only().direction)
+        assertEquals(TxnKind.PURCHASE, ledger.only().kind)
+    }
+
+    @Test
+    fun `a statement put on an account another statement discovered finds it, whatever the ids`() {
+        val byNumber =
+            statement(
+                "z-nov",
+                inr(20_000_00),
+                listOf(line("tea", LocalDate(2026, 11, 10), 50_00, "KESTREL CAFE", null)),
+            )
+        val picked = statement(
+            "a-dec",
+            inr(19_950_00),
+            listOf(line("fuel", LocalDate(2026, 12, 3), 1_500_00, "HIGHWAY FUELS", null)),
+        )
+            .copy(instrumentLast4 = null, instrumentId = "i-8744")
+
+        val ledger = Reconciler(InstrumentRegistry(regions = INDIA)).reconcile(emptyList(), listOf(picked, byNumber))
+
+        assertTrue(ledger.rejectedStatements.isEmpty())
+        assertEquals(listOf("i-8744", "i-8744"), ledger.transactions.map { it.instrumentId })
+    }
+
+    @Test
     fun `an account statement line matches the payment its debit card made`() {
         val account = Msg("acct", "2026-01-02 09:00:00", 100_00, merchant = "ARJUN MEHTA")
         val card = Msg(

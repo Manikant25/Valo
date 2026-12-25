@@ -32,6 +32,14 @@ class StatementImporter(context: Context, private val ioDispatcher: CoroutineDis
         }
     }
 
+    /** Reads the CSV at [uri] into memory, to find the account it prints and parse it ([StatementFile]). */
+    suspend fun openCsv(uri: Uri): StatementFileRead = withContext(ioDispatcher) {
+        when (val text = readText(uri)) {
+            is FileText.Read -> StatementFileRead.Opened(StatementFile.csv(text.text))
+            is FileText.Failed -> StatementFileRead.Failed(text.problem)
+        }
+    }
+
     /** The detected column mapping, for the import screen to show and let the user correct. */
     suspend fun detectCsvFormat(uri: Uri): CsvStatementFormat? = withContext(ioDispatcher) {
         (readText(uri) as? FileText.Read)?.let { CsvStatementParser.detect(it.text) }
