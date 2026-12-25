@@ -106,8 +106,13 @@ internal object LedgerBuilder {
 
     private fun PendingStatement.resolve(registry: InstrumentRegistry): Statement = when (val target = target) {
         is StatementTarget.Existing -> statement.copy(instrumentId = target.instrumentId)
+
         is StatementTarget.New -> statement.copy(instrumentId = registry.provided(target.type, target.issuer).id)
-        is StatementTarget.ByNumber -> statement.copy(instrumentLast4 = target.last4 ?: statement.instrumentLast4)
+
+        is StatementTarget.ByNumber -> statement.copy(
+            instrumentLast4 = target.last4 ?: statement.instrumentLast4,
+            instrumentType = target.type,
+        )
     }
 
     private fun instrumentOf(statement: Statement, view: LedgerView): Instrument? =

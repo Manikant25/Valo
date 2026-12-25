@@ -36,6 +36,11 @@ data class Statement(
      * [instrumentLast4]. Needed for instruments without a number, such as a BNPL account.
      */
     val instrumentId: String? = null,
+    /**
+     * What kind of instrument it is for, when the user or the file said: an instrument first seen
+     * on this statement, by [instrumentLast4], gets this type. `null` reads as a bank account.
+     */
+    val instrumentType: InstrumentType? = null,
 ) {
     /**
      * Opening balance + credits − debits must equal the closing balance (PROJECT §6). A statement

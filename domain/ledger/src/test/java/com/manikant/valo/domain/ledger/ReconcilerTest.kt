@@ -215,6 +215,28 @@ class ReconcilerTest {
     }
 
     @Test
+    fun `a card statement's number registers a card, and its spends stay spends`() {
+        // QA-28 (#243): a card's last 4 digits used to register a bank account.
+        val spend = line("books", LocalDate(2026, 11, 5), 450_00, "ZENORA BOOKS", null)
+        val card = Statement(
+            id = "card-nov",
+            instrumentLast4 = "1049",
+            periodStart = LocalDate(2026, 11, 1),
+            periodEnd = LocalDate(2026, 11, 30),
+            openingBalance = inr(-3_000_00),
+            closingBalance = inr(-3_450_00),
+            lines = listOf(spend),
+            instrumentType = InstrumentType.CREDIT_CARD,
+        )
+
+        val ledger = Reconciler(InstrumentRegistry(regions = INDIA)).reconcile(emptyList(), listOf(card))
+
+        assertEquals(InstrumentType.CREDIT_CARD, ledger.instruments.single { it.last4 == "1049" }.type)
+        assertEquals(Direction.DEBIT, ledger.only().direction)
+        assertEquals(TxnKind.PURCHASE, ledger.only().kind)
+    }
+
+    @Test
     fun `an account statement line matches the payment its debit card made`() {
         val account = Msg("acct", "2026-01-02 09:00:00", 100_00, merchant = "ARJUN MEHTA")
         val card = Msg(
