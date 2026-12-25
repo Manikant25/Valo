@@ -15,7 +15,8 @@ import kotlin.time.Instant
  * 2. duplicates across sources merge ([DuplicateMerger]);
  * 3. statement lines attach to what was captured, or become transactions ([StatementMatcher]);
  * 4. kinds are settled and refunds, reversals and transfer legs linked ([KindClassifier]);
- * 5. bill payments are matched to card cycles ([CycleMatcher]).
+ * 5. bill payments are matched to card cycles ([CycleMatcher]);
+ * 6. the rates spends abroad were billed at are read from the balances around them ([BilledRates]).
  *
  * What the user said about instruments applies throughout, through the [registry]: merged
  * instruments are one, and whatever happened on an instrument that isn't theirs is left out
@@ -63,6 +64,13 @@ class Reconciler(private val registry: InstrumentRegistry, private val config: L
             cycles = paidCycles,
             rejectedStatements = rejected,
             printedCounterparties = ordered.associate { it.id to it.counterparties },
+            billedRates = BilledRates.learn(
+                transactions,
+                ordered.associate {
+                    it.id to it.messageBalance
+                },
+                config.zone,
+            ),
         )
     }
 

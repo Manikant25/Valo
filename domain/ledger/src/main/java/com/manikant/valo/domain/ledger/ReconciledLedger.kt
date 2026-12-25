@@ -5,6 +5,7 @@ import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.core.model.TxnLink
 import com.manikant.valo.core.model.TxnSource
+import com.manikant.valo.core.model.fx.FxRate
 
 /** The reconciled ledger: one transaction per money movement, with where each came from and how they relate. */
 data class ReconciledLedger(
@@ -23,6 +24,8 @@ data class ReconciledLedger(
     val rejectedStatements: List<String>,
     /** Transaction id → the merchant or payee as each source printed it, for the merchant resolver. */
     val printedCounterparties: Map<String, List<String>>,
+    /** Rates the user's own instruments billed spends abroad at, from their alerts ([BilledRates]). */
+    val billedRates: List<FxRate> = emptyList(),
 )
 
 /** A stable id for a card cycle, used as the target of bill-payment links: `cycle:<instrument>:<statement date>`. */

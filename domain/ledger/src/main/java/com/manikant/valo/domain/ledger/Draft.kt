@@ -98,6 +98,14 @@ internal class Draft(val id: String, first: Observation) {
         note = null,
     )
 
+    /**
+     * The balance a message printed with this movement, in the instrument's currency whatever the
+     * amount is in (a card's available limit after a spend abroad); never a statement's, whose
+     * balance column may count what is owed instead. For [BilledRates].
+     */
+    val messageBalance: Money?
+        get() = observations.firstNotNullOfOrNull { it.balance.takeIf { _ -> it.sourceType != SourceType.STATEMENT } }
+
     fun sources(): List<TxnSource> = observations.map { TxnSource(id, it.sourceType, it.rawRef, it.parsedBy) }
 
     private companion object {
