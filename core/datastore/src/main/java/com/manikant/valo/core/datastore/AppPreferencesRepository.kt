@@ -34,6 +34,8 @@ interface AppPreferencesRepository {
     /** `null` clears the choice, so the home currency follows the device region again. */
     suspend fun setHomeCurrency(currency: Currency?)
 
+    suspend fun setDailyRates(enabled: Boolean)
+
     /** Records the screen to resume at. */
     suspend fun setOnboardingStep(step: OnboardingStep)
 
@@ -47,6 +49,10 @@ val AppPreferencesRepository.theme: Flow<ThemePreference>
 /** Only the privacy-mode flag, without repeats. */
 val AppPreferencesRepository.privacyMode: Flow<Boolean>
     get() = preferences.map { it.privacyMode }.distinctUntilChanged()
+
+/** Only the daily exchange-rates switch, without repeats. */
+val AppPreferencesRepository.dailyRates: Flow<Boolean>
+    get() = preferences.map { it.dailyRates }.distinctUntilChanged()
 
 /** Only the stored numbering style (`null` when unset), without repeats. */
 val AppPreferencesRepository.numberingStyle: Flow<NumberingStyle?>

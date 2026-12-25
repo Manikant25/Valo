@@ -29,6 +29,8 @@ internal class InMemoryAppPreferences(initial: AppPreferences = AppPreferences()
 
     override suspend fun setPrivacyMode(enabled: Boolean) = stored.update { it.copy(privacyMode = enabled) }
 
+    override suspend fun setDailyRates(enabled: Boolean) = stored.update { it.copy(dailyRates = enabled) }
+
     override suspend fun setNumberingStyle(style: NumberingStyle?) = stored.update { it.copy(numberingStyle = style) }
 
     override suspend fun setRegionPacks(ids: Set<String>?) = stored.update { it.copy(regionPacks = ids) }

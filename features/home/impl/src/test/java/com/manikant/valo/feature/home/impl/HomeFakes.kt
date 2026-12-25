@@ -47,6 +47,8 @@ internal class FakePreferences(initial: AppPreferences = AppPreferences()) : App
 
     override suspend fun setPrivacyMode(enabled: Boolean) = Unit
 
+    override suspend fun setDailyRates(enabled: Boolean) = Unit
+
     override suspend fun setNumberingStyle(style: NumberingStyle?) = Unit
 
     override suspend fun setRegionPacks(ids: Set<String>?) = Unit

@@ -30,6 +30,7 @@ internal object ArchiveSettings {
     private const val NUMBERING = "numbering_style"
     private const val REGION_PACKS = "region_packs"
     private const val HOME_CURRENCY = "home_currency"
+    private const val DAILY_RATES = "daily_rates"
     private const val LOCK_TIMEOUT = "lock_timeout"
     private const val BLOCK_SCREENSHOTS = "block_screenshots"
 
@@ -51,6 +52,7 @@ internal object ArchiveSettings {
         preferences.numberingStyle?.let { put(NUMBERING, numbering.getValue(it)) }
         preferences.regionPacks?.let { packs -> put(REGION_PACKS, JsonArray(packs.sorted().map(::JsonPrimitive))) }
         preferences.homeCurrency?.let { put(HOME_CURRENCY, it.code) }
+        put(DAILY_RATES, preferences.dailyRates)
         put(LOCK_TIMEOUT, timeouts.getValue(preferences.appLock.timeout))
         put(BLOCK_SCREENSHOTS, preferences.appLock.blockScreenshots)
     }
@@ -63,6 +65,7 @@ internal object ArchiveSettings {
             repository.setRegionPacks(packs.mapNotNull { it.jsonPrimitive.contentOrNull }.toSet())
         }
         settings.string(HOME_CURRENCY)?.let(Currency::forCode)?.let { repository.setHomeCurrency(it) }
+        settings.boolean(DAILY_RATES)?.let { repository.setDailyRates(it) }
         settings.string(LOCK_TIMEOUT)?.let { value -> timeouts.keyFor(value)?.let { repository.setLockTimeout(it) } }
         settings.boolean(BLOCK_SCREENSHOTS)?.let { repository.setBlockScreenshots(it) }
     }

@@ -110,6 +110,8 @@ internal class MemoryPreferences(initial: AppPreferences = AppPreferences()) : A
 
     override suspend fun setPrivacyMode(enabled: Boolean) = state.update { it.copy(privacyMode = enabled) }
 
+    override suspend fun setDailyRates(enabled: Boolean) = state.update { it.copy(dailyRates = enabled) }
+
     override suspend fun setNumberingStyle(style: NumberingStyle?) = state.update { it.copy(numberingStyle = style) }
 
     override suspend fun setRegionPacks(ids: Set<String>?) = state.update { it.copy(regionPacks = ids) }

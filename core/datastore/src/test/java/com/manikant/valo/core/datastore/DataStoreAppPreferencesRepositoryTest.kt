@@ -120,6 +120,18 @@ class DataStoreAppPreferencesRepositoryTest {
     }
 
     @Test
+    fun dailyRatesStayOffUntilTurnedOn() = runTest {
+        val repo = repository()
+        assertEquals(false, repo.dailyRates.first())
+
+        repo.setDailyRates(true)
+        assertEquals(true, repo.dailyRates.first())
+
+        repo.setDailyRates(false)
+        assertEquals(false, repo.preferences.first().dailyRates)
+    }
+
+    @Test
     fun completingOnboardingMovesToTheLastStep() = runTest {
         val repo = repository()
         repo.setOnboardingStep(OnboardingStep.AboutYou)
