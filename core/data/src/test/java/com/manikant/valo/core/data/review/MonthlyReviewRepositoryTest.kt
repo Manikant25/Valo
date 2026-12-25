@@ -88,6 +88,7 @@ class MonthlyReviewRepositoryTest {
         links = emptyList(),
         cycles = emptyList(),
         homeCurrency = Currency.USD,
+        zone = TimeZone.of("Asia/Kolkata"),
     )
     private val pipeline = MutableStateFlow(PipelineState(ledger = ledger))
 
@@ -181,7 +182,7 @@ class MonthlyReviewRepositoryTest {
 
     @Test
     fun `an empty month never asks the model`() = runTest {
-        pipeline.value = PipelineState(ledger = LedgerView.empty(Currency.USD))
+        pipeline.value = PipelineState(ledger = LedgerView.empty(Currency.USD, TimeZone.of("Asia/Kolkata")))
         val model = FakeExtractionModel()
         val states = repository(model).review(NumberingStyle.International).toList()
         val last = states.last() as MonthlyReviewState.Ready

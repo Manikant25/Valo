@@ -19,6 +19,7 @@ import com.manikant.valo.domain.ledger.merchant.MerchantAliases
 import com.manikant.valo.domain.ledger.merchant.MerchantResolver
 import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -170,6 +171,9 @@ internal class PersonaFixtureReader(private val files: FixtureFiles, regions: Ac
 
         /** The generator's personas are Indian: their amounts, and their ledger's home currency, are rupees. */
         val CURRENCY: Currency = Currency.INR
+
+        /** They live in India too: their days end at midnight there, whatever the device's zone. */
+        val ZONE: TimeZone = TimeZone.of("Asia/Kolkata")
 
         private val MERCHANT_KINDS =
             setOf(TxnKind.PURCHASE, TxnKind.EMI, TxnKind.REFUND, TxnKind.FAILED, TxnKind.REVERSAL)

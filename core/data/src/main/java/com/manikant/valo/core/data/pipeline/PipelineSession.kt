@@ -2,6 +2,7 @@ package com.manikant.valo.core.data.pipeline
 
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.data.fixture.FixtureTruth
+import com.manikant.valo.core.data.time.TimeZoneSource
 import com.manikant.valo.core.database.StoredLedger
 import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.InstrumentChoice
@@ -17,6 +18,7 @@ import com.manikant.valo.domain.ingest.llm.ExtractionRequest
 import com.manikant.valo.domain.ingest.llm.LlmExtraction
 import com.manikant.valo.domain.ledger.CapturedTransaction
 import com.manikant.valo.domain.regions.ActiveRegions
+import kotlinx.datetime.TimeZone
 
 /** What a session holds data from. */
 internal enum class SessionKind {
@@ -50,12 +52,17 @@ internal class PipelineSession(
      * persona's for a persona). One printed with a currency keeps it (QA-08).
      */
     homeCurrency: Currency,
+    /**
+     * The zone the session reads dates in: the device's, asked again at each rebuild, so a zone
+     * change applies from then on ([TimeZoneSource]); India's for a generator persona.
+     */
+    private val zones: TimeZoneSource,
     val fixture: FixtureTruth? = null,
     var choices: List<InstrumentChoice> = emptyList(),
 ) {
     /** Templates only; what they can't read waits for the model, which the repository runs outside its lock. */
     private val pipeline = IngestPipeline(
-        IngestConfig(regions = regions, homeCurrency = homeCurrency),
+        IngestConfig(regions = regions, homeCurrency = homeCurrency, zone = zones.zone()),
         learnedTemplates = learnedTemplates,
         deferModel = true,
     )
@@ -76,6 +83,9 @@ internal class PipelineSession(
 
     val hasInputs: Boolean get() = traces.isNotEmpty() || statements.isNotEmpty()
 
+    /** The zone the ledger is read in now. */
+    fun zone(): TimeZone = zones.zone()
+
     /** Newest first. */
     fun traces(): List<MessageTrace> = traces.asReversed().toList()
 
@@ -87,6 +97,7 @@ internal class PipelineSession(
         statements.toList(),
         rules,
         regions,
+        zones.zone(),
         choices,
         carried,
         if (carried.transactions.isEmpty()) emptySet() else notMoney(),

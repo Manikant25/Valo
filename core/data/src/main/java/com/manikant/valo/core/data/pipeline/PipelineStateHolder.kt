@@ -9,8 +9,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.datetime.TimeZone
 
 /** The repository's published [PipelineState], and the rebuild that writes the ledger and publishes it. */
+@Suppress("TooManyFunctions") // One small function per change to the published state.
 internal class PipelineStateHolder(private val store: LedgerStore, private val homeCurrency: HomeCurrencySource) {
 
     /** Restoring until the stored ledger has been read, so screens can tell "not read yet" from "empty". */
@@ -30,6 +32,14 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
 
     private fun LedgerView.referenced(): LedgerView =
         if (referenceRates === reference) this else copy(referenceRates = reference)
+
+    /**
+     * The ledger on show, its days and months read in [zone] from now on: after the device's zone
+     * changed. Nothing stored moves (see [com.manikant.valo.core.data.time.TimeZoneSource]).
+     */
+    fun rezone(zone: TimeZone) = mutableState.update { state ->
+        if (state.ledger.zone == zone) state else state.copy(ledger = state.ledger.copy(zone = zone))
+    }
 
     fun progress(kind: ActivityKind, count: Int) = mutableState.update { it.copy(activity = Activity(kind, count)) }
 

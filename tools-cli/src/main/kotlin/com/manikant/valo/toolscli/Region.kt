@@ -40,6 +40,9 @@ class Region(val active: ActiveRegions = ActiveRegions(listOf(IndiaPack))) {
     val examples: List<FewShotExample> = FewShotBank.core +
         active.packs.flatMap { pack -> pack.chatExamples.map { FewShotExample(it.question, it.reply) } }
 
-    /** Read as the personas' phone reads them: their rupees for an amount printed without a currency. */
+    /**
+     * Read as the personas' phone reads them: their rupees for an amount printed without a
+     * currency, and India's zone (pinned, so the baselines never depend on the desktop's zone).
+     */
     val ingest = IngestConfig(regions = active, homeCurrency = PersonaFixture.CURRENCY, zone = Personas.ZONE)
 }

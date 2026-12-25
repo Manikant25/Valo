@@ -11,6 +11,7 @@ import com.manikant.valo.feature.onboarding.impl.steps.MoneyFound
 import com.manikant.valo.feature.onboarding.impl.steps.RatesPrompt
 import com.manikant.valo.feature.onboarding.impl.steps.ratesPrompt
 import com.manikant.valo.feature.onboarding.impl.steps.toFound
+import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.time.Instant
@@ -20,7 +21,7 @@ class RatesPromptTest {
 
     @Test
     fun `the currencies found besides the home one are listed once each, sorted`() {
-        val ledger = LedgerView.empty(Currency.INR).copy(
+        val ledger = LedgerView.empty(Currency.INR, TimeZone.UTC).copy(
             transactions = listOf(
                 spend("a", Money(1_250, Currency.USD)),
                 spend("b", Money(900, Currency.EUR)),
@@ -31,7 +32,7 @@ class RatesPromptTest {
         assertEquals(listOf("EUR", "USD"), PipelineState(ledger = ledger).toFound().otherCurrencies)
         assertEquals(
             emptyList<String>(),
-            PipelineState(ledger = LedgerView.empty(Currency.INR)).toFound().otherCurrencies,
+            PipelineState(ledger = LedgerView.empty(Currency.INR, TimeZone.UTC)).toFound().otherCurrencies,
         )
     }
 

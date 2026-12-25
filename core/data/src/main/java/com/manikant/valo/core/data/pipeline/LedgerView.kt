@@ -13,6 +13,7 @@ import com.manikant.valo.core.model.fx.LedgerRates
 import com.manikant.valo.domain.engines.LedgerSnapshot
 import com.manikant.valo.domain.ledger.key
 import com.manikant.valo.domain.tools.AssistantLedger
+import kotlinx.datetime.TimeZone
 
 /**
  * The reconciled ledger with merchants and categories filled in, plus lookups for the screens
@@ -36,6 +37,11 @@ data class LedgerView(
     /** The currency every total is in ([LedgerSnapshot.homeCurrency]). */
     val homeCurrency: Currency,
     /**
+     * The zone days and months are read in ([LedgerSnapshot.zone]): the device's, as it is when
+     * the ledger is published ([com.manikant.valo.core.data.time.TimeZoneSource]).
+     */
+    val zone: TimeZone,
+    /**
      * Rates the user's cards billed spends abroad at, worked out from their alerts
      * ([com.manikant.valo.domain.ledger.ReconciledLedger.billedRates]); stored with the ledger.
      */
@@ -51,7 +57,15 @@ data class LedgerView(
 
     /** What the engines read. */
     val snapshot: LedgerSnapshot =
-        LedgerSnapshot(instruments, transactions, links, cycles, homeCurrency = homeCurrency, rates = rates)
+        LedgerSnapshot(
+            instruments,
+            transactions,
+            links,
+            cycles,
+            homeCurrency = homeCurrency,
+            rates = rates,
+            zone = zone,
+        )
 
     /** What the database keeps of this ledger. */
     fun stored() = StoredLedger(instruments, transactions, sources, links, cycles, billedRates)
@@ -86,14 +100,21 @@ data class LedgerView(
         transactions.filter { it.instrumentId == instrumentId }
 
     companion object {
-        /** An empty ledger in [homeCurrency]. */
-        fun empty(homeCurrency: Currency) =
-            LedgerView(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), homeCurrency = homeCurrency)
+        /** An empty ledger in [homeCurrency], its days in [zone]. */
+        fun empty(homeCurrency: Currency, zone: TimeZone) = LedgerView(
+            emptyList(),
+            emptyList(),
+            emptyList(),
+            emptyList(),
+            emptyList(),
+            homeCurrency = homeCurrency,
+            zone = zone,
+        )
 
         /**
          * The placeholder until the stored ledger has been read (the state is restoring). It holds
-         * nothing, so its currency is never shown; the restored ledger carries the real one.
+         * nothing, so its currency and zone are never used; the restored ledger carries the real ones.
          */
-        val EMPTY = empty(Currency.USD)
+        val EMPTY = empty(Currency.USD, TimeZone.UTC)
     }
 }

@@ -48,7 +48,7 @@ data class TotalCheck(val kind: TotalKind, val key: String?, val actual: Money, 
 }
 
 /** Months with data: the persona's months, else every month the ledger has a transaction in. */
-fun PipelineState.months(zone: TimeZone = ZONE): List<YearMonth> = fixture?.months?.map { it.month }
+fun PipelineState.months(zone: TimeZone = ledger.zone): List<YearMonth> = fixture?.months?.map { it.month }
     ?: ledger.transactions.map { txn ->
         txn.occurredAt.toLocalDateTime(zone).date.let { YearMonth(it.year, it.month) }
     }.distinct().sorted()
@@ -72,8 +72,6 @@ fun PipelineState.monthReport(month: YearMonth): MonthReport {
     }
     return MonthReport(month, spent, cashFlow, owed, coverage, checks, usesFixtureBalances = gapAnchors.isNotEmpty())
 }
-
-private val ZONE = TimeZone.of("Asia/Kolkata")
 
 private val GAP_TYPES = LedgerSnapshot.GAP_TYPES
 

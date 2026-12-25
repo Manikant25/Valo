@@ -50,7 +50,12 @@ class PersonaReviewTest(private val persona: String) {
             fixture.messages.filter { it.receivedAt < end },
         )
         val reconciled = FixtureLedger.reconcile(inbox, statements.filter { it.periodEnd < today })
-        val resolved = AssistantLedger.resolve(reconciled.ledger, INDIA, FixtureCorrections.oneRulePerMerchant(fixture))
+        val resolved = AssistantLedger.resolve(
+            reconciled.ledger,
+            INDIA,
+            FixtureCorrections.oneRulePerMerchant(fixture),
+            ZONE,
+        )
         val ledger = resolved.ledger
         val snapshot = LedgerSnapshot(
             ledger.instruments,
