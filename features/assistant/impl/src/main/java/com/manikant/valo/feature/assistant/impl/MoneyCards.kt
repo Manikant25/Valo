@@ -37,6 +37,7 @@ internal object MoneyCards {
             total = Shown(total, currency),
             creditBalance = json.cardText("total_credit_balance")?.let { Shown(it, currency) },
             accounts = accounts,
+            notConverted = json.cardText(ResultCard.NOT_CONVERTED)?.let { Shown(it, null) },
         )
     }
 

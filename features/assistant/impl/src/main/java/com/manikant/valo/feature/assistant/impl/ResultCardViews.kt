@@ -92,6 +92,7 @@ private fun SpendCard(card: ResultCard.Spend, frame: CardFrame) {
         table = marks.map { TableLine(it.label, it.value) } + TableLine(title, card.total.chartValue()),
         transactions = card.transactions,
         coveragePercent = card.coveragePercent,
+        extra = card.notConverted?.let { { AmountLine(stringResource(R.string.assistant_card_not_converted), it) } },
     ) {
         when {
             marks.isEmpty() -> Unit
