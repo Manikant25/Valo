@@ -43,6 +43,10 @@ import com.manikant.valo.core.designsystem.theme.withTabularFigures
  * Sized to [text]. The roll is drawn in the draw phase from two measured layouts, so a frame
  * redraws without recomposing or measuring again. Under reduced motion it jumps to the new text.
  * Screen readers read [text].
+ *
+ * With [rollIn], the first value rolls in too when the text enters the screen: its digits start
+ * at zero and roll up to [text] (a counter arriving at its value), so a fresh amount reads as
+ * counted rather than pasted.
  */
 @Composable
 fun RollingText(
@@ -50,6 +54,7 @@ fun RollingText(
     modifier: Modifier = Modifier,
     style: TextStyle = ValoTheme.typography.amountMd,
     color: Color = Color.Unspecified,
+    rollIn: Boolean = false,
 ) {
     val motion = ValoTheme.motion
     val measurer = rememberTextMeasurer()
@@ -58,7 +63,7 @@ fun RollingText(
             style.color.takeOrElse { ValoTheme.colors.content.primary }
         },
     )
-    var previous by remember { mutableStateOf(text) }
+    var previous by remember { mutableStateOf(if (rollIn && !motion.reduceMotion) zeroed(text) else text) }
     val progress = remember { Animatable(1f) }
     LaunchedEffect(text) {
         if (text == previous || motion.reduceMotion) {
@@ -117,6 +122,9 @@ private fun splitX(
     // Tabular figures keep the shared prefix the same width in both layouts; if not, roll it all.
     return if (oldLayout.getBoundingBox(shared).left == x) x else 0f
 }
+
+/** [text] with every digit at zero, the same length: where a rolling-in counter starts. */
+internal fun zeroed(text: String): String = text.map { if (it.isDigit()) '0' else it }.joinToString("")
 
 /** A counter's roll: quick enough not to delay reading the new value. */
 private const val ROLL_MILLIS = 650

@@ -35,12 +35,13 @@ internal fun DrawScope.drawValo(
     colors: ValoColors.CharacterColors,
     ringColors: List<Color>,
     shares: List<Float>,
+    limbs: Boolean = true,
 ) {
-    drawShadow(pose, colors)
+    if (limbs) drawShadow(pose, colors)
     translate(top = -pose.lift) {
         rotate(degrees = pose.lean, pivot = GROUND) {
             scale(pose.bodyScale, pivot = GROUND) {
-                if (pose.lying) drawLyingCoin(colors) else drawStandingCoin(pose, colors, ringColors, shares)
+                if (pose.lying) drawLyingCoin(colors) else drawStandingCoin(pose, colors, ringColors, shares, limbs)
             }
         }
     }
@@ -58,14 +59,18 @@ private fun DrawScope.drawStandingCoin(
     colors: ValoColors.CharacterColors,
     ringColors: List<Color>,
     shares: List<Float>,
+    limbs: Boolean,
 ) {
-    drawFeet(colors)
-    if (pose.showsShield) {
-        listOf(Offset(28f, 40f), Offset(72f, 40f)).forEach { drawHand(it, colors) }
-    } else if (!pose.padlock) {
-        val y = lerpF(58f, 40f, pose.armsUp)
-        drawHand(Offset(lerpF(17f, 16f, pose.armsUp), y), colors)
-        if (!pose.chinHand) drawHand(Offset(lerpF(83f, 84f, pose.armsUp), y), colors)
+    if (limbs) {
+        drawFeet(colors)
+        // The hands behind the coin: up for the shield, at the sides (or raised) otherwise.
+        if (pose.showsShield) {
+            listOf(Offset(28f, 40f), Offset(72f, 40f)).forEach { drawHand(it, colors) }
+        } else if (!pose.padlock) {
+            val y = lerpF(58f, 40f, pose.armsUp)
+            drawHand(Offset(lerpF(17f, 16f, pose.armsUp), y), colors)
+            if (!pose.chinHand) drawHand(Offset(lerpF(83f, 84f, pose.armsUp), y), colors)
+        }
     }
     // A flip turns the coin about its vertical axis; at the edge a sliver stays visible.
     val turn = max(abs(cos(pose.flip * PI.toFloat())), MIN_TURN)

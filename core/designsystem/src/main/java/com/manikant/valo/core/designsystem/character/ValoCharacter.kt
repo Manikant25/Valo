@@ -57,6 +57,9 @@ import kotlin.random.Random
  * spending, in the order card, instant transfer, debit, wallet, BNPL, cash, and the rim shows them
  * as a ring of the channels' colours, from the top, clockwise. Empty draws a plain gold rim.
  *
+ * Without [limbs] (#211's empty states, where Valo rests on a disc) it is the coin alone: no
+ * hands, feet or ground shadow; the face, the breathing and the blink stay.
+ *
  * Decorative unless [contentDescription] is given.
  */
 @Composable
@@ -66,6 +69,7 @@ fun ValoCharacter(
     size: Dp = ValoCharacterSize.Companion,
     channelShares: List<Float> = emptyList(),
     contentDescription: String? = null,
+    limbs: Boolean = true,
 ) {
     val motion = ValoTheme.motion
     val reduceMotion = motion.reduceMotion
@@ -83,7 +87,7 @@ fun ValoCharacter(
     Canvas(described.size(size)) {
         val pose = ValoPose.of(mood, clock(), reduceMotion)
         scale(this.size.minDimension / GRID, pivot = Offset.Zero) {
-            drawValo(pose, colors.character, rowColors, channelShares)
+            drawValo(pose, colors.character, rowColors, channelShares, limbs)
         }
     }
 }

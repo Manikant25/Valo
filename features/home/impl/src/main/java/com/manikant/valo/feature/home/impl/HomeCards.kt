@@ -14,6 +14,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,7 +43,6 @@ import com.manikant.valo.core.data.home.SpentSummary
 import com.manikant.valo.core.designsystem.component.Meter
 import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.StatusTone
-import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.ui.money.AmountText
 import com.manikant.valo.core.ui.money.ChannelChip
@@ -58,15 +59,27 @@ internal fun ReallyYoursCard(
     asOfLabel: String,
     modifier: Modifier = Modifier,
 ) {
-    ValoCard(modifier.testTag(REALLY_YOURS_TAG)) {
+    // A tap rolls the amounts in again: a new key gives them a fresh first show.
+    var rolls by remember { mutableIntStateOf(0) }
+    HomeCard(modifier.testTag(REALLY_YOURS_TAG), onTap = { rolls++ }) {
         CardTitle(stringResource(R.string.home_really_yours_title))
-        AmountText(amount = reallyYours.total, style = ValoTheme.typography.displayAmount)
-        Caption(stringResource(R.string.home_really_yours_body, asOfLabel))
+        key(rolls) {
+            AmountText(
+                amount = reallyYours.total,
+                modifier = Modifier.padding(top = ValoTheme.spacing.sm),
+                style = ValoTheme.typography.displayAmount,
+                rolling = true,
+            )
+        }
+        Caption(
+            stringResource(R.string.home_really_yours_body, asOfLabel),
+            Modifier.padding(top = ValoTheme.spacing.xs),
+        )
         Column(
             modifier = Modifier.padding(top = ValoTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
         ) {
-            reallyYours.holdings.forEach { HoldingRow(it) }
+            key(rolls) { reallyYours.holdings.forEach { HoldingRow(it) } }
         }
         if (reallyYours.holdings.any { it.balance != null && !it.exact }) {
             Caption(stringResource(R.string.home_really_yours_estimate), Modifier.padding(top = ValoTheme.spacing.sm))
@@ -109,7 +122,7 @@ private fun HoldingRow(holding: Holding) {
                 color = ValoTheme.colors.content.tertiary,
             )
         } else {
-            AmountText(amount = balance)
+            AmountText(amount = balance, rolling = true)
         }
     }
 }
@@ -120,7 +133,7 @@ private fun SafeToSpendSection(safeToSpend: SafeToSpend) {
         modifier = Modifier
             .testTag(SAFE_TO_SPEND_TAG)
             .semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
     ) {
         Text(
             text = stringResource(R.string.home_safe_title),
@@ -138,7 +151,7 @@ private fun SafeToSpendSection(safeToSpend: SafeToSpend) {
             }
 
             is SafeToSpend.Available -> {
-                AmountText(amount = safeToSpend.today, style = ValoTheme.typography.displayAmount)
+                AmountText(amount = safeToSpend.today, style = ValoTheme.typography.displayAmount, rolling = true)
                 safeToSpend.payday?.let { Caption(stringResource(R.string.home_safe_until_payday, dayAndMonth(it))) }
             }
         }
@@ -149,19 +162,28 @@ private fun SafeToSpendSection(safeToSpend: SafeToSpend) {
 @Composable
 internal fun SpentCard(snapshot: HomeSnapshot, onOpenCoverage: () -> Unit, modifier: Modifier = Modifier) {
     val spent: SpentSummary = snapshot.spent
-    ValoCard(modifier.testTag(SPENT_TAG)) {
+    HomeCard(modifier.testTag(SPENT_TAG)) {
         val title = if (snapshot.isCurrentMonth) {
             stringResource(R.string.home_spent_title_current)
         } else {
             stringResource(R.string.home_spent_title_past, monthName(snapshot.period.start))
         }
         CardTitle(title)
-        AmountText(amount = spent.total, style = ValoTheme.typography.amountLg)
-        Caption(pluralStringResource(R.plurals.home_spent_count, spent.transactionCount, spent.transactionCount))
+        AmountText(
+            amount = spent.total,
+            modifier = Modifier.padding(top = ValoTheme.spacing.xs),
+            style = ValoTheme.typography.amountLg,
+            rolling = true,
+        )
+        Caption(
+            pluralStringResource(R.plurals.home_spent_count, spent.transactionCount, spent.transactionCount),
+            Modifier.padding(top = ValoTheme.spacing.xs),
+        )
         if (spent.byChannel.isNotEmpty()) {
             MoneyBar(
                 segments = spent.byChannel.map { MoneyBarSegment(it.channel.moneyChannel, it.amount) },
                 modifier = Modifier.padding(top = ValoTheme.spacing.lg),
+                animateIn = true,
             )
         }
         HorizontalDivider(
@@ -191,13 +213,12 @@ private fun CoverageMeter(coverage: CoverageSummary, onOpen: () -> Unit) {
         )
         Meter(
             fraction = coverage.percent / PERCENT,
-            color = if (coverage.percent >=
-                GOOD_COVERAGE
-            ) {
+            color = if (coverage.percent >= GOOD_COVERAGE) {
                 ValoTheme.colors.status.positive
             } else {
                 ValoTheme.colors.status.caution
             },
+            animateFill = true,
         )
         if (!coverage.unexplained.isZero) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -207,7 +228,7 @@ private fun CoverageMeter(coverage: CoverageSummary, onOpen: () -> Unit) {
                     style = ValoTheme.typography.bodyMd,
                     color = ValoTheme.colors.content.secondary,
                 )
-                AmountText(amount = coverage.unexplained)
+                AmountText(amount = coverage.unexplained, rolling = true)
             }
         }
     }
@@ -219,12 +240,20 @@ private fun CoverageMeter(coverage: CoverageSummary, onOpen: () -> Unit) {
  * shown; the picture draws the card without the button.
  */
 @Composable
-internal fun CategoriesCard(spent: SpentSummary, modifier: Modifier = Modifier, shareable: Boolean = false) {
+internal fun CategoriesCard(
+    spent: SpentSummary,
+    modifier: Modifier = Modifier,
+    shareable: Boolean = false,
+    inPicture: Boolean = false,
+) {
     var sharing by remember { mutableStateOf(false) }
     if (sharing) {
-        ShareChartSheet(onDismiss = { sharing = false }) { CategoriesCard(spent, Modifier.fillMaxWidth()) }
+        ShareChartSheet(onDismiss = { sharing = false }) {
+            CategoriesCard(spent, Modifier.fillMaxWidth(), inPicture = true)
+        }
     }
-    ValoCard(modifier.testTag(CATEGORIES_TAG)) {
+    // The shared picture is a still: no press, and the meters drawn full from the first frame.
+    HomeCard(modifier.testTag(CATEGORIES_TAG), pressable = !inPicture) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             CardTitle(stringResource(R.string.home_categories_title), Modifier.weight(1f))
             if (shareable && spent.byCategory.isNotEmpty()) {
@@ -250,6 +279,7 @@ internal fun CategoriesCard(spent: SpentSummary, modifier: Modifier = Modifier, 
                     name = categoryName(category.categoryId),
                     amount = category.amount,
                     fraction = category.amount.minor.toFloat() / largest,
+                    animate = !inPicture,
                 )
             }
             if (rest.isNotEmpty()) {
@@ -257,6 +287,7 @@ internal fun CategoriesCard(spent: SpentSummary, modifier: Modifier = Modifier, 
                     name = pluralStringResource(R.plurals.home_categories_rest, rest.size, rest.size),
                     amount = rest.map { it.amount }.sum(spent.total.currency),
                     fraction = null,
+                    animate = !inPicture,
                 )
             }
         }
@@ -264,7 +295,7 @@ internal fun CategoriesCard(spent: SpentSummary, modifier: Modifier = Modifier, 
 }
 
 @Composable
-private fun CategoryRow(name: String, amount: Money, fraction: Float?) {
+private fun CategoryRow(name: String, amount: Money, fraction: Float?, animate: Boolean) {
     Column(
         modifier = Modifier.semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
@@ -279,7 +310,12 @@ private fun CategoryRow(name: String, amount: Money, fraction: Float?) {
             AmountText(amount = amount)
         }
         if (fraction != null) {
-            Meter(fraction = fraction, color = ValoTheme.colors.brand.ink, thickness = CATEGORY_METER)
+            Meter(
+                fraction = fraction,
+                color = ValoTheme.colors.brand.ink,
+                thickness = CATEGORY_METER,
+                animateFill = animate,
+            )
         }
     }
 }
@@ -287,13 +323,19 @@ private fun CategoryRow(name: String, amount: Money, fraction: Float?) {
 /** Each card and BNPL account with what it is owed and its bill; the nearest due date stands out (H-01 §4). */
 @Composable
 internal fun OwedCard(owed: OwedSummary, modifier: Modifier = Modifier) {
-    ValoCard(modifier.testTag(OWED_TAG)) {
+    HomeCard(modifier.testTag(OWED_TAG)) {
         CardTitle(stringResource(R.string.home_owed_title))
         if (owed.accounts.isEmpty()) {
             Caption(stringResource(R.string.home_owed_none))
-            return@ValoCard
+            return@HomeCard
         }
-        AmountText(amount = owed.total, style = ValoTheme.typography.amountLg, color = ValoTheme.colors.money.owed)
+        AmountText(
+            amount = owed.total,
+            modifier = Modifier.padding(top = ValoTheme.spacing.xs),
+            style = ValoTheme.typography.amountLg,
+            color = ValoTheme.colors.money.owed,
+            rolling = true,
+        )
         val nearest = owed.nearestDue
         Column(
             modifier = Modifier.padding(top = ValoTheme.spacing.md),

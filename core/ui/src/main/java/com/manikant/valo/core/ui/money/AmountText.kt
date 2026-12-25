@@ -34,6 +34,9 @@ import com.manikant.valo.core.designsystem.component.AmountText as FormattedAmou
  * Colours come from the `money.*` roles only: debit is `money.debit` (never red), credit
  * `money.credit`, a transfer `money.transfer` with "(not counted)". [AmountKind.Neutral] uses the
  * surrounding content colour.
+ *
+ * With [rolling], the amount rolls in from zero when it first shows and rolls to a new value
+ * when it changes (#211); masked amounts never roll.
  */
 @Composable
 fun AmountText(
@@ -45,6 +48,7 @@ fun AmountText(
     color: Color = kind.color(),
     hidden: Boolean = LocalPrivacyMode.current,
     numbering: NumberingStyle = LocalNumberingStyle.current,
+    rolling: Boolean = false,
 ) {
     val formatted = remember(amount, kind, compact, numbering) { MoneyFormat.format(amount, numbering, kind, compact) }
     val words = remember(amount, numbering) { AmountWords.spoken(amount, numbering) }
@@ -67,6 +71,7 @@ fun AmountText(
         color = color,
         style = style,
         hidden = hidden,
+        rolling = rolling,
     )
 }
 

@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -26,19 +27,21 @@ import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.home.CoverageSummary
 import com.manikant.valo.core.data.home.UnexplainedItem
 import com.manikant.valo.core.designsystem.component.EmptyState
+import com.manikant.valo.core.designsystem.component.EmptyStateArt
 import com.manikant.valo.core.designsystem.component.Meter
 import com.manikant.valo.core.designsystem.component.SkeletonCard
 import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.ValoScaffold
+import com.manikant.valo.core.designsystem.motion.RollingText
+import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.ui.money.AmountText
 import com.manikant.valo.core.ui.money.color
 import com.manikant.valo.feature.home.impl.Caption
-import com.manikant.valo.feature.home.impl.CardTitle
 import com.manikant.valo.feature.home.impl.HomePreviewData
 import com.manikant.valo.feature.home.impl.R
 import com.manikant.valo.feature.home.impl.displayName
@@ -67,11 +70,12 @@ internal fun CoverageScreen(state: CoverageUiState, onBack: () -> Unit, modifier
             verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),
         ) {
             when (state) {
-                CoverageUiState.Loading -> repeat(2) { SkeletonCard(Modifier.fillMaxWidth(), lines = 3) }
+                CoverageUiState.Loading -> repeat(2) { SkeletonCard(Modifier.fillMaxWidth().riseIn(it), lines = 3) }
 
                 CoverageUiState.Empty -> EmptyState(
                     title = stringResource(R.string.home_empty_title),
                     body = stringResource(R.string.home_empty_body),
+                    art = EmptyStateArt.ValoOnDisc,
                 )
 
                 is CoverageUiState.Ready -> CoverageContent(state.coverage)
@@ -82,12 +86,23 @@ internal fun CoverageScreen(state: CoverageUiState, onBack: () -> Unit, modifier
 
 @Composable
 private fun CoverageContent(coverage: CoverageSummary) {
-    ValoCard(Modifier.fillMaxWidth()) {
-        CardTitle(stringResource(R.string.coverage_headline, coverage.percent))
+    // Everything rises in, in reading order; the meter fills while the numbers roll (#211).
+    ValoCard(Modifier.fillMaxWidth().riseIn(0)) {
+        // The headline counts up with the meter; screen readers hear the final words.
+        RollingText(
+            text = stringResource(R.string.coverage_headline, coverage.percent),
+            modifier = Modifier
+                .padding(bottom = ValoTheme.spacing.xs)
+                .semantics { heading() },
+            style = ValoTheme.typography.titleMd,
+            color = ValoTheme.colors.content.primary,
+            rollIn = true,
+        )
         Meter(
             fraction = coverage.percent / PERCENT,
-            modifier = Modifier.padding(vertical = ValoTheme.spacing.sm),
+            modifier = Modifier.padding(top = ValoTheme.spacing.md, bottom = ValoTheme.spacing.sm),
             color = ValoTheme.colors.status.positive,
+            animateFill = true,
         )
         AmountRow(stringResource(R.string.coverage_spent), coverage.spent)
         AmountRow(stringResource(R.string.coverage_unexplained), coverage.unexplained)
@@ -96,18 +111,21 @@ private fun CoverageContent(coverage: CoverageSummary) {
         EmptyState(
             title = stringResource(R.string.coverage_none_title),
             body = stringResource(R.string.coverage_none_body),
+            art = EmptyStateArt.ValoOnDisc,
         )
         return
     }
-    Caption(stringResource(R.string.coverage_body))
-    coverage.unexplainedItems.forEach { UnexplainedCard(it) }
-    if (!coverage.exact) Caption(stringResource(R.string.coverage_estimate_body))
+    Caption(stringResource(R.string.coverage_body), Modifier.riseIn(1))
+    coverage.unexplainedItems.forEachIndexed { i, item -> UnexplainedCard(item, Modifier.riseIn(2 + i)) }
+    if (!coverage.exact) {
+        Caption(stringResource(R.string.coverage_estimate_body), Modifier.riseIn(2 + coverage.unexplainedItems.size))
+    }
 }
 
 @Composable
-private fun UnexplainedCard(item: UnexplainedItem) {
+private fun UnexplainedCard(item: UnexplainedItem, modifier: Modifier = Modifier) {
     ValoCard(
-        Modifier
+        modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {},
     ) {
@@ -128,7 +146,7 @@ private fun UnexplainedCard(item: UnexplainedItem) {
                 style = ValoTheme.typography.titleSm,
                 color = ValoTheme.colors.content.primary,
             )
-            AmountText(amount = item.unexplained, style = ValoTheme.typography.amountLg)
+            AmountText(amount = item.unexplained, style = ValoTheme.typography.amountLg, rolling = true)
         }
         Column(
             modifier = Modifier.padding(top = ValoTheme.spacing.sm),
@@ -144,16 +162,18 @@ private fun UnexplainedCard(item: UnexplainedItem) {
 @Composable
 private fun AmountRow(label: String, amount: Money) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = ValoTheme.spacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
             modifier = Modifier.weight(1f),
-            style = ValoTheme.typography.bodyMd,
+            style = ValoTheme.typography.bodyLg,
             color = ValoTheme.colors.content.secondary,
         )
-        AmountText(amount = amount)
+        AmountText(amount = amount, rolling = true)
     }
 }
 

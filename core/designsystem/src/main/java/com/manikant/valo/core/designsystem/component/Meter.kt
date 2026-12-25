@@ -1,5 +1,7 @@
 package com.manikant.valo.core.designsystem.component
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,8 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -25,6 +32,11 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
  * A horizontal meter: [fraction] (0–1) of the track filled with [color]. Used for coverage and for
  * each category's share. Screen readers hear it as a progress value; put the words next to it,
  * since a meter is never the only way to read a number (APP_SPEC §10.8).
+ *
+ * With [animateFill], the fill grows from empty to [fraction] when the meter first shows, and
+ * glides to a new fraction when it changes. The width is read in the draw phase, so a frame
+ * redraws the meter without recomposing or measuring. Under reduced motion it is simply full to
+ * its value. Screen readers always hear the final value.
  */
 @Composable
 fun Meter(
@@ -33,16 +45,20 @@ fun Meter(
     color: Color = ValoTheme.colors.accent.primary,
     trackColor: Color = ValoTheme.colors.surface.quiet,
     thickness: Dp = DEFAULT_THICKNESS,
+    animateFill: Boolean = false,
 ) {
     val filled = fraction.coerceIn(0f, 1f)
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(thickness)
-            .clip(ValoTheme.shapes.full)
-            .background(trackColor)
-            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(filled, 0f..1f) },
-    ) {
+    val track = modifier
+        .fillMaxWidth()
+        .height(thickness)
+        .clip(ValoTheme.shapes.full)
+        .background(trackColor)
+        .semantics { progressBarRangeInfo = ProgressBarRangeInfo(filled, 0f..1f) }
+    if (animateFill) {
+        AnimatedFill(filled, color, track)
+        return
+    }
+    Box(track) {
         if (filled > 0f) {
             Box(
                 Modifier
@@ -55,6 +71,30 @@ fun Meter(
     }
 }
 
+/** The fill drawn as a rounded bar [filled] of the width, growing from empty on first show. */
+@Composable
+private fun AnimatedFill(filled: Float, color: Color, track: Modifier) {
+    val motion = ValoTheme.motion
+    val progress = remember { Animatable(if (motion.reduceMotion) filled else 0f) }
+    LaunchedEffect(filled, motion.reduceMotion) {
+        if (motion.reduceMotion) {
+            progress.snapTo(filled)
+        } else {
+            progress.animateTo(filled, tween(FILL_MILLIS, easing = motion.emphasizedDecelerateEasing))
+        }
+    }
+    Box(
+        track.drawBehind {
+            val width = size.width * progress.value
+            if (width > 0f) {
+                drawRoundRect(color, size = Size(width, size.height), cornerRadius = CornerRadius(size.height / 2))
+            }
+        },
+    )
+}
+
+/** Long enough to read as filling, short enough to be done before the eye moves on. */
+private const val FILL_MILLIS = 900
 private val DEFAULT_THICKNESS = 8.dp
 
 @ValoPreviews
