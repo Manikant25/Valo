@@ -348,4 +348,100 @@ class CsvStatementParserTest {
         assertEquals(inr(200_00), statement.openingBalance)
         assertEquals(inr(500_00), statement.closingBalance)
     }
+
+    // QA-12 (#243): balance-label rows in amount columns, and files cut short.
+
+    @Test
+    fun `an opening balance printed in the Credit column is the opening balance, not income`() {
+        val csv = """
+            Date,Description,Debit,Credit,Balance
+            01/11/2026,Opening Balance,,50000.00,50000.00
+            03/11/2026,KESTREL MART,1200.00,,48800.00
+        """.trimIndent()
+        val statement = imported(CsvStatementParser.parse(csv))
+
+        assertEquals(inr(50_000_00), statement.openingBalance)
+        assertEquals(inr(48_800_00), statement.closingBalance)
+        assertEquals(listOf("KESTREL MART"), statement.lines.map { it.description })
+        assertEquals(LocalDate(2026, 11, 1), statement.periodStart)
+    }
+
+    @Test
+    fun `without a balance column the balance rows' amounts are the printed balances`() {
+        val csv = """
+            Date,Description,Debit,Credit
+            01/11/2026,Opening Balance,,50000.00
+            03/11/2026,KESTREL MART,1200.00,
+            30/11/2026,Closing Balance,,48800.00
+        """.trimIndent()
+        val statement = imported(CsvStatementParser.parse(csv))
+
+        assertEquals(inr(50_000_00), statement.openingBalance)
+        assertEquals(inr(48_800_00), statement.closingBalance)
+        assertEquals(1, statement.lines.size)
+        assertEquals(Direction.DEBIT, statement.lines.single().direction)
+    }
+
+    @Test
+    fun `a card's total amount due in the Debit column is its closing balance, not a spend`() {
+        val csv = """
+            Date,Description,Debit,Credit
+            01/11/2026,Previous Balance,3000.00,
+            05/11/2026,ZENORA BOOKS,450.00,
+            10/11/2026,PAYMENT RECEIVED - THANK YOU,,3000.00
+            30/11/2026,Total Amount Due,12450.00,
+        """.trimIndent()
+        val options = StatementImportOptions(balanceSemantics = BalanceSemantics.OWED)
+
+        // The due amount doesn't follow from the lines: the file is wrong, so nothing is imported.
+        assertTrue(problem(CsvStatementParser.parse(csv, options = options)) is StatementProblem.DoesNotBalance)
+
+        val statement = imported(CsvStatementParser.parse(csv.replace("12450.00", "450.00"), options = options))
+        assertEquals(inr(-3_000_00), statement.openingBalance)
+        assertEquals(inr(-450_00), statement.closingBalance)
+        assertEquals(listOf("ZENORA BOOKS", "PAYMENT RECEIVED - THANK YOU"), statement.lines.map { it.description })
+    }
+
+    @Test
+    fun `an unreadable amount on a balance row is reported`() {
+        val csv = """
+            Date,Description,Debit,Credit
+            01/11/2026,Opening Balance,,50000.00
+            03/11/2026,KESTREL MART,1200.00,
+            30/11/2026,Closing Balance,,48 8OO
+        """.trimIndent()
+        assertEquals(StatementProblem.BadAmount(4, "Credit", "48 8OO"), problem(CsvStatementParser.parse(csv)))
+    }
+
+    @Test
+    fun `a file cut short in its last row is rejected, not imported with a shortened amount`() {
+        // "2000.00,,46000.00" cut after "20": imported, the rent would have been 20.
+        val csv = """
+            Date,Description,Debit,Credit,Balance
+            01/11/2026,Opening Balance,,,50000.00
+            02/11/2026,KESTREL MART,2000.00,,48000.00
+            04/11/2026,ZENORA RENT,20
+        """.trimIndent()
+        assertEquals(StatementProblem.CutShort(row = 4), problem(CsvStatementParser.parse(csv)))
+    }
+
+    @Test
+    fun `a file cut short inside a quoted amount is rejected`() {
+        val cut = bankCsv.substringBefore("\"25,000\"") + "\"25,0"
+        assertEquals(StatementProblem.CutShort(row = 8), problem(CsvStatementParser.parse(cut, bankFormat)))
+    }
+
+    @Test
+    fun `rows after the last running balance need a printed closing balance`() {
+        val csv = """
+            Date,Description,Debit,Credit,Balance
+            01/11/2026,Opening Balance,,,50000.00
+            02/11/2026,KESTREL MART,1000.00,,49000.00
+            04/11/2026,ZENORA RENT,20,,
+        """.trimIndent()
+        assertEquals(StatementProblem.Unchecked(row = 4), problem(CsvStatementParser.parse(csv)))
+
+        val withClosing = "$csv\n30/11/2026,Closing Balance,,,48980.00"
+        assertEquals(inr(48_980_00), imported(CsvStatementParser.parse(withClosing)).closingBalance)
+    }
 }

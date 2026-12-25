@@ -10,7 +10,13 @@ package com.manikant.valo.capture.statements.csv
  */
 internal object CsvReader {
 
-    fun read(text: String, delimiter: Char = ','): List<List<String>> = Tokenizer(text, delimiter).records()
+    fun read(text: String, delimiter: Char = ','): List<List<String>> = readChecked(text, delimiter).records
+
+    /** The records, and whether the text ended inside a quoted field. */
+    fun readChecked(text: String, delimiter: Char = ','): CsvRecords {
+        val tokenizer = Tokenizer(text, delimiter)
+        return CsvRecords(tokenizer.records(), tokenizer.endedInsideQuotes)
+    }
 
     private class Tokenizer(private val text: String, private val delimiter: Char) {
         private val records = mutableListOf<List<String>>()
@@ -18,6 +24,10 @@ internal object CsvReader {
         private val field = StringBuilder()
         private var fieldStarted = false
         private var i = if (text.startsWith(BYTE_ORDER_MARK)) 1 else 0
+
+        /** The text ended before a quoted field's closing quote. */
+        var endedInsideQuotes = false
+            private set
 
         fun records(): List<List<String>> {
             while (i < text.length) {
@@ -39,6 +49,7 @@ internal object CsvReader {
                     else -> return
                 }
             }
+            endedInsideQuotes = true
         }
 
         /** One character outside quotes. */
@@ -76,3 +87,9 @@ internal object CsvReader {
     private const val QUOTE = '"'
     private val BYTE_ORDER_MARK = Char(0xFEFF)
 }
+
+/**
+ * A CSV file's records. [endsInsideQuotes]: the text ended before a quoted field's closing quote,
+ * so the file was cut short (a download that stopped) or a stray quote swallowed the records after it.
+ */
+internal class CsvRecords(val records: List<List<String>>, val endsInsideQuotes: Boolean)

@@ -222,11 +222,20 @@ internal class PipelineSession(
         updateTrace(itemId) { it.copy(outcome = MessageOutcome.DISMISSED) }
     }
 
-    /** Adds [statement], replacing an earlier import of the same file. */
-    fun addStatement(statement: PendingStatement) {
+    /** Adds [statement], replacing an earlier import of the same file, which it returns. */
+    fun addStatement(statement: PendingStatement): PendingStatement? {
+        val earlier = statements.firstOrNull { it.statement.id == statement.statement.id }
         statements.removeAll { it.statement.id == statement.statement.id }
         statements += statement
         if (kind == SessionKind.REAL) unsavedStatements += statement
+        return earlier
+    }
+
+    /** Takes back [statement], added by [addStatement], and puts back the [earlier] import it replaced. */
+    fun undoStatement(statement: PendingStatement, earlier: PendingStatement?) {
+        statements.remove(statement)
+        unsavedStatements.remove(statement)
+        earlier?.let { statements += it }
     }
 
     private fun updateTrace(messageId: String, change: (MessageTrace) -> MessageTrace) {

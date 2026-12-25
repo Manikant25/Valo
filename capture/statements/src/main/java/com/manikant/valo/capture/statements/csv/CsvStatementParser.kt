@@ -23,13 +23,15 @@ import kotlinx.datetime.LocalDate
  *   text); the table ends at the first row whose date cell isn't a date (totals, footers). A
  *   transaction-like row after that rejects the file instead of being dropped silently.
  * - **Balance rows:** a row whose description is a balance label (`OPENING BALANCE`,
- *   `Balance B/F`, `CLOSING BALANCE`…) and that has no amount gives the printed opening or closing
- *   balance and its date starts or ends the period. It is not a line.
+ *   `Balance B/F`, `CLOSING BALANCE`, `Total Amount Due`…) gives the printed opening or closing
+ *   balance, from its balance cell or else its amount, and its date starts or ends the period. It
+ *   is never a line, even with an amount in the Debit or Credit column.
  * - **Amounts:** integer arithmetic only, through [MoneyParser]: Indian or international grouping,
  *   `Dr`/`Cr` markers, signs or accounting parentheses. Card and BNPL balances are read as owed
  *   ([BalanceSemantics.OWED]).
  * - **Checks:** see [StatementAssembler]: running balance, printed balances, and opening + credits −
- *   debits = closing.
+ *   debits = closing. A file cut short (its last row missing the cells it maps, or a quote never
+ *   closed) is rejected: the cut may have shortened an amount.
  *
  * Ids are content hashes: the statement's from the file text, each line's from its fields.
  */
@@ -41,8 +43,10 @@ object CsvStatementParser {
         format: CsvStatementFormat? = null,
         options: StatementImportOptions = StatementImportOptions(),
     ): StatementImportResult = try {
-        val records = CsvReader.read(csv, format?.delimiter ?: ',')
+        val file = CsvReader.readChecked(csv, format?.delimiter ?: ',')
+        val records = file.records
         val resolved = format ?: detect(records) ?: reject(StatementProblem.HeaderNotFound(emptyList()))
+        if (file.endsInsideQuotes) reject(StatementProblem.CutShort(records.size))
         StatementImportResult.Imported(read(records, resolved, options, statementId = Sha256.hex(csv)))
     } catch (rejection: StatementRejection) {
         StatementImportResult.Rejected(rejection.problem)
@@ -65,6 +69,8 @@ object CsvStatementParser {
         val columns = records[headerIndex].withIndex().associate { (i, name) -> normalizeColumn(name) to i }
         val rowReader = CsvRowReader(format, columns, options.currency, options.balanceSemantics)
         val table = readRows(records, headerIndex, format, rowReader)
+        val last = records.lastIndex
+        if (last > headerIndex && rowReader.cutShort(records[last])) reject(StatementProblem.CutShort(last + 1))
         return StatementAssembler.assemble(table.rows, table.printed, options, statementId)
     }
 

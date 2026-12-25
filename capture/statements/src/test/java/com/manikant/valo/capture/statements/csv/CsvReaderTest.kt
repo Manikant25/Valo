@@ -1,6 +1,8 @@
 package com.manikant.valo.capture.statements.csv
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CsvReaderTest {
@@ -46,5 +48,11 @@ class CsvReaderTest {
     @Test
     fun `is lenient with stray quotes`() {
         assertEquals(listOf(listOf("5\" pipe", "ab")), read("5' pipe,'a'b"))
+    }
+
+    @Test
+    fun `tells when the text ends inside a quoted field`() {
+        assertFalse(CsvReader.readChecked("a,'1,000.00'\n".replace('\'', '"')).endsInsideQuotes)
+        assertTrue(CsvReader.readChecked("a,'1,0".replace('\'', '"')).endsInsideQuotes)
     }
 }

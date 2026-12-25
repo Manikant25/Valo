@@ -53,6 +53,18 @@ sealed interface StatementProblem {
     /** A transaction-like row after the table had ended (a row whose date cell wasn't a date). */
     data class RowAfterTable(val row: Int) : StatementProblem
 
+    /**
+     * The file ends in the middle of a row (at [row]): a cell is cut off, or a quote is never
+     * closed. An amount cut short ("2,0" of "2,000.00") would import as the wrong amount.
+     */
+    data class CutShort(val row: Int) : StatementProblem
+
+    /**
+     * Rows after the last running balance (from [row] on) that no printed closing balance checks:
+     * a misread or missing amount there would go unnoticed.
+     */
+    data class Unchecked(val row: Int) : StatementProblem
+
     /** The running balance doesn't follow from the amounts in either row order. */
     data class RunningBalanceBroken(val row: Int) : StatementProblem
 
