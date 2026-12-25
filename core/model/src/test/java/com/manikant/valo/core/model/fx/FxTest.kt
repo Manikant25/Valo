@@ -139,4 +139,20 @@ class FxTest {
         val wrong = FxRateSource { _, _, on -> FxRate.parse(eur, inr, on, "90") }
         assertThrows(IllegalStateException::class.java) { FxConverter(inr, wrong).toHome(Money(1, usd), day) }
     }
+
+    @Test
+    fun aLedgerTakesTheDayItsCardBilledThenReferenceRatesThenTheNearestBilledDay() {
+        val billedDay = LocalDate(2026, 3, 3)
+        val billed = listOf(FxRate.parse(usd, inr, billedDay, "84.2"))
+        val reference = FxRateTable(
+            listOf(FxRate.parse(usd, inr, billedDay, "84"), FxRate.parse(usd, inr, LocalDate(2026, 3, 5), "84.5")),
+        )
+        val rates = LedgerRates(billed, reference)
+        assertEquals(FxRate.parse(usd, inr, billedDay, "84.2"), rates.rate(usd, inr, billedDay))
+        assertEquals(FxRate.parse(usd, inr, LocalDate(2026, 3, 5), "84.5"), rates.rate(usd, inr, LocalDate(2026, 3, 6)))
+        val alone = LedgerRates(billed)
+        assertEquals(FxRate.parse(usd, inr, billedDay, "84.2"), alone.rate(usd, inr, LocalDate(2026, 3, 9)))
+        assertNull(alone.rate(usd, inr, LocalDate(2026, 3, 11)))
+        assertNull(alone.rate(eur, inr, billedDay))
+    }
 }
