@@ -31,6 +31,7 @@ import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -108,12 +109,15 @@ internal fun DeleteEverythingScreen(
             if (busy) {
                 Working(stringResource(R.string.delete_deleting))
             } else {
+                // Plain and serious: this button only leads to the final question, so it ticks;
+                // the confirm haptic belongs to the dialog's Delete.
                 ValoButton(
                     onClick = {
                         problem = null
                         reauthenticator.guard(promptTitle, onExplain = { problem = it }, haptics) { confirming = true }
                     },
                     enabled = typed.trim() == DELETE_CONFIRM_WORD,
+                    haptic = ValoHapticEvent.Tick,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError,
@@ -126,6 +130,7 @@ internal fun DeleteEverythingScreen(
     if (confirming) {
         FinalConfirmation(
             onConfirm = {
+                haptics.perform(ValoHapticEvent.Confirm)
                 confirming = false
                 onDelete(typed)
             },

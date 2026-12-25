@@ -26,11 +26,15 @@ import com.manikant.valo.core.data.portability.ExportRange
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoButton
+import com.manikant.valo.core.designsystem.component.ValoProgressButton
 import com.manikant.valo.core.designsystem.component.ValoScaffold
+import com.manikant.valo.core.designsystem.component.rememberValoButtonPhase
+import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.feature.settings.impl.R
+import com.manikant.valo.feature.settings.impl.withTick
 import org.koin.compose.viewmodel.koinViewModel
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -72,68 +76,97 @@ internal fun ExportScreen(
         modifier = modifier.testTag(EXPORT_TEST_TAG),
     ) { padding ->
         FormColumn(Modifier.padding(padding)) {
-            Text(stringResource(R.string.export_intro), style = ValoTheme.typography.bodyMd)
+            // Each part rises in after the one before it.
+            var rise = 0
+            Text(
+                stringResource(R.string.export_intro),
+                style = ValoTheme.typography.bodyMd,
+                modifier = Modifier.riseIn(rise++),
+            )
             Caption(stringResource(R.string.export_range))
-            Row(horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
-                RANGES.forEach { (value, label) ->
-                    FilterChip(selected = range == value, onClick = {
-                        range = value
-                    }, label = { Text(stringResource(label)) })
-                }
-            }
+            RangeChips(range, Modifier.riseIn(rise++)) { range = it }
             OptionSwitch(
                 stringResource(R.string.export_transfers),
                 stringResource(R.string.export_transfers_body),
                 transfers,
+                Modifier.riseIn(rise++),
             ) {
                 transfers = it
             }
-            OptionSwitch(stringResource(R.string.export_notes), null, notes) { notes = it }
+            OptionSwitch(stringResource(R.string.export_notes), null, notes, Modifier.riseIn(rise++)) { notes = it }
             Banner(
                 title = stringResource(R.string.export_warning_title),
                 message = stringResource(R.string.export_warning),
                 tone = StatusTone.Caution,
+                modifier = Modifier.riseIn(rise++),
             )
-            when (state) {
-                ExportState.Exporting -> Working(stringResource(R.string.export_exporting))
-
-                is ExportState.Exported -> Banner(
-                    title = stringResource(R.string.export_done_title),
-                    message = stringResource(
-                        R.string.export_done,
-                        NumberFormat.getIntegerInstance().format(state.transactions),
-                    ),
-                    tone = StatusTone.Positive,
-                    onDismiss = onDismissResult,
-                )
-
-                ExportState.Failed -> Banner(
-                    message = stringResource(R.string.export_failed),
-                    tone = StatusTone.Critical,
-                    onDismiss = onDismissResult,
-                )
-
-                ExportState.Idle -> Unit
-            }
-            ValoButton(
+            ExportResult(state, onDismissResult)
+            ValoProgressButton(
                 onClick = {
                     onExport(ExportOptions(range = range, includeTransfers = transfers, includeNotes = notes))
                 },
-                enabled = state != ExportState.Exporting,
-                modifier = Modifier.fillMaxWidth().testTag(EXPORT_SAVE_TAG),
-            ) { Text(stringResource(R.string.export_save)) }
+                phase = rememberValoButtonPhase(
+                    busy = state == ExportState.Exporting,
+                    succeeded = state is ExportState.Exported,
+                ),
+                label = stringResource(R.string.export_save),
+                busyLabel = stringResource(R.string.export_exporting),
+                doneLabel = stringResource(R.string.export_done_title),
+                modifier = Modifier.fillMaxWidth().riseIn(rise++).testTag(EXPORT_SAVE_TAG),
+            )
         }
     }
 }
 
 @Composable
-private fun OptionSwitch(title: String, body: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun RangeChips(range: ExportRange, modifier: Modifier = Modifier, onPick: (ExportRange) -> Unit) {
+    val pick = withTick(onPick)
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
+        RANGES.forEach { (value, label) ->
+            FilterChip(selected = range == value, onClick = { pick(value) }, label = { Text(stringResource(label)) })
+        }
+    }
+}
+
+/** How the last export went. Exporting itself shows on the button: a spinner beside "Exporting…". */
+@Composable
+private fun ExportResult(state: ExportState, onDismiss: () -> Unit) {
+    RejectOnFailure(failed = state == ExportState.Failed)
+    when (state) {
+        is ExportState.Exported -> Banner(
+            title = stringResource(R.string.export_done_title),
+            message = stringResource(
+                R.string.export_done,
+                NumberFormat.getIntegerInstance().format(state.transactions),
+            ),
+            tone = StatusTone.Positive,
+            onDismiss = onDismiss,
+        )
+
+        ExportState.Failed -> Banner(
+            message = stringResource(R.string.export_failed),
+            tone = StatusTone.Critical,
+            onDismiss = onDismiss,
+        )
+
+        ExportState.Exporting, ExportState.Idle -> Unit
+    }
+}
+
+@Composable
+private fun OptionSwitch(
+    title: String,
+    body: String?,
+    checked: Boolean,
+    modifier: Modifier = Modifier,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = ValoTheme.typography.bodyMd)
             if (body != null) Caption(body)
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, onCheckedChange = withTick(onChange))
     }
 }
 

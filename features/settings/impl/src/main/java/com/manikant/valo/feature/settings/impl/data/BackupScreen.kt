@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,11 +33,18 @@ import com.manikant.valo.core.data.portability.BackupSummary
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoButton
+import com.manikant.valo.core.designsystem.component.ValoProgressButton
 import com.manikant.valo.core.designsystem.component.ValoScaffold
+import com.manikant.valo.core.designsystem.component.rememberValoButtonPhase
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.feature.settings.impl.R
+import com.manikant.valo.feature.settings.impl.rememberPrevious
+import com.manikant.valo.feature.settings.impl.withTick
 import org.koin.compose.viewmodel.koinViewModel
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -83,53 +91,84 @@ internal fun BackupScreen(
         modifier = modifier.testTag(BACKUP_TEST_TAG),
     ) { padding ->
         FormColumn(Modifier.padding(padding)) {
-            Text(stringResource(R.string.backup_intro), style = ValoTheme.typography.bodyMd)
-            PassphraseField(first, { first = it }, stringResource(R.string.backup_passphrase), BACKUP_PASSPHRASE_TAG)
+            // Each part rises in after the one before it.
+            var rise = 0
+            Text(
+                stringResource(R.string.backup_intro),
+                style = ValoTheme.typography.bodyMd,
+                modifier = Modifier.riseIn(rise++),
+            )
+            PassphraseField(
+                value = first,
+                onValueChange = { first = it },
+                label = stringResource(R.string.backup_passphrase),
+                tag = BACKUP_PASSPHRASE_TAG,
+                modifier = Modifier.riseIn(rise++),
+            )
             Caption(stringResource(R.string.backup_passphrase_hint, MIN_PASSPHRASE_LENGTH))
             PassphraseField(
                 value = second,
                 onValueChange = { second = it },
                 label = stringResource(R.string.backup_passphrase_again),
                 tag = BACKUP_PASSPHRASE_AGAIN_TAG,
+                modifier = Modifier.riseIn(rise++),
                 isError = second.isNotEmpty() && !matches,
             )
             if (second.isNotEmpty() && !matches) Caption(stringResource(R.string.backup_passphrase_mismatch))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.backup_include_chat), style = ValoTheme.typography.bodyMd)
-                    Caption(stringResource(R.string.backup_include_chat_body))
-                }
-                Switch(checked = includeChat, onCheckedChange = { includeChat = it })
-            }
+            IncludeChatRow(includeChat, Modifier.riseIn(rise++)) { includeChat = it }
             Banner(
                 title = stringResource(R.string.backup_warning_title),
                 message = stringResource(R.string.backup_warning),
                 tone = StatusTone.Caution,
+                modifier = Modifier.riseIn(rise++),
             )
-            when (state) {
-                BackupState.Saving -> Working(stringResource(R.string.backup_saving))
-
-                is BackupState.Saved -> Banner(
-                    title = stringResource(R.string.backup_saved_title),
-                    message = savedMessage(state.summary),
-                    tone = StatusTone.Positive,
-                    onDismiss = onDismissResult,
-                )
-
-                BackupState.Failed -> Banner(
-                    message = stringResource(R.string.backup_failed),
-                    tone = StatusTone.Critical,
-                    onDismiss = onDismissResult,
-                )
-
-                BackupState.Idle -> Unit
-            }
-            ValoButton(
+            BackupResult(state, onDismissResult)
+            ValoProgressButton(
                 onClick = { onSave(first, includeChat) },
-                enabled = longEnough && matches && state != BackupState.Saving,
-                modifier = Modifier.fillMaxWidth().testTag(BACKUP_SAVE_TAG),
-            ) { Text(stringResource(R.string.backup_save)) }
+                phase = rememberValoButtonPhase(
+                    busy = state == BackupState.Saving,
+                    succeeded = state is BackupState.Saved,
+                ),
+                label = stringResource(R.string.backup_save),
+                busyLabel = stringResource(R.string.backup_saving),
+                doneLabel = stringResource(R.string.backup_saved_title),
+                enabled = longEnough && matches,
+                modifier = Modifier.fillMaxWidth().riseIn(rise++).testTag(BACKUP_SAVE_TAG),
+            )
         }
+    }
+}
+
+@Composable
+private fun IncludeChatRow(includeChat: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.backup_include_chat), style = ValoTheme.typography.bodyMd)
+            Caption(stringResource(R.string.backup_include_chat_body))
+        }
+        Switch(checked = includeChat, onCheckedChange = withTick(onChange))
+    }
+}
+
+/** How the last save went. Saving itself shows on the button: a spinner beside its words. */
+@Composable
+private fun BackupResult(state: BackupState, onDismiss: () -> Unit) {
+    RejectOnFailure(failed = state == BackupState.Failed)
+    when (state) {
+        is BackupState.Saved -> Banner(
+            title = stringResource(R.string.backup_saved_title),
+            message = savedMessage(state.summary),
+            tone = StatusTone.Positive,
+            onDismiss = onDismiss,
+        )
+
+        BackupState.Failed -> Banner(
+            message = stringResource(R.string.backup_failed),
+            tone = StatusTone.Critical,
+            onDismiss = onDismiss,
+        )
+
+        BackupState.Saving, BackupState.Idle -> Unit
     }
 }
 
@@ -181,6 +220,16 @@ internal fun PassphraseField(
 @Composable
 internal fun Caption(text: String) {
     Text(text = text, style = ValoTheme.typography.caption, color = ValoTheme.colors.content.secondary)
+}
+
+/** The reject haptic when work that was under way fails (not when a screen opens on a failure). */
+@Composable
+internal fun RejectOnFailure(failed: Boolean) {
+    val haptics = LocalValoHaptics.current
+    val wasFailed = rememberPrevious(failed, initial = failed)
+    LaunchedEffect(failed) {
+        if (failed && !wasFailed) haptics.perform(ValoHapticEvent.Reject)
+    }
 }
 
 @Composable
