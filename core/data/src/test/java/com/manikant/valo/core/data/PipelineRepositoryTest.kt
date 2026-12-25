@@ -473,6 +473,30 @@ class PipelineRepositoryTest {
     }
 
     @Test
+    fun `a spend abroad converts at the rate its card billed, and the rate stays after a restart`() = runTest {
+        val alerts = listOf(
+            "INR 2500.00 spent on Kestrel Bank Credit Card XX4417 at CORNER BOOKS on 2026-03-02:10:00:00. " +
+                "Avl Lmt: INR 400000.00. Not you? Call 1800-555-0102",
+            "Intl txn: USD 12.50 spent on Kestrel Bank Credit Card XX4417 at HARBOR CAFE*LISBON on " +
+                "2026-03-03:11:00:00. Avl Lmt: INR 398950.00. Not you? Call 1800-555-0102",
+        ).mapIndexed { day, text ->
+            rawMessage(SourceType.SMS, "AX-KSTRBK-T", text, Instant.parse("2026-03-0${day + 2}T05:30:10Z"))
+        }
+        val first = repository(FakeSource(SourceType.SMS, history = alerts))
+        first.backfill(SourceType.SMS)
+
+        val spend = first.state.value.ledger.transactions.single { it.amount.currency == Currency.USD }
+        val rate = first.state.value.ledger.billedRates.single()
+        assertEquals(Money(105_000, Currency.INR), rate.convert(spend.amount))
+        assertEquals(rate, first.state.value.ledger.rates.rate(Currency.USD, Currency.INR, LocalDate(2026, 3, 3)))
+        assertEquals(listOf(rate), store.ledger.billedRates)
+
+        val restarted = repository()
+        runCurrent()
+        assertEquals(listOf(rate), restarted.state.value.ledger.billedRates)
+    }
+
+    @Test
     fun `an imported statement stays in the ledger after a restart`() = runTest {
         repository(FakeSource(SourceType.SMS, history = salaried.messages)).backfill(SourceType.SMS)
         val january = salaried.statements.first { it.name == "sal-zen-sav-2026-01" }

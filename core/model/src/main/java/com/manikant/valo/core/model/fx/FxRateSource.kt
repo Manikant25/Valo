@@ -87,3 +87,17 @@ class FxConverter(val home: Currency, private val rates: FxRateSource = FxRateSo
         }
     }
 }
+
+/**
+ * The rates a ledger converts with. A day the user's own cards billed a currency at takes that
+ * rate ([billed], read from their alerts): it is what the money cost. Otherwise [reference] rates
+ * (downloaded, when the user allowed it), and failing those the nearest earlier billed day, up to
+ * a week back.
+ */
+class LedgerRates(val billed: List<FxRate>, private val reference: FxRateSource = FxRateSource.NONE) : FxRateSource {
+    private val billedThatDay = FxRateTable(billed, maxAgeDays = 0)
+    private val billedBefore = FxRateTable(billed)
+
+    override fun rate(from: Currency, to: Currency, on: LocalDate): FxRate? =
+        billedThatDay.rate(from, to, on) ?: reference.rate(from, to, on) ?: billedBefore.rate(from, to, on)
+}

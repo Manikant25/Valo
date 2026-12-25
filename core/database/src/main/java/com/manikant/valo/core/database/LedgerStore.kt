@@ -1,6 +1,7 @@
 package com.manikant.valo.core.database
 
 import androidx.room.withTransaction
+import com.manikant.valo.core.database.entity.FxRateEntity
 import com.manikant.valo.core.database.entity.LedgerInputEntity
 import com.manikant.valo.core.database.mapper.toEntity
 import com.manikant.valo.core.database.mapper.toModel
@@ -12,6 +13,7 @@ import com.manikant.valo.core.model.Rule
 import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.core.model.TxnLink
 import com.manikant.valo.core.model.TxnSource
+import com.manikant.valo.core.model.fx.FxRate
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
@@ -22,6 +24,8 @@ data class StoredLedger(
     val sources: List<TxnSource>,
     val links: List<TxnLink>,
     val cycles: List<CardCycle>,
+    /** Rates the user's cards billed spends abroad at, worked out with the ledger. */
+    val billedRates: List<FxRate> = emptyList(),
 ) {
     companion object {
         val EMPTY = StoredLedger(emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
@@ -110,6 +114,8 @@ class RoomLedgerStore(private val database: () -> ValoDatabase, private val ioDi
             db.transactionDao().upsertSources(ledger.sources.map { it.toEntity() })
             db.transactionDao().upsertLinks(ledger.links.map { it.toEntity() })
             ledger.cycles.forEach { db.cardCycleDao().upsert(it.toEntity()) }
+            db.fxRateDao().deleteOrigin(FxRateEntity.BILLED)
+            db.fxRateDao().upsertAll(ledger.billedRates.map { it.toEntity(FxRateEntity.BILLED) })
         }
     }
 
@@ -123,6 +129,7 @@ class RoomLedgerStore(private val database: () -> ValoDatabase, private val ioDi
                 sources = rows.flatMap { row -> row.sources.map { it.toModel() } },
                 links = db.transactionDao().getAllLinks().map { it.toModel() },
                 cycles = db.cardCycleDao().getAll().map { it.toModel() },
+                billedRates = db.fxRateDao().byOrigin(FxRateEntity.BILLED).map { it.toModel() },
             )
         }
     }

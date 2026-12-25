@@ -11,6 +11,7 @@ import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.Rule
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.Statement
+import com.manikant.valo.core.model.fx.FxRate
 import com.manikant.valo.domain.engines.BalanceAnchor
 import com.manikant.valo.domain.engines.LedgerSnapshot
 import com.manikant.valo.domain.ingest.MessageNotice
@@ -85,12 +86,22 @@ internal object LedgerBuilder {
             merchantNames = resolved.merchantNames,
             merchantAliases = resolved.merchantAliases,
             homeCurrency = homeCurrency,
+            billedRates = billedRates(resolved.ledger.billedRates, inputs.carried.billedRates),
         )
         val view = CarriedLedger.merge(built, inputs.carried, registry.choices, inputs.notMoney)
         val rejected = reconciled.rejectedStatements.toSet()
         val summaries = statements.map { (pending, statement) -> summarize(pending, statement, view, rejected) }
         val anchors = AssistantLedger.owedAnchors(statements.map { it.second }, view.instruments, rejected)
         return BuiltLedger(view, summaries, anchors, reconciled.rejectedStatements)
+    }
+
+    /**
+     * The rates this build learned, and the stored ones for days it learned none of: those came
+     * from messages that may not be here to read again, like the transactions [CarriedLedger] keeps.
+     */
+    private fun billedRates(fresh: List<FxRate>, carried: List<FxRate>): List<FxRate> {
+        val learned = fresh.mapTo(HashSet()) { Triple(it.from, it.to, it.date) }
+        return fresh + carried.filter { Triple(it.from, it.to, it.date) !in learned }
     }
 
     private fun PendingStatement.resolve(registry: InstrumentRegistry): Statement = when (val target = target) {

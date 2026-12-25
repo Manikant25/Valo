@@ -198,7 +198,15 @@ internal class DefaultPipelineRepository(
                     )
                     val home = homeCurrency.homeCurrency()
                     val ledger = with(stored) {
-                        LedgerView(instruments, transactions, sources, links, cycles, homeCurrency = home)
+                        LedgerView(
+                            instruments,
+                            transactions,
+                            sources,
+                            links,
+                            cycles,
+                            homeCurrency = home,
+                            billedRates = billedRates,
+                        )
                     }
                     holder.reset(
                         PipelineState(
