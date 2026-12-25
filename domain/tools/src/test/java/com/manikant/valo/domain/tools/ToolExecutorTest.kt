@@ -193,6 +193,29 @@ class ToolExecutorTest {
     }
 
     @Test
+    fun `a total filtered to one foreign currency says so, with what was spent in it`() {
+        val result = thisMonth(""""view": "spent", "filter": {"currencies": ["USD"]}""")
+        assertEquals("USD", result.text("spent_in"))
+        assertTrue(result.text("total_in_currency"), result.text("total_in_currency").startsWith("$"))
+        assertNull(thisMonth(""""view": "spent"""")["spent_in"])
+        assertNull(thisMonth(""""view": "cash_flow", "filter": {"currencies": ["USD"]}""")["spent_in"])
+    }
+
+    @Test
+    fun `costs lead with the type the question names, in words`() {
+        val call = ToolCall("get_avoidable_costs", Json.parseToJsonElement("""{"range": "this_month"}""").jsonObject)
+        val asked = ToolExecutor(
+            ToolLedger(snapshot, today, NumberingStyle.Indian),
+            terms = QuestionTerms("What did late fees cost me this month?", emptyList()),
+        ).execute(call) as ToolOutcome.Done
+        assertEquals("late fee", asked.json.text("asked_type"))
+        assertTrue(asked.json.text("asked_total").startsWith("₹"))
+        val plain = run("""{"tool": "get_avoidable_costs", "args": {"range": "this_month"}}""")
+        assertNull(plain["asked_total"])
+        assertTrue(plain.list("by_type").none { "_" in it.text("type") })
+    }
+
+    @Test
     fun `a card in credit says so in words, not with a minus sign`() {
         // An overpaid bill: ₹16,000 paid against the ₹15,000 bill and nothing charged since leaves ₹1,000 in credit.
         val overpaid = snapshot.copy(

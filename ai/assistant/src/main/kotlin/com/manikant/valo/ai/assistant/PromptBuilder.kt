@@ -192,7 +192,9 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
             ToolSchemas.GET_OWED to listOf("total_owed"),
             ToolSchemas.GET_UPCOMING_DUES to listOf("open_total"),
             // With categories named in words, the model would list them and skip the total (#171).
-            ToolSchemas.GET_TOTAL_SPEND to listOf("total"),
+            ToolSchemas.GET_TOTAL_SPEND to listOf("total", "total_in_currency"),
+            // The cost type the question named, not every cost's total (#234).
+            ToolSchemas.GET_AVOIDABLE_COSTS to listOf("asked_total"),
             // Asked for in words, so the answer doesn't copy the key ("unexplained_total ₹0").
             ToolSchemas.GET_UNEXPLAINED_OUTFLOWS to listOf("unexplained_total"),
         )

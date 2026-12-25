@@ -1,6 +1,8 @@
 package com.manikant.valo.domain.tools
 
+import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.domain.engines.Cadence
+import com.manikant.valo.domain.engines.CostType
 import com.manikant.valo.domain.engines.CoverageEngine
 import com.manikant.valo.domain.engines.MoneyWaitingEngine
 import com.manikant.valo.domain.engines.RecurringEngine
@@ -70,17 +72,26 @@ internal class FindingTools(
         }
     }
 
-    fun avoidableCosts(call: ValidCall): JsonObject {
+    /**
+     * [asked]: the cost type the question names ("markup fees"), whose own total leads the result
+     * as `asked_total`. Given only every cost's total and the rows, the model answered a question
+     * about markup with the total of all costs (#234).
+     */
+    fun avoidableCosts(call: ValidCall, asked: CostType? = null): JsonObject {
         val named = call.range()
         val range = scope.resolve(named) ?: return rangeUnavailable(named)
         val view = MoneyWaitingEngine(snapshot).avoidableCosts(range)
         return buildJsonObject {
             put("period", text.period(range))
+            asked?.let { type ->
+                put("asked_type", costName(type))
+                put("asked_total", text.money(view.byType[type] ?: Money.zero(snapshot.homeCurrency)))
+            }
             put("total", text.money(view.total))
             putJsonArray("by_type") {
                 view.byType.entries.sortedByDescending { it.value }.forEach { (type, amount) ->
                     addJsonObject {
-                        put("type", type.name.lowercase())
+                        put("type", costName(type))
                         put("amount", text.money(amount))
                     }
                 }
@@ -88,7 +99,7 @@ internal class FindingTools(
             putJsonArray("largest") {
                 view.items.sortedByDescending { it.homeAmount ?: it.amount }.take(MAX_ITEMS).forEach { cost ->
                     addJsonObject {
-                        put("type", cost.type.name.lowercase())
+                        put("type", costName(cost.type))
                         put("amount", text.money(cost.amount))
                         put("date", text.date(cost.date))
                         cost.label?.let { put("label", it) }
@@ -145,4 +156,18 @@ internal class FindingTools(
     private companion object {
         const val DAYS_IN_WEEK = 7
     }
+}
+
+/**
+ * A cost type as words, the way a question names it: "foreign currency markup", not
+ * `fx_markup`. Given the key, the model answered "how much have markup fees cost me" with the
+ * total of every cost (#234), and a key is never something to say.
+ */
+internal fun costName(type: CostType): String = when (type) {
+    CostType.INTEREST -> "interest"
+    CostType.LATE_FEE -> "late fee"
+    CostType.FX_MARKUP -> "foreign currency markup"
+    CostType.CONVENIENCE_FEE -> "convenience fee"
+    CostType.CARD_FEE -> "card fee"
+    CostType.BANK_FEE -> "bank fee"
 }

@@ -1,6 +1,7 @@
 package com.manikant.valo.domain.tools
 
 import com.manikant.valo.core.common.money.AmountKind
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.common.money.sum
 import com.manikant.valo.core.model.Direction
@@ -32,7 +33,11 @@ internal class SpendTools(private val ledger: ToolLedger, private val scope: Too
             put("range", named.wire)
             put("period", text.period(range))
             when (call.view()) {
-                ToolView.SPENT -> spent(filtered, range, call.groupBy())
+                ToolView.SPENT -> {
+                    spent(filtered, range, call.groupBy())
+                    filter?.let { spentIn(it, filtered, range) }
+                }
+
                 ToolView.CASH_FLOW -> cashFlow(filtered, range)
             }
             // Coverage is about the whole ledger: a filtered total says nothing about missing cash.
@@ -50,6 +55,17 @@ internal class SpendTools(private val ledger: ToolLedger, private val scope: Too
         put("transaction_count", view.transactionCount)
         if (view.unconverted.isNotEmpty()) put("not_converted", view.unconverted.size)
         if (groupBy != null) breakdown(groupBy.wire, breakdown(filtered, range, groupBy))
+    }
+
+    /**
+     * A total filtered to one foreign currency says so, with what was spent in it (#234): given
+     * only "total" in the home currency, the model answered "how much in euros" with "not
+     * available". [ToolView.SPENT]'s total is converted; this one is the amounts as spent.
+     */
+    private fun JsonObjectBuilder.spentIn(filter: ToolFilter, filtered: LedgerSnapshot, range: DateRange) {
+        val currency = filter.currencies.singleOrNull()?.let(Currency::forCode)?.takeIf { it != home } ?: return
+        put("spent_in", currency.code)
+        put("total_in_currency", text.money(SpendEngine(filtered.copy(homeCurrency = currency)).spent(range).total))
     }
 
     private fun JsonObjectBuilder.cashFlow(filtered: LedgerSnapshot, range: DateRange) {
