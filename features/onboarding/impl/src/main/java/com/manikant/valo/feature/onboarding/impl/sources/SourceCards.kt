@@ -22,6 +22,8 @@ import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.feature.onboarding.impl.R
 import com.manikant.valo.feature.onboarding.impl.steps.ImportStatus
@@ -155,9 +157,17 @@ internal fun SourceCard(
     }
 }
 
+/** A source's fix (allow, open settings, choose apps): a tick, then the system screen or the list. */
 @Composable
 private fun ActionButton(label: String, onClick: () -> Unit) {
-    ValoOutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text(label) }
+    val haptics = LocalValoHaptics.current
+    ValoOutlinedButton(
+        onClick = {
+            haptics.perform(ValoHapticEvent.Tick)
+            onClick()
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(label) }
 }
 
 @Composable

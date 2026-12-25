@@ -1,6 +1,7 @@
 package com.manikant.valo.feature.onboarding.impl.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,11 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,12 +41,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.manikant.valo.core.designsystem.character.ValoCharacter
 import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.character.ValoMood
 import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
-import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
 import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
@@ -158,15 +155,20 @@ private fun Modifier.consumeTouches(): Modifier = pointerInput(Unit) {
 @Composable
 internal fun TourCard(step: TourStep, onNext: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val last = step.ordinal == TourStep.entries.lastIndex
-    val haptics = LocalValoHaptics.current
     Box(
         modifier
             .fillMaxWidth()
             .padding(ValoTheme.spacing.gutter),
     ) {
+        // Spotlit (#211): a thin bronze rim sets the hint apart from the dimmed screen around it.
         ValoCard(
             Modifier
                 .fillMaxWidth()
+                .border(
+                    ValoTheme.spacing.hairline,
+                    ValoTheme.colors.accent.fill.copy(alpha = RIM_ALPHA),
+                    ValoTheme.shapes.card,
+                )
                 .testTag(TOUR_CARD_TAG)
                 .semantics { liveRegion = LiveRegionMode.Polite },
         ) {
@@ -175,13 +177,13 @@ internal fun TourCard(step: TourStep, onNext: () -> Unit, onClose: () -> Unit, m
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // Valo seated on a flat disc, as in the mockups.
-                Box(
-                    Modifier
-                        .size(ValoCharacterSize.Avatar)
-                        .background(ValoTheme.colors.surface.raised, CircleShape),
-                ) {
-                    ValoCharacter(mood = ValoMood.Speaking, size = ValoCharacterSize.Avatar)
-                }
+                SeatedValo(
+                    mood = ValoMood.Speaking,
+                    size = ValoCharacterSize.Avatar,
+                    disc = { discModifier ->
+                        Box(discModifier.background(ValoTheme.colors.surface.quiet, CircleShape))
+                    },
+                )
                 SectionHeading(stringResource(step.title))
             }
             Spacer(Modifier.height(ValoTheme.spacing.xs))
@@ -195,23 +197,29 @@ internal fun TourCard(step: TourStep, onNext: () -> Unit, onClose: () -> Unit, m
                 Note(stringResource(R.string.onboarding_tour_position, step.ordinal + 1, TourStep.entries.size))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (!last) {
-                        TextButton(onClick = {
-                            haptics.perform(ValoHapticEvent.Tick)
-                            onClose()
-                        }) { Text(stringResource(R.string.onboarding_skip)) }
+                        TickTextButton(onClick = onClose) { Text(stringResource(R.string.onboarding_skip)) }
                     }
-                    // Next only steps on (a tick); Got it finishes the tour (confirm).
+                    // Next only steps on (a tick); Got it finishes the tour (confirm). A compact
+                    // pill: the card's own action, not a screen's.
                     ValoButton(
                         onClick = onNext,
+                        modifier = Modifier.height(TOUR_BUTTON_HEIGHT),
                         haptic = if (last) ValoHapticEvent.Confirm else ValoHapticEvent.Tick,
                     ) {
-                        Text(stringResource(if (last) R.string.onboarding_tour_done else R.string.onboarding_tour_next))
+                        Text(
+                            stringResource(if (last) R.string.onboarding_tour_done else R.string.onboarding_tour_next),
+                            style = ValoTheme.typography.labelLg,
+                        )
                     }
                 }
             }
         }
     }
 }
+
+/** The rim's strength: bronze at half, as in the mockup. */
+private const val RIM_ALPHA = 0.5f
+private val TOUR_BUTTON_HEIGHT = 44.dp
 
 private val TourStep.title: Int
     get() = when (this) {
