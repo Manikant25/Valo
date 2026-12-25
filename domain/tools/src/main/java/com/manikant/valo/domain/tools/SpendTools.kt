@@ -53,7 +53,7 @@ internal class SpendTools(private val ledger: ToolLedger, private val scope: Too
         put("view", ToolView.SPENT.wire)
         put("total", text.money(view.total))
         put("transaction_count", view.transactionCount)
-        if (view.unconverted.isNotEmpty()) put("not_converted", view.unconverted.size)
+        notConverted(NOT_CONVERTED, view.notConverted, text)
         if (groupBy != null) breakdown(groupBy.wire, breakdown(filtered, range, groupBy))
     }
 
@@ -75,7 +75,8 @@ internal class SpendTools(private val ledger: ToolLedger, private val scope: Too
         put("money_out", text.money(view.moneyOut))
         put("net", text.money(view.net))
         put("transaction_count", view.transactionCount)
-        if (view.unconverted.isNotEmpty()) put("not_converted", view.unconverted.size)
+        notConverted("not_converted_in", view.notConvertedIn, text)
+        notConverted("not_converted_out", view.notConvertedOut, text)
     }
 
     /** Group → spent, largest first. */
@@ -127,8 +128,8 @@ internal class SpendTools(private val ledger: ToolLedger, private val scope: Too
         if (rangeA == null || rangeB == null) return rangeUnavailable(if (rangeA == null) namedA else namedB)
         val filtered = scope.filtered(call.filter())
         val view = call.view()
-        val a = total(filtered, rangeA, view)
-        val b = total(filtered, rangeB, view)
+        val (a, leftOutA) = total(filtered, rangeA, view)
+        val (b, leftOutB) = total(filtered, rangeB, view)
         val change = a - b
         return buildJsonObject {
             put("view", view.wire)
@@ -139,6 +140,9 @@ internal class SpendTools(private val ledger: ToolLedger, private val scope: Too
             put("period_b", text.period(rangeB))
             put("total_b", text.money(b))
             put("change", changeText(change, text.percent(change, b)))
+            // The change is between what converted; what didn't is said, never guessed at.
+            notConverted("not_converted_a", leftOutA, text)
+            notConverted("not_converted_b", leftOutB, text)
             // A period still running isn't comparable day for day with a finished one.
             if (rangeA.days != rangeB.days) {
                 put("days_a", rangeA.days)
@@ -147,10 +151,12 @@ internal class SpendTools(private val ledger: ToolLedger, private val scope: Too
         }
     }
 
-    private fun total(filtered: LedgerSnapshot, range: DateRange, view: ToolView): Money = when (view) {
-        ToolView.SPENT -> SpendEngine(filtered).spent(range).total
-        ToolView.CASH_FLOW -> SpendEngine(filtered).cashFlow(range).moneyOut
-    }
+    /** The range's total in the home currency, and what it left out for want of a rate. */
+    private fun total(filtered: LedgerSnapshot, range: DateRange, view: ToolView): Pair<Money, List<Money>> =
+        when (view) {
+            ToolView.SPENT -> SpendEngine(filtered).spent(range).let { it.total to it.notConverted }
+            ToolView.CASH_FLOW -> SpendEngine(filtered).cashFlow(range).let { it.moneyOut to it.notConvertedOut }
+        }
 
     private fun changeText(change: Money, percent: Long?): String {
         val magnitude = if (change.isNegative) -change else change
@@ -183,6 +189,7 @@ internal class SpendTools(private val ledger: ToolLedger, private val scope: Too
 
     private companion object {
         const val UNKNOWN = "unknown"
+        const val NOT_CONVERTED = "not_converted"
         const val CUT_GOAL_NOTE = "Goal dates aren't tracked yet; the monthly saving is what this cut adds to it."
     }
 }

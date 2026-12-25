@@ -17,6 +17,7 @@ import com.manikant.valo.domain.engines.OwedLine
 import com.manikant.valo.domain.engines.SafeToSpend
 import com.manikant.valo.domain.engines.SafeToSpendEngine
 import com.manikant.valo.domain.engines.homeAmountOf
+import com.manikant.valo.domain.engines.perCurrency
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -48,8 +49,10 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
         val known = view.lines.mapNotNull { it.owed }
         val owed = known.filter { !it.isNegative }.sum(home)
         val credit = known.filter { it.isNegative }.sum(home)
+        val leftOut = perCurrency(view.lines.flatMap { it.notConverted })
         return buildJsonObject {
             put("total_owed", text.money(owed))
+            notConverted("not_converted", leftOut, text)
             if (credit.isNegative) put("total_credit_balance", text.money(-credit))
             if (view.unknown.isNotEmpty()) put("accounts_not_known", view.unknown.size)
             putJsonArray("accounts") { view.lines.forEach { addJsonObject { owedLine(it) } } }
@@ -65,6 +68,9 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
         val owed = line.owed
         when {
             owed == null -> put("owed", OWED_NOT_KNOWN)
+
+            // All it owes has no exchange rate: said in its own currency, never a home-currency zero.
+            owed.isZero && line.notConverted.isNotEmpty() -> put("owed", text.notConverted(line.notConverted))
 
             owed.isNegative -> {
                 put("owed", text.money(Money.zero(owed.currency)))
@@ -85,6 +91,7 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
             }
         }
         if (!line.anchored && owed != null) put("estimated", true)
+        notConverted("not_converted", line.notConverted, text)
     }
 
     fun upcomingDues(call: ValidCall): JsonObject {
@@ -92,10 +99,12 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
         val range = scope.resolveAhead(named) ?: return rangeUnavailable(named)
         val view = DuesEngine(snapshot).upcoming(range, asOf = today)
         val open = view.open
+        val leftOut = perCurrency(open.filter { it.homeAmount == null }.map { it.amount })
         return buildJsonObject {
             put("period", text.period(range))
             put("open_count", open.size)
             put("open_total", text.money(view.total))
+            notConverted("not_converted", leftOut, text)
             put("paid_count", view.dues.size - open.size)
             putJsonArray("dues") { open.take(MAX_ITEMS).forEach { addJsonObject { due(it) } } }
             if (open.size > MAX_ITEMS) put("more", open.size - MAX_ITEMS)
@@ -115,7 +124,22 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
 
     fun safeToSpend(): JsonObject = when (val result = safe()) {
         is SafeToSpend.Unavailable -> safeUnavailable(result)
-        is SafeToSpend.Available -> buildJsonObject { available(result) }
+        is SafeToSpend.Available -> if (result.incomplete) incomplete(result) else buildJsonObject { available(result) }
+    }
+
+    /**
+     * Amounts with no exchange rate make any safe-to-spend wrong (a bill left out, or nothing held
+     * converted): no number, but what has no rate, in its own currency (#243 QA-06).
+     */
+    private fun incomplete(result: SafeToSpend.Available): JsonObject = buildJsonObject {
+        put("unavailable", "no_rate")
+        put(
+            "message",
+            "Safe to spend can't be worked out yet: some balances or bills have no exchange rate to " +
+                "${snapshot.homeCurrency.code}. Daily exchange rates in Settings can add one.",
+        )
+        val leftOut = perCurrency(result.notConvertedBalances + result.notConvertedMoves) + result.notConvertedDues
+        put("not_converted", text.notConverted(leftOut))
     }
 
     private fun safe(): SafeToSpend = SafeToSpendEngine(snapshot).today(today, ledger.payday, ledger.balanceAnchors)
@@ -135,6 +159,8 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
         put("other_bills", text.money(result.billsTotal))
         result.shortfall?.let { put("shortfall", text.money(it)) }
         if (!result.complete) put("some_balances_unknown", true)
+        // Balances with no rate: left out, so the number is low, never high.
+        notConverted("not_converted", result.notConvertedBalances, text)
     }
 
     /**
@@ -148,9 +174,13 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
         return when (val safe = safe()) {
             is SafeToSpend.Unavailable -> safeUnavailable(safe)
 
-            is SafeToSpend.Available -> AffordabilityEngine(snapshot).check(price, safe)
-                ?.let { affordability(it, goal = call.has("goal_id")) }
-                ?: unavailable("no_rate", "There's no exchange rate for ${currency.code} today.")
+            is SafeToSpend.Available -> if (safe.incomplete) {
+                incomplete(safe)
+            } else {
+                AffordabilityEngine(snapshot).check(price, safe)
+                    ?.let { affordability(it, goal = call.has("goal_id")) }
+                    ?: unavailable("no_rate", "There's no exchange rate for ${currency.code} today.")
+            }
         }
     }
 

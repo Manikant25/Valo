@@ -213,6 +213,39 @@ class PromptBuilderTest {
     }
 
     @Test
+    fun `amounts with no exchange rate are asked for beside the total (#243)`() {
+        val spend = buildJsonObject {
+            put("total", "€1,240")
+            put("not_converted", "₹8,500")
+        }
+        val next = builder.toolResult(ToolOutcome.Done(ToolCall("get_total_spend"), spend), callsLeft = 2)
+        assertTrue(next.contains("giving total and not_converted in words"))
+
+        val noRate = buildJsonObject {
+            put("unavailable", "no_rate")
+            put("message", "Safe to spend can't be worked out yet.")
+            put("not_converted", "₹1,15,600")
+        }
+        assertTrue(
+            builder.toolResult(
+                ToolOutcome.Done(ToolCall("get_safe_to_spend"), noRate),
+                2,
+            ).contains("giving not_converted"),
+        )
+
+        val compared = buildJsonObject { put("change", "€40 more (5%)") }
+        assertFalse(builder.toolResult(ToolOutcome.Done(ToolCall("compare_periods"), compared), 2).contains("giving"))
+        val leftOut = buildJsonObject {
+            put("change", "€40 more (5%)")
+            put("not_converted_a", "₹2,000")
+        }
+        assertTrue(
+            builder.toolResult(ToolOutcome.Done(ToolCall("compare_periods"), leftOut), 2)
+                .contains("giving change and not_converted_a in words"),
+        )
+    }
+
+    @Test
     fun `the model reads category names, never ids (#171)`() {
         val spend = buildJsonObject {
             put("group_by", "category")

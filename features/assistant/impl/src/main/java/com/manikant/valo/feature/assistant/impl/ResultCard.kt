@@ -29,6 +29,8 @@ internal sealed interface ResultCard {
         /** Set when the answer filtered the spending (categories, merchants…): the total isn't everything. */
         val filtered: Boolean,
         val rows: List<Row>,
+        /** Spending with no exchange rate, left out of [total], as the result wrote it ("₹8,500, $10"). */
+        val notConverted: Shown? = null,
     ) : ResultCard
 
     /** `get_total_spend`, *Cash flow* view: what left the accounts, what came in, and the difference. */
@@ -54,7 +56,13 @@ internal sealed interface ResultCard {
     ) : ResultCard
 
     /** `get_owed`: what is owed in all, and each card's or BNPL account's line. */
-    data class Owed(val total: Shown, val creditBalance: Shown?, val accounts: List<OwedAccount>) : ResultCard
+    data class Owed(
+        val total: Shown,
+        val creditBalance: Shown?,
+        val accounts: List<OwedAccount>,
+        /** Owed with no exchange rate, left out of [total], as the result wrote it. */
+        val notConverted: Shown? = null,
+    ) : ResultCard
 
     data class OwedAccount(
         val name: String,
@@ -252,6 +260,8 @@ internal sealed interface ResultCard {
                 coveragePercent = json.int("coverage_pct"),
                 filtered = filtered,
                 rows = rows(lines),
+                // Several currencies in one string: shown as written, never read back into a number.
+                notConverted = json.text(NOT_CONVERTED)?.let { Shown(it, null) },
             )
         }
 
@@ -330,6 +340,7 @@ internal sealed interface ResultCard {
         private const val BY = "by_"
         private const val CASH_FLOW = "cash_flow"
         private const val UNAVAILABLE = "unavailable"
+        internal const val NOT_CONVERTED = "not_converted"
     }
 }
 

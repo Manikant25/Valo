@@ -44,6 +44,23 @@ class ResultCardTest {
     }
 
     @Test
+    fun `amounts with no exchange rate are on the card as the result wrote them (#243)`() {
+        val spend = done(
+            "get_total_spend",
+            """{"currency": "EUR", "view": "spent", "period": "1 Dec – 11 Dec", "total": "€1,240",
+               "not_converted": "₹8,500, $10", "coverage_pct": 58}""",
+        )
+        val card = ResultCard.of(listOf(spend)) as ResultCard.Spend
+        assertEquals(ResultCard.Shown("₹8,500, $10", null), card.notConverted)
+        assertEquals(58, card.coveragePercent)
+
+        val owed =
+            done("get_owed", """{"currency": "EUR", "total_owed": "€0", "not_converted": "₹12,150", "accounts": []}""")
+        assertEquals("₹12,150", (ResultCard.of(listOf(owed)) as ResultCard.Owed).notConverted?.text)
+        assertNull((ResultCard.of(listOf(byCategory)) as ResultCard.Spend).notConverted)
+    }
+
+    @Test
     fun `channels get the money map's channels, and a filtered total says so`() {
         val run = done(
             "get_total_spend",

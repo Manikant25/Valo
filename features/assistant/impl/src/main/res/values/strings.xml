@@ -64,6 +64,8 @@
     <string name="assistant_card_days">%1$d days against %2$d days</string>
     <string name="assistant_card_owed">Owed on cards</string>
     <string name="assistant_card_credit_balance">In credit</string>
+    <!-- Amounts left out of a total for want of an exchange rate, each in its own currency. -->
+    <string name="assistant_card_not_converted">Not counted, no exchange rate</string>
     <string name="assistant_card_bill_unpaid">Bill %1$s unpaid</string>
     <string name="assistant_card_bill_paid">Last bill paid</string>
     <string name="assistant_card_due_on">Due %1$s</string>

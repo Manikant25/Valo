@@ -102,11 +102,16 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
 
     /**
      * What the answer's words must give: the result's [HEADLINES] keys it has. Null for any other
-     * tool, and for a result that is `unavailable` (it has none of them: its message is the answer).
+     * tool, and for a result that is `unavailable` (its message is the answer), unless it lists
+     * amounts with no exchange rate: those are said too. `compare_periods` has a headline only
+     * when amounts were left out; otherwise its card leads.
      */
-    private fun headline(outcome: ToolOutcome.Done): String? =
-        HEADLINES[outcome.call.name].orEmpty().filter { it in outcome.json }.takeIf { it.isNotEmpty() }
-            ?.joinToString(" and ")
+    private fun headline(outcome: ToolOutcome.Done): String? {
+        val keys = HEADLINES[outcome.call.name].orEmpty().filter { it in outcome.json }
+        val leftOut = keys.any { it.startsWith(NOT_CONVERTED) }
+        if (outcome.call.name == ToolSchemas.COMPARE_PERIODS && !leftOut) return null
+        return keys.takeIf { it.isNotEmpty() }?.joinToString(" and ")
+    }
 
     /** After an answer with numbers no result, snapshot or note gives ([GroundingChecker]). */
     fun ungrounded(numbers: List<String>): String =
@@ -188,16 +193,21 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
          */
         private val HEADLINES = mapOf(
             ToolSchemas.CHECK_AFFORDABILITY to listOf("affordable", "available_until_payday_after"),
-            ToolSchemas.GET_SAFE_TO_SPEND to listOf("per_day", "payday"),
-            ToolSchemas.GET_OWED to listOf("total_owed"),
-            ToolSchemas.GET_UPCOMING_DUES to listOf("open_total"),
+            ToolSchemas.GET_SAFE_TO_SPEND to listOf("per_day", "payday", NOT_CONVERTED),
+            ToolSchemas.GET_OWED to listOf("total_owed", NOT_CONVERTED),
+            ToolSchemas.GET_UPCOMING_DUES to listOf("open_total", NOT_CONVERTED),
             // With categories named in words, the model would list them and skip the total (#171).
-            ToolSchemas.GET_TOTAL_SPEND to listOf("total", "total_in_currency"),
+            // What a total left out for want of a rate is said beside it, never dropped (#243 QA-06).
+            ToolSchemas.GET_TOTAL_SPEND to listOf("total", "total_in_currency", NOT_CONVERTED),
+            ToolSchemas.COMPARE_PERIODS to listOf("change", "not_converted_a", "not_converted_b"),
             // The cost type the question named, not every cost's total (#234).
             ToolSchemas.GET_AVOIDABLE_COSTS to listOf("asked_total"),
             // Asked for in words, so the answer doesn't copy the key ("unexplained_total ₹0").
-            ToolSchemas.GET_UNEXPLAINED_OUTFLOWS to listOf("unexplained_total"),
+            ToolSchemas.GET_UNEXPLAINED_OUTFLOWS to listOf("unexplained_total", NOT_CONVERTED),
         )
+
+        /** The results' key for amounts with no exchange rate (`:domain:tools` ToolExecutor). */
+        private const val NOT_CONVERTED = "not_converted"
 
         private val RULES = listOf(
             """For a money question, reply with one tool call: {"tool": name, "args": {...}}. Then answer """ +
@@ -209,6 +219,8 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
                 "view is spent, unless the question is about money leaving accounts (cash_flow).",
             "Amounts in arguments are whole numbers as said (8,000 is 8000). Use ids from the snapshot and " +
                 """"Resolved terms" filters exactly.""",
+            // Unchanged by #243: the headline asks for "not_converted" in words when a result has it, so
+            // answers with every amount converted see the same prompt as before.
             """If a result is "unavailable", give its message. "not_converted": some amounts have no """ +
                 """exchange rate yet. "credit_balance" is money a card owes the user, not a debt.""",
             "No investment, tax, insurance or loan advice, no product picks.",

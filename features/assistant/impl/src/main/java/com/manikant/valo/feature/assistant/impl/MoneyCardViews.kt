@@ -74,10 +74,17 @@ internal fun OwedCard(card: ResultCard.Owed, frame: CardFrame) {
                     TableLine(stringResource(R.string.assistant_card_credit_balance), it.chartValue())
                 },
             ),
-        extra = card.creditBalance?.let { { AmountLine(stringResource(R.string.assistant_card_credit_balance), it) } },
+        extra = (@Composable { OwedExtras(card) }).takeIf { card.creditBalance != null || card.notConverted != null },
     ) {
         StackedBars(rows, title, animate = frame.animate) { i -> OwedNote(card.accounts[i]) }
     }
+}
+
+/** Under the bars: the credit balance, and what is owed with no exchange rate (#243). */
+@Composable
+private fun OwedExtras(card: ResultCard.Owed) {
+    card.creditBalance?.let { AmountLine(stringResource(R.string.assistant_card_credit_balance), it) }
+    card.notConverted?.let { AmountLine(stringResource(R.string.assistant_card_not_converted), it) }
 }
 
 /** Under an account's bar: its bill and when it's due, or why there is no figure. */

@@ -69,4 +69,25 @@ private fun MoneyCardsPreview() {
     )
 }
 
+/** A euro home currency with rupee amounts and no rate (#243 QA-06): what was left out is on the card. */
+@ValoPreviews
+@Composable
+private fun NotConvertedCardsPreview() {
+    PreviewCards(
+        listOf(
+            preview(
+                "get_total_spend",
+                """{"currency": "EUR", "view": "spent", "period": "1 Dec – 11 Dec", "total": "€1,240",
+                   "transaction_count": 12, "not_converted": "₹8,500", "coverage_pct": 58}""",
+            ),
+            preview(
+                "get_owed",
+                """{"currency": "EUR", "total_owed": "€320", "not_converted": "₹12,150", "accounts": [
+                     {"name": "Kestrel Card", "owed": "€320"},
+                     {"name": "Zenora Card", "owed": "₹12,150", "not_converted": "₹12,150"}]}""",
+            ),
+        ),
+    )
+}
+
 private const val PREVIEW_WIDTH = 340

@@ -120,6 +120,8 @@ internal class FindingTools(
             put("period", text.period(range))
             put("coverage_pct", report.percent)
             put("unexplained_total", text.money(report.unexplained))
+            // Spending with no exchange rate isn't accounted for either: coverage_pct counts it.
+            notConverted("not_converted", report.notConverted, text)
             putJsonArray("outflows") {
                 gaps.forEach { gap ->
                     addJsonObject {
