@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -22,14 +24,21 @@ import com.manikant.valo.core.data.portability.BackupSummary
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoButton
+import com.manikant.valo.core.designsystem.component.ValoButtonPhase
 import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
+import com.manikant.valo.core.designsystem.component.ValoProgressButton
 import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.feature.lock.api.Reauthenticator
 import com.manikant.valo.feature.settings.impl.R
+import com.manikant.valo.feature.settings.impl.rememberPrevious
+import com.manikant.valo.feature.settings.impl.shakeOn
+import com.manikant.valo.feature.settings.impl.tickThen
 import org.koin.compose.viewmodel.koinViewModel
 import java.text.DateFormat
 import java.text.NumberFormat
@@ -81,6 +90,10 @@ internal fun RestoreScreen(
     val promptTitle = stringResource(R.string.restore_prompt_title)
     val haptics = LocalValoHaptics.current
     val busy = state is RestoreState.Restoring
+    // While restoring, the confirm step stays on screen with its button busy.
+    val confirmed = remember { arrayOfNulls<RestoreState.Confirm>(1) }
+    if (state is RestoreState.Confirm) confirmed[0] = state
+    OutcomeHaptics(state)
     // Leaving mid-restore would cancel the screen, not the database transaction; stay until it ends.
     BackHandler(enabled = busy || state is RestoreState.Done) {}
     ValoScaffold(
@@ -104,6 +117,7 @@ internal fun RestoreScreen(
                     ConfirmStep(
                         summary = state.summary,
                         problem = problem,
+                        restoring = false,
                         onRestore = {
                             problem = null
                             reauthenticator.guard(promptTitle, onExplain = {
@@ -114,63 +128,109 @@ internal fun RestoreScreen(
                     )
                 }
 
-                RestoreState.Restoring -> Working(stringResource(R.string.restore_restoring))
-
-                is RestoreState.Failed -> {
-                    Banner(
-                        title = stringResource(R.string.restore_failed_title),
-                        message = errorText(state.error),
-                        tone = StatusTone.Critical,
-                    )
-                    ValoOutlinedButton(onClick = onStartOver, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.restore_start_over))
-                    }
+                RestoreState.Restoring -> when (val last = confirmed[0]) {
+                    null -> Working(stringResource(R.string.restore_restoring))
+                    else -> ConfirmStep(last.summary, problem = null, restoring = true, onRestore = {}, onPickFile)
                 }
 
-                is RestoreState.Done -> {
-                    Banner(
-                        title = stringResource(R.string.restore_done_title),
-                        message = stringResource(R.string.restore_done),
-                        tone = StatusTone.Positive,
-                    )
-                    ValoButton(onClick = onRestart, modifier = Modifier.fillMaxWidth().testTag(RESTORE_RESTART_TAG)) {
-                        Text(stringResource(R.string.restore_restart))
-                    }
-                }
+                is RestoreState.Failed -> FailedStep(state.error, onStartOver)
+
+                is RestoreState.Done -> DoneStep(onRestart)
             }
         }
+    }
+}
+
+/** Success when a restore finishes, reject when one fails; nothing for a screen opened on either. */
+@Composable
+private fun OutcomeHaptics(state: RestoreState) {
+    val haptics = LocalValoHaptics.current
+    val previous = rememberPrevious(state, initial = state)
+    LaunchedEffect(state) {
+        when {
+            state is RestoreState.Done && previous is RestoreState.Restoring -> haptics.perform(ValoHapticEvent.Success)
+            state is RestoreState.Failed && previous !is RestoreState.Failed -> haptics.perform(ValoHapticEvent.Reject)
+        }
+    }
+}
+
+@Composable
+private fun FailedStep(error: RestoreError, onStartOver: () -> Unit) {
+    Banner(
+        title = stringResource(R.string.restore_failed_title),
+        message = errorText(error),
+        tone = StatusTone.Critical,
+    )
+    ValoOutlinedButton(onClick = onStartOver, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.restore_start_over))
+    }
+}
+
+@Composable
+private fun DoneStep(onRestart: () -> Unit) {
+    Banner(
+        title = stringResource(R.string.restore_done_title),
+        message = stringResource(R.string.restore_done),
+        tone = StatusTone.Positive,
+        modifier = Modifier.riseIn(0),
+    )
+    ValoButton(
+        onClick = onRestart,
+        modifier = Modifier.fillMaxWidth().riseIn(1).testTag(RESTORE_RESTART_TAG),
+    ) {
+        Text(stringResource(R.string.restore_restart))
     }
 }
 
 @Composable
 private fun PassphraseStep(state: RestoreState.EnterPassphrase, onCheck: (String) -> Unit, onPickFile: () -> Unit) {
     var words by remember(state.uri) { mutableStateOf("") }
+    // A check that ends in an error shakes the field and plays the reject haptic; opening the
+    // screen on an error (after a restart) does neither.
+    var rejected by remember(state.uri) { mutableIntStateOf(0) }
+    val wasChecking = rememberPrevious(state.checking, initial = state.checking)
+    val haptics = LocalValoHaptics.current
+    LaunchedEffect(state.checking, state.error) {
+        if (wasChecking && !state.checking && state.error != null) {
+            haptics.perform(ValoHapticEvent.Reject)
+            rejected++
+        }
+    }
     PassphraseField(
         value = words,
         onValueChange = { words = it },
         label = stringResource(R.string.restore_passphrase),
         tag = RESTORE_PASSPHRASE_TAG,
         isError = state.error != null,
+        modifier = Modifier.riseIn(0).shakeOn(rejected),
     )
     state.error?.let { Banner(message = errorText(it), tone = StatusTone.Critical) }
-    if (state.checking) {
-        Working(stringResource(R.string.restore_checking))
-    } else {
-        ValoButton(
-            onClick = { onCheck(words) },
-            enabled = words.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth().testTag(RESTORE_CHECK_TAG),
-        ) { Text(stringResource(R.string.restore_check)) }
-        TextButton(onClick = onPickFile) { Text(stringResource(R.string.restore_other_file)) }
+    ValoProgressButton(
+        onClick = { onCheck(words) },
+        phase = if (state.checking) ValoButtonPhase.Busy else ValoButtonPhase.Idle,
+        label = stringResource(R.string.restore_check),
+        busyLabel = stringResource(R.string.restore_checking),
+        enabled = words.isNotEmpty(),
+        modifier = Modifier.fillMaxWidth().riseIn(1).testTag(RESTORE_CHECK_TAG),
+    )
+    if (!state.checking) {
+        TextButton(onClick = tickThen(onPickFile)) { Text(stringResource(R.string.restore_other_file)) }
     }
 }
 
 @Composable
-private fun ConfirmStep(summary: BackupSummary, problem: String?, onRestore: () -> Unit, onPickFile: () -> Unit) {
+private fun ConfirmStep(
+    summary: BackupSummary,
+    problem: String?,
+    restoring: Boolean,
+    onRestore: () -> Unit,
+    onPickFile: () -> Unit,
+) {
     val numbers = NumberFormat.getIntegerInstance()
     val date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(summary.createdAtMillis))
     Text(
         text = stringResource(R.string.restore_summary_title, date),
+        modifier = Modifier.riseIn(0),
         style = ValoTheme.typography.titleMd,
     )
     Text(
@@ -181,17 +241,28 @@ private fun ConfirmStep(summary: BackupSummary, problem: String?, onRestore: () 
             numbers.format(summary.goals),
             numbers.format(summary.notes),
         ),
+        modifier = Modifier.riseIn(1),
         style = ValoTheme.typography.bodyMd,
     )
     Caption(
         stringResource(if (summary.includesChat) R.string.restore_summary_chat else R.string.restore_summary_no_chat),
     )
-    Banner(message = stringResource(R.string.restore_replace_warning), tone = StatusTone.Caution)
+    Banner(
+        message = stringResource(R.string.restore_replace_warning),
+        tone = StatusTone.Caution,
+        modifier = Modifier.riseIn(2),
+    )
     problem?.let { Banner(message = it, tone = StatusTone.Critical) }
-    ValoButton(onClick = onRestore, modifier = Modifier.fillMaxWidth().testTag(RESTORE_CONFIRM_TAG)) {
-        Text(stringResource(R.string.restore_confirm))
+    ValoProgressButton(
+        onClick = onRestore,
+        phase = if (restoring) ValoButtonPhase.Busy else ValoButtonPhase.Idle,
+        label = stringResource(R.string.restore_confirm),
+        busyLabel = stringResource(R.string.restore_restoring),
+        modifier = Modifier.fillMaxWidth().riseIn(CONFIRM_RISE).testTag(RESTORE_CONFIRM_TAG),
+    )
+    if (!restoring) {
+        TextButton(onClick = tickThen(onPickFile)) { Text(stringResource(R.string.restore_other_file)) }
     }
-    TextButton(onClick = onPickFile) { Text(stringResource(R.string.restore_other_file)) }
 }
 
 @Composable
@@ -207,6 +278,9 @@ private fun errorText(error: RestoreError): String = stringResource(
         }
     },
 )
+
+/** The confirm button rises in after the summary title, its line and the warning. */
+private const val CONFIRM_RISE = 3
 
 const val RESTORE_TEST_TAG = "restore"
 const val RESTORE_PICK_TAG = "restore_pick"

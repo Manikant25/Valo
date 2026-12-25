@@ -1,5 +1,7 @@
 package com.manikant.valo.feature.plan.impl
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,10 +15,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -28,75 +33,28 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.designsystem.component.Meter
 import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.core.designsystem.theme.withTabularFigures
 import com.manikant.valo.core.ui.money.AmountText
 import com.manikant.valo.domain.engines.GoalStatus
 import com.manikant.valo.domain.engines.PaceStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-/** A goal's progress ring with its percentage in the middle; an unknown balance draws the track only. */
-@Composable
-internal fun ProgressRing(fraction: Float?, color: Color, modifier: Modifier = Modifier, size: Dp = RING_SIZE) {
-    val track = ValoTheme.colors.surface.quiet
-    Box(
-        modifier = modifier
-            .size(size)
-            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(fraction ?: 0f, 0f..1f) },
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.size(size)) {
-            val stroke = RING_STROKE.toPx()
-            val inset = stroke / 2
-            val arcSize = Size(this.size.width - stroke, this.size.height - stroke)
-            drawArc(track, 0f, FULL_TURN, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
-            if (fraction != null && fraction > 0f) {
-                drawArc(
-                    color,
-                    START_ANGLE,
-                    FULL_TURN * fraction,
-                    false,
-                    Offset(inset, inset),
-                    arcSize,
-                    style = Stroke(stroke, cap = StrokeCap.Round),
-                )
-            }
-        }
-        Text(
-            text = fraction?.let { "${(it * PERCENT).toInt()}%" } ?: "–",
-            style = ValoTheme.typography.labelLg,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-/**
- * A budget's pace bar (P-04): spent as a share of the budget, with a tick at the share of the
- * month gone, so running ahead shows at a glance.
- */
-@Composable
-internal fun PaceBar(spent: Float, elapsed: Float, status: PaceStatus, modifier: Modifier = Modifier) {
-    val tick = ValoTheme.colors.content.primary
-    Box(modifier.fillMaxWidth()) {
-        Meter(fraction = spent.coerceIn(0f, 1f), color = status.color(), modifier = Modifier.fillMaxWidth())
-        Canvas(
-            Modifier
-                .fillMaxWidth()
-                .height(PACE_TICK_HEIGHT),
-        ) {
-            val x = size.width * elapsed.coerceIn(0f, 1f)
-            drawLine(tick, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
-        }
-    }
-}
 
 @Composable
 internal fun PaceStatus.color(): Color = when (this) {
@@ -125,6 +83,25 @@ internal val GoalStatus.tone: StatusTone
         GoalStatus.BEHIND -> StatusTone.Caution
         GoalStatus.NO_PACE, GoalStatus.UNKNOWN -> StatusTone.Info
     }
+
+/**
+ * The content of a Plan screen rising into place as one block when it first shows, laid out as
+ * the screen's own column ([spacing] apart).
+ */
+@Composable
+internal fun RisingColumn(spacing: Dp, content: @Composable () -> Unit) {
+    Column(Modifier.riseIn(0), verticalArrangement = Arrangement.spacedBy(spacing)) { content() }
+}
+
+/** [onClick] for a button that only steps on or toggles (a month, a list), with the tick. */
+@Composable
+internal fun tickThen(onClick: () -> Unit): () -> Unit {
+    val haptics = LocalValoHaptics.current
+    return {
+        haptics.perform(ValoHapticEvent.Tick)
+        onClick()
+    }
+}
 
 /** A card or section title, marked as a heading. */
 @Composable
@@ -174,9 +151,17 @@ internal fun <T> ChoiceChips(
     modifier: Modifier = Modifier,
     onSelect: (T) -> Unit,
 ) {
+    val haptics = LocalValoHaptics.current
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
         options.forEach { option ->
-            FilterChip(selected = option == selected, onClick = { onSelect(option) }, label = { Text(label(option)) })
+            FilterChip(
+                selected = option == selected,
+                onClick = {
+                    haptics.perform(ValoHapticEvent.Tick)
+                    onSelect(option)
+                },
+                label = { Text(label(option)) },
+            )
         }
     }
 }
@@ -193,13 +178,6 @@ internal fun goalImpactText(goalName: String, delayDays: Int?): String = when {
 @Composable
 internal fun <T> rememberComputed(vararg keys: Any?, compute: () -> T): State<T?> =
     produceState<T?>(initialValue = null, *keys) { value = withContext(Dispatchers.Default) { compute() } }
-
-private val RING_SIZE = 64.dp
-private val RING_STROKE = 6.dp
-private val PACE_TICK_HEIGHT = 8.dp
-private const val FULL_TURN = 360f
-private const val START_ANGLE = -90f
-private const val PERCENT = 100
 
 @ValoPreviews
 @Composable

@@ -18,8 +18,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,7 +38,11 @@ import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.component.ValoProgressButton
 import com.manikant.valo.core.designsystem.component.ValoSheet
+import com.manikant.valo.core.designsystem.component.rememberValoButtonPhase
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -49,7 +55,12 @@ import com.manikant.valo.core.ui.money.AmountText
  * the statement and due days. Confirming saves them as the user's, for every rebuild to keep.
  */
 @Composable
-internal fun Editor(instrument: Instrument, state: AccountsUiState.Ready, actions: AccountsActions) {
+internal fun Editor(
+    instrument: Instrument,
+    state: AccountsUiState.Ready,
+    actions: AccountsActions,
+    modifier: Modifier = Modifier,
+) {
     var label by rememberSaveable(instrument) { mutableStateOf(instrument.label) }
     var type by rememberSaveable(instrument) { mutableStateOf(instrument.type) }
     var fundedBy by rememberSaveable(instrument) { mutableStateOf(instrument.fundedBy) }
@@ -64,7 +75,11 @@ internal fun Editor(instrument: Instrument, state: AccountsUiState.Ready, action
         dueDay = dueDay.toIntOrNull(),
     )
     val daysTyped = (statementDay.isEmpty() || edit.statementDay != null) && (dueDay.isEmpty() || edit.dueDay != null)
-    ValoCard(Modifier.fillMaxWidth()) {
+    // Confirming shows on the button: a spinner while it saves, then a tick.
+    var saving by remember { mutableStateOf(false) }
+    LaunchedEffect(state.busy) { if (!state.busy) saving = false }
+    val phase = rememberValoButtonPhase(busy = saving && state.busy, succeeded = instrument.confirmedByUser)
+    ValoCard(modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md)) {
             Text(
                 stringResource(R.string.accounts_edit_title),
@@ -82,19 +97,20 @@ internal fun Editor(instrument: Instrument, state: AccountsUiState.Ready, action
                     DayField(R.string.accounts_due_day, dueDay, { dueDay = it }, Modifier.weight(1f))
                 }
             }
-            ValoButton(
-                onClick = { actions.onConfirm(edit) },
+            ValoProgressButton(
+                onClick = {
+                    saving = true
+                    actions.onConfirm(edit)
+                },
+                phase = phase,
+                label = stringResource(
+                    if (instrument.confirmedByUser) R.string.accounts_save else R.string.accounts_confirm,
+                ),
                 enabled = !state.busy && edit.isValid && daysTyped,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag(CONFIRM_TAG),
-            ) {
-                Text(
-                    stringResource(
-                        if (instrument.confirmedByUser) R.string.accounts_save else R.string.accounts_confirm,
-                    ),
-                )
-            }
+            )
         }
     }
 }
@@ -122,11 +138,12 @@ private fun LabelField(label: String, onChange: (String) -> Unit) {
 @Composable
 private fun TypeChips(type: InstrumentType, onPick: (InstrumentType) -> Unit) {
     Text(stringResource(R.string.accounts_type), style = ValoTheme.typography.labelLg)
+    val pick = withTick(onPick)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
         TYPE_ORDER.forEach { option ->
             FilterChip(
                 selected = type == option,
-                onClick = { onPick(option) },
+                onClick = { pick(option) },
                 label = { Text(stringResource(option.label())) },
             )
         }
@@ -138,17 +155,18 @@ private fun TypeChips(type: InstrumentType, onPick: (InstrumentType) -> Unit) {
 @Composable
 private fun FundingChips(payers: List<Instrument>, fundedBy: String?, onPick: (String?) -> Unit) {
     Text(stringResource(R.string.accounts_funding), style = ValoTheme.typography.labelLg)
+    val pick = withTick(onPick)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
         FilterChip(
             selected = fundedBy == null,
-            onClick = { onPick(null) },
+            onClick = { pick(null) },
             label = { Text(stringResource(R.string.accounts_funding_none)) },
         )
         payers.forEach { payer ->
             FilterChip(
                 selected = fundedBy == payer.id,
-                onClick = { onPick(payer.id) },
-                label = { Text(payer.label) },
+                onClick = { pick(payer.id) },
+                label = { Text(tightBullets(payer.label)) },
             )
         }
     }
@@ -185,3 +203,13 @@ private val TYPE_ORDER = listOf(
     InstrumentType.UPI_HANDLE,
     InstrumentType.UPI_LITE,
 )
+
+/** [onChange] for a chip that also plays the selection tick. */
+@Composable
+private fun <T> withTick(onChange: (T) -> Unit): (T) -> Unit {
+    val haptics = LocalValoHaptics.current
+    return { value ->
+        haptics.perform(ValoHapticEvent.Tick)
+        onChange(value)
+    }
+}

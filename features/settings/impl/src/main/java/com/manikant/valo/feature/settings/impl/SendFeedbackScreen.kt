@@ -1,5 +1,7 @@
 package com.manikant.valo.feature.settings.impl
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +13,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -26,6 +29,9 @@ import com.manikant.valo.core.designsystem.component.SkeletonCard
 import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.ValoScaffold
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -65,24 +71,30 @@ internal fun SendFeedbackScreen(
         ) {
             Text(
                 text = stringResource(R.string.feedback_intro),
+                modifier = Modifier.riseIn(0),
                 style = ValoTheme.typography.bodyMd,
                 color = ValoTheme.colors.content.secondary,
             )
             val reports = state.reports
-            if (reports == null) SkeletonCard(Modifier.fillMaxWidth(), lines = 3) else SavedReports(reports)
-            NoteField(state, onNoteChange)
+            SavedReportsSection(reports, Modifier.riseIn(1))
+            NoteField(state, onNoteChange, Modifier.riseIn(2))
             ValoButton(
                 onClick = onShare,
                 enabled = state.canShare,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .riseIn(SHARE_RISE)
                     .testTag(SEND_FEEDBACK_SHARE_TAG),
             ) {
                 Text(stringResource(R.string.feedback_share))
             }
             if (!reports.isNullOrEmpty()) {
+                val haptics = LocalValoHaptics.current
                 TextButton(
-                    onClick = onClear,
+                    onClick = {
+                        haptics.perform(ValoHapticEvent.Confirm)
+                        onClear()
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag(SEND_FEEDBACK_CLEAR_TAG),
@@ -90,6 +102,23 @@ internal fun SendFeedbackScreen(
                     Text(stringResource(R.string.feedback_clear))
                 }
             }
+        }
+    }
+}
+
+/** The saved reports; deleting them cross-fades the card to its empty line. */
+@Composable
+private fun SavedReportsSection(reports: List<NumberReport>?, modifier: Modifier = Modifier) {
+    Crossfade(
+        targetState = reports?.isEmpty(),
+        modifier = modifier,
+        animationSpec = tween(ValoTheme.motion.mediumMillis),
+        label = "saved-reports",
+    ) { empty ->
+        when (empty) {
+            null -> SkeletonCard(Modifier.fillMaxWidth(), lines = 3)
+            true -> SavedReports(emptyList())
+            false -> SavedReports(reports.orEmpty())
         }
     }
 }
@@ -133,11 +162,17 @@ private fun SavedReports(reports: List<NumberReport>) {
 }
 
 @Composable
-private fun NoteField(state: SendFeedbackUiState, onNoteChange: (String) -> Unit) {
+private fun NoteField(state: SendFeedbackUiState, onNoteChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    // A note that starts to look like it holds an amount crosses a line: the threshold haptic.
+    val haptics = LocalValoHaptics.current
+    val warnedBefore = rememberPrevious(state.noteMayHaveAmount, initial = state.noteMayHaveAmount)
+    LaunchedEffect(state.noteMayHaveAmount) {
+        if (state.noteMayHaveAmount && !warnedBefore) haptics.perform(ValoHapticEvent.Threshold)
+    }
     OutlinedTextField(
         value = state.note,
         onValueChange = onNoteChange,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .testTag(SEND_FEEDBACK_NOTE_TAG),
         label = { Text(stringResource(R.string.feedback_note_label)) },
@@ -156,6 +191,9 @@ private fun NoteField(state: SendFeedbackUiState, onNoteChange: (String) -> Unit
 private fun reportDate(millis: Long): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
     .withZone(ZoneId.systemDefault())
     .format(Instant.ofEpochMilli(millis))
+
+/** The share button rises in after the intro, the reports and the note. */
+private const val SHARE_RISE = 3
 
 /** The list stays short on screen; the export has every report. */
 private const val SHOWN_REPORTS = 20

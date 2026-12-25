@@ -50,7 +50,7 @@ internal fun SubscriptionsScreen(state: PlanState, onBack: () -> Unit) {
         ) {
             when (state) {
                 PlanState.Loading -> SkeletonCard(Modifier.fillMaxWidth(), lines = 4)
-                is PlanState.Ready -> SubscriptionsContent(state.snapshot)
+                is PlanState.Ready -> RisingColumn(ValoTheme.spacing.lg) { SubscriptionsContent(state.snapshot) }
             }
         }
     }
@@ -105,7 +105,7 @@ private fun SeriesCard(snapshot: PlanSnapshot, series: RecurringSeries, cancella
             }
         }
         if (cancellable) {
-            TextButton(onClick = { showCancel = !showCancel }) {
+            TextButton(onClick = tickThen { showCancel = !showCancel }) {
                 Text(stringResource(if (showCancel) R.string.plan_cancel_hide else R.string.plan_cancel_how))
             }
             if (showCancel) {
@@ -139,7 +139,7 @@ private fun TrialCard(snapshot: PlanSnapshot, trial: FreeTrial) {
             Caption(stringResource(R.string.plan_trial_started, fullDate(trial.startedOn)))
             Caption(stringResource(R.string.plan_trial_hint))
         }
-        TextButton(onClick = { showCancel = !showCancel }) {
+        TextButton(onClick = tickThen { showCancel = !showCancel }) {
             Text(stringResource(if (showCancel) R.string.plan_cancel_hide else R.string.plan_cancel_how))
         }
         if (showCancel) Caption(stringResource(R.string.plan_cancel_steps), color = ValoTheme.colors.content.primary)

@@ -60,7 +60,7 @@ internal fun AffordScreen(state: PlanState, goalId: String?, actions: AffordActi
         ) {
             when (state) {
                 PlanState.Loading -> SkeletonCard(Modifier.fillMaxWidth(), lines = 6)
-                is PlanState.Ready -> AffordForm(state.snapshot, goalId, actions)
+                is PlanState.Ready -> RisingColumn(ValoTheme.spacing.md) { AffordForm(state.snapshot, goalId, actions) }
             }
         }
     }

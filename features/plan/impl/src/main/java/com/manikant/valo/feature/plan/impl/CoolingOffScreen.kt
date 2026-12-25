@@ -62,7 +62,10 @@ internal fun CoolingOffScreen(
         ) {
             when (state) {
                 PlanState.Loading -> SkeletonCard(Modifier.fillMaxWidth(), lines = 3)
-                is PlanState.Ready -> CoolingOffContent(state.snapshot, actions, remember(state) { now() })
+
+                is PlanState.Ready -> RisingColumn(ValoTheme.spacing.md) {
+                    CoolingOffContent(state.snapshot, actions, remember(state) { now() })
+                }
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.manikant.valo.feature.accounts.impl
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -39,6 +41,8 @@ import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.component.ValoSheet
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -56,7 +60,9 @@ internal fun InstrumentDetail(item: InstrumentItem, state: AccountsUiState.Ready
     val instrument = item.instrument
     var merging by rememberSaveable(instrument.id) { mutableStateOf(false) }
     DetailColumn {
-        Header(instrument)
+        // Each part rises in after the one before it.
+        var rise = 0
+        Header(instrument, Modifier.riseIn(rise++))
         state.mergeSuggestion(instrument.id)?.let { other ->
             Banner(
                 message = stringResource(R.string.accounts_merge_suggestion, instrument.label, other.label),
@@ -67,10 +73,10 @@ internal fun InstrumentDetail(item: InstrumentItem, state: AccountsUiState.Ready
             )
         }
         if (state.restored) Banner(stringResource(R.string.accounts_restored_note), StatusTone.Info)
-        Evidence(item)
-        Editor(instrument, state, actions)
+        Evidence(item, Modifier.riseIn(rise++))
+        Editor(instrument, state, actions, Modifier.riseIn(rise++))
         if (item.mergedIn.isNotEmpty()) MergedIn(item.mergedIn, state.busy, actions)
-        ValoCard(Modifier.fillMaxWidth()) {
+        ValoCard(Modifier.fillMaxWidth().riseIn(rise++)) {
             ValoOutlinedButton(
                 onClick = { merging = true },
                 enabled = !state.busy && state.mergeOptions(instrument.id).isNotEmpty(),
@@ -102,11 +108,23 @@ internal fun InstrumentDetail(item: InstrumentItem, state: AccountsUiState.Ready
 @Composable
 internal fun NotMineDetail(instrument: Instrument, actions: AccountsActions) {
     DetailColumn {
-        Text(instrument.label, style = ValoTheme.typography.headlineSm, modifier = Modifier.semantics { heading() })
-        Secondary(typeLine(instrument, emptyList()))
-        StatusPill(stringResource(R.string.accounts_status_not_mine), StatusTone.Info)
-        Text(stringResource(R.string.accounts_not_mine_detail), style = ValoTheme.typography.bodyMd)
-        ValoButton(onClick = { actions.onRestore(instrument.id) }, modifier = Modifier.testTag(ITS_MINE_TAG)) {
+        // Each part rises in after the one before it.
+        var rise = 0
+        Text(
+            text = tightBullets(instrument.label),
+            style = ValoTheme.typography.headlineSm,
+            modifier = Modifier.riseIn(rise++).semantics { heading() },
+        )
+        Secondary(typeLine(instrument, emptyList()), Modifier.riseIn(rise++))
+        StatusPill(stringResource(R.string.accounts_status_not_mine), StatusTone.Info, Modifier.riseIn(rise++))
+        Text(
+            stringResource(R.string.accounts_not_mine_detail),
+            style = ValoTheme.typography.bodyMd,
+            modifier = Modifier.riseIn(rise++),
+        )
+        ValoButton(onClick = {
+            actions.onRestore(instrument.id)
+        }, modifier = Modifier.riseIn(rise++).testTag(ITS_MINE_TAG)) {
             Text(stringResource(R.string.accounts_its_mine))
         }
     }
@@ -126,17 +144,28 @@ private fun DetailColumn(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Header(instrument: Instrument) {
-    Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
-        Text(instrument.label, style = ValoTheme.typography.headlineSm, modifier = Modifier.semantics { heading() })
+private fun Header(instrument: Instrument, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
+        Text(
+            text = tightBullets(instrument.label),
+            style = ValoTheme.typography.headlineSm,
+            modifier = Modifier.semantics { heading() },
+        )
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
         ) {
-            if (instrument.confirmedByUser) {
-                StatusPill(stringResource(R.string.accounts_status_confirmed), StatusTone.Positive)
-            } else {
-                StatusPill(stringResource(R.string.accounts_status_to_confirm), StatusTone.Caution)
+            // "To confirm" cross-fades to "Confirmed" once the user confirms it.
+            Crossfade(
+                targetState = instrument.confirmedByUser,
+                animationSpec = tween(ValoTheme.motion.mediumMillis),
+                label = "confirmed",
+            ) { confirmed ->
+                if (confirmed) {
+                    StatusPill(stringResource(R.string.accounts_status_confirmed), StatusTone.Positive)
+                } else {
+                    StatusPill(stringResource(R.string.accounts_status_to_confirm), StatusTone.Caution)
+                }
             }
             instrument.issuer?.let { Secondary(it) }
         }
@@ -145,8 +174,8 @@ private fun Header(instrument: Instrument) {
 
 /** How the ledger knows it: how many transactions, when, and from which sources. */
 @Composable
-private fun Evidence(item: InstrumentItem) {
-    ValoCard(Modifier.fillMaxWidth()) {
+private fun Evidence(item: InstrumentItem, modifier: Modifier = Modifier) {
+    ValoCard(modifier.fillMaxWidth()) {
         Text(typeLine(item.instrument, item.currencies), style = ValoTheme.typography.titleSm)
         Secondary(pluralStringResource(R.plurals.accounts_transactions, item.transactions, item.transactions))
         if (item.firstSeen != null && item.lastSeen != null) {
@@ -158,7 +187,7 @@ private fun Evidence(item: InstrumentItem) {
             val names = item.sources.sorted().map { stringResource(it.label()) }.distinct().joinToString(", ")
             Secondary(stringResource(R.string.accounts_seen_in, names))
         }
-        item.fundedByLabel?.let { Secondary(stringResource(R.string.accounts_funded_by, it)) }
+        item.fundedByLabel?.let { Secondary(stringResource(R.string.accounts_funded_by, it), tight = true) }
         item.balance?.let { balance ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Secondary(stringResource(R.string.accounts_last_balance), Modifier.weight(1f))
@@ -196,8 +225,8 @@ private fun MergeSheet(options: List<Instrument>, onPick: (String) -> Unit, onDi
     ValoSheet(onDismissRequest = onDismiss, title = stringResource(R.string.accounts_merge_sheet_title)) {
         Secondary(stringResource(R.string.accounts_merge_sheet_body))
         options.forEach { option ->
-            ValoCard(Modifier.fillMaxWidth(), onClick = { onPick(option.id) }) {
-                Text(option.label, style = ValoTheme.typography.titleSm)
+            ValoCard(Modifier.fillMaxWidth(), onClick = { onPick(option.id) }, haptic = ValoHapticEvent.Tick) {
+                Text(tightBullets(option.label), style = ValoTheme.typography.titleSm)
                 Secondary(typeLine(option, emptyList()))
             }
         }

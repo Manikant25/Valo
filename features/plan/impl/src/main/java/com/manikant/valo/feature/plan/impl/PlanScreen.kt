@@ -1,5 +1,6 @@
 package com.manikant.valo.feature.plan.impl
 
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -30,6 +32,8 @@ import com.manikant.valo.core.designsystem.component.SkeletonCard
 import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.model.WishStatus
 import com.manikant.valo.core.ui.adaptive.ValoListDetail
@@ -79,23 +83,30 @@ private fun PlanOverview(state: PlanState, actions: PlanActions, openGoal: (Stri
         verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),
     ) {
         when (state) {
-            PlanState.Loading -> repeat(LOADING_CARDS) { SkeletonCard(Modifier.fillMaxWidth(), lines = 3) }
+            PlanState.Loading -> repeat(LOADING_CARDS) { SkeletonCard(Modifier.fillMaxWidth().riseIn(it), lines = 3) }
 
             is PlanState.Ready -> {
                 val snapshot = state.snapshot
-                GoalsCarousel(snapshot.goals, openGoal, actions.onNewGoal)
-                BudgetsCard(snapshot, actions.onOpenBudgets)
-                DuesCard(snapshot, actions.onOpenDues)
-                SubscriptionsCard(snapshot, actions.onOpenSubscriptions)
-                ToolsRow(snapshot, actions)
+                // The cards rise in one after another (60 ms apart).
+                var rise = 0
+                GoalsCarousel(snapshot.goals, openGoal, actions.onNewGoal, Modifier.riseIn(rise++))
+                BudgetsCard(snapshot, actions.onOpenBudgets, Modifier.riseIn(rise++))
+                DuesCard(snapshot, actions.onOpenDues, Modifier.riseIn(rise++))
+                SubscriptionsCard(snapshot, actions.onOpenSubscriptions, Modifier.riseIn(rise++))
+                ToolsRow(snapshot, actions, Modifier.riseIn(rise++))
             }
         }
     }
 }
 
 @Composable
-private fun GoalsCarousel(goals: List<GoalProgress>, openGoal: (String) -> Unit, onNewGoal: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
+private fun GoalsCarousel(
+    goals: List<GoalProgress>,
+    openGoal: (String) -> Unit,
+    onNewGoal: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
         SectionTitle(stringResource(R.string.plan_goals_title))
         if (goals.isEmpty()) {
             ValoCard(Modifier.fillMaxWidth().testTag(PLAN_NO_GOALS_TAG)) {
@@ -106,7 +117,11 @@ private fun GoalsCarousel(goals: List<GoalProgress>, openGoal: (String) -> Unit,
                 }
             }
         } else {
+            // Goals scroll sideways and settle on a card.
+            val rowState = rememberLazyListState()
             LazyRow(
+                state = rowState,
+                flingBehavior = rememberSnapFlingBehavior(rowState),
                 horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
                 contentPadding = PaddingValues(end = ValoTheme.spacing.gutter),
             ) {
@@ -114,7 +129,11 @@ private fun GoalsCarousel(goals: List<GoalProgress>, openGoal: (String) -> Unit,
                     GoalCard(progress, onClick = { openGoal(progress.goal.id) })
                 }
                 item(key = "new") {
-                    ValoCard(Modifier.width(GOAL_CARD_WIDTH).testTag(PLAN_NEW_GOAL_TAG), onClick = onNewGoal) {
+                    ValoCard(
+                        Modifier.width(GOAL_CARD_WIDTH).testTag(PLAN_NEW_GOAL_TAG),
+                        onClick = onNewGoal,
+                        haptic = ValoHapticEvent.Tick,
+                    ) {
                         Text(stringResource(R.string.plan_goal_new), style = ValoTheme.typography.titleSm)
                         Caption(stringResource(R.string.plan_goal_new_body))
                     }
@@ -126,7 +145,11 @@ private fun GoalsCarousel(goals: List<GoalProgress>, openGoal: (String) -> Unit,
 
 @Composable
 private fun GoalCard(progress: GoalProgress, onClick: () -> Unit) {
-    ValoCard(Modifier.width(GOAL_CARD_WIDTH).testTag("$PLAN_GOAL_TAG-${progress.goal.id}"), onClick = onClick) {
+    ValoCard(
+        Modifier.width(GOAL_CARD_WIDTH).testTag("$PLAN_GOAL_TAG-${progress.goal.id}"),
+        onClick = onClick,
+        haptic = ValoHapticEvent.Tick,
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
@@ -142,8 +165,8 @@ private fun GoalCard(progress: GoalProgress, onClick: () -> Unit) {
 }
 
 @Composable
-private fun BudgetsCard(snapshot: PlanSnapshot, onOpen: () -> Unit) {
-    ValoCard(Modifier.fillMaxWidth().testTag(PLAN_BUDGETS_TAG), onClick = onOpen) {
+private fun BudgetsCard(snapshot: PlanSnapshot, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    ValoCard(modifier.fillMaxWidth().testTag(PLAN_BUDGETS_TAG), onClick = onOpen, haptic = ValoHapticEvent.Tick) {
         SectionTitle(stringResource(R.string.plan_budgets_title))
         val budgets = snapshot.budgets
         if (budgets.isEmpty()) {
@@ -182,8 +205,8 @@ private fun BudgetsCard(snapshot: PlanSnapshot, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun DuesCard(snapshot: PlanSnapshot, onOpen: () -> Unit) {
-    ValoCard(Modifier.fillMaxWidth().testTag(PLAN_DUES_TAG), onClick = onOpen) {
+private fun DuesCard(snapshot: PlanSnapshot, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    ValoCard(modifier.fillMaxWidth().testTag(PLAN_DUES_TAG), onClick = onOpen, haptic = ValoHapticEvent.Tick) {
         SectionTitle(stringResource(R.string.plan_dues_next_title))
         if (snapshot.nextDues.isEmpty()) {
             Caption(stringResource(R.string.plan_dues_none))
@@ -210,8 +233,8 @@ internal fun DueLine(snapshot: PlanSnapshot, due: Due) {
 }
 
 @Composable
-private fun SubscriptionsCard(snapshot: PlanSnapshot, onOpen: () -> Unit) {
-    ValoCard(Modifier.fillMaxWidth().testTag(PLAN_SUBSCRIPTIONS_TAG), onClick = onOpen) {
+private fun SubscriptionsCard(snapshot: PlanSnapshot, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    ValoCard(modifier.fillMaxWidth().testTag(PLAN_SUBSCRIPTIONS_TAG), onClick = onOpen, haptic = ValoHapticEvent.Tick) {
         SectionTitle(stringResource(R.string.plan_subscriptions_title))
         val count = snapshot.subscriptions.size
         if (count == 0) {
@@ -227,13 +250,19 @@ private fun SubscriptionsCard(snapshot: PlanSnapshot, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun ToolsRow(snapshot: PlanSnapshot, actions: PlanActions) {
-    Row(horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md)) {
-        ValoCard(Modifier.weight(1f).testTag(PLAN_AFFORD_TAG), onClick = { actions.onOpenAfford(null) }) {
+private fun ToolsRow(snapshot: PlanSnapshot, actions: PlanActions, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md)) {
+        ValoCard(Modifier.weight(1f).testTag(PLAN_AFFORD_TAG), onClick = {
+            actions.onOpenAfford(null)
+        }, haptic = ValoHapticEvent.Tick) {
             Text(stringResource(R.string.plan_afford_title), style = ValoTheme.typography.titleSm)
             Caption(stringResource(R.string.plan_afford_teaser))
         }
-        ValoCard(Modifier.weight(1f).testTag(PLAN_COOLING_TAG), onClick = actions.onOpenCoolingOff) {
+        ValoCard(
+            Modifier.weight(1f).testTag(PLAN_COOLING_TAG),
+            onClick = actions.onOpenCoolingOff,
+            haptic = ValoHapticEvent.Tick,
+        ) {
             Text(stringResource(R.string.plan_cooling_title), style = ValoTheme.typography.titleSm)
             val waiting = snapshot.coolingOff.count { it.status == WishStatus.WAITING }
             Caption(pluralStringResource(R.plurals.plan_cooling_waiting, waiting, waiting))

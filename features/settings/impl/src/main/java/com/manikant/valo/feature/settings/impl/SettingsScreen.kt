@@ -3,8 +3,10 @@ package com.manikant.valo.feature.settings.impl
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,8 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.manikant.valo.core.designsystem.component.EmptyState
+import com.manikant.valo.core.designsystem.component.EmptyStateArt
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.ValoScaffold
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -56,38 +61,59 @@ internal fun SettingsScreen(
             EmptyState(
                 title = stringResource(R.string.settings_empty_title),
                 body = stringResource(R.string.settings_empty_body),
+                art = EmptyStateArt.ValoOnDisc,
                 modifier = Modifier.fillMaxWidth(),
             )
+            // The cards rise in one after another, in the order they are listed.
+            var next = 1
             if (onOpenBrain != null) {
-                ValoCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = ValoTheme.spacing.gutter)
-                        .testTag(SETTINGS_BRAIN_TAG),
-                    onClick = onOpenBrain,
-                ) {
-                    Text(stringResource(R.string.settings_brain_entry), style = ValoTheme.typography.titleSm)
-                }
+                BrainEntry(onOpenBrain, Modifier.riseIn(next++).padding(horizontal = ValoTheme.spacing.gutter))
             }
             if (onOpenDataSources != null) {
-                DataSourcesEntry(onOpenDataSources, Modifier.padding(horizontal = ValoTheme.spacing.gutter))
+                DataSourcesEntry(
+                    onOpenDataSources,
+                    Modifier
+                        .riseIn(next++)
+                        .padding(horizontal = ValoTheme.spacing.gutter),
+                )
             }
             if (onOpenYourData != null) {
                 YourDataEntry(
                     onOpen = onOpenYourData,
-                    modifier = Modifier.padding(horizontal = ValoTheme.spacing.gutter),
+                    modifier = Modifier
+                        .riseIn(next++)
+                        .padding(horizontal = ValoTheme.spacing.gutter),
                 )
             }
             if (securitySection != null) {
-                Box(Modifier.padding(horizontal = ValoTheme.spacing.gutter)) { securitySection() }
+                Box(Modifier.riseIn(next++).padding(horizontal = ValoTheme.spacing.gutter)) { securitySection() }
             }
             if (onOpenFeedback != null) {
-                FeedbackEntry(onOpenFeedback, Modifier.padding(horizontal = ValoTheme.spacing.gutter))
+                FeedbackEntry(
+                    onOpenFeedback,
+                    Modifier
+                        .riseIn(next++)
+                        .padding(horizontal = ValoTheme.spacing.gutter),
+                )
             }
             if (developerEntry != null) {
-                Box(Modifier.padding(horizontal = ValoTheme.spacing.gutter)) { developerEntry() }
+                Box(Modifier.riseIn(next).padding(horizontal = ValoTheme.spacing.gutter)) { developerEntry() }
             }
         }
+    }
+}
+
+/** Opens T-05 Valo's brain. */
+@Composable
+private fun BrainEntry(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    ValoCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(SETTINGS_BRAIN_TAG),
+        onClick = onOpen,
+        haptic = ValoHapticEvent.Tick,
+    ) {
+        Text(stringResource(R.string.settings_brain_entry), style = ValoTheme.typography.titleSm)
     }
 }
 
@@ -99,8 +125,10 @@ private fun DataSourcesEntry(onOpen: () -> Unit, modifier: Modifier = Modifier) 
             .fillMaxWidth()
             .testTag(SETTINGS_DATA_SOURCES_TAG),
         onClick = onOpen,
+        haptic = ValoHapticEvent.Tick,
     ) {
         Text(stringResource(R.string.settings_data_sources_entry), style = ValoTheme.typography.titleMd)
+        Spacer(Modifier.height(ValoTheme.spacing.xs))
         Text(
             text = stringResource(R.string.settings_data_sources_body),
             style = ValoTheme.typography.bodyMd,
@@ -117,8 +145,10 @@ private fun FeedbackEntry(onOpen: () -> Unit, modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .testTag(SETTINGS_FEEDBACK_TAG),
         onClick = onOpen,
+        haptic = ValoHapticEvent.Tick,
     ) {
         Text(stringResource(R.string.feedback_title), style = ValoTheme.typography.titleMd)
+        Spacer(Modifier.height(ValoTheme.spacing.xs))
         Text(
             text = stringResource(R.string.feedback_entry_body),
             style = ValoTheme.typography.bodyMd,

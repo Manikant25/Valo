@@ -2,8 +2,10 @@ package com.manikant.valo.feature.settings.impl.data
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,6 +19,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.ValoScaffold
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -43,10 +47,11 @@ internal fun YourDataScreen(onBack: () -> Unit, actions: List<YourDataAction>, m
         ) {
             Text(
                 text = stringResource(R.string.your_data_intro),
+                modifier = Modifier.riseIn(0),
                 style = ValoTheme.typography.bodyMd,
                 color = ValoTheme.colors.content.secondary,
             )
-            actions.forEach { ActionCard(it) }
+            actions.forEachIndexed { index, action -> ActionCard(action, Modifier.riseIn(index + 1)) }
         }
     }
 }
@@ -60,12 +65,14 @@ internal fun ActionCard(action: YourDataAction, modifier: Modifier = Modifier) {
             .testTag(action.tag)
             .semantics { if (!enabled) disabled() },
         onClick = action.onClick,
+        haptic = ValoHapticEvent.Tick,
     ) {
         Text(
             text = stringResource(action.title),
             style = ValoTheme.typography.titleSm,
             color = if (enabled) ValoTheme.colors.content.primary else ValoTheme.colors.content.secondary,
         )
+        Spacer(Modifier.height(ValoTheme.spacing.xs))
         Text(
             text = stringResource(action.body),
             style = ValoTheme.typography.caption,
@@ -77,12 +84,17 @@ internal fun ActionCard(action: YourDataAction, modifier: Modifier = Modifier) {
 /** Settings' entry into T-07: a card that opens the hub. */
 @Composable
 internal fun YourDataEntry(onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    ValoCard(modifier = modifier.fillMaxWidth().testTag(YOUR_DATA_ENTRY_TEST_TAG), onClick = onOpen) {
+    ValoCard(
+        modifier = modifier.fillMaxWidth().testTag(YOUR_DATA_ENTRY_TEST_TAG),
+        onClick = onOpen,
+        haptic = ValoHapticEvent.Tick,
+    ) {
         Text(
             text = stringResource(R.string.your_data_title),
             modifier = Modifier.semantics { heading() },
             style = ValoTheme.typography.titleMd,
         )
+        Spacer(Modifier.height(ValoTheme.spacing.xs))
         Text(
             text = stringResource(R.string.your_data_entry_body),
             style = ValoTheme.typography.caption,

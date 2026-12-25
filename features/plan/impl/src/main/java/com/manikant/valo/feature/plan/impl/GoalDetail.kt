@@ -1,6 +1,7 @@
 package com.manikant.valo.feature.plan.impl
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -40,6 +41,9 @@ import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.model.GoalTracking
 import com.manikant.valo.core.ui.money.AmountText
@@ -62,6 +66,7 @@ internal fun GoalDetail(
 ) {
     val goal = progress.goal
     var confirmDelete by rememberSaveable(goal.id) { mutableStateOf(false) }
+    val haptics = LocalValoHaptics.current
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -71,12 +76,14 @@ internal fun GoalDetail(
             .testTag(GOAL_DETAIL_TAG),
         verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),
     ) {
-        ProgressCard(snapshot, progress)
+        // The cards rise in one after another; the ring fills and counts up to the goal's share.
+        var next = 0
+        Box(Modifier.riseIn(next++)) { ProgressCard(snapshot, progress) }
         if (goal.tracking == GoalTracking.VIRTUAL_ENVELOPE) {
-            EnvelopeCard(goal.id, goal.target.currency, actions.onAddContribution)
+            Box(Modifier.riseIn(next++)) { EnvelopeCard(goal.id, goal.target.currency, actions.onAddContribution) }
         }
-        WhatIfCard(snapshot, progress)
-        TimelineCard(progress)
+        Box(Modifier.riseIn(next++)) { WhatIfCard(snapshot, progress) }
+        Box(Modifier.riseIn(next)) { TimelineCard(progress) }
         @OptIn(ExperimentalLayoutApi::class)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
             ValoButton(onClick = { actions.onOpenAfford(goal.id) }) { Text(stringResource(R.string.plan_goal_afford)) }
@@ -96,6 +103,7 @@ internal fun GoalDetail(
             confirmButton = {
                 TextButton(
                     onClick = {
+                        haptics.perform(ValoHapticEvent.Confirm)
                         confirmDelete = false
                         actions.onDeleteGoal(goal.id)
                     },
@@ -237,7 +245,11 @@ private fun WhatIfCard(snapshot: PlanSnapshot, progress: GoalProgress) {
             horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
         ) {
             categories.forEach { id ->
-                FilterChip(selected = id == category, onClick = { category = id }, label = { Text(categoryName(id)) })
+                FilterChip(
+                    selected = id == category,
+                    onClick = tickThen { category = id },
+                    label = { Text(categoryName(id)) },
+                )
             }
         }
         Text(
