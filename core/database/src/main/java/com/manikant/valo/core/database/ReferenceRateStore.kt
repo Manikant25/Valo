@@ -1,6 +1,5 @@
 package com.manikant.valo.core.database
 
-import androidx.room.withTransaction
 import com.manikant.valo.core.database.entity.FxRateEntity
 import com.manikant.valo.core.database.mapper.toEntity
 import com.manikant.valo.core.database.mapper.toModel
@@ -22,8 +21,12 @@ interface ReferenceRateStore {
     /** The stored rates, and again whenever they change. */
     val rates: Flow<List<FxRate>>
 
-    /** Replaces every stored rate with [rates], at once. */
-    suspend fun replace(rates: List<FxRate>)
+    /**
+     * Adds [rates] to the stored ones, at once: a day and pair already stored takes the new rate,
+     * and every other stored day stays. A download holds only the latest 90 days, so replacing
+     * would drop the rates older spends and balances were converted with (#243 QA-29).
+     */
+    suspend fun merge(rates: List<FxRate>)
 }
 
 /** [ReferenceRateStore] in the encrypted database, opened on [ioDispatcher] only. */
@@ -35,11 +38,8 @@ class RoomReferenceRateStore(private val database: () -> ValoDatabase, private v
             .map { rows -> rows.map { it.toModel() } }
             .flowOn(ioDispatcher)
 
-    override suspend fun replace(rates: List<FxRate>) = withContext(ioDispatcher) {
-        val db = database()
-        db.withTransaction {
-            db.fxRateDao().deleteOrigin(FxRateEntity.REFERENCE)
-            db.fxRateDao().upsertAll(rates.map { it.toEntity(FxRateEntity.REFERENCE) })
-        }
+    override suspend fun merge(rates: List<FxRate>) = withContext(ioDispatcher) {
+        // One upsert is one transaction: the rates arrive all together or not at all.
+        database().fxRateDao().upsertAll(rates.map { it.toEntity(FxRateEntity.REFERENCE) })
     }
 }

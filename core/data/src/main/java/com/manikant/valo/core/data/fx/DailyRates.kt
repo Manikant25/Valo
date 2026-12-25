@@ -16,8 +16,8 @@ import java.io.IOException
 
 /**
  * Daily exchange rates (O-08, T-12), when the user turned them on: once a day the reference-rate
- * file ([RateFile]) is downloaded and its rates replace the stored ones, which every total then
- * converts with. Turning the switch off stops the downloads; rates already stored stay, since
+ * file ([RateFile]) is downloaded and its rates are added to the stored ones (older days stay),
+ * which every total then converts with. Turning the switch off stops the downloads; rates already stored stay, since
  * they are the same public file for everyone and nothing about the user.
  */
 class DailyRates(
@@ -38,7 +38,7 @@ class DailyRates(
             return false
         }
         val parsed = ReferenceRates.parseEcb(text)
-        if (parsed.isNotEmpty()) store.replace(parsed)
+        if (parsed.isNotEmpty()) store.merge(parsed)
         return parsed.isNotEmpty()
     }
 
