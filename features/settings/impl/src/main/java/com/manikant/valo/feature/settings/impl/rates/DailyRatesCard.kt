@@ -76,6 +76,7 @@ private fun dayAndMonth(date: LocalDate): String =
 /** The switch row. */
 internal const val DAILY_RATES_TAG = "settings_daily_rates"
 
+@Suppress("MagicNumber") // Sample data.
 @ValoPreviews
 @Composable
 private fun DailyRatesCardPreview() {

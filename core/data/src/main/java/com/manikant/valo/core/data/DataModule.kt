@@ -19,6 +19,8 @@ import com.manikant.valo.core.data.fixture.AssetFixtureFiles
 import com.manikant.valo.core.data.fixture.FixtureFiles
 import com.manikant.valo.core.data.fx.DailyRates
 import com.manikant.valo.core.data.fx.HttpsRateFile
+import com.manikant.valo.core.data.fx.RateDownloadScheduler
+import com.manikant.valo.core.data.fx.RateFile
 import com.manikant.valo.core.data.fx.WorkManagerRateScheduler
 import com.manikant.valo.core.data.home.DefaultHomeRepository
 import com.manikant.valo.core.data.home.EngineSafeToSpendSource
@@ -64,6 +66,7 @@ import com.manikant.valo.core.data.statement.StatementReader
 import com.manikant.valo.core.database.LedgerStore
 import com.manikant.valo.core.database.ModelAnswerStore
 import com.manikant.valo.core.database.PlanStore
+import com.manikant.valo.core.database.ReferenceRateStore
 import com.manikant.valo.core.database.RoomChatStore
 import com.manikant.valo.core.database.RoomLedgerStore
 import com.manikant.valo.core.database.RoomModelAnswerStore
@@ -134,15 +137,14 @@ val dataModule = module {
         val provider = get<ValoDatabaseProvider>()
         DefaultUserProfileRepository(RoomProfileStore(database = { provider.database }, ioDispatcher = Dispatchers.IO))
     }
-    single {
+    single<ReferenceRateStore> {
         val provider = get<ValoDatabaseProvider>()
-        DailyRates(
-            preferences = get(),
-            store = RoomReferenceRateStore(database = { provider.database }, ioDispatcher = Dispatchers.IO),
-            file = HttpsRateFile(),
-            scheduler = WorkManagerRateScheduler(androidContext()),
-            ioDispatcher = Dispatchers.IO,
-        )
+        RoomReferenceRateStore(database = { provider.database }, ioDispatcher = Dispatchers.IO)
+    }
+    single<RateFile> { HttpsRateFile() }
+    single<RateDownloadScheduler> { WorkManagerRateScheduler(androidContext()) }
+    single {
+        DailyRates(preferences = get(), store = get(), file = get(), scheduler = get(), ioDispatcher = Dispatchers.IO)
     }
     // Shared by the pipeline and the restore, without making the pipeline start for a restore.
     single { PipelineGate() }
