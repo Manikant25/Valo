@@ -28,7 +28,8 @@ sealed interface ToolOutcome {
  * model only copies the strings.
  *
  * Every total is in the ledger's home currency (`currency` in each result); amounts with no known
- * exchange rate are left out by the engines and counted in `not_converted`.
+ * exchange rate are left out by the engines and said in `not_converted` (`not_converted_in`,
+ * `_out`, `_a`, `_b`), each in its own currency, so an answer can say what it left out.
  *
  * Pure and synchronous: one executor per question, over that question's [ToolLedger].
  */

@@ -1,8 +1,14 @@
 package com.manikant.valo.toolscli
 
+import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.common.money.MoneyFormat
 import com.manikant.valo.core.common.money.NumberingStyle
+import com.manikant.valo.core.model.fx.FxRateSource
 import com.manikant.valo.domain.ledger.golden.PersonaFixture
+import com.manikant.valo.domain.tools.ToolCall
+import com.manikant.valo.domain.tools.ToolExecutor
+import com.manikant.valo.domain.tools.ToolOutcome
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
@@ -16,6 +22,7 @@ import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -42,6 +49,48 @@ class TravellerTruthTest {
             val truth = month.getValue("spent").jsonObject.getValue("total_paise").jsonPrimitive.long
             assertEquals(month.text("month"), inr(truth), result.text("total"))
             assertFalse(month.text("month"), "not_converted" in result)
+        }
+    }
+
+    /**
+     * #243 QA-06: with no rates at all, a month's foreign spends can't be converted. The total is
+     * then the rupee spending alone, and `not_converted` names each currency's spending in that
+     * currency, never dropping it or counting it one to one.
+     */
+    @Test
+    fun `without rates, each month names its foreign spending in its own currency`() {
+        val personas = Personas()
+        totals.getValue("months").jsonArray.map { it.jsonObject.text("month") }.forEach { month ->
+            val dayAfter = LocalDate.parse("$month-01").plus(1, DateTimeUnit.MONTH)
+            val withRates = personas.ledger(PERSONA, dayAfter)
+            val ledger = withRates.copy(snapshot = withRates.snapshot.copy(rates = FxRateSource.NONE))
+            val args = buildJsonObject {
+                put("range", "last_month")
+                put("view", "spent")
+            }
+            val result = (ToolExecutor(ledger).execute(ToolCall("get_total_spend", args)) as ToolOutcome.Done).json
+            val foreign = transactions.filter { "fx" in it && it.text("at").startsWith(month) && it.spends() != 0L }
+            if (foreign.isEmpty()) {
+                assertFalse(month, "not_converted" in result)
+                return@forEach
+            }
+            val expected = foreign.groupBy { it.getValue("fx").jsonObject.text("currency") }
+                .mapValues { (_, spends) -> spends.sumOf { it.spends() } }
+                .filterValues { it != 0L }
+                .toSortedMap()
+                .map { (code, minor) -> MoneyFormat.format(Money(minor, Currency.of(code)), ledger.style) }
+            assertEquals(month, expected.joinToString(", "), result.text("not_converted"))
+            assertTrue(month, result.text("coverage_pct").toInt() < 100)
+        }
+    }
+
+    /** What a foreign transaction adds to Spent in its own currency: a purchase adds, a refund takes away. */
+    private fun JsonObject.spends(): Long {
+        val minor = getValue("fx").jsonObject.getValue("amount_minor").jsonPrimitive.long
+        return when {
+            text("direction") == "DEBIT" && text("kind") in SPENDING -> minor
+            text("direction") == "CREDIT" && text("kind") == "REFUND" -> -minor
+            else -> 0L
         }
     }
 
@@ -102,6 +151,7 @@ class TravellerTruthTest {
 
     companion object {
         private const val PERSONA = "traveller"
+        private val SPENDING = setOf("PURCHASE", "EMI", "FEE", "INTEREST")
         private val json = Json { ignoreUnknownKeys = true }
 
         /** One for the class: ledgers are cached per persona and day. */

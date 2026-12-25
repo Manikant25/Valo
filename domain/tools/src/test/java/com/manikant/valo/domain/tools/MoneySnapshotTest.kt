@@ -33,10 +33,10 @@ class MoneySnapshotTest {
     fun `the snapshot of the December ledger`() {
         assertEquals(
             """
-            Spent this_month (1 Dec – 19 Dec): ₹21,300 in 5 transactions; 1 not_converted
+            Spent this_month (1 Dec – 19 Dec): ₹21,300 in 5 transactions; no rate: $10
             Top categories this_month: travel ₹9,000, EMIs and loans ₹8,500, groceries ₹2,500
             Spent last_month (1 Nov – 30 Nov): ₹2,000 in 1 transaction
-            Owed on cards: ₹0; not known yet for card
+            Owed on cards: ₹0; not known yet for card; no rate: $10
             Dues still open this_month: none
             Safe to spend: ₹7,138 a day, ₹92,800 until payday 1 Jan 2027 (13 days)
             Coverage this_month: 83% of spending accounted for

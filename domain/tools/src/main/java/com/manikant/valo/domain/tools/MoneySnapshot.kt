@@ -11,6 +11,7 @@ import com.manikant.valo.domain.engines.OwedEngine
 import com.manikant.valo.domain.engines.SafeToSpend
 import com.manikant.valo.domain.engines.SafeToSpendEngine
 import com.manikant.valo.domain.engines.SpendEngine
+import com.manikant.valo.domain.engines.perCurrency
 import com.manikant.valo.domain.ledger.merchant.Categories
 
 /**
@@ -48,7 +49,7 @@ class MoneySnapshot(private val ledger: ToolLedger) {
     private fun spentLine(range: NamedRange): String {
         val resolved = checkNotNull(scope.resolve(range))
         val view = SpendEngine(snapshot).spent(resolved)
-        val unconverted = if (view.unconverted.isEmpty()) "" else "; ${view.unconverted.size} not_converted"
+        val unconverted = if (view.notConverted.isEmpty()) "" else "; ${text.noRate(view.notConverted)}"
         val count = view.transactionCount
         return "Spent ${range.wire} (${text.period(resolved)}): ${text.money(view.total)} in " +
             "$count transaction${if (count == 1) "" else "s"}$unconverted"
@@ -78,7 +79,9 @@ class MoneySnapshot(private val ledger: ToolLedger) {
         val estimated = if (known.any { !it.anchored }) " (estimated)" else ""
         val unknown = lines.filter { it.owed == null }.map { it.instrumentId }
         val unknownText = if (unknown.isEmpty()) "" else "; not known yet for ${unknown.joinToString()}"
-        return "Owed on cards: ${text.money(owed)}$creditText$estimated$unknownText"
+        val leftOut = perCurrency(lines.flatMap { it.notConverted })
+        val leftOutText = if (leftOut.isEmpty()) "" else "; ${text.noRate(leftOut)}"
+        return "Owed on cards: ${text.money(owed)}$creditText$estimated$unknownText$leftOutText"
     }
 
     /** Open dues to the end of this month, as `get_upcoming_dues` for `this_month` lists them. */
@@ -104,12 +107,18 @@ class MoneySnapshot(private val ledger: ToolLedger) {
                 SafeToSpend.Reason.NO_BALANCE -> "Safe to spend: unknown, no bank balance seen yet"
             }
 
+            // A bill or every balance has no exchange rate: any number would be wrong (#243 QA-06).
+            is SafeToSpend.Available if safe.incomplete ->
+                "Safe to spend: unknown, some balances or bills have no exchange rate"
+
             is SafeToSpend.Available -> "Safe to spend: ${text.money(safe.perDay)} a day, " +
                 "${text.money(safe.available)} until payday ${text.date(safe.payday)} (${safe.daysLeft} days)" +
-                if (safe.complete) "" else ", some balances unknown"
+                (if (safe.complete) "" else ", some balances unknown") +
+                if (safe.notConvertedBalances.isEmpty()) "" else "; ${text.noRate(safe.notConvertedBalances)}"
         }
 
     private fun coverageLine(): String {
+        // Spending with no rate lowers the percentage; the Spent line already says how much it is.
         val coverage = CoverageEngine(snapshot).coverage(thisMonth, ledger.balanceAnchors)
         return "Coverage this_month: ${coverage.percent}% of spending accounted for"
     }

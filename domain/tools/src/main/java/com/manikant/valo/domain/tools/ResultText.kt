@@ -8,6 +8,8 @@ import com.manikant.valo.domain.engines.DateRange
 import com.manikant.valo.domain.engines.Payees
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
+import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.put
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -21,6 +23,15 @@ internal class ResultText(private val ledger: ToolLedger) {
 
     fun money(amount: Money, kind: AmountKind = AmountKind.Neutral): String =
         MoneyFormat.format(amount, ledger.style, kind)
+
+    /**
+     * Amounts a total left out for want of an exchange rate, each in its own currency: "₹8,500"
+     * or "₹8,500, AED 50". Never converted or added across currencies.
+     */
+    fun notConverted(amounts: List<Money>): String = amounts.joinToString(", ") { money(it) }
+
+    /** The same in a snapshot line, short like the line: "no rate: ₹8,500". */
+    fun noRate(amounts: List<Money>): String = "no rate: ${notConverted(amounts)}"
 
     fun date(date: LocalDate): String {
         val month = MONTHS[date.month.ordinal]
@@ -52,4 +63,9 @@ internal class ResultText(private val ledger: ToolLedger) {
             month.name.take(3).lowercase().replaceFirstChar { it.uppercaseChar() }
         }
     }
+}
+
+/** What a total left out for want of an exchange rate, under [key]; nothing when it left nothing out. */
+internal fun JsonObjectBuilder.notConverted(key: String, amounts: List<Money>, text: ResultText) {
+    if (amounts.isNotEmpty()) put(key, text.notConverted(amounts))
 }
