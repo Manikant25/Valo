@@ -23,7 +23,7 @@ import org.junit.Test
  */
 class ValidatorFixtureTest {
 
-    private val llmConfidence = IngestConfig.fraction(IngestConfig().llmConfidencePercent)
+    private val llmConfidence = IngestConfig.fraction(INDIA_CONFIG.llmConfidencePercent)
 
     private fun ExtractedTransaction.asLlm() = copy(parsedBy = ParsedBy.LLM, confidence = llmConfidence)
 

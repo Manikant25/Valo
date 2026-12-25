@@ -1,5 +1,6 @@
 package com.manikant.valo.core.data.pipeline
 
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.fixture.FixtureFiles
 import com.manikant.valo.core.data.fixture.PersonaFixture
@@ -42,6 +43,9 @@ class PersonaToolLedgers(files: FixtureFiles, regions: FixtureRegions) {
     private val fixtures = HashMap<String, PersonaFixture>()
     private val built = HashMap<Pair<String, LocalDate>, PersonaToolLedger>()
 
+    /** What the personas' amounts are in when their messages print no currency. */
+    val currency: Currency get() = PersonaFixtureReader.CURRENCY
+
     /** The personas this build packages; empty in release builds. */
     fun personas(): List<String> = reader.available()
 
@@ -54,7 +58,14 @@ class PersonaToolLedgers(files: FixtureFiles, regions: FixtureRegions) {
 
     private suspend fun build(fixture: PersonaFixture, today: LocalDate): PersonaToolLedger {
         val end = today.plus(1, DateTimeUnit.DAY).atStartOfDayIn(ZONE)
-        val session = PipelineSession(SessionKind.FIXTURE, emptyList(), fixture.merchantRules, active, fixture.truth)
+        val session = PipelineSession(
+            SessionKind.FIXTURE,
+            emptyList(),
+            fixture.merchantRules,
+            active,
+            PersonaFixtureReader.CURRENCY,
+            fixture.truth,
+        )
         fixture.messages.filter { it.receivedAt < end }.sortedBy { it.receivedAt }
             .forEach { session.process(it, MessageOrigin.FIXTURE) }
         fixture.statements.filter { it.statement.periodEnd < today }

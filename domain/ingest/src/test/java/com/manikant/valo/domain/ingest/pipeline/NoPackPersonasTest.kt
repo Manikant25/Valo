@@ -4,6 +4,7 @@ import com.manikant.valo.core.model.MessageClass
 import com.manikant.valo.domain.ingest.IngestConfig
 import com.manikant.valo.domain.ingest.IngestPipeline
 import com.manikant.valo.domain.ingest.IngestResult
+import com.manikant.valo.domain.ingest.NO_PACK_CONFIG
 import com.manikant.valo.domain.ingest.fixtures.FixtureMessage
 import com.manikant.valo.domain.ingest.fixtures.Fixtures
 import com.manikant.valo.domain.ingest.llm.FakeLlmExtractor
@@ -27,7 +28,7 @@ import org.junit.Test
 class NoPackPersonasTest {
 
     private val personas by lazy { Fixtures.PERSONAS.map { Fixtures.persona(it, "v1") } }
-    private val config = IngestConfig(regions = ActiveRegions.NONE)
+    private val config = NO_PACK_CONFIG
 
     @Test
     fun `without a pack or a model, transactions wait in review and nothing reaches the ledger`() = runBlocking {

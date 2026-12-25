@@ -53,7 +53,7 @@ import kotlinx.datetime.toLocalDateTime
  */
 @Suppress("TooManyFunctions") // The understand step in one place: one small function per stage and entry point.
 class IngestPipeline(
-    private val config: IngestConfig = IngestConfig(),
+    private val config: IngestConfig,
     learnedTemplates: Collection<LearnedTemplate> = emptyList(),
     private val llmExtractor: LlmExtractor? = null,
     private val llmClassifier: LlmClassifier? = null,
@@ -61,12 +61,11 @@ class IngestPipeline(
     private val deferModel: Boolean = false,
 ) {
     private val classifier = MessageClassifier(config.regions)
-    private val templates =
-        TemplateParser(config.regions, IngestConfig.fraction(config.templateConfidencePercent), config.currency)
+    private val templates = TemplateParser(config.regions, IngestConfig.fraction(config.templateConfidencePercent))
     private val learned = LearnedTemplates(
         learnedTemplates,
         IngestConfig.fraction(config.learnedConfidencePercent),
-        config.currency,
+        config.currencies,
         config.regions,
     )
     private val validator = ExtractionValidator(config)
@@ -234,7 +233,16 @@ class IngestPipeline(
 
     private fun modelReading(message: RawMessage, answer: LlmExtraction?, receivedOn: LocalDate): Reading {
         val confidence = IngestConfig.fraction(config.llmConfidencePercent)
-        val read = answer?.let { LlmExtractionReader.read(message, it, receivedOn, confidence, config.currency) }
+        val read = answer?.let {
+            LlmExtractionReader.read(
+                message,
+                it,
+                receivedOn,
+                confidence,
+                config.currencies,
+                config.regions.gluedAmountMarkers,
+            )
+        }
         return when (read) {
             null -> Reading.Failed(ReviewReason.MODEL_NO_ANSWER)
             is LlmExtractionReader.Result.Read -> Reading.Parsed(read.extraction, null)

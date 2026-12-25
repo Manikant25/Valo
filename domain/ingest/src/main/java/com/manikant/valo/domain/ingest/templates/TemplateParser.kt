@@ -41,9 +41,11 @@ sealed interface TemplateMatch {
  * A template only matches the whole message, and every field it captures must read cleanly: an
  * amount through [AmountText] (integer [com.manikant.valo.core.common.money.Money], never a
  * float), a date through [DateText]. Anything that doesn't read is no match rather than a guess.
- * An amount is in [currency] unless the format captures a `currency` group (a card spend abroad
- * prints "EUR 42.50"): then it is in that ISO 4217 currency, and an unknown code is no match. The
- * balance stays in [currency] (a card's available limit is in rupees whatever was spent).
+ * A pack's formats are written for its region, so an amount is in the pack's own currency
+ * ([com.manikant.valo.domain.regions.RegionDefaults.currencyCode]) unless the format captures a
+ * `currency` group (a card spend abroad prints "EUR 42.50"): then it is in that ISO 4217 currency,
+ * and an unknown code is no match. The balance stays in the pack's currency (a card's available
+ * limit is in its own currency whatever was spent). The user's home currency plays no part.
  *
  * **Sender verification.** An SMS reading counts only from a sender the format's own pack
  * verifies: one its [com.manikant.valo.domain.regions.SenderScheme] reads and lets send alerts,
@@ -58,11 +60,11 @@ sealed interface TemplateMatch {
  * When formats of two packs read one message, that's a tie: no template reads it, and the model
  * or the user decides. With no pack active, nothing matches.
  */
-class TemplateParser(
-    private val regions: ActiveRegions,
-    private val confidence: Float = DEFAULT_CONFIDENCE,
-    private val currency: Currency = Currency.INR,
-) {
+class TemplateParser(private val regions: ActiveRegions, private val confidence: Float = DEFAULT_CONFIDENCE) {
+    /** Each pack's own currency, by pack id. */
+    private val currencies: Map<String, Currency> =
+        regions.packs.associate { it.id to Currency.of(it.defaults.currencyCode) }
+
     /** The catalogue format ids this parser knows. */
     val formatIds: List<String> get() = regions.packs.flatMap { pack -> pack.formats.map { it.formatId } }
 
@@ -87,7 +89,9 @@ class TemplateParser(
         return regions.packs.mapNotNull { pack ->
             pack.formats.asSequence()
                 .filter { accepts(pack, it) }
-                .mapNotNull { format -> format.match(text)?.let { read(format, it, message, receivedOn) } }
+                .mapNotNull { format ->
+                    format.match(text)?.let { read(format, it, message, receivedOn, currencies.getValue(pack.id)) }
+                }
                 .firstOrNull()
         }
     }
@@ -115,15 +119,16 @@ class TemplateParser(
         groups: Groups,
         message: RawMessage,
         receivedOn: LocalDate,
+        currency: Currency,
     ): TemplateMatch? = when (val shape = template.shape) {
-        is Shape.Transaction -> transaction(shape, groups, message, receivedOn)
+        is Shape.Transaction -> transaction(shape, groups, message, receivedOn, currency)
             ?.let { TemplateMatch.Transaction(template.formatId, it) }
 
-        Shape.CardStatement -> cardStatement(groups, receivedOn)?.let {
+        Shape.CardStatement -> cardStatement(groups, receivedOn, currency)?.let {
             TemplateMatch.Notice(template.formatId, it)
         }
 
-        Shape.UpcomingMandateDebit -> mandate(groups, receivedOn)?.let {
+        Shape.UpcomingMandateDebit -> mandate(groups, receivedOn, currency)?.let {
             TemplateMatch.Notice(template.formatId, it)
         }
     }
@@ -133,6 +138,7 @@ class TemplateParser(
         groups: Groups,
         message: RawMessage,
         receivedOn: LocalDate,
+        currency: Currency,
     ): ExtractedTransaction? {
         // An unknown code reads as no amount, so no match.
         val spentIn = groups["currency"].let { code -> if (code == null) currency else Currency.forCode(code) }
@@ -156,7 +162,7 @@ class TemplateParser(
         )
     }
 
-    private fun cardStatement(groups: Groups, receivedOn: LocalDate): MessageNotice.CardStatement? {
+    private fun cardStatement(groups: Groups, receivedOn: LocalDate, currency: Currency): MessageNotice.CardStatement? {
         val total = AmountText.parse(groups.required("total"), currency)
         val min = AmountText.parse(groups.required("min"), currency)
         val due = DateText.parse(groups.required("due"), receivedOn)?.takeIf { it >= receivedOn }
@@ -167,7 +173,11 @@ class TemplateParser(
         }
     }
 
-    private fun mandate(groups: Groups, receivedOn: LocalDate): MessageNotice.UpcomingMandateDebit? {
+    private fun mandate(
+        groups: Groups,
+        receivedOn: LocalDate,
+        currency: Currency,
+    ): MessageNotice.UpcomingMandateDebit? {
         val amount = AmountText.parse(groups.required("amount"), currency)
         val due = DateText.parse(groups.required("due"), receivedOn)
         return if (amount != null && due != null) {

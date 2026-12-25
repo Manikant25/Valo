@@ -102,7 +102,8 @@ internal class SpotCheckRunner(
     suspend fun extract(item: SpotMessage): ExtractionResult = lock.withLock {
         val started = nanoTime()
         try {
-            val pipeline = IngestPipeline(IngestConfig(regions = regions), deferModel = true)
+            val pipeline =
+                IngestPipeline(IngestConfig(regions = regions, homeCurrency = ledgers.currency), deferModel = true)
             var result = pipeline.process(item.message)
             var modelRan = false
             var turns = emptyList<TimedTurn>()

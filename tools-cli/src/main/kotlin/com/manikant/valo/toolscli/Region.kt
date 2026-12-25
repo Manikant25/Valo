@@ -8,6 +8,7 @@ import com.manikant.valo.ai.assistant.SafetyGate
 import com.manikant.valo.ai.assistant.ScamCheck
 import com.manikant.valo.domain.ingest.IngestConfig
 import com.manikant.valo.domain.ingest.ScamDetector
+import com.manikant.valo.domain.ledger.golden.PersonaFixture
 import com.manikant.valo.domain.regions.ActiveRegions
 import com.manikant.valo.domain.tools.CoreTerms
 import com.manikant.valo.domain.tools.FilterTerm
@@ -39,5 +40,6 @@ class Region(val active: ActiveRegions = ActiveRegions(listOf(IndiaPack))) {
     val examples: List<FewShotExample> = FewShotBank.core +
         active.packs.flatMap { pack -> pack.chatExamples.map { FewShotExample(it.question, it.reply) } }
 
-    val ingest = IngestConfig(regions = active, zone = Personas.ZONE)
+    /** Read as the personas' phone reads them: their rupees for an amount printed without a currency. */
+    val ingest = IngestConfig(regions = active, homeCurrency = PersonaFixture.CURRENCY, zone = Personas.ZONE)
 }

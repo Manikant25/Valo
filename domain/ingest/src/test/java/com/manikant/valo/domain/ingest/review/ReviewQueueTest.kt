@@ -1,6 +1,7 @@
 package com.manikant.valo.domain.ingest.review
 
 import com.manikant.valo.core.model.ParsedBy
+import com.manikant.valo.domain.ingest.INDIA_CURRENCIES
 import com.manikant.valo.domain.ingest.TestMessages.DAY
 import com.manikant.valo.domain.ingest.TestMessages.extraction
 import com.manikant.valo.domain.ingest.TestMessages.inr
@@ -31,7 +32,7 @@ class ReviewQueueTest {
 
     @Test
     fun `confirming a proposal accepts it at full confidence and teaches the format`() {
-        val learned = LearnedTemplates()
+        val learned = LearnedTemplates(currencies = INDIA_CURRENCIES)
         val queue = ReviewQueue(learned, zone)
         queue.add(ReviewItem(message, proposal, setOf(ReviewReason.LOW_CONFIDENCE)))
         val confirmation = queue.confirm(message.id)
@@ -42,7 +43,7 @@ class ReviewQueueTest {
 
     @Test
     fun `a correction is the user's reading`() {
-        val queue = ReviewQueue(LearnedTemplates(), zone)
+        val queue = ReviewQueue(LearnedTemplates(currencies = INDIA_CURRENCIES), zone)
         queue.add(ReviewItem(message, null, setOf(ReviewReason.NO_PARSER)))
         assertThrows(IllegalArgumentException::class.java) { queue.confirm(message.id) }
         val confirmation = queue.confirm(message.id, proposal.copy(rawMessageId = "other"))
@@ -56,7 +57,7 @@ class ReviewQueueTest {
 
     @Test
     fun `confirming a learned template's reading counts a verification, a built-in one teaches nothing`() {
-        val learned = LearnedTemplates()
+        val learned = LearnedTemplates(currencies = INDIA_CURRENCIES)
         val template = learned.learn(message, proposal, DAY)!!
         val queue = ReviewQueue(learned, zone)
         queue.add(ReviewItem(message, proposal.copy(parsedBy = ParsedBy.LEARNED_TEMPLATE), emptySet(), template.id))
@@ -68,7 +69,7 @@ class ReviewQueueTest {
 
     @Test
     fun `dismissing removes the item, oldest items come first`() {
-        val queue = ReviewQueue(LearnedTemplates(), zone)
+        val queue = ReviewQueue(LearnedTemplates(currencies = INDIA_CURRENCIES), zone)
         val later = sms("something else", time = "23:00:00")
         queue.add(ReviewItem(later, null, setOf(ReviewReason.UNCLASSIFIED)))
         queue.add(ReviewItem(message, null, setOf(ReviewReason.NO_PARSER)))

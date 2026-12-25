@@ -1,6 +1,6 @@
 package com.manikant.valo.domain.ingest.llm
 
-import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.ParsedBy
@@ -8,12 +8,14 @@ import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.domain.ingest.text.AmountText
 import com.manikant.valo.domain.ingest.text.DateText
+import com.manikant.valo.domain.ingest.text.MessageCurrencies
 import com.manikant.valo.domain.ingest.text.Optional
 import kotlinx.datetime.LocalDate
 
 /**
  * Turns the model's printed values into an [ExtractedTransaction]: amounts through [AmountText]
- * (integer only), the date through [DateText], the account through its digits. Nothing is
+ * (integer only) in the currency the message prints with them ([MessageCurrencies]), the date
+ * through [DateText], the account through its digits. Nothing is
  * repaired or guessed: a value that doesn't read makes the whole answer [Result.Unreadable].
  */
 object LlmExtractionReader {
@@ -30,16 +32,29 @@ object LlmExtractionReader {
     private val LAST4 = Regex("""^[0-9]{4}$""")
     private const val LAST4_LENGTH = 4
 
+    /**
+     * [currencies] say what each amount is in: the currency printed next to it in the message,
+     * else the user's home currency ([MessageCurrencies]). An amount printed with a marker that
+     * stays ambiguous (`kr` for a user with none of the kronor) is [Result.Unreadable] as
+     * `currency`: the user says which.
+     */
     fun read(
         message: RawMessage,
         answer: LlmExtraction,
         receivedOn: LocalDate,
         confidence: Float,
-        currency: Currency = Currency.INR,
+        currencies: MessageCurrencies,
+        gluedMarkers: List<Regex> = emptyList(),
     ): Result {
         val direction = answer.direction
-        val amount = answer.amount?.let { AmountText.parse(it, currency) }?.takeUnless { it.isZero }
-        val balance = Optional.read(answer.balance) { AmountText.parse(it, currency) }
+        val text = message.body
+        val amountRead = answer.amount?.let { currencies.read(text, it, gluedMarkers) }
+        val amount = (amountRead as? MessageCurrencies.Read.Amount)?.money?.takeUnless { it.isZero }
+        // An unmarked balance is in the home currency, as a template reads it: a card's limit
+        // stays in its own currency whatever was spent abroad.
+        val balanceRead = answer.balance?.let { currencies.read(text, it, gluedMarkers, last = true) }
+        val balance = balanceRead.optional()
+        val ambiguous = MessageCurrencies.Read.Ambiguous in listOf(amountRead, balanceRead)
         val date = Optional.read(answer.date) { DateText.parse(it, receivedOn) }
         val last4 = Optional.read(answer.accountLast4) { printed ->
             printed.filter(Char::isDigit).takeLast(LAST4_LENGTH).takeIf { LAST4.matches(it) }
@@ -48,6 +63,8 @@ object LlmExtractionReader {
             !answer.isTxn -> Result.NotTransaction
 
             direction == null -> Result.Unreadable("direction")
+
+            ambiguous -> Result.Unreadable("currency")
 
             amount == null -> Result.Unreadable("amount")
 
@@ -73,6 +90,13 @@ object LlmExtractionReader {
                 ),
             )
         }
+    }
+
+    /** An optional printed amount: absent is `Optional(null)`, unreadable is no [Optional]. */
+    private fun MessageCurrencies.Read?.optional(): Optional<Money>? = when (this) {
+        null -> Optional(null)
+        is MessageCurrencies.Read.Amount -> Optional(money)
+        else -> null
     }
 
     /**

@@ -36,7 +36,7 @@ data class Validation(val extraction: ExtractedTransaction, val balance: Balance
  *
  * Call [record] for every reading that reaches the ledger, so later messages are checked against it.
  */
-class ExtractionValidator(private val config: IngestConfig = IngestConfig()) {
+class ExtractionValidator(private val config: IngestConfig) {
 
     private val chains = BalanceChains(config.regions)
 

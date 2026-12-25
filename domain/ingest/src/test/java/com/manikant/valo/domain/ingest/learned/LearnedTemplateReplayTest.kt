@@ -1,6 +1,7 @@
 package com.manikant.valo.domain.ingest.learned
 
 import com.manikant.valo.domain.ingest.INDIA
+import com.manikant.valo.domain.ingest.INDIA_CURRENCIES
 import com.manikant.valo.domain.ingest.fixtures.FieldCheck
 import com.manikant.valo.domain.ingest.fixtures.FixtureMessage
 import com.manikant.valo.domain.ingest.fixtures.Fixtures
@@ -27,7 +28,7 @@ class LearnedTemplateReplayTest {
     private class Replay(val tally: FormatTally, val confirmations: Int, val templates: Int, val wrong: List<String>)
 
     private fun replay(messages: List<FixtureMessage>, include: (FixtureMessage) -> Boolean): Replay {
-        val learned = LearnedTemplates(regions = INDIA)
+        val learned = LearnedTemplates(currencies = INDIA_CURRENCIES, regions = INDIA)
         val tally = FormatTally()
         val wrong = mutableListOf<String>()
         var confirmations = 0
