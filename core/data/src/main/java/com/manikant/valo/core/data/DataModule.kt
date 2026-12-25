@@ -17,6 +17,9 @@ import com.manikant.valo.core.data.assistant.SafetySource
 import com.manikant.valo.core.data.assistant.StoredChatHistory
 import com.manikant.valo.core.data.fixture.AssetFixtureFiles
 import com.manikant.valo.core.data.fixture.FixtureFiles
+import com.manikant.valo.core.data.fx.DailyRates
+import com.manikant.valo.core.data.fx.HttpsRateFile
+import com.manikant.valo.core.data.fx.WorkManagerRateScheduler
 import com.manikant.valo.core.data.home.DefaultHomeRepository
 import com.manikant.valo.core.data.home.EngineSafeToSpendSource
 import com.manikant.valo.core.data.home.HomeRepository
@@ -67,6 +70,7 @@ import com.manikant.valo.core.database.RoomModelAnswerStore
 import com.manikant.valo.core.database.RoomNoteStore
 import com.manikant.valo.core.database.RoomPlanStore
 import com.manikant.valo.core.database.RoomProfileStore
+import com.manikant.valo.core.database.RoomReferenceRateStore
 import com.manikant.valo.core.database.ValoDatabase
 import com.manikant.valo.core.database.ValoDatabaseProvider
 import com.manikant.valo.core.database.archive.ArchiveTableStore
@@ -129,6 +133,16 @@ val dataModule = module {
     single<UserProfileRepository> {
         val provider = get<ValoDatabaseProvider>()
         DefaultUserProfileRepository(RoomProfileStore(database = { provider.database }, ioDispatcher = Dispatchers.IO))
+    }
+    single {
+        val provider = get<ValoDatabaseProvider>()
+        DailyRates(
+            preferences = get(),
+            store = RoomReferenceRateStore(database = { provider.database }, ioDispatcher = Dispatchers.IO),
+            file = HttpsRateFile(),
+            scheduler = WorkManagerRateScheduler(androidContext()),
+            ioDispatcher = Dispatchers.IO,
+        )
     }
     // Shared by the pipeline and the restore, without making the pipeline start for a restore.
     single { PipelineGate() }
@@ -215,6 +229,7 @@ val dataModule = module {
                 box = get(),
             ),
             unlocks = unlockEvents(androidContext()),
+            referenceRates = get<DailyRates>().rates,
         )
     }
     single<HomeRepository> {

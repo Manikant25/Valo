@@ -21,9 +21,15 @@ import com.manikant.valo.core.model.ParsedBy
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.core.model.TxnLink
+import com.manikant.valo.core.model.fx.FxRate
+import com.manikant.valo.core.model.fx.FxRateSource
+import com.manikant.valo.core.model.fx.ReferenceRates
 import com.manikant.valo.core.model.rawMessage
 import com.manikant.valo.domain.ingest.review.ReviewReason
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -49,17 +55,21 @@ class PipelineRepositoryTest {
     /** The salaried inbox's first messages, as an SMS inbox would hand them over. */
     private val inbox by lazy { salaried.messages.sortedBy { it.receivedAt }.take(INBOX_SIZE) }
 
-    private fun TestScope.repository(vararg sources: FakeSource) = DefaultPipelineRepository(
-        regions = INDIA_PACKS,
-        fixtureRegions = INDIA,
-        homeCurrency = { Currency.INR },
-        store = store,
-        sources = sources.toList(),
-        fixtureFiles = TestFixtures.files,
-        statementReader = reader,
-        scope = backgroundScope,
-        workDispatcher = StandardTestDispatcher(testScheduler),
-    )
+    private fun TestScope.repository(vararg sources: FakeSource) = repository(sources.toList())
+
+    private fun TestScope.repository(sources: List<FakeSource>, referenceRates: Flow<FxRateSource> = emptyFlow()) =
+        DefaultPipelineRepository(
+            regions = INDIA_PACKS,
+            fixtureRegions = INDIA,
+            homeCurrency = { Currency.INR },
+            store = store,
+            sources = sources,
+            fixtureFiles = TestFixtures.files,
+            statementReader = reader,
+            scope = backgroundScope,
+            workDispatcher = StandardTestDispatcher(testScheduler),
+            referenceRates = referenceRates,
+        )
 
     @Test
     fun `the packaged personas are listed`() = runTest {
@@ -495,6 +505,42 @@ class PipelineRepositoryTest {
         runCurrent()
         assertEquals(listOf(rate), restarted.state.value.ledger.billedRates)
     }
+
+    @Test
+    fun `a spend abroad with no billed rate converts at the downloaded rate, and a new download updates it`() =
+        runTest {
+            val alert = rawMessage(
+                SourceType.SMS,
+                "AX-KSTRBK-T",
+                "Intl txn: USD 12.50 spent on Kestrel Bank Credit Card XX4417 at HARBOR CAFE*LISBON on " +
+                    "2026-03-06:11:00:00. Avl Lmt: INR 398950.00. Not you? Call 1800-555-0102",
+                Instant.parse("2026-03-06T05:30:10Z"),
+            )
+            val day = LocalDate(2026, 3, 6)
+            fun reference(inr: String) = ReferenceRates(
+                listOf(
+                    FxRate.parse(Currency.EUR, Currency.USD, day, "1.25"),
+                    FxRate.parse(Currency.EUR, Currency.INR, day, inr),
+                ),
+            )
+            val downloads = MutableStateFlow<FxRateSource>(reference("105"))
+            val repository = repository(listOf(FakeSource(SourceType.SMS, history = listOf(alert))), downloads)
+            repository.backfill(SourceType.SMS)
+
+            val spend = repository.state.value.ledger.transactions.single()
+            assertTrue(repository.state.value.ledger.billedRates.isEmpty())
+            assertEquals(
+                Money(105_000, Currency.INR),
+                repository.state.value.ledger.rates.rate(Currency.USD, Currency.INR, day)?.convert(spend.amount),
+            )
+
+            downloads.value = reference("106.25")
+            runCurrent()
+            assertEquals(
+                Money(106_250, Currency.INR),
+                repository.state.value.ledger.rates.rate(Currency.USD, Currency.INR, day)?.convert(spend.amount),
+            )
+        }
 
     @Test
     fun `an imported statement stays in the ledger after a restart`() = runTest {

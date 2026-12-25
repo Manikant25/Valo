@@ -39,6 +39,11 @@ abstract class CheckNetworkAccessTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val modelHosts: RegularFileProperty
 
+    /** `RateHosts.kt`, the daily exchange-rate download's host. */
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val rateHosts: RegularFileProperty
+
     @get:Internal
     abstract val artifactsLoader: Property<BuiltArtifactsLoader>
 
@@ -49,7 +54,10 @@ abstract class CheckNetworkAccessTask : DefaultTask() {
     fun check() {
         val problems = NetworkAccessRules.checkManifest(mergedManifest.get().asFile.readText()).map { "manifest: $it" }
             .toMutableList()
-        val contacted = NetworkAccessRules.contactedHosts(modelHosts.get().asFile.readText())
+        val contacted = NetworkAccessRules.contactedHosts(
+            modelHosts.get().asFile.readText(),
+            rateHosts.get().asFile.readText(),
+        )
         val artifacts = checkNotNull(artifactsLoader.get().load(apkDirectory.get())) { "No APK in $apkDirectory" }
         val hosts = sortedSetOf<String>()
         artifacts.elements.forEach { element ->
@@ -97,6 +105,7 @@ internal fun Project.configureNetworkAccessCheck() {
             apkDirectory.set(variant.artifacts.get(SingleArtifact.APK))
             artifactsLoader.set(variant.artifacts.getBuiltArtifactsLoader())
             modelHosts.set(rootProject.layout.projectDirectory.file(MODEL_HOSTS))
+            rateHosts.set(rootProject.layout.projectDirectory.file(RATE_HOSTS))
             report.set(layout.buildDirectory.file("reports/network-access/${variant.name}.txt"))
         }
         aggregate.configure { dependsOn(variantTask) }
@@ -104,3 +113,4 @@ internal fun Project.configureNetworkAccessCheck() {
 }
 
 private const val MODEL_HOSTS = "ai/modelstore/src/main/kotlin/com/manikant/valo/ai/modelstore/ModelHosts.kt"
+private const val RATE_HOSTS = "core/data/src/main/java/com/manikant/valo/core/data/fx/RateHosts.kt"

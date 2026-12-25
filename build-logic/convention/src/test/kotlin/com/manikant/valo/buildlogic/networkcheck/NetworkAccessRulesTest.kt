@@ -23,6 +23,11 @@ class NetworkAccessRulesTest {
             const val CDN_DOMAIN = "hf.co"
         }
         """,
+        """
+        object RateHosts {
+            const val RATE_HOST = "www.ecb.europa.eu"
+        }
+        """,
     )
 
     private fun dex(vararg strings: String) = mapOf("classes.dex" to strings.joinToString("\u0000").toByteArray())
@@ -92,17 +97,21 @@ class NetworkAccessRulesTest {
     }
 
     @Test
-    fun theContactedHostsAreModelHostsDownloadHostAndCdnSubdomains() {
-        assertEquals(listOf("huggingface.co", "*.huggingface.co", "*.hf.co"), contacted)
+    fun theContactedHostsAreModelHostsDownloadHostAndCdnSubdomainsAndTheRateHost() {
+        assertEquals(listOf("huggingface.co", "*.huggingface.co", "*.hf.co", "www.ecb.europa.eu"), contacted)
         assertEquals(1, NetworkAccessRules.checkDex(dex("https://hf.co/x"), contacted).size)
+        assertEquals(1, NetworkAccessRules.checkDex(dex("https://ecb.europa.eu/x"), contacted).size)
+        assertEquals(emptyList<String>(), NetworkAccessRules.checkDex(dex("https://www.ecb.europa.eu/x"), contacted))
     }
 
     @Test
-    fun theRealModelHostsFileStillDeclaresBothConstants() {
-        // Unit tests run in build-logic/convention; the task reads the same file from the root.
-        val source = File("../../ai/modelstore/src/main/kotlin/com/manikant/valo/ai/modelstore/ModelHosts.kt")
-        assertTrue(source.absolutePath, source.isFile)
-        assertEquals(3, NetworkAccessRules.contactedHosts(source.readText()).size)
+    fun theRealHostsFilesStillDeclareTheirConstants() {
+        // Unit tests run in build-logic/convention; the task reads the same files from the root.
+        val model = File("../../ai/modelstore/src/main/kotlin/com/manikant/valo/ai/modelstore/ModelHosts.kt")
+        val rates = File("../../core/data/src/main/java/com/manikant/valo/core/data/fx/RateHosts.kt")
+        assertTrue(model.absolutePath, model.isFile)
+        assertTrue(rates.absolutePath, rates.isFile)
+        assertEquals(4, NetworkAccessRules.contactedHosts(model.readText(), rates.readText()).size)
     }
 
     private companion object {

@@ -23,6 +23,7 @@ import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TransactionSource
+import com.manikant.valo.core.model.fx.FxRateSource
 import com.manikant.valo.domain.ledger.CapturedTransaction
 import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.coroutines.CancellationException
@@ -34,6 +35,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.take
@@ -89,6 +91,8 @@ internal class DefaultPipelineRepository(
     private val captureQueue: CaptureQueue = NoCaptureQueue,
     /** Each time the user unlocks the phone: a restore waiting for the database tries again at once. */
     private val unlocks: Flow<Unit> = emptyFlow(),
+    /** Downloaded reference rates (daily exchange rates, when the user turned them on), and each update. */
+    private val referenceRates: Flow<FxRateSource> = emptyFlow(),
 ) : PipelineRepository {
 
     private val fixtures = PersonaFixtureReader(fixtureFiles, fixtureRegions)
@@ -133,6 +137,8 @@ internal class DefaultPipelineRepository(
             sources.forEach { source -> launch { source.live().collect { onArrived(it) } } }
             restore()
             ready.complete(Unit)
+            // Read once the database is open; a failure leaves the ledger without them, never stopped.
+            launch { referenceRates.catch { }.collect { holder.useReference(it) } }
             model.refresh()
             catchUp()
             processQueued()

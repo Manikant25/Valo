@@ -3,6 +3,7 @@ package com.manikant.valo.core.data.pipeline
 import com.manikant.valo.core.data.fixture.PersonaFixtureReader
 import com.manikant.valo.core.data.money.HomeCurrencySource
 import com.manikant.valo.core.database.LedgerStore
+import com.manikant.valo.core.model.fx.FxRateSource
 import com.manikant.valo.domain.ledger.InstrumentChoices
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,13 +18,28 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
 
     val state: StateFlow<PipelineState> = mutableState.asStateFlow()
 
+    /** Downloaded reference rates: every ledger published converts with them ([LedgerView.referenceRates]). */
+    @Volatile
+    private var reference: FxRateSource = FxRateSource.NONE
+
+    /** New reference rates: the ledger on show converts with them from now on. */
+    fun useReference(rates: FxRateSource) {
+        reference = rates
+        mutableState.update { it.copy(ledger = it.ledger.referenced()) }
+    }
+
+    private fun LedgerView.referenced(): LedgerView =
+        if (referenceRates === reference) this else copy(referenceRates = reference)
+
     fun progress(kind: ActivityKind, count: Int) = mutableState.update { it.copy(activity = Activity(kind, count)) }
 
     fun idle() = mutableState.update { it.copy(activity = null) }
 
     /** Replaces the state; the model's counters carry over, as they count work done in this process. */
     fun reset(state: PipelineState = PipelineState()) {
-        mutableState.update { current -> state.copy(modelQueue = current.modelQueue.copy(waiting = 0)) }
+        mutableState.update { current ->
+            state.copy(ledger = state.ledger.referenced(), modelQueue = current.modelQueue.copy(waiting = 0))
+        }
     }
 
     fun skipLive() = mutableState.update { it.copy(liveSkipped = it.liveSkipped + 1) }
@@ -55,7 +71,7 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
         if (view != current) {
             store.replaceLedger(view.stored())
         }
-        mutableState.update { it.copy(ledger = view) }
+        mutableState.update { it.copy(ledger = view.referenced()) }
         publish(session)
     }
 
@@ -63,7 +79,7 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
     fun publish(session: PipelineSession, built: BuiltLedger? = null) = mutableState.update { current ->
         current.copy(
             messages = session.traces(),
-            ledger = built?.view ?: current.ledger,
+            ledger = built?.view?.referenced() ?: current.ledger,
             reviewQueue = session.reviewQueue(),
             statements = built?.statements ?: current.statements,
             owedAnchors = built?.owedAnchors ?: current.owedAnchors,
