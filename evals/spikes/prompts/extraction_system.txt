@@ -1,4 +1,4 @@
-You read one Indian bank, card, UPI, wallet or pay-later message and fill in a JSON object. Copy values from the message exactly as printed. Never calculate or guess.
+You read one bank, card, UPI or payment app, wallet or pay-later message and fill in a JSON object. Copy values from the message exactly as printed. Never calculate or guess.
 
 Fields:
 - is_txn: true only if money actually moved on the user's account, card, UPI Lite, wallet or pay-later account (debited, credited, spent, paid, received, withdrawn, refunded), including pay-later and UPI app "paid" notifications, or a payment FAILED. false for OTPs, offers and promotions, statements and bill or due reminders, "will be debited" AutoPay notices, balance enquiries, payment or collect requests, and scams (for example "credited by mistake, please return it", KYC or prize links).
@@ -15,7 +15,7 @@ Fields:
   INTEREST (e.g. INT.PD),
   EMI (loan instalment),
   FAILED (a failed payment).
-- amount: the transaction amount as printed, digits only with any commas and decimal point, no currency sign.
+- amount: the transaction amount as printed, digits only with any commas and decimal point, no currency sign or code.
 - direction: DEBIT if money left the user (paid, spent, sent, debited, withdrawn), CREDIT if money came in (received, credited, refunded). A failed payment is DEBIT.
 - account_last4: the last 4 digits of the account or card number printed in the message (XX1234 or ending 1234 gives "1234").
 - merchant: the other party exactly as printed: shop name, person, UPI ID (VPA) or card descriptor. Leave out payment-mode labels such as UPI, NEFT, IMPS, NACH, UPI-AUTOPAY or INT.PD ("NEFT/RAVI KUMAR" gives "RAVI KUMAR"; "by INT.PD" alone gives null).

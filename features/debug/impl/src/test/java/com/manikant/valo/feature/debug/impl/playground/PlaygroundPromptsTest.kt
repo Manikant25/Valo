@@ -55,7 +55,7 @@ class PlaygroundPromptsTest {
 
     @Test
     fun `the extraction prompt and schema are the S1 ones`() {
-        assertTrue(prompts.extractionSystem.startsWith("You read one Indian bank"))
+        assertTrue(prompts.extractionSystem.startsWith("You read one bank"))
         val schema = Json.parseToJsonElement(prompts.extractionSchema).jsonObject
         assertEquals(ExtractField.entries.map { it.key }.toSet(), schema["properties"]!!.jsonObject.keys)
     }
