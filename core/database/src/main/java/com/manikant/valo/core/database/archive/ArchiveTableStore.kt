@@ -31,6 +31,7 @@ object ArchiveTables {
         "txn_sources",
         "txn_links",
         "card_cycles",
+        "fx_rates",
         "merchants",
         "rules",
         "learned_templates",

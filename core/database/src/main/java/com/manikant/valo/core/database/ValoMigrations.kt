@@ -143,6 +143,17 @@ internal object ValoMigrations {
         }
     }
 
+    /** Adds `fx_rates`: exchange rates the user's cards billed at and, when allowed, downloaded ones. */
+    val MIGRATION_9_10 = object : Migration(9, 10) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `fx_rates` (`origin` TEXT NOT NULL, `from_currency` TEXT NOT NULL, " +
+                    "`to_currency` TEXT NOT NULL, `day` TEXT NOT NULL, `numerator` INTEGER NOT NULL, " +
+                    "`denominator` INTEGER NOT NULL, PRIMARY KEY(`origin`, `from_currency`, `to_currency`, `day`))",
+            )
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
@@ -152,5 +163,6 @@ internal object ValoMigrations {
         MIGRATION_6_7,
         MIGRATION_7_8,
         MIGRATION_8_9,
+        MIGRATION_9_10,
     )
 }

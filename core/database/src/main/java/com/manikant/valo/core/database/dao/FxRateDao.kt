@@ -1,0 +1,19 @@
+package com.manikant.valo.core.database.dao
+
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Upsert
+import com.manikant.valo.core.database.entity.FxRateEntity
+
+@Dao
+interface FxRateDao {
+
+    @Upsert
+    suspend fun upsertAll(rates: List<FxRateEntity>)
+
+    @Query("SELECT * FROM fx_rates WHERE origin = :origin ORDER BY from_currency, to_currency, day")
+    suspend fun byOrigin(origin: String): List<FxRateEntity>
+
+    @Query("DELETE FROM fx_rates WHERE origin = :origin")
+    suspend fun deleteOrigin(origin: String)
+}

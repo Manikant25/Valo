@@ -18,6 +18,7 @@ import com.manikant.valo.core.model.GoalPriority
 import com.manikant.valo.core.model.GoalTracking
 import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.UserNote
+import com.manikant.valo.core.model.fx.FxRate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -306,6 +307,29 @@ class MigrationTest {
         assertEquals(null, store.get())
         store.save("""{"name":"Sam"}""")
         assertEquals("""{"name":"Sam"}""", store.get())
+        assertEquals(listOf("n1"), database.userNoteDao().getAll().map { it.id })
+    }
+
+    /** Version 9 gains an empty rates table; a stored ledger reads back with no billed rates. */
+    @Test
+    fun version9GainsEmptyRates() = runTest {
+        helper.createDatabase(TEST_DB, 9).apply {
+            execSQL("INSERT INTO user_notes (id, text, embedding, created_at) VALUES ('n1', 'Rent is fixed', x'', 5)")
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB, 10, true, ValoMigrations.MIGRATION_9_10).close()
+
+        val database = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            ValoDatabase::class.java,
+            TEST_DB,
+        ).addMigrations(*ValoMigrations.ALL).build().also(opened::add)
+
+        val store = RoomLedgerStore({ database }, Dispatchers.IO)
+        assertEquals(emptyList<FxRate>(), store.loadLedger().billedRates)
+        val rate = FxRate.parse(Currency.USD, Currency.INR, LocalDate(2026, 3, 3), "84.2")
+        store.replaceLedger(StoredLedger.EMPTY.copy(billedRates = listOf(rate)))
+        assertEquals(listOf(rate), store.loadLedger().billedRates)
         assertEquals(listOf("n1"), database.userNoteDao().getAll().map { it.id })
     }
 
