@@ -59,6 +59,12 @@ sealed interface StatementProblem {
      */
     data class CutShort(val row: Int) : StatementProblem
 
+    /**
+     * Rows after the last running balance (from [row] on) that no printed closing balance checks:
+     * a misread or missing amount there would go unnoticed.
+     */
+    data class Unchecked(val row: Int) : StatementProblem
+
     /** The running balance doesn't follow from the amounts in either row order. */
     data class RunningBalanceBroken(val row: Int) : StatementProblem
 

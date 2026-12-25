@@ -15,7 +15,8 @@ import com.manikant.valo.core.model.StatementLine
  * - **Order:** the running balance decides whether the rows are oldest or newest first; without a
  *   balance column the dates do. Lines in the result are always oldest first.
  * - **Running balance:** each balance must follow from the one before, and printed opening and
- *   closing balances must agree with the first and last running balance.
+ *   closing balances must agree with the first and last running balance. Rows after the last
+ *   running balance need a printed closing balance to check them.
  * - **Balance:** opening + credits − debits must equal closing ([Statement.balances]). Opening and
  *   closing come from the options, else from what the file prints, else from the running balance.
  *
@@ -36,6 +37,7 @@ internal object StatementAssembler {
         val derivedClosing = derivedClosing(ordered, options.currency)
         agree(printed.opening, derivedOpening, ordered.firstOrNull { it.balance != null })
         agree(printed.closing, derivedClosing, ordered.lastOrNull { it.balance != null })
+        checkedToTheEnd(ordered, closingGiven = printed.closing != null || options.closingBalance != null)
         val semantics = options.balanceSemantics
         val opening = options.openingBalance?.let(semantics::held) ?: printed.opening ?: derivedOpening
         val closing = options.closingBalance?.let(semantics::held) ?: printed.closing ?: derivedClosing
@@ -69,6 +71,17 @@ internal object StatementAssembler {
         if (opening == null || closing == null) reject(StatementProblem.NoTransactions)
         if (opening != closing) reject(StatementProblem.DoesNotBalance(expectedClosing = opening, closing = closing))
         return Statement(statementId, options.instrumentLast4, start, end, opening, closing, lines = emptyList())
+    }
+
+    /**
+     * With a running balance and no printed closing balance, rows after the last balance (in date
+     * order) are checked by nothing: their amounts would only set the closing balance. A file cut
+     * short there, or a balance cell left empty, would import wrong amounts unnoticed.
+     */
+    private fun checkedToTheEnd(rows: List<StatementRow>, closingGiven: Boolean) {
+        val last = rows.indexOfLast { it.balance != null }
+        if (closingGiven || last < 0) return
+        rows.getOrNull(last + 1)?.let { reject(StatementProblem.Unchecked(it.number)) }
     }
 
     /** A printed balance that contradicts the running balance means a row was misread or is missing. */

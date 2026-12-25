@@ -430,4 +430,18 @@ class CsvStatementParserTest {
         val cut = bankCsv.substringBefore("\"25,000\"") + "\"25,0"
         assertEquals(StatementProblem.CutShort(row = 8), problem(CsvStatementParser.parse(cut, bankFormat)))
     }
+
+    @Test
+    fun `rows after the last running balance need a printed closing balance`() {
+        val csv = """
+            Date,Description,Debit,Credit,Balance
+            01/11/2026,Opening Balance,,,50000.00
+            02/11/2026,KESTREL MART,1000.00,,49000.00
+            04/11/2026,ZENORA RENT,20,,
+        """.trimIndent()
+        assertEquals(StatementProblem.Unchecked(row = 4), problem(CsvStatementParser.parse(csv)))
+
+        val withClosing = "$csv\n30/11/2026,Closing Balance,,,48980.00"
+        assertEquals(inr(48_980_00), imported(CsvStatementParser.parse(withClosing)).closingBalance)
+    }
 }
