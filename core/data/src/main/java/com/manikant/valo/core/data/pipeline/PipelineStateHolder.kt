@@ -47,18 +47,30 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
     fun modelQueue(change: (ModelQueue) -> ModelQueue) =
         mutableState.update { it.copy(modelQueue = change(it.modelQueue)) }
 
-    /** Rebuilds the ledger from [session]'s inputs, stores it whole and publishes it. */
+    /** Rebuilds the ledger from [session]'s inputs, stores it whole and publishes it ([rebuildIf]). */
     suspend fun rebuild(session: PipelineSession) {
+        rebuildIf(session) { true }
+    }
+
+    /**
+     * Rebuilds the ledger from [session]'s inputs and, if [accept] takes it, stores it whole,
+     * publishes it and returns it. The build runs before anything is stored: an input that makes
+     * it fail (or that [accept] turns down) is never saved, so it can't break every later
+     * rebuild. Then nothing is stored or published, the unsaved inputs stay unsaved, and this
+     * returns `null` (or throws).
+     */
+    suspend fun rebuildIf(session: PipelineSession, accept: (BuiltLedger) -> Boolean): BuiltLedger? {
         progress(ActivityKind.REBUILDING, 0)
-        // What the phone can't read again is stored first, so a restart rebuilds from it too.
-        val (captures, statements) = session.takeUnsaved()
-        store.saveLedgerInputs(LedgerInputJson.encode(captures, statements))
         // A generator persona is Indian data, in rupees whatever the device says.
         val home = if (session.fixture != null) PersonaFixtureReader.CURRENCY else homeCurrency.homeCurrency()
         val built = LedgerBuilder.build(session.inputs(), home)
-        val view = built.view
-        store.replaceLedger(view.stored())
+        if (!accept(built)) return null
+        // What the phone can't read again is stored with the ledger, so a restart rebuilds from it too.
+        val (captures, statements) = session.takeUnsaved()
+        store.saveLedgerInputs(LedgerInputJson.encode(captures, statements))
+        store.replaceLedger(built.view.stored())
         publish(session, built)
+        return built
     }
 
     /**
