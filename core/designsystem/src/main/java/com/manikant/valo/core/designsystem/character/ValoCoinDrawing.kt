@@ -86,10 +86,7 @@ private fun DrawScope.drawStandingCoin(
         listOf(Offset(28f, 40f), Offset(72f, 40f)).forEach { drawHand(it, colors) }
         return
     }
-    if (pose.padlock) {
-        drawPadlock(pose.lockGlint, colors)
-        PADLOCK_HANDS.forEach { drawHand(it, colors) }
-    }
+    if (pose.padlock) drawPadlockInHands(pose, colors)
     if (pose.chinHand) drawHand(Offset(62f, 67f), colors, radius = 4.6f)
     if (pose.lock) drawLock(pose.lockGlint, colors)
     if (pose.sparkle > 0f) {
@@ -106,7 +103,7 @@ private fun DrawScope.drawFeet(colors: ValoColors.CharacterColors) {
     }
 }
 
-private fun DrawScope.drawHand(at: Offset, colors: ValoColors.CharacterColors, radius: Float = 4.4f) {
+internal fun DrawScope.drawHand(at: Offset, colors: ValoColors.CharacterColors, radius: Float = 4.4f) {
     drawCircle(colors.coinShade, radius, at)
     drawCircle(colors.coinEdge, radius, at, style = Stroke(width = 1f))
 }
@@ -211,9 +208,6 @@ private fun DrawScope.drawLyingCoin(colors: ValoColors.CharacterColors) {
     drawPath(curve(47f, 76f, 50f, 77.2f, 53f, 76f), colors.eye, style = stroke)
     listOf(36f, 64f).forEach { x -> drawOval(colors.blush, Offset(x - 3f, 72.6f), Size(6f, 2.8f), alpha = BLUSH_ALPHA) }
 }
-
-/** Where the hands hold the padlock, on either side of its body. */
-private val PADLOCK_HANDS = listOf(Offset(38.5f, 75f), Offset(61.5f, 75f))
 
 internal fun lerpF(start: Float, stop: Float, fraction: Float): Float = start + (stop - start) * fraction
 

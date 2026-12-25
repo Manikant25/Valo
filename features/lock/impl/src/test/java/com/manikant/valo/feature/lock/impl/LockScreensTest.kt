@@ -1,6 +1,7 @@
 package com.manikant.valo.feature.lock.impl
 
 import android.app.Application
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -15,6 +16,9 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.manikant.valo.core.datastore.AppLockSettings
 import com.manikant.valo.core.datastore.LockTimeout
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.haptics.ValoHaptics
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -45,6 +49,51 @@ class LockScreensTest {
         compose.onNode(hasContentDescription("Valo, holding a padlock")).assertExists()
         compose.onNodeWithText("Unlock").performClick()
         assertEquals(1, asks)
+    }
+
+    @Test
+    fun `opening confirms, puts the padlock down and then lets the app through`() {
+        val felt = mutableListOf<ValoHapticEvent>()
+        var opened = 0
+        var opening by mutableStateOf(false)
+        compose.setContent {
+            ValoTheme {
+                CompositionLocalProvider(LocalValoHaptics provides ValoHaptics { felt += it }) {
+                    LockScreen(
+                        action = LockAction.Unlock,
+                        message = null,
+                        onUnlock = {},
+                        onOpenWithoutScreenLock = {},
+                        opening = opening,
+                        onOpened = { opened++ },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(0, opened)
+        opening = true
+        compose.waitForIdle()
+        assertEquals(1, opened)
+        assertEquals(listOf(ValoHapticEvent.Confirm), felt)
+    }
+
+    @Test
+    fun `a new failure shakes Valo with the reject haptic, but one from before the screen does not`() {
+        val felt = mutableListOf<ValoHapticEvent>()
+        var message by mutableStateOf<String?>("Try again later")
+        compose.setContent {
+            ValoTheme {
+                CompositionLocalProvider(LocalValoHaptics provides ValoHaptics { felt += it }) {
+                    LockScreen(LockAction.Unlock, message = message, onUnlock = {}, onOpenWithoutScreenLock = {})
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(emptyList<ValoHapticEvent>(), felt)
+        message = "Too many attempts"
+        compose.waitForIdle()
+        assertEquals(listOf(ValoHapticEvent.Reject), felt)
     }
 
     @Test

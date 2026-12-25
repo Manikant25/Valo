@@ -2,16 +2,18 @@ package com.manikant.valo.feature.onboarding.impl.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -20,17 +22,27 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manikant.valo.core.datastore.OnboardingStep
+import com.manikant.valo.core.designsystem.component.GlassEdge
+import com.manikant.valo.core.designsystem.component.GlassPanel
+import com.manikant.valo.core.designsystem.component.LocalBarsPadding
+import com.manikant.valo.core.designsystem.component.rememberGlassState
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -136,7 +148,11 @@ private fun StepContent(
     }
 }
 
-/** The top bar every step shares: Back, the progress bar and Skip / Skip the rest. */
+/**
+ * The top bar every step shares: Back, the progress bar and Skip / Skip the rest, on glass that
+ * the step's content scrolls under (#211). The progress springs to each new step; every tap here
+ * ticks.
+ */
 @Composable
 internal fun OnboardingFrame(
     state: OnboardingUiState,
@@ -146,41 +162,87 @@ internal fun OnboardingFrame(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Column(modifier.fillMaxSize()) {
-        Row(
+    val glass = rememberGlassState()
+    val haptics = LocalValoHaptics.current
+    val tick: (() -> Unit) -> () -> Unit = { action ->
+        {
+            haptics.perform(ValoHapticEvent.Tick)
+            action()
+        }
+    }
+    Box(modifier.fillMaxSize()) {
+        CompositionLocalProvider(
+            LocalStepGlass provides glass,
+            LocalBarsPadding provides PaddingValues(top = FRAME_BAR_HEIGHT),
+        ) {
+            Box(Modifier.fillMaxSize()) { content() }
+        }
+        GlassPanel(
+            state = glass,
+            edge = GlassEdge.Bottom,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = ValoTheme.spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
+                .height(FRAME_BAR_HEIGHT),
         ) {
-            if (state.canGoBack) {
-                IconButton(onClick = onBack) {
-                    Icon(painterResource(DesignR.drawable.ic_valo_back), stringResource(R.string.onboarding_back))
-                }
-            } else {
-                Spacer(Modifier.size(ValoTheme.spacing.minTouchTarget))
-            }
-            val progress = stringResource(R.string.onboarding_progress, state.position, state.count)
-            LinearProgressIndicator(
-                progress = { state.position.toFloat() / state.count },
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = ValoTheme.spacing.sm)
-                    .semantics { contentDescription = progress },
-            )
-            when {
-                state.canSkipRest -> TextButton(onClick = onSkipRest) {
-                    Text(stringResource(R.string.onboarding_skip_rest))
+                    .fillMaxSize()
+                    .padding(horizontal = ValoTheme.spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (state.canGoBack) {
+                    IconButton(onClick = tick(onBack)) {
+                        Icon(painterResource(DesignR.drawable.ic_valo_back), stringResource(R.string.onboarding_back))
+                    }
+                } else {
+                    Spacer(Modifier.size(ValoTheme.spacing.minTouchTarget))
                 }
+                StepProgress(
+                    position = state.position,
+                    count = state.count,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = ValoTheme.spacing.sm),
+                )
+                when {
+                    state.canSkipRest -> TextButton(onClick = tick(onSkipRest)) {
+                        Text(stringResource(R.string.onboarding_skip_rest))
+                    }
 
-                state.canSkip -> TextButton(onClick = onSkip) { Text(stringResource(R.string.onboarding_skip)) }
+                    state.canSkip -> TextButton(onClick = tick(onSkip)) {
+                        Text(stringResource(R.string.onboarding_skip))
+                    }
 
-                else -> Spacer(Modifier.size(ValoTheme.spacing.minTouchTarget))
+                    else -> Spacer(Modifier.size(ValoTheme.spacing.minTouchTarget))
+                }
             }
         }
-        Box(Modifier.weight(1f)) { content() }
     }
 }
+
+/** The bronze progress line, springing forward or back as the step changes (still under reduced motion). */
+@Composable
+private fun StepProgress(position: Int, count: Int, modifier: Modifier = Modifier) {
+    val motion = ValoTheme.motion
+    val target = position.toFloat() / count
+    val fraction = remember { Animatable(target) }
+    LaunchedEffect(target, motion.reduceMotion) {
+        if (motion.reduceMotion) fraction.snapTo(target) else fraction.animateTo(target, motion.gentleSpring())
+    }
+    val description = stringResource(R.string.onboarding_progress, position, count)
+    val colors = ValoTheme.colors
+    LinearProgressIndicator(
+        // A gentle spring overshoots a little; the bar itself stays within 0..1.
+        progress = { fraction.value.coerceIn(0f, 1f) },
+        modifier = modifier.semantics { contentDescription = description },
+        color = colors.accent.fill,
+        trackColor = colors.surface.quiet,
+        strokeCap = StrokeCap.Round,
+    )
+}
+
+/** The frame's top bar, which the steps' content starts below. */
+private val FRAME_BAR_HEIGHT = 48.dp
 
 /** Lets UI tests find the screen. */
 const val ONBOARDING_TEST_TAG = "onboarding"

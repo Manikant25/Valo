@@ -1,16 +1,25 @@
 package com.manikant.valo.feature.onboarding.impl.ui
 
 import android.text.format.Formatter
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -20,10 +29,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manikant.valo.ai.modelstore.DeviceTier
 import com.manikant.valo.ai.modelstore.ModelState
-import com.manikant.valo.core.designsystem.character.ValoCharacter
 import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.character.ValoMood
 import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -65,16 +75,17 @@ internal fun BrainContent(
         ),
         onPrimary = { onChoose(if (capable) BrainChoice.Download else BrainChoice.UseLite) },
         primaryEnabled = state.tier != null,
+        primaryHaptic = ValoHapticEvent.Confirm,
         secondaryLabel = stringResource(R.string.onboarding_brain_later),
         onSecondary = { onChoose(BrainChoice.Later) },
         modifier = modifier,
     ) {
-        BrainCards()
+        BrainCards(state.model)
         Note(stringResource(R.string.onboarding_brain_tradeoffs))
         if (capable) {
             DownloadChoice(state, onWifiOnly)
         } else {
-            ValoCard {
+            StepCard {
                 SectionHeading(stringResource(R.string.onboarding_brain_lite_title))
                 Text(stringResource(R.string.onboarding_brain_lite_body), style = ValoTheme.typography.bodyLg)
             }
@@ -112,7 +123,7 @@ private fun DownloadChoice(state: BrainUiState, onWifiOnly: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun BrainCards() {
+private fun BrainCards(model: ModelState?) {
     val pager = rememberPagerState { CARDS }
     HorizontalPager(state = pager, pageSpacing = ValoTheme.spacing.md) { page ->
         val position = stringResource(R.string.onboarding_brain_card_position, page + 1, CARDS)
@@ -125,7 +136,7 @@ private fun BrainCards() {
             Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
                 when (page) {
                     0 -> {
-                        ValoCharacter(mood = ValoMood.Thinking, size = ValoCharacterSize.Companion)
+                        BrainCoin(model)
                         SectionHeading(stringResource(R.string.onboarding_brain_card1_title))
                         Text(stringResource(R.string.onboarding_brain_card1_body), style = ValoTheme.typography.bodyLg)
                     }
@@ -151,6 +162,45 @@ private fun BrainCards() {
         }
     }
 }
+
+/**
+ * The first card's Valo on its disc. While the brain downloads, a bronze ring fills around it;
+ * when a download seen here finishes, the ring closes and the success haptic plays.
+ */
+@Composable
+private fun BrainCoin(model: ModelState?) {
+    val haptics = LocalValoHaptics.current
+    val downloading = model is ModelState.Waiting || model is ModelState.Downloading || model == ModelState.Verifying
+    var sawDownload by remember { mutableStateOf(false) }
+    LaunchedEffect(downloading, model == ModelState.Ready) {
+        if (downloading) sawDownload = true
+        if (model == ModelState.Ready && sawDownload) {
+            sawDownload = false
+            haptics.perform(ValoHapticEvent.Success)
+        }
+    }
+    Box(Modifier.size(BRAIN_RING), contentAlignment = Alignment.Center) {
+        if (downloading || sawDownload) {
+            val fraction = when (model) {
+                is ModelState.Downloading -> model.fraction
+                ModelState.Verifying, ModelState.Ready -> 1f
+                else -> 0f
+            }
+            val shown by animateFloatAsState(fraction, ValoTheme.motion.gentleSpring(), label = "brain-ring")
+            CircularProgressIndicator(
+                progress = { shown },
+                modifier = Modifier.matchParentSize(),
+                color = ValoTheme.colors.accent.fill,
+                trackColor = ValoTheme.colors.surface.quiet,
+                strokeWidth = BRAIN_RING_STROKE,
+            )
+        }
+        SeatedValo(mood = ValoMood.Thinking, size = ValoCharacterSize.Companion)
+    }
+}
+
+private val BRAIN_RING = ValoCharacterSize.Companion + 8.dp
+private val BRAIN_RING_STROKE = 3.dp
 
 private const val CARDS = 3
 private val CARD_MIN_HEIGHT = 240.dp

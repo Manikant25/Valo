@@ -26,13 +26,33 @@ internal class LockViewModel(
     /** The system's words for the last failed attempt (such as a lockout), or `null`. */
     val message: StateFlow<String?> = _message.asStateFlow()
 
+    private val _opening = MutableStateFlow(false)
+
+    /**
+     * True from a successful unlock until the lock screen has shown Valo putting the padlock down
+     * ([onOpened]): the gate keeps the lock screen over the app for that moment. Only a real
+     * unlock sets it, so starting with app lock off never plays it.
+     */
+    val opening: StateFlow<Boolean> = _opening.asStateFlow()
+
     fun onForeground() = controller.onForeground()
 
-    fun onBackground() = controller.onBackground()
+    fun onBackground() {
+        _opening.value = false
+        controller.onBackground()
+    }
 
     fun onOutcome(outcome: LockAuthOutcome) {
         _message.value = (outcome as? LockAuthOutcome.Failed)?.message
-        if (outcome == LockAuthOutcome.Success) controller.unlock()
+        if (outcome == LockAuthOutcome.Success) {
+            _opening.value = true
+            controller.unlock()
+        }
+    }
+
+    /** The lock screen has finished opening. */
+    fun onOpened() {
+        _opening.value = false
     }
 
     /**

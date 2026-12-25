@@ -87,29 +87,55 @@ internal fun DrawScope.drawLock(glint: Float, colors: ValoColors.CharacterColors
 }
 
 /**
+ * The padlock and the hands holding it. While unlocking ([ValoPose.unlock]) the shackle lifts
+ * first, then the padlock drops, shrinks and fades as the hands open out.
+ */
+internal fun DrawScope.drawPadlockInHands(pose: ValoPose, colors: ValoColors.CharacterColors) {
+    val shackle = ValoPose.phase(pose.unlock, 0f, UNLOCK_SHACKLE_TO)
+    val drop = ValoPose.phase(pose.unlock, UNLOCK_SHACKLE_TO, 1f)
+    if (drop < 1f) {
+        translate(top = UNLOCK_DROP * drop) {
+            scale(1f - UNLOCK_SHRINK * drop, pivot = PADLOCK_CENTER) {
+                drawPadlock(pose.lockGlint, colors, shackleLift = UNLOCK_SHACKLE_LIFT * shackle, alpha = 1f - drop)
+            }
+        }
+    }
+    PADLOCK_HANDS.forEachIndexed { index, at ->
+        val out = if (index == 0) -UNLOCK_HANDS_OUT else UNLOCK_HANDS_OUT
+        drawHand(at + Offset(out * drop, 0f), colors)
+    }
+}
+
+/**
  * The app lock's padlock (Locked), held in front of the lower coin below the smile: a steel
  * shackle, an ink body with a soft top highlight, and a gold keyhole. [glint] sparkles at its corner.
+ * While it comes off, the shackle rises by [shackleLift] grid units and it all fades to [alpha].
  */
-internal fun DrawScope.drawPadlock(glint: Float, colors: ValoColors.CharacterColors) {
+internal fun DrawScope.drawPadlock(
+    glint: Float,
+    colors: ValoColors.CharacterColors,
+    shackleLift: Float = 0f,
+    alpha: Float = 1f,
+) {
     val shackle = Path().apply {
-        moveTo(43.5f, 70f)
-        lineTo(43.5f, 66.5f)
-        cubicTo(43.5f, 59.5f, 56.5f, 59.5f, 56.5f, 66.5f)
-        lineTo(56.5f, 70f)
+        moveTo(43.5f, 70f - shackleLift)
+        lineTo(43.5f, 66.5f - shackleLift)
+        cubicTo(43.5f, 59.5f - shackleLift, 56.5f, 59.5f - shackleLift, 56.5f, 66.5f - shackleLift)
+        lineTo(56.5f, 70f - shackleLift)
     }
-    drawPath(shackle, colors.thought, style = Stroke(width = 3.4f, cap = StrokeCap.Round))
+    drawPath(shackle, colors.thought, alpha = alpha, style = Stroke(width = 3.4f, cap = StrokeCap.Round))
     val body = Offset(39.5f, 67.5f)
     val size = Size(21f, 16.5f)
-    drawRoundRect(colors.badge, body, size, CornerRadius(3.6f, 3.6f))
+    drawRoundRect(colors.badge, body, size, CornerRadius(3.6f, 3.6f), alpha = alpha)
     drawRoundRect(
         colors.eyeHighlight,
         body + Offset(2.6f, 1.8f),
         Size(size.width - 5.2f, 1.6f),
         CornerRadius(0.8f, 0.8f),
-        alpha = 0.3f,
+        alpha = 0.3f * alpha,
     )
-    drawCircle(colors.coin, 2.3f, Offset(50f, 74.2f))
-    drawRoundRect(colors.coin, Offset(49f, 74.5f), Size(2f, 4.8f), CornerRadius(1f, 1f))
+    drawCircle(colors.coin, 2.3f, Offset(50f, 74.2f), alpha = alpha)
+    drawRoundRect(colors.coin, Offset(49f, 74.5f), Size(2f, 4.8f), CornerRadius(1f, 1f), alpha = alpha)
     if (glint > 0f) drawSparkle(Offset(61.5f, 64.5f), 3.4f * glint, colors.coinLight)
 }
 
@@ -167,3 +193,14 @@ private const val HALF = 0.5f
 private const val CLOSED_EYE = 0.15f
 private const val OPEN_MOUTH = 0.05f
 private const val SLEEP_PARTICLES = 3
+
+/** Where the hands hold the padlock, on either side of its body. */
+private val PADLOCK_HANDS = listOf(Offset(38.5f, 75f), Offset(61.5f, 75f))
+private val PADLOCK_CENTER = Offset(50f, 74f)
+
+// The unlock: the shackle lifts in the first part, then the padlock drops this far and shrinks.
+private const val UNLOCK_SHACKLE_TO = 0.35f
+private const val UNLOCK_SHACKLE_LIFT = 4f
+private const val UNLOCK_DROP = 14f
+private const val UNLOCK_SHRINK = 0.45f
+private const val UNLOCK_HANDS_OUT = 8f

@@ -79,6 +79,8 @@ data class ValoClock(val breath: Float = 0f, val blink: Float = 0f, val cycle: F
  * @property sleeping whether "z" particles float up, at [particlePhase].
  * @property lock whether the lock badge shows, glinting at [lockGlint].
  * @property padlock whether both hands hold a padlock in front of the coin (app lock), glinting at [lockGlint].
+ * @property unlock how far the padlock has come off (app lock opening), 0 held to 1 gone: the
+ *   shackle lifts, the padlock drops away and the hands open out.
  */
 @Immutable
 data class ValoPose(
@@ -106,6 +108,7 @@ data class ValoPose(
     val lock: Boolean = false,
     val lockGlint: Float = 0f,
     val padlock: Boolean = false,
+    val unlock: Float = 0f,
 ) {
     init {
         require(smile >= 0f) { "Valo never frowns" }
@@ -113,6 +116,23 @@ data class ValoPose(
 
     /** Whether the shield side faces the viewer. */
     val showsShield: Boolean get() = flip > HALF
+
+    /**
+     * This padlock pose [progress] of the way to open (L-01's unlock, 0 to 1): the shackle lifts,
+     * the padlock drops away, the eyes open and Valo hops once. Poses without a padlock stay as
+     * they are. At 1 it is a still pose of its own, so reduced motion can jump straight to it.
+     */
+    fun unlocking(progress: Float): ValoPose {
+        if (!padlock || progress <= 0f) return this
+        val p = progress.coerceAtMost(1f)
+        val hop = phase(p, UNLOCK_HOP_FROM, 1f)
+        return copy(
+            unlock = p,
+            eyeOpen = phase(p, UNLOCK_EYES_FROM, UNLOCK_EYES_TO),
+            lift = HOP_HEIGHT * sin(hop * PI.toFloat()),
+            lockGlint = lockGlint * (1f - p),
+        )
+    }
 
     companion object {
         /** The resting smile: a slight upward curve. */
@@ -209,6 +229,14 @@ data class ValoPose(
         }
 
         private const val HALF = 0.5f
+        private const val UNLOCK_EYES_FROM = 0.4f
+        private const val UNLOCK_EYES_TO = 0.8f
+        private const val UNLOCK_HOP_FROM = 0.45f
+
+        /** Where [value] is between [from] and [to], as 0 to 1. */
+        internal fun phase(value: Float, from: Float, to: Float): Float =
+            ((value - from) / (to - from)).coerceIn(0f, 1f)
+
         private const val FLIP_IN = 0.25f
         private const val HOLD_UNTIL = 0.75f
     }

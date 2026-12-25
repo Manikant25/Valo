@@ -1,49 +1,34 @@
 package com.manikant.valo.feature.onboarding.impl.ui
 
-import android.content.Context
-import android.net.Uri
-import android.provider.OpenableColumns
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.manikant.valo.core.data.pipeline.PickedFile
-import com.manikant.valo.core.designsystem.character.ValoCharacter
 import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.character.ValoMood
-import com.manikant.valo.core.designsystem.component.Banner
-import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.RollingText
+import com.manikant.valo.core.designsystem.motion.rollInText
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.core.designsystem.theme.withTabularFigures
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.feature.onboarding.impl.R
 import com.manikant.valo.feature.onboarding.impl.steps.ImportStatus
@@ -85,13 +70,17 @@ internal fun ImportContent(
         modifier = modifier,
         hero = {
             val mood = if (found.busy) ValoMood.Thinking else ValoMood.Idle
-            ValoCharacter(mood = mood, size = ValoCharacterSize.Companion)
+            SeatedValo(mood = mood, size = ValoCharacterSize.Companion)
         },
     ) {
         if (state.smsReadable || found.messagesChecked > 0 || found.transactions > 0) {
             Counters(found)
             if (found.busy) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = ValoTheme.colors.accent.fill,
+                    trackColor = ValoTheme.colors.surface.quiet,
+                )
                 Note(stringResource(R.string.onboarding_import_background))
             }
             if (found.waitingForBrain > 0) {
@@ -118,11 +107,24 @@ private fun Counters(found: MoneyFound) {
     }
 }
 
+/**
+ * A label and its count. The count rolls up from 0 when the row first shows (`rollInText`), and rolls to each new
+ * value after that (under reduced motion it is simply there).
+ */
 @Composable
 internal fun CounterRow(label: Int, count: Int) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = ValoTheme.spacing.xs),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(stringResource(label), style = ValoTheme.typography.bodyLg)
-        Text(count.toString(), style = ValoTheme.typography.titleMd)
+        RollingText(
+            rollInText(count.toString(), enabled = true),
+            style = ValoTheme.typography.titleMd.withTabularFigures(),
+        )
     }
 }
 
@@ -151,8 +153,12 @@ internal fun ConfirmAccountsContent(
         if (found.labels.isEmpty()) {
             Note(stringResource(R.string.onboarding_accounts_none))
         } else {
-            ValoCard { found.labels.forEach { Text(it, style = ValoTheme.typography.bodyLg) } }
-            ValoOutlinedButton(onClick = onReview, modifier = Modifier.fillMaxWidth()) {
+            StepCard { found.labels.forEach { Text(it, style = ValoTheme.typography.bodyLg) } }
+            val haptics = LocalValoHaptics.current
+            ValoOutlinedButton(onClick = {
+                haptics.perform(ValoHapticEvent.Tick)
+                onReview()
+            }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.onboarding_accounts_review))
             }
         }

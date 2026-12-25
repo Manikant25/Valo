@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.model.NotificationApp
 import com.manikant.valo.feature.onboarding.impl.R
 
@@ -16,13 +15,13 @@ import com.manikant.valo.feature.onboarding.impl.R
 @Composable
 internal fun NotificationAppChoice(apps: List<NotificationApp>, onAppRead: (String, Boolean) -> Unit) {
     val (known, others) = apps.partition { it.known }
-    ValoCard {
+    StepCard {
         SectionHeading(stringResource(R.string.onboarding_apps_title))
         val knownLine = if (known.isEmpty()) R.string.onboarding_apps_none_known else R.string.onboarding_apps_known
         Note(stringResource(knownLine))
         known.forEach { app -> AppRow(app, onAppRead) }
     }
-    ValoCard {
+    StepCard {
         SectionHeading(stringResource(R.string.onboarding_apps_other_title))
         val otherLine = if (others.isEmpty()) R.string.onboarding_apps_other_none else R.string.onboarding_apps_other
         Note(stringResource(otherLine))

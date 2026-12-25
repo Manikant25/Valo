@@ -2,6 +2,7 @@ package com.manikant.valo.feature.onboarding.impl
 
 import android.app.Application
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.manikant.valo.core.datastore.OnboardingStep
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -130,14 +132,18 @@ class OnboardingScreensTest {
         }
         compose.onNodeWithText("Recommended", substring = true).assertExists()
         compose.onNodeWithTag(alertSwitchTag(AlertType.SCAMS)).assertIsOn()
-        compose.onNodeWithTag(alertSwitchTag(AlertType.DUES)).assertIsOff().performClick()
+        // Rows low on a small screen sit under the glass button bar until scrolled, so the
+        // switches are toggled the way a screen reader does.
+        compose.onNodeWithTag(
+            alertSwitchTag(AlertType.DUES),
+        ).assertIsOff().performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(setOf(AlertType.SCAMS, AlertType.DUES), enabled.value)
         compose.onNodeWithText("Turn on alerts").performClick()
         assertEquals(1, asked)
 
         // Every kind off: nothing to ask for, so the step just moves on.
-        compose.onNodeWithTag(alertSwitchTag(AlertType.SCAMS)).performClick()
-        compose.onNodeWithTag(alertSwitchTag(AlertType.DUES)).performClick()
+        compose.onNodeWithTag(alertSwitchTag(AlertType.SCAMS)).performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag(alertSwitchTag(AlertType.DUES)).performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText("No alert will notify you", substring = true).assertExists()
         compose.onNodeWithText("Continue").performClick()
         assertEquals(1 to 1, asked to moved)
@@ -204,7 +210,10 @@ class OnboardingScreensTest {
         compose.onNodeWithTag(
             notificationAppTag("com.example.kestrelbank"),
         ).performScrollTo().assertIsOn().performClick()
-        compose.onNodeWithTag(notificationAppTag("com.example.chat")).performScrollTo().assertIsOff().performClick()
+        // Scrolled only just into view, the last row sits under the glass button bar (a user scrolls
+        // it clear), so toggle it the way a screen reader does.
+        compose.onNodeWithTag(notificationAppTag("com.example.chat")).performScrollTo().assertIsOff()
+            .performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf("com.example.kestrelbank" to false, "com.example.chat" to true), switched)
     }
 }
