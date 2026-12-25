@@ -141,7 +141,7 @@ private fun SafeToSpendSection(safeToSpend: SafeToSpend) {
             color = ValoTheme.colors.content.primary,
         )
         when (safeToSpend) {
-            SafeToSpend.NotAvailableYet -> {
+            SafeToSpend.NotAvailableYet, is SafeToSpend.Incomplete -> {
                 Text(
                     text = stringResource(R.string.home_safe_unavailable),
                     style = ValoTheme.typography.amountLg,

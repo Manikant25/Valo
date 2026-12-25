@@ -44,7 +44,17 @@ data class SpentSummary(
     /** Categories with a non-zero total, largest first. */
     val byCategory: List<CategorySpend>,
     val transactionCount: Int,
-)
+    /**
+     * Spending with no exchange rate to the home currency, one amount per currency in its own
+     * currency (H-01: "Not counted: … without a rate"). Left out of every amount above.
+     */
+    val notCounted: List<Money> = emptyList(),
+    /** Spends and refunds in [notCounted]. */
+    val notCountedCount: Int = 0,
+) {
+    /** Nothing could be converted: [total] is no measure of the spending, [notCounted] is. */
+    val countedNothing: Boolean get() = transactionCount == 0 && notCounted.isNotEmpty()
+}
 
 data class ChannelSpend(val channel: SpendChannel, val amount: Money)
 
@@ -62,8 +72,14 @@ data class InstrumentRef(
     val label: String?,
 )
 
-/** *Owed* at the end of the period; [total] leaves out the accounts whose amount isn't known yet. */
-data class OwedSummary(val total: Money, val accounts: List<OwedAccount>) {
+/**
+ * *Owed* at the end of the period; [total] leaves out the accounts whose amount isn't known yet,
+ * and the amounts with no exchange rate ([notCounted], per currency in its own currency).
+ */
+data class OwedSummary(val total: Money, val accounts: List<OwedAccount>, val notCounted: List<Money> = emptyList()) {
+    /** Nothing owed could be converted: [total] is no measure, [notCounted] is. */
+    val countedNothing: Boolean get() = notCounted.isNotEmpty() && accounts.all { it.countedNothing }
+
     /** Accounts whose amount owed isn't known yet. */
     val notKnown: List<OwedAccount> get() = accounts.filter { it.outstanding == null }
 
@@ -89,7 +105,12 @@ data class OwedAccount(
     val bill: Bill?,
     /** `false` when no statement anchors the balance, so the opening was assumed to be zero. */
     val anchored: Boolean,
-)
+    /** What it owes with no exchange rate, per currency in its own currency: left out of [outstanding]. */
+    val notCounted: List<Money> = emptyList(),
+) {
+    /** All it owes is in [notCounted]: [outstanding] counted nothing. */
+    val countedNothing: Boolean get() = notCounted.isNotEmpty() && outstanding?.isZero != false
+}
 
 /** The latest statement of a card or BNPL account. */
 data class Bill(
@@ -107,10 +128,15 @@ enum class BillStatus { DUE, OVERDUE, PAID }
  * wallets and cash. Card and BNPL dues are not taken off here; safe-to-spend does that.
  */
 data class ReallyYours(
-    /** The sum of the balances that are known. */
+    /** The sum of the balances that are known and could be converted to the home currency. */
     val total: Money,
     val holdings: List<Holding>,
+    /** Known balances with no exchange rate, per currency in its own currency: left out of [total]. */
+    val notCounted: List<Money> = emptyList(),
 ) {
+    /** No known balance could be converted: [total] is no measure of the money held, [notCounted] is. */
+    val countedNothing: Boolean get() = notCounted.isNotEmpty() && holdings.none { it.counted }
+
     /** Places whose balance Valo doesn't know yet; [total] leaves them out. */
     val unknown: List<Holding> get() = holdings.filter { it.balance == null }
 
@@ -127,6 +153,8 @@ data class Holding(
      * since then would make it lower.
      */
     val exact: Boolean,
+    /** [balance] went into the total: it is known, and in the home currency or converted to it. */
+    val counted: Boolean = balance != null,
 )
 
 /** The coverage meter (H-03). */
@@ -139,6 +167,8 @@ data class CoverageSummary(
     val exact: Boolean,
     /** Cash, UPI Lite and wallets with money in them that nobody said was spent on what; largest first. */
     val unexplainedItems: List<UnexplainedItem>,
+    /** Spending with no exchange rate, per currency in its own currency: not accounted for ([percent] says so). */
+    val notConverted: List<Money> = emptyList(),
 )
 
 data class UnexplainedItem(

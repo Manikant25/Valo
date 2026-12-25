@@ -103,7 +103,8 @@ internal fun widgetModel(
     hidden: Boolean,
     numbering: NumberingStyle,
 ): WidgetModel = when (safeToSpend) {
-    SafeToSpend.NotAvailableYet -> WidgetModel.NotAvailable
+    // Amounts with no exchange rate: Home shows what is missing; the widget shows no number.
+    SafeToSpend.NotAvailableYet, is SafeToSpend.Incomplete -> WidgetModel.NotAvailable
 
     is SafeToSpend.Available -> {
         val amount = safeToSpend.today

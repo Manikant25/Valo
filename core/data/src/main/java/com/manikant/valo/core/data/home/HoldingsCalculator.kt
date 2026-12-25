@@ -12,6 +12,7 @@ import com.manikant.valo.domain.engines.BalanceAnchor
 import com.manikant.valo.domain.engines.CoverageEngine
 import com.manikant.valo.domain.engines.CoverageReport
 import com.manikant.valo.domain.engines.DateRange
+import com.manikant.valo.domain.engines.perCurrency
 import kotlinx.datetime.LocalDate
 
 /**
@@ -37,18 +38,25 @@ internal class HoldingsCalculator(
     /** [coverage] is the period's report: its outflows name every cash, UPI Lite and wallet instrument. */
     fun reallyYours(end: LocalDate, coverage: CoverageReport): ReallyYours {
         val accounts = snapshot.instruments.filter { it.type == InstrumentType.BANK_ACCOUNT }.map { account ->
-            Holding(refs.of(account.id, account.type), bankBalance(account, end), exact = true)
+            holding(refs.of(account.id, account.type), bankBalance(account, end), exact = true, end)
         }
         val gaps = coverage.outflows.map { outflow ->
             val (balance, exact) = gapBalance(outflow.instrumentId, end)
-            Holding(refs.of(outflow.instrumentId, outflow.type), balance, exact)
+            holding(refs.of(outflow.instrumentId, outflow.type), balance, exact, end)
         }
         val holdings = accounts + gaps
-        // Each balance in the home currency at the day's rate; one with no known rate is left out like an unknown one.
-        val total = holdings.mapNotNull { holding -> holding.balance?.let { snapshot.toHome(it, end) } }
+        // Each balance in the home currency at the day's rate; one with no known rate is left out
+        // of the total and shown in its own currency instead.
+        val total = holdings.filter { it.counted }
+            .mapNotNull { holding -> holding.balance?.let { snapshot.toHome(it, end) } }
             .sum(snapshot.homeCurrency)
-        return ReallyYours(total = total, holdings = holdings)
+        val notCounted = perCurrency(holdings.filter { !it.counted }.mapNotNull { it.balance })
+        return ReallyYours(total = total, holdings = holdings, notCounted = notCounted)
     }
+
+    /** A holding counts when its balance is known and has a rate into the home currency on [end]. */
+    private fun holding(instrument: InstrumentRef, balance: Money?, exact: Boolean, end: LocalDate): Holding =
+        Holding(instrument, balance, exact, counted = balance != null && snapshot.toHome(balance, end) != null)
 
     private fun bankBalance(account: Instrument, end: LocalDate): Money? {
         val family = setOf(account.id) + snapshot.instruments
