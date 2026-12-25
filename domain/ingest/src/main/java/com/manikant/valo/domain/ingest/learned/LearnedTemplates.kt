@@ -1,7 +1,7 @@
 package com.manikant.valo.domain.ingest.learned
 
 import com.manikant.valo.core.common.digest.Sha256
-import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.LearnedTemplate
@@ -10,6 +10,7 @@ import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.domain.ingest.text.AmountText
 import com.manikant.valo.domain.ingest.text.DateText
+import com.manikant.valo.domain.ingest.text.MessageCurrencies
 import com.manikant.valo.domain.ingest.text.Optional
 import com.manikant.valo.domain.ingest.text.Senders
 import com.manikant.valo.domain.regions.ActiveRegions
@@ -40,7 +41,11 @@ data class LearnedMatch(val template: LearnedTemplate, val extraction: Extracted
 class LearnedTemplates(
     initial: Collection<LearnedTemplate> = emptyList(),
     private val confidence: Float = DEFAULT_CONFIDENCE,
-    private val currency: Currency = Currency.INR,
+    /**
+     * What the amounts a template reads are in: the currency printed next to them (a template
+     * learned from a dollar alert keeps its `$`), else the home currency.
+     */
+    private val currencies: MessageCurrencies,
     /** The active region packs: their sender scheme keys the templates, their markers find amounts. */
     private val regions: ActiveRegions = ActiveRegions.NONE,
 ) {
@@ -102,10 +107,12 @@ class LearnedTemplates(
         message: RawMessage,
         receivedOn: LocalDate,
     ): ExtractedTransaction? {
-        val fields = compiled.template.fieldMap.filterKeys { !it.startsWith(CONSTANT) }
-            .entries.associate { (group, field) -> field to match.groups[group]?.value?.trim() }
-        val amount = fields[Field.AMOUNT]?.let { AmountText.parse(it, currency) }?.takeUnless { it.isZero }
-        val balance = Optional.read(fields[Field.BALANCE]) { AmountText.parse(it, currency) }
+        val groups = compiled.template.fieldMap.filterKeys { !it.startsWith(CONSTANT) }
+            .entries.associate { (group, field) -> field to match.groups[group] }
+        val fields = groups.mapValues { it.value?.value?.trim() }
+        val amount = groups[Field.AMOUNT]?.let { money(match.value, it) }?.takeUnless { it.isZero }
+        val balanceGroup = groups[Field.BALANCE]
+        val balance = if (balanceGroup == null) Optional(null) else money(match.value, balanceGroup)?.let(::Optional)
         val date = Optional.read(fields[Field.DATE]) { DateText.parse(it, receivedOn) }
         if (amount == null || balance == null || date == null) return null
         return ExtractedTransaction(
@@ -122,6 +129,10 @@ class LearnedTemplates(
             confidence = confidence,
         )
     }
+
+    /** A captured amount in the currency printed next to it in [text]; `null` when that stays ambiguous. */
+    private fun money(text: String, group: MatchGroup): Money? =
+        currencies.at(text, group.range)?.let { AmountText.parse(group.value.trim(), it) }
 
     /** Extraction field names, as in the extraction schema. */
     internal object Field {

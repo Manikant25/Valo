@@ -1,5 +1,6 @@
 package com.manikant.valo.core.data.pipeline
 
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.data.fixture.FixtureTruth
 import com.manikant.valo.core.database.StoredLedger
 import com.manikant.valo.core.model.ExtractedTransaction
@@ -44,12 +45,20 @@ internal class PipelineSession(
     val rules: List<Rule>,
     /** The region packs this session reads messages with. */
     val regions: ActiveRegions,
+    /**
+     * What an amount printed without a currency is in: the user's home currency (a generator
+     * persona's for a persona). One printed with a currency keeps it (QA-08).
+     */
+    homeCurrency: Currency,
     val fixture: FixtureTruth? = null,
     var choices: List<InstrumentChoice> = emptyList(),
 ) {
     /** Templates only; what they can't read waits for the model, which the repository runs outside its lock. */
-    private val pipeline =
-        IngestPipeline(IngestConfig(regions = regions), learnedTemplates = learnedTemplates, deferModel = true)
+    private val pipeline = IngestPipeline(
+        IngestConfig(regions = regions, homeCurrency = homeCurrency),
+        learnedTemplates = learnedTemplates,
+        deferModel = true,
+    )
 
     /** Oldest first. */
     private val traces = ArrayList<MessageTrace>()

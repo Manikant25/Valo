@@ -124,7 +124,7 @@ class SenderVerificationTest {
     fun `with no pack, a format the user teaches from any sender keeps working`() = runBlocking {
         // With no pack no message is a certain transaction; the model's classifier says which are.
         val pipeline = IngestPipeline(
-            IngestConfig(regions = ActiveRegions.NONE),
+            NO_PACK_CONFIG,
             llmClassifier = { MessageClass.TRANSACTION },
         )
         val body = { amount: String, ref: String -> "Your account 4410 was debited 1,$amount on 20/03/2026 ref $ref" }

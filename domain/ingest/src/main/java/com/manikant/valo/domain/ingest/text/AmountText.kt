@@ -31,6 +31,33 @@ object AmountText {
     fun contains(text: String, amount: Money, gluedMarkers: List<Regex>): Boolean =
         tokens(text, amount.currency, gluedMarkers).any { it.money == amount }
 
+    /**
+     * Where [printed], one amount as copied from [text] (digits, grouping commas and a decimal
+     * point), stands in [text] as a number of its own: the same value, whatever its grouping
+     * (`1234.5` is printed as `1,234.50`). In text order.
+     */
+    fun positions(text: String, printed: String, gluedMarkers: List<Regex>): List<IntRange> {
+        val wanted = canonical(printed.trim()) ?: return emptyList()
+        return NUMBER.findAll(text)
+            .filter { standsAlone(text, it.range.first, gluedMarkers) && canonical(it.value) == wanted }
+            .map { it.range }
+            .toList()
+    }
+
+    /** The first number in [printed] and where it is, for a value printed with a sign or marker. */
+    fun number(printed: String): MatchResult? = NUMBER.find(printed)
+
+    /** A number's value as text, grouping and insignificant zeros dropped: `01,234.50` → `1234.5`. */
+    private fun canonical(number: String): String? {
+        val match = PLAIN_NUMBER.matchEntire(number.replace(",", "")) ?: return null
+        val whole = match.groupValues[1].trimStart('0').ifEmpty { "0" }
+        val fraction = match.groupValues[2].trimEnd('0')
+        return if (fraction.isEmpty()) whole else "$whole.$fraction"
+    }
+
+    /** Digits with an optional fraction, grouping already dropped. */
+    private val PLAIN_NUMBER = Regex("""(\d+)(?:\.(\d*))?""")
+
     /** `null` unless [printed] is one amount and nothing else (a template's captured group). */
     fun parse(printed: String, currency: Currency = Currency.INR): Money? =
         MoneyParser.parse(printed.trim(), currency)?.takeUnless { it.isNegative }

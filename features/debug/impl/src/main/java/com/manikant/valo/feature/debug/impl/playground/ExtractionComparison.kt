@@ -1,5 +1,6 @@
 package com.manikant.valo.feature.debug.impl.playground
 
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.ExtractedTransaction
@@ -11,6 +12,8 @@ import com.manikant.valo.domain.ingest.llm.LlmExtractionReader
 import com.manikant.valo.domain.ingest.templates.TemplateMatch
 import com.manikant.valo.domain.ingest.text.AmountText
 import com.manikant.valo.domain.ingest.text.DateText
+import com.manikant.valo.domain.ingest.text.MessageCurrencies
+import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -168,7 +171,15 @@ internal data class ExtractionComparison(
                 balance = text("balance"),
                 date = text("date"),
             )
-            return when (val result = LlmExtractionReader.read(message, extraction, receivedOn, READER_CONFIDENCE)) {
+            return when (
+                val result = LlmExtractionReader.read(
+                    message,
+                    extraction,
+                    receivedOn,
+                    READER_CONFIDENCE,
+                    READER_CURRENCIES,
+                )
+            ) {
                 is LlmExtractionReader.Result.Read -> PipelineReading.Read
                 LlmExtractionReader.Result.NotTransaction -> PipelineReading.NotTransaction
                 is LlmExtractionReader.Result.Unreadable -> PipelineReading.Unreadable(result.field)
@@ -187,6 +198,9 @@ internal data class ExtractionComparison(
 
         /** Only stored on the reading, which the playground never keeps. */
         private const val READER_CONFIDENCE = 0.5f
+
+        /** The extraction set's truth is in rupees: an amount printed without a currency is read as one. */
+        private val READER_CURRENCIES = MessageCurrencies(Currency.INR, ActiveRegions.NONE)
     }
 }
 

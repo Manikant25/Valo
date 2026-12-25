@@ -4,6 +4,7 @@ import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.ParsedBy
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.domain.ingest.INDIA
+import com.manikant.valo.domain.ingest.INDIA_CURRENCIES
 import com.manikant.valo.domain.ingest.TestMessages.DAY
 import com.manikant.valo.domain.ingest.TestMessages.inr
 import com.manikant.valo.domain.ingest.TestMessages.sms
@@ -27,7 +28,7 @@ class LlmExtractionReaderTest {
         date = "20-03-26",
     )
 
-    private fun read(answer: LlmExtraction) = LlmExtractionReader.read(message, answer, DAY, 0.8f)
+    private fun read(answer: LlmExtraction) = LlmExtractionReader.read(message, answer, DAY, 0.8f, INDIA_CURRENCIES)
 
     @Test
     fun `printed values become money, a date and four digits`() {

@@ -97,7 +97,8 @@ internal class DefaultPipelineRepository(
     private val fixtures = PersonaFixtureReader(fixtureFiles, fixtureRegions)
     private val lock = gate.lock
     private val ready = CompletableDeferred<Unit>()
-    private var session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), ActiveRegions.NONE)
+    private var session =
+        PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), ActiveRegions.NONE, LedgerView.EMPTY.homeCurrency)
     private val holder = PipelineStateHolder(store, homeCurrency)
 
     /** Whether the restored ledger is a generator persona's, which a restart leaves alone. */
@@ -196,14 +197,15 @@ internal class DefaultPipelineRepository(
                     val kind = if (stored.transactions.isEmpty()) SessionKind.EMPTY else SessionKind.RESTORED
                     val choices = store.instrumentChoices()
                     restoredFixture = store.ledgerInputs().any { it.kind == LedgerInputJson.FIXTURE }
+                    val home = homeCurrency.homeCurrency()
                     session = PipelineSession(
                         kind,
                         store.learnedTemplates(),
                         store.rules(),
                         regions.activeRegions(),
+                        home,
                         choices = choices,
                     )
-                    val home = homeCurrency.homeCurrency()
                     val ledger = with(stored) {
                         LedgerView(
                             instruments,
@@ -278,7 +280,14 @@ internal class DefaultPipelineRepository(
             restoredFixture = false
             val rules = if (withMerchantCorrections) fixture.merchantRules else emptyList()
             store.replaceRules(rules)
-            session = PipelineSession(SessionKind.FIXTURE, emptyList(), rules, fixtureRegions, fixture.truth)
+            session = PipelineSession(
+                SessionKind.FIXTURE,
+                emptyList(),
+                rules,
+                fixtureRegions,
+                PersonaFixtureReader.CURRENCY,
+                fixture.truth,
+            )
             fixture.messages.sortedBy { it.receivedAt }.forEachIndexed { index, message ->
                 session.process(message, MessageOrigin.FIXTURE)
                 if (index % PROGRESS_STEP == 0) holder.progress(ActivityKind.LOADING_PERSONA, index)
@@ -399,10 +408,11 @@ internal class DefaultPipelineRepository(
     override suspend fun clearAll() = change(ActivityKind.CLEARING) {
         modelWorkScheduler.cancel()
         store.clearAll()
-        session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), regions.activeRegions())
+        val home = homeCurrency.homeCurrency()
+        session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), regions.activeRegions(), home)
         restoredFixture = false
         statements.discard()
-        holder.reset(PipelineState(ledger = LedgerView.empty(homeCurrency.homeCurrency())))
+        holder.reset(PipelineState(ledger = LedgerView.empty(home)))
     }
 
     /**
@@ -482,6 +492,7 @@ internal class DefaultPipelineRepository(
             store.learnedTemplates(),
             store.rules(),
             regions.activeRegions(),
+            homeCurrency.homeCurrency(),
             choices = store.instrumentChoices(),
         )
         if (!leavingFixture) {

@@ -1,6 +1,7 @@
 package com.manikant.valo.domain.ingest
 
 import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.domain.ingest.text.MessageCurrencies
 import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.datetime.TimeZone
 
@@ -15,9 +16,13 @@ data class IngestConfig(
      * none, only the generic rules run and the rest goes to the model or to review.
      */
     val regions: ActiveRegions = ActiveRegions.NONE,
+    /**
+     * The user's home currency: what an amount printed without a currency marker is in. A marked
+     * amount is in the currency it prints ([currencies]), whatever the home currency.
+     */
+    val homeCurrency: Currency,
     /** The user's time zone: a message's arrival day supplies years that dates don't print. */
     val zone: TimeZone = TimeZone.of("Asia/Kolkata"),
-    val currency: Currency = Currency.INR,
     /** A built-in template: a reviewed, whole-message format. */
     val templateConfidencePercent: Int = 95,
     /** A template learned from a confirmed extraction. */
@@ -52,6 +57,9 @@ data class IngestConfig(
         )
         require(percents.all { it in 0..PERCENT }) { "confidence values are whole percent, 0..100" }
     }
+
+    /** What a message's amounts are read in: the printed currency, else [homeCurrency]. */
+    val currencies: MessageCurrencies = MessageCurrencies(homeCurrency, regions)
 
     internal companion object {
         const val PERCENT = 100

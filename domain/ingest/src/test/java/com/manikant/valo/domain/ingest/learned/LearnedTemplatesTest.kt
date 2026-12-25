@@ -4,6 +4,7 @@ import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.ParsedBy
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.domain.ingest.INDIA
+import com.manikant.valo.domain.ingest.INDIA_CURRENCIES
 import com.manikant.valo.domain.ingest.TestMessages.DAY
 import com.manikant.valo.domain.ingest.TestMessages.extraction
 import com.manikant.valo.domain.ingest.TestMessages.inr
@@ -39,7 +40,7 @@ class LearnedTemplatesTest {
 
     @Test
     fun `one verified extraction reads the next message in the format`() {
-        val templates = LearnedTemplates(regions = INDIA)
+        val templates = LearnedTemplates(currencies = INDIA_CURRENCIES, regions = INDIA)
         val learned = templates.learn(first, verified, DAY)!!
         assertEquals("TIDEBK", learned.senderHeader)
         assertEquals(1, learned.verifiedCount)
@@ -59,7 +60,7 @@ class LearnedTemplatesTest {
 
     @Test
     fun `templates are per sender and match whole messages only`() {
-        val templates = LearnedTemplates(regions = INDIA)
+        val templates = LearnedTemplates(currencies = INDIA_CURRENCIES, regions = INDIA)
         templates.learn(first, verified, DAY)
         assertNull(templates.parse(sms(first.body, "AX-ZENBNK-T"), DAY))
         assertNull(templates.parse(sms(first.body + " Not you? Call us.", sender), DAY))
@@ -68,7 +69,7 @@ class LearnedTemplatesTest {
 
     @Test
     fun `learning the same format again counts a verification`() {
-        val templates = LearnedTemplates(regions = INDIA)
+        val templates = LearnedTemplates(currencies = INDIA_CURRENCIES, regions = INDIA)
         val id = templates.learn(first, verified, DAY)!!.id
         val again = imps("500.00", "RAVI KUMAR", "609988776655", "61000.00")
         val againVerified = verified.copy(
