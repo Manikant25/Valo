@@ -19,11 +19,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,8 +49,15 @@ import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.LocalBarsPadding
 import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.firstTime
+import com.manikant.valo.core.designsystem.motion.rememberRiseInOnce
+import com.manikant.valo.core.designsystem.motion.riseIn
+import com.manikant.valo.core.designsystem.motion.riseInIf
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.domain.tools.ResolvedTerm
+import kotlinx.coroutines.delay
 
 /**
  * K-01 Chat (APP_SPEC §8.3): Valo at the top showing what it is doing, the conversation, suggested
@@ -81,30 +88,41 @@ internal fun AssistantScreen(
     var explained by remember { mutableStateOf<ChatMessage.FromValo?>(null) }
     var editing by remember { mutableStateOf<Pair<Long, ResolvedTerm>?>(null) }
     var sharing by remember { mutableStateOf<ResultCard?>(null) }
+    val haptics = LocalValoHaptics.current
+    val done = rememberAnswerDone(state)
+    val tick = { action: () -> Unit ->
+        {
+            haptics.perform(ValoHapticEvent.Tick)
+            action()
+        }
+    }
     // Tags as resource ids: the first-token Macrobenchmark finds the input and buttons with UI Automator.
-    // The header and the input stay put, so the chat keeps clear of the shell's bars rather than
-    // running under them; the shell has consumed the bars' insets, so imePadding adds only what
-    // the keyboard covers beyond the bottom bar.
-    Column(
-        modifier
+    ChatFrame(
+        modifier = modifier
             .semantics { testTagsAsResourceId = true }
-            .testTag(ASSISTANT_TEST_TAG)
-            .fillMaxSize()
-            .padding(LocalBarsPadding.current)
-            .imePadding(),
-    ) {
-        ChatHeader(state, HeaderActions(onClear, onOpenWhatValoKnows, onOpenScamCheck, onNewChat, onOpenHistory))
-        if (state.resting) RestingBanner(state.status)
+            .testTag(ASSISTANT_TEST_TAG),
+        header = {
+            ChatHeader(
+                state,
+                HeaderActions(onClear, onOpenWhatValoKnows, onOpenScamCheck, tick(onNewChat), onOpenHistory),
+            )
+        },
+        aboveComposer = {
+            if (state.ready && state.messages.isEmpty() && !state.resting) {
+                Suggestions { question -> tick { onSuggestion(question) }() }
+            }
+        },
+        composer = { ChatInput(state, done, onInputChange, onSend = tick(onSend), onStop = tick(onStop)) },
+    ) { contentPadding, listModifier ->
         Conversation(
             state = state,
             onHowValoGotThis = { explained = it },
             onEditFilter = { id, term -> editing = id to term },
             onOpenNotes = onOpenWhatValoKnows,
             onShareCard = { sharing = it },
-            modifier = Modifier.weight(1f),
+            contentPadding = contentPadding,
+            modifier = listModifier,
         )
-        if (state.ready && state.messages.isEmpty() && !state.resting) Suggestions(onSuggestion)
-        ChatInput(state, onInputChange, onSend, onStop)
     }
     explained?.let { message -> HowValoGotThisSheet(message, onDismiss = { explained = null }) }
     sharing?.let { card -> ResultCardShareSheet(card, onDismiss = { sharing = null }) }
@@ -118,6 +136,37 @@ internal fun AssistantScreen(
             onDismiss = { editing = null },
         )
     }
+}
+
+/**
+ * True for a moment after an answer finishes, while the send button shows its tick; the confirm
+ * haptic plays as it turns on. A stopped or failed answer, or a chat reopened from the history,
+ * gets neither.
+ */
+@Composable
+private fun rememberAnswerDone(state: ChatUiState): Boolean {
+    val haptics = LocalValoHaptics.current
+    val busy = state.phase.busy
+    var done by remember { mutableStateOf(false) }
+    var wasBusy by remember { mutableStateOf(busy) }
+    val last = state.messages.lastOrNull() as? ChatMessage.FromValo
+    val answered = last != null && !last.stopped && last.failure == null && last.guarded == null
+    LaunchedEffect(busy) {
+        val finished = wasBusy && !busy
+        wasBusy = busy
+        if (!finished || !answered) {
+            done = false
+            return@LaunchedEffect
+        }
+        haptics.perform(ValoHapticEvent.Confirm)
+        done = true
+        try {
+            delay(DONE_MILLIS)
+        } finally {
+            done = false
+        }
+    }
+    return done
 }
 
 /** What the header's buttons and its "More" menu open. */
@@ -205,14 +254,14 @@ private fun statusText(state: ChatUiState): String = when {
 }
 
 @Composable
-private fun RestingBanner(status: AssistantStatus) {
+private fun RestingBanner(status: AssistantStatus, modifier: Modifier = Modifier) {
     val reason = (status as? AssistantStatus.Resting)?.reason
     Banner(
         message = stringResource(
             if (reason == RestReason.FAILED) R.string.assistant_resting_failed else R.string.assistant_resting_no_model,
         ),
         tone = StatusTone.Info,
-        modifier = Modifier.padding(horizontal = ValoTheme.spacing.gutter),
+        modifier = modifier,
     )
 }
 
@@ -223,30 +272,45 @@ private fun Conversation(
     onEditFilter: (Long, ResolvedTerm) -> Unit,
     onOpenNotes: () -> Unit,
     onShareCard: (ResultCard) -> Unit,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     val list = rememberLazyListState()
     val last = state.messages.lastOrNull()
+    // The banner, while Valo rests, and the intro come before the messages.
+    val leading = if (state.resting) 2 else 1
     // Follow the newest bubble as it arrives and as the answer grows.
     LaunchedEffect(state.messages.size, (last as? ChatMessage.FromValo)?.text?.length) {
-        if (state.messages.isNotEmpty()) list.animateScrollToItem(state.messages.size)
+        if (state.messages.isNotEmpty()) list.animateScrollToItem(state.messages.size + leading - 1)
     }
     // Answers seen while they were being written: only their charts grow in; a reopened chat's don't.
     val live = remember { mutableSetOf<Long>() }
     state.messages.forEach { if (it is ChatMessage.FromValo && it.streaming) live.add(it.id) }
+    // Bubbles rise in as they arrive, once: not again when they scroll back into view.
+    val rises = rememberRiseInOnce()
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
         state = list,
-        contentPadding = PaddingValues(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.md),
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
     ) {
-        item(key = "intro") { ValoLine(stringResource(R.string.assistant_intro)) }
+        if (state.resting) {
+            item(key = "resting") {
+                RestingBanner(state.status, Modifier.riseInIf(rises.firstTime("resting")))
+            }
+        }
+        item(key = "intro") {
+            ValoLine(stringResource(R.string.assistant_intro), Modifier.riseInIf(rises.firstTime("intro")))
+        }
         items(state.messages, key = { it.id }) { message ->
+            val rise = Modifier.riseInIf(rises.firstTime(message.id))
             when (message) {
-                is ChatMessage.FromUser -> UserBubble(message)
+                is ChatMessage.FromUser -> UserBubble(message, rise)
 
                 is ChatMessage.FromValo -> ValoBubble(
                     message,
+                    modifier = rise,
+                    rises = rises,
                     onHowValoGotThis = { onHowValoGotThis(message) },
                     onEditFilter = if (message.id == state.editableAnswerId) {
                         { term -> onEditFilter(message.id, term) }
@@ -265,18 +329,35 @@ private fun Conversation(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Suggestions(onSuggestion: (String) -> Unit) {
+    val colors = ValoTheme.colors
     FlowRow(
         Modifier.padding(horizontal = ValoTheme.spacing.gutter),
         horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
     ) {
-        stringArrayResource(R.array.assistant_suggestions).forEach { question ->
-            SuggestionChip(onClick = { onSuggestion(question) }, label = { Text(question) })
+        stringArrayResource(R.array.assistant_suggestions).forEachIndexed { index, question ->
+            SuggestionChip(
+                onClick = { onSuggestion(question) },
+                label = { Text(question) },
+                // They arrive one after another, after the intro.
+                modifier = Modifier.riseIn(index + SUGGESTIONS_AFTER),
+                colors = SuggestionChipDefaults.suggestionChipColors(labelColor = colors.content.secondary),
+                border = SuggestionChipDefaults.suggestionChipBorder(
+                    enabled = true,
+                    borderColor = colors.border.subtle,
+                ),
+            )
         }
     }
 }
 
 @Composable
-private fun ChatInput(state: ChatUiState, onInputChange: (String) -> Unit, onSend: () -> Unit, onStop: () -> Unit) {
+private fun ChatInput(
+    state: ChatUiState,
+    done: Boolean,
+    onInputChange: (String) -> Unit,
+    onSend: () -> Unit,
+    onStop: () -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -294,19 +375,7 @@ private fun ChatInput(state: ChatUiState, onInputChange: (String) -> Unit, onSen
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
             keyboardActions = KeyboardActions(onSend = { onSend() }),
         )
-        if (state.phase.busy) {
-            FilledIconButton(onClick = onStop, modifier = Modifier.testTag(CHAT_STOP_TEST_TAG)) {
-                Icon(painterResource(R.drawable.ic_valo_stop), stringResource(R.string.assistant_stop))
-            }
-        } else {
-            FilledIconButton(
-                onClick = onSend,
-                enabled = state.canSend,
-                modifier = Modifier.testTag(CHAT_SEND_TEST_TAG),
-            ) {
-                Icon(painterResource(R.drawable.ic_valo_send), stringResource(R.string.assistant_send))
-            }
-        }
+        SendButton(busy = state.phase.busy, done = done, canSend = state.canSend, onSend = onSend, onStop = onStop)
     }
 }
 
@@ -319,3 +388,9 @@ const val CHAT_SEND_TEST_TAG = "chat_send"
 const val CHAT_STOP_TEST_TAG = "chat_stop"
 
 private const val INPUT_MAX_LINES = 4
+
+/** The suggestions rise in after the intro bubble. */
+private const val SUGGESTIONS_AFTER = 2
+
+/** How long the send button shows its tick after an answer. */
+private const val DONE_MILLIS = 1_100L

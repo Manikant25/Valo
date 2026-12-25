@@ -8,6 +8,11 @@ import android.provider.Settings
 import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,7 +47,12 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.component.ValoDivider
 import com.manikant.valo.core.designsystem.component.ValoScaffold
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -112,14 +122,17 @@ internal fun AlertSettingsScreen(
                 .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),
         ) {
+            // Everything rises in, one after another, as the screen opens.
             Text(
                 stringResource(R.string.alert_settings_intro),
+                modifier = Modifier.riseIn(0),
                 style = ValoTheme.typography.bodyLg,
                 color = ValoTheme.colors.content.secondary,
             )
             val anyOn = settings != null && AlertKind.entries.any(settings::notifies)
             if (anyOn && !notificationsAllowed) {
                 Banner(
+                    modifier = Modifier.riseIn(1),
                     title = stringResource(R.string.alert_settings_blocked_title),
                     message = stringResource(R.string.alert_settings_blocked),
                     tone = StatusTone.Caution,
@@ -128,21 +141,28 @@ internal fun AlertSettingsScreen(
                 )
             }
             if (settings != null) {
-                SETTING_ROWS.forEach { (kind, title, body) ->
-                    SwitchRow(stringResource(title), stringResource(body), settings.notifies(kind)) {
+                SETTING_ROWS.forEachIndexed { index, (kind, title, body) ->
+                    SwitchRow(
+                        stringResource(title),
+                        stringResource(body),
+                        settings.notifies(kind),
+                        Modifier.riseIn(index + ROWS_AFTER),
+                    ) {
                         onToggle(kind, it)
                     }
                 }
-                QuietHours(settings, onQuietHours)
+                QuietHours(settings, onQuietHours, Modifier.riseIn(SETTING_ROWS.size + ROWS_AFTER))
                 SwitchRow(
                     stringResource(R.string.alert_settings_lock_screen),
                     stringResource(R.string.alert_settings_lock_screen_body),
                     settings.amountsOnLockScreen,
+                    Modifier.riseIn(SETTING_ROWS.size + ROWS_AFTER + 1),
                     onAmountsOnLockScreen,
                 )
             }
             Text(
                 stringResource(R.string.alert_settings_limit),
+                modifier = Modifier.riseIn(SETTING_ROWS.size + ROWS_AFTER + 2),
                 style = ValoTheme.typography.caption,
                 color = ValoTheme.colors.content.secondary,
             )
@@ -150,12 +170,23 @@ internal fun AlertSettingsScreen(
     }
 }
 
+/** A setting with its switch; flipping it ticks, and the thumb springs across (Material's own). */
 @Composable
-private fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun SwitchRow(
+    title: String,
+    body: String,
+    checked: Boolean,
+    modifier: Modifier = Modifier,
+    onChange: (Boolean) -> Unit,
+) {
+    val haptics = LocalValoHaptics.current
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+            .toggleable(value = checked, role = Role.Switch) {
+                haptics.perform(ValoHapticEvent.Tick)
+                onChange(it)
+            },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
     ) {
@@ -167,24 +198,44 @@ private fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (
     }
 }
 
-/** The quiet hours switch and, while it is on, the times they start and end, each set with a clock. */
+/**
+ * The quiet hours switch and, while it is on, the times they start and end on a flat card, each
+ * set with a clock. Opening a clock ticks; setting a time confirms.
+ */
 @Composable
-private fun QuietHours(settings: AlertSettings, onChange: (AlertSettings) -> Unit) {
+private fun QuietHours(settings: AlertSettings, onChange: (AlertSettings) -> Unit, modifier: Modifier = Modifier) {
     var editing by remember { mutableStateOf<QuietEnd?>(null) }
-    SwitchRow(
-        stringResource(R.string.alert_settings_quiet),
-        stringResource(R.string.alert_settings_quiet_body),
-        settings.quietHours,
-    ) { onChange(settings.copy(quietHours = it)) }
-    if (settings.quietHours) {
-        TimeRow(stringResource(R.string.alert_settings_quiet_from), settings.quietFrom) { editing = QuietEnd.FROM }
-        TimeRow(stringResource(R.string.alert_settings_quiet_until), settings.quietUntil) { editing = QuietEnd.UNTIL }
+    val haptics = LocalValoHaptics.current
+    val edit = { end: QuietEnd ->
+        haptics.perform(ValoHapticEvent.Tick)
+        editing = end
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md)) {
+        SwitchRow(
+            stringResource(R.string.alert_settings_quiet),
+            stringResource(R.string.alert_settings_quiet_body),
+            settings.quietHours,
+        ) { onChange(settings.copy(quietHours = it)) }
+        AnimatedVisibility(
+            visible = settings.quietHours,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            ValoCard(Modifier.fillMaxWidth()) {
+                TimeRow(stringResource(R.string.alert_settings_quiet_from), settings.quietFrom) { edit(QuietEnd.FROM) }
+                ValoDivider()
+                TimeRow(stringResource(R.string.alert_settings_quiet_until), settings.quietUntil) {
+                    edit(QuietEnd.UNTIL)
+                }
+            }
+        }
     }
     editing?.let { end ->
         QuietTimeDialog(
             minutes = if (end == QuietEnd.FROM) settings.quietFrom else settings.quietUntil,
             onDismiss = { editing = null },
             onSet = { minutes ->
+                haptics.perform(ValoHapticEvent.Confirm)
                 editing = null
                 onChange(
                     if (end ==
@@ -208,7 +259,7 @@ private fun TimeRow(label: String, minutes: Int, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = ValoTheme.spacing.xs),
+            .padding(vertical = ValoTheme.spacing.sm),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -249,6 +300,9 @@ private fun timeText(minutes: Int): String {
 }
 
 private const val MINUTES_PER_HOUR = 60
+
+/** The rows rise in after the intro and the banner. */
+private const val ROWS_AFTER = 2
 
 /** The kinds in the order the settings list them, with their title and explanation. */
 private val SETTING_ROWS = listOf(

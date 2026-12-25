@@ -208,6 +208,7 @@ internal fun SafeToSpendCard(card: ResultCard.SafeToSpend, frame: CardFrame) {
                 centerLabel = stringResource(R.string.assistant_card_a_day_until, card.payday),
                 description = title,
                 animate = frame.animate,
+                rollCentre = frame.animate,
             )
             card.daysLeft?.let { days ->
                 DayCoins(days, pluralStringResource(R.plurals.assistant_card_days_left, days, days))

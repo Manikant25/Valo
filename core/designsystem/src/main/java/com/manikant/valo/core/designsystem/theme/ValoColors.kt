@@ -110,6 +110,8 @@ data class ValoColors(
     data class Status(
         val positive: Color,
         val positiveContainer: Color,
+        /** A tick or label on a [positive] fill: the chat's send button and Check when done. */
+        val onPositive: Color,
         val caution: Color,
         val cautionContainer: Color,
         val critical: Color,
@@ -246,6 +248,7 @@ val LightValoColors: ValoColors = with(ValoPalette) {
         status = ValoColors.Status(
             positive = Moss700,
             positiveContainer = Moss50,
+            onPositive = White,
             caution = Amber700,
             cautionContainer = Amber50,
             critical = Brick700,
@@ -317,6 +320,7 @@ val DarkValoColors: ValoColors = with(ValoPalette) {
         status = ValoColors.Status(
             positive = MossDark,
             positiveContainer = NightPositiveContainer,
+            onPositive = MossInk,
             caution = Amber300,
             cautionContainer = NightCautionContainer,
             critical = Brick300,

@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.manikant.valo.core.designsystem.motion.gentlePulse
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -21,10 +22,11 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
 /**
  * A short status label such as "On track" or "Due in 3 days" (APP_SPEC §10.7): the tone's
  * container, its icon and [text] in `content.primary`. The icon is decorative, since [text]
- * already says what the status is; screen readers hear the text once.
+ * already says what the status is; screen readers hear the text once. [pulseIcon] gives the icon
+ * a [gentlePulse]: only for a scam.
  */
 @Composable
-fun StatusPill(text: String, tone: StatusTone, modifier: Modifier = Modifier) {
+fun StatusPill(text: String, tone: StatusTone, modifier: Modifier = Modifier, pulseIcon: Boolean = false) {
     val colors = tone.colors
     Row(
         modifier = modifier
@@ -38,7 +40,9 @@ fun StatusPill(text: String, tone: StatusTone, modifier: Modifier = Modifier) {
             painter = painterResource(tone.icon),
             contentDescription = null,
             tint = colors.icon,
-            modifier = Modifier.size(PILL_ICON_SIZE),
+            modifier = Modifier
+                .then(if (pulseIcon) Modifier.gentlePulse() else Modifier)
+                .size(PILL_ICON_SIZE),
         )
         Text(text = text, style = ValoTheme.typography.labelSm, color = ValoTheme.colors.content.primary)
     }

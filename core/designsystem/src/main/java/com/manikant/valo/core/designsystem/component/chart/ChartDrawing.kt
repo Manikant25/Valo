@@ -63,6 +63,7 @@ internal fun ChartValueText(
     modifier: Modifier = Modifier,
     style: TextStyle = ValoTheme.typography.amountSm,
     color: Color = Color.Unspecified,
+    rolling: Boolean = false,
 ) {
     AmountText(
         text = value.text,
@@ -71,6 +72,7 @@ internal fun ChartValueText(
         modifier = modifier,
         style = style,
         color = color,
+        rolling = rolling,
     )
 }
 

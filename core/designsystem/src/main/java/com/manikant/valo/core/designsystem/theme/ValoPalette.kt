@@ -29,6 +29,9 @@ internal object ValoPalette {
     val Moss700 = Color(0xFF2C7355)
     val MossDark = Color(0xFF86C5A6)
 
+    /** A tick on a [MossDark] fill (dark theme). */
+    val MossInk = Color(0xFF14301F)
+
     // amber: caution
     val Amber50 = Color(0xFFFFF4E0)
     val Amber300 = Color(0xFFF7B955)

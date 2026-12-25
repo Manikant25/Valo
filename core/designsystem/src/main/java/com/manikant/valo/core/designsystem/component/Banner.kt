@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.manikant.valo.core.designsystem.R
+import com.manikant.valo.core.designsystem.motion.gentlePulse
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -31,7 +32,8 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
  * revoked permission. Info, caution or critical, on the tone's container with its icon.
  *
  * [actionLabel] and [onAction] add one text button; [onDismiss] adds a close button (48 dp,
- * labelled "Dismiss"). Screen readers announce the banner politely when it appears.
+ * labelled "Dismiss"). Screen readers announce the banner politely when it appears. [pulseIcon]
+ * gives the icon a [gentlePulse]: only for a scam warning.
  */
 @Composable
 fun Banner(
@@ -42,6 +44,7 @@ fun Banner(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     onDismiss: (() -> Unit)? = null,
+    pulseIcon: Boolean = false,
 ) {
     val colors = tone.colors
     Surface(
@@ -66,6 +69,7 @@ fun Banner(
                 tint = colors.icon,
                 modifier = Modifier
                     .padding(top = ValoTheme.spacing.xxs)
+                    .then(if (pulseIcon) Modifier.gentlePulse() else Modifier)
                     .size(BANNER_ICON_SIZE),
             )
             Column(
