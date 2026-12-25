@@ -23,8 +23,9 @@ import kotlinx.datetime.LocalDate
  *   text); the table ends at the first row whose date cell isn't a date (totals, footers). A
  *   transaction-like row after that rejects the file instead of being dropped silently.
  * - **Balance rows:** a row whose description is a balance label (`OPENING BALANCE`,
- *   `Balance B/F`, `CLOSING BALANCE`…) and that has no amount gives the printed opening or closing
- *   balance and its date starts or ends the period. It is not a line.
+ *   `Balance B/F`, `CLOSING BALANCE`, `Total Amount Due`…) gives the printed opening or closing
+ *   balance, from its balance cell or else its amount, and its date starts or ends the period. It
+ *   is never a line, even with an amount in the Debit or Credit column.
  * - **Amounts:** integer arithmetic only, through [MoneyParser]: Indian or international grouping,
  *   `Dr`/`Cr` markers, signs or accounting parentheses. Card and BNPL balances are read as owed
  *   ([BalanceSemantics.OWED]).

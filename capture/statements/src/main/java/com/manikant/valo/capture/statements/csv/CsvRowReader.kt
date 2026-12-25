@@ -22,7 +22,10 @@ internal class CsvRowReader(
     private val currency: Currency,
     private val semantics: BalanceSemantics,
 ) {
-    /** A balance-only row (`OPENING BALANCE`, `Balance C/F`): a label as description and no amount. */
+    /**
+     * A balance row (`OPENING BALANCE`, `Balance C/F`, `Total Amount Due`): a label as description.
+     * Its balance is the balance column's, else the amount printed in an amount column.
+     */
     class BalanceRow(val kind: BalanceLabels.Kind, val balance: Money?)
 
     fun read(record: List<String>, number: Int, date: LocalDate): StatementRow {
@@ -42,16 +45,38 @@ internal class CsvRowReader(
         )
     }
 
-    /** The record as a [BalanceRow], or `null` when it is a transaction row. */
+    /**
+     * The record as a [BalanceRow], or `null` when it is a transaction row. A balance label is
+     * never a transaction, even with an amount: some files print the opening balance in the
+     * Credit column, or a card's total amount due in the Debit column (QA-12).
+     */
     fun balanceRow(record: List<String>, number: Int): BalanceRow? {
-        val kind = BalanceLabels.kind(cell(record, format.description))
-        val amountColumns = when (val amounts = format.amounts) {
-            is AmountColumns.WithIndicator -> listOf(amounts.amount)
-            else -> amounts.columns
+        val kind = BalanceLabels.kind(cell(record, format.description)) ?: return null
+        val balance = format.balance?.let { column -> balance(record, number, column) }
+        return BalanceRow(kind, balance ?: printedAmount(record, number))
+    }
+
+    /**
+     * The amount a balance row prints in its amount columns, as money held: in the Debit column it
+     * is money owed (a card's amount due, an overdraft), in the Credit column money the user has;
+     * a signed amount is read like a balance, with the [semantics]. `null` when the row prints none.
+     */
+    private fun printedAmount(record: List<String>, number: Int): Money? {
+        val (column, side) = when (val amounts = format.amounts) {
+            is AmountColumns.DebitCredit -> if (cell(record, amounts.debit).isBlankCell()) {
+                amounts.credit to Direction.CREDIT
+            } else {
+                amounts.debit to Direction.DEBIT
+            }
+
+            is AmountColumns.Signed -> amounts.amount to null
+
+            is AmountColumns.WithIndicator -> amounts.amount to indicator(cell(record, amounts.indicator))
         }
-        val hasAmount = amountColumns.any { !cell(record, it).isBlankCell() }
-        if (kind == null || hasAmount) return null
-        return BalanceRow(kind, format.balance?.let { column -> balance(record, number, column) })
+        return cell(record, column).takeUnless { it.isBlankCell() }?.let { text ->
+            val printed = MarkedAmount.parse(text, currency) ?: badAmount(number, column, text)
+            printed.copy(marker = printed.marker ?: side).heldBalance(semantics)
+        }
     }
 
     fun cell(record: List<String>, column: String): String =
