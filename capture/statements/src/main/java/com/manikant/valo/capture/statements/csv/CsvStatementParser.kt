@@ -30,7 +30,8 @@ import kotlinx.datetime.LocalDate
  *   `Dr`/`Cr` markers, signs or accounting parentheses. Card and BNPL balances are read as owed
  *   ([BalanceSemantics.OWED]).
  * - **Checks:** see [StatementAssembler]: running balance, printed balances, and opening + credits −
- *   debits = closing.
+ *   debits = closing. A file cut short (its last row missing the cells it maps, or a quote never
+ *   closed) is rejected: the cut may have shortened an amount.
  *
  * Ids are content hashes: the statement's from the file text, each line's from its fields.
  */
@@ -42,8 +43,10 @@ object CsvStatementParser {
         format: CsvStatementFormat? = null,
         options: StatementImportOptions = StatementImportOptions(),
     ): StatementImportResult = try {
-        val records = CsvReader.read(csv, format?.delimiter ?: ',')
+        val file = CsvReader.readChecked(csv, format?.delimiter ?: ',')
+        val records = file.records
         val resolved = format ?: detect(records) ?: reject(StatementProblem.HeaderNotFound(emptyList()))
+        if (file.endsInsideQuotes) reject(StatementProblem.CutShort(records.size))
         StatementImportResult.Imported(read(records, resolved, options, statementId = Sha256.hex(csv)))
     } catch (rejection: StatementRejection) {
         StatementImportResult.Rejected(rejection.problem)
@@ -66,6 +69,8 @@ object CsvStatementParser {
         val columns = records[headerIndex].withIndex().associate { (i, name) -> normalizeColumn(name) to i }
         val rowReader = CsvRowReader(format, columns, options.currency, options.balanceSemantics)
         val table = readRows(records, headerIndex, format, rowReader)
+        val last = records.lastIndex
+        if (last > headerIndex && rowReader.cutShort(records[last])) reject(StatementProblem.CutShort(last + 1))
         return StatementAssembler.assemble(table.rows, table.printed, options, statementId)
     }
 

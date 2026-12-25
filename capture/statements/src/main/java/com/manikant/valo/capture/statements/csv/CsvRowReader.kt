@@ -79,6 +79,18 @@ internal class CsvRowReader(
         }
     }
 
+    /**
+     * The file's last record ends before a cell the format maps (its amounts or balance), though
+     * it has a date: the file was cut short in that row.
+     */
+    fun cutShort(record: List<String>): Boolean {
+        val dated = StatementDates.parse(cell(record, format.date)) != null
+        val mapped = (format.amounts.columns + listOfNotNull(format.balance)).mapNotNull {
+            columns[normalizeColumn(it)]
+        }
+        return dated && mapped.any { it >= record.size }
+    }
+
     fun cell(record: List<String>, column: String): String =
         columns[normalizeColumn(column)]?.let { record.getOrNull(it) }.orEmpty()
 

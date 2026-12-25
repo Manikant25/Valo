@@ -412,4 +412,22 @@ class CsvStatementParserTest {
         """.trimIndent()
         assertEquals(StatementProblem.BadAmount(4, "Credit", "48 8OO"), problem(CsvStatementParser.parse(csv)))
     }
+
+    @Test
+    fun `a file cut short in its last row is rejected, not imported with a shortened amount`() {
+        // "2000.00,,46000.00" cut after "20": imported, the rent would have been 20.
+        val csv = """
+            Date,Description,Debit,Credit,Balance
+            01/11/2026,Opening Balance,,,50000.00
+            02/11/2026,KESTREL MART,2000.00,,48000.00
+            04/11/2026,ZENORA RENT,20
+        """.trimIndent()
+        assertEquals(StatementProblem.CutShort(row = 4), problem(CsvStatementParser.parse(csv)))
+    }
+
+    @Test
+    fun `a file cut short inside a quoted amount is rejected`() {
+        val cut = bankCsv.substringBefore("\"25,000\"") + "\"25,0"
+        assertEquals(StatementProblem.CutShort(row = 8), problem(CsvStatementParser.parse(cut, bankFormat)))
+    }
 }
