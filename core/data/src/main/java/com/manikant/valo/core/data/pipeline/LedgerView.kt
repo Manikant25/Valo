@@ -1,12 +1,15 @@
 package com.manikant.valo.core.data.pipeline
 
 import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.core.database.StoredLedger
 import com.manikant.valo.core.model.CardCycle
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.core.model.TxnLink
 import com.manikant.valo.core.model.TxnSource
+import com.manikant.valo.core.model.fx.FxRate
 import com.manikant.valo.core.model.fx.FxRateSource
+import com.manikant.valo.core.model.fx.LedgerRates
 import com.manikant.valo.domain.engines.LedgerSnapshot
 import com.manikant.valo.domain.ledger.key
 import com.manikant.valo.domain.tools.AssistantLedger
@@ -32,12 +35,26 @@ data class LedgerView(
     val merchantAliases: Map<String, String> = emptyMap(),
     /** The currency every total is in ([LedgerSnapshot.homeCurrency]). */
     val homeCurrency: Currency,
-    /** Rates for amounts in other currencies; none yet, so those are left out of totals and flagged. */
-    val rates: FxRateSource = FxRateSource.NONE,
+    /**
+     * Rates the user's cards billed spends abroad at, worked out from their alerts
+     * ([com.manikant.valo.domain.ledger.ReconciledLedger.billedRates]); stored with the ledger.
+     */
+    val billedRates: List<FxRate> = emptyList(),
+    /** Downloaded reference rates, when the user allowed it; none otherwise. */
+    val referenceRates: FxRateSource = FxRateSource.NONE,
 ) {
+    /**
+     * What amounts in other currencies convert with ([LedgerRates]); one with no rate is left out
+     * of totals and flagged.
+     */
+    val rates: FxRateSource = LedgerRates(billedRates, referenceRates)
+
     /** What the engines read. */
     val snapshot: LedgerSnapshot =
         LedgerSnapshot(instruments, transactions, links, cycles, homeCurrency = homeCurrency, rates = rates)
+
+    /** What the database keeps of this ledger. */
+    fun stored() = StoredLedger(instruments, transactions, sources, links, cycles, billedRates)
 
     /** Merchant id → the name the resolver settled on, for the tools' results ([AssistantLedger.payeeNames]). */
     fun payeeNames(): Map<String, String> = AssistantLedger.payeeNames(transactions, merchantNames)

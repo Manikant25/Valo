@@ -3,7 +3,6 @@ package com.manikant.valo.core.data.pipeline
 import com.manikant.valo.core.data.fixture.PersonaFixtureReader
 import com.manikant.valo.core.data.money.HomeCurrencySource
 import com.manikant.valo.core.database.LedgerStore
-import com.manikant.valo.core.database.StoredLedger
 import com.manikant.valo.domain.ledger.InstrumentChoices
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,7 +41,7 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
         val home = if (session.fixture != null) PersonaFixtureReader.CURRENCY else homeCurrency.homeCurrency()
         val built = LedgerBuilder.build(session.inputs(), home)
         val view = built.view
-        store.replaceLedger(StoredLedger(view.instruments, view.transactions, view.sources, view.links, view.cycles))
+        store.replaceLedger(view.stored())
         publish(session, built)
     }
 
@@ -54,9 +53,7 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
         val current = state.value.ledger
         val view = current.withChoices(InstrumentChoices(session.choices))
         if (view != current) {
-            store.replaceLedger(
-                StoredLedger(view.instruments, view.transactions, view.sources, view.links, view.cycles),
-            )
+            store.replaceLedger(view.stored())
         }
         mutableState.update { it.copy(ledger = view) }
         publish(session)
