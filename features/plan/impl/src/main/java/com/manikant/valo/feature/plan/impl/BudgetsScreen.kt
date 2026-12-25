@@ -32,6 +32,9 @@ import com.manikant.valo.core.designsystem.component.SkeletonCard
 import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.ValoScaffold
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.model.Budget
 import com.manikant.valo.core.ui.money.AmountText
@@ -61,7 +64,7 @@ internal fun BudgetsScreen(
             verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),
         ) {
             when (state) {
-                PlanState.Loading -> SkeletonCard(Modifier.fillMaxWidth(), lines = 4)
+                PlanState.Loading -> SkeletonCard(Modifier.fillMaxWidth().riseIn(0), lines = 4)
 
                 is PlanState.Ready -> {
                     val snapshot = state.snapshot
@@ -75,8 +78,10 @@ internal fun BudgetsScreen(
                             ),
                         )
                     }
-                    snapshot.budgets.forEach { pace -> BudgetCard(pace) { editing = pace.budget.categoryId } }
-                    SuggestionsCard(snapshot, onAdd = { editing = it })
+                    snapshot.budgets.forEachIndexed { index, pace ->
+                        BudgetCard(pace, Modifier.riseIn(index)) { editing = pace.budget.categoryId }
+                    }
+                    SuggestionsCard(snapshot, onAdd = { editing = it }, Modifier.riseIn(snapshot.budgets.size))
                 }
             }
         }
@@ -101,8 +106,12 @@ internal fun BudgetsScreen(
 }
 
 @Composable
-private fun BudgetCard(pace: BudgetPace, onEdit: () -> Unit) {
-    ValoCard(Modifier.fillMaxWidth().testTag("$BUDGET_TAG-${pace.budget.categoryId}"), onClick = onEdit) {
+private fun BudgetCard(pace: BudgetPace, modifier: Modifier = Modifier, onEdit: () -> Unit) {
+    ValoCard(
+        modifier.fillMaxWidth().testTag("$BUDGET_TAG-${pace.budget.categoryId}"),
+        onClick = onEdit,
+        haptic = ValoHapticEvent.Tick,
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 categoryName(pace.budget.categoryId),
@@ -146,9 +155,9 @@ private fun paceText(status: PaceStatus): String = stringResource(
 )
 
 @Composable
-private fun SuggestionsCard(snapshot: PlanSnapshot, onAdd: (String) -> Unit) {
+private fun SuggestionsCard(snapshot: PlanSnapshot, onAdd: (String) -> Unit, modifier: Modifier = Modifier) {
     if (snapshot.suggestions.isEmpty()) return
-    ValoCard(Modifier.fillMaxWidth().testTag(SUGGESTIONS_TAG)) {
+    ValoCard(modifier.fillMaxWidth().testTag(SUGGESTIONS_TAG)) {
         SectionTitle(stringResource(R.string.plan_suggestions_title))
         Caption(stringResource(R.string.plan_suggestions_body))
         Column(
@@ -233,7 +242,14 @@ private fun BudgetEditor(
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = ValoTheme.typography.bodyMd, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
+        val haptics = LocalValoHaptics.current
+        Switch(
+            checked = checked,
+            onCheckedChange = {
+                haptics.perform(ValoHapticEvent.Tick)
+                onChange(it)
+            },
+        )
     }
 }
 

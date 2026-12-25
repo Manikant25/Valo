@@ -68,7 +68,7 @@ internal fun DuesScreen(state: PlanState, onBack: () -> Unit) {
         ) {
             when (state) {
                 PlanState.Loading -> SkeletonCard(Modifier.fillMaxWidth(), lines = 6)
-                is PlanState.Ready -> DuesContent(state.snapshot)
+                is PlanState.Ready -> RisingColumn(ValoTheme.spacing.lg) { DuesContent(state.snapshot) }
             }
         }
     }
@@ -85,14 +85,14 @@ private fun DuesContent(snapshot: PlanSnapshot) {
     Shortfall(snapshot)
     ValoCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { monthIndex-- }) { Text(stringResource(R.string.plan_dues_previous)) }
+            TextButton(onClick = tickThen { monthIndex-- }) { Text(stringResource(R.string.plan_dues_previous)) }
             Text(
                 monthAndYear(first),
                 style = ValoTheme.typography.titleMd,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { monthIndex++ }) { Text(stringResource(R.string.plan_dues_next)) }
+            TextButton(onClick = tickThen { monthIndex++ }) { Text(stringResource(R.string.plan_dues_next)) }
         }
         MonthGrid(first, snapshot.today, view?.dues.orEmpty())
     }
