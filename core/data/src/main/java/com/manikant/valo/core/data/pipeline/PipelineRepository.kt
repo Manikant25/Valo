@@ -110,8 +110,18 @@ interface PipelineRepository {
     /**
      * Imports a statement file into the ledger. [password] is used once and then cleared; it is
      * never stored or logged.
+     *
+     * With [StatementTarget.ByNumber] and no number, the account is the one whose number the file
+     * prints; when it prints none, or one no account has, or reads like the other kind (a card's
+     * statement from the bank button), this asks which account it is
+     * ([StatementImportOutcome.NeedsAccount]) and keeps the file in memory: import it again with
+     * [StatementTarget.Existing] or [StatementTarget.Added] and no password, or
+     * [discardPendingStatement]. A statement the ledger can't place is never kept.
      */
     suspend fun importStatement(file: PickedFile, password: CharArray?, target: StatementTarget): StatementImportOutcome
+
+    /** Forgets the statement file kept in memory for [StatementImportOutcome.NeedsAccount]. */
+    fun discardPendingStatement() = Unit
 
     /**
      * Saves what the user decided about one instrument (confirmed with a label, type, funding and
@@ -157,12 +167,53 @@ sealed interface StatementTarget {
 
     /** An instrument without a number that the ledger may not know yet, such as a BNPL account. */
     data class New(override val type: InstrumentType, val issuer: String) : StatementTarget
+
+    /**
+     * An account or card the user adds for this statement: saved as confirmed by them, with
+     * [label] and, when they know it, its [last4] (4 digits).
+     */
+    data class Added(override val type: InstrumentType, val label: String, val last4: String?) : StatementTarget
 }
 
+/** The account or card a statement file prints, as far as it says: its last 4 digits, its kind. */
+data class StatementAccount(val last4: String? = null, val type: InstrumentType? = null)
+
 sealed interface StatementImportOutcome {
-    data class Imported(val statement: ImportedStatement) : StatementImportOutcome
+    /**
+     * In the ledger. Of the statement's lines, [added] became transactions of their own,
+     * [matched] landed on payments Valo already had from messages, and [alreadyImported] were in
+     * a statement imported before (an overlapping export, the same month's other file).
+     */
+    data class Imported(
+        val statement: ImportedStatement,
+        val added: Int = statement.added,
+        val matched: Int = statement.matched,
+        val alreadyImported: Int = 0,
+    ) : StatementImportOutcome
+
+    /**
+     * Which account is it? Nothing was imported yet; the file is kept in memory. [printed] is
+     * what the file says, [accounts] the accounts and cards the user can pick from.
+     */
+    data class NeedsAccount(
+        val printed: StatementAccount,
+        val question: AccountQuestion,
+        val accounts: List<Instrument>,
+    ) : StatementImportOutcome
 
     data class Failed(val problem: ImportProblem) : StatementImportOutcome
+}
+
+/** Why an import asks which account the statement is for. */
+enum class AccountQuestion {
+    /** The file prints no account or card number. */
+    NO_NUMBER,
+
+    /** It prints a number no account or card in Valo has. */
+    UNKNOWN_NUMBER,
+
+    /** It reads like the other kind: a card's statement from the bank account button, or the reverse. */
+    OTHER_KIND,
 }
 
 /** Why a statement didn't import, in terms the import screen can explain. */
@@ -187,6 +238,38 @@ sealed interface ImportProblem {
 
     /** A running balance doesn't follow from the amounts (at [row]). */
     data class RunningBalanceBroken(val row: Int) : ImportProblem
+
+    /** No row has the columns a statement needs (a date, a description, amounts). */
+    data object NoHeader : ImportProblem
+
+    /** The date at [row] can't be read. */
+    data class BadDate(val row: Int, val text: String) : ImportProblem
+
+    /** The amount in [column] at [row] can't be read. */
+    data class BadAmount(val row: Int, val column: String, val text: String) : ImportProblem
+
+    /** [row] has an amount in both the debit and the credit column, or in neither. */
+    data class AmbiguousAmount(val row: Int) : ImportProblem
+
+    /** [row]'s debit/credit column says neither. */
+    data class BadIndicator(val row: Int, val text: String) : ImportProblem
+
+    /** A transaction-like [row] after the table ended (a row whose date wasn't a date). */
+    data class RowAfterTable(val row: Int) : ImportProblem
+
+    /** The file ends in the middle of [row]: it was cut short. */
+    data class CutShort(val row: Int) : ImportProblem
+
+    /** Rows from [row] on come after the last running balance, and no closing balance checks them. */
+    data class Unchecked(val row: Int) : ImportProblem
+
+    data object NoTransactions : ImportProblem
+
+    /** Neither a balance column nor printed opening and closing balances: it can't be checked. */
+    data object BalancesUnknown : ImportProblem
+
+    /** The ledger couldn't put it on the account chosen (it's gone, or the user said it isn't theirs). */
+    data object AccountNotFound : ImportProblem
 
     /** Any other reading problem, described for a developer. */
     data class Other(val detail: String) : ImportProblem

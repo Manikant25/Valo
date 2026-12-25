@@ -25,6 +25,14 @@ internal fun ImportResult(outcome: StatementImportOutcome, instruments: List<Ins
     when (outcome) {
         is StatementImportOutcome.Imported -> Imported(outcome.statement, instruments)
 
+        // The debug screen picks its instrument up front; "which account?" shows as a problem.
+        is StatementImportOutcome.NeedsAccount -> Section(stringResource(R.string.debug_import_failed)) {
+            Text(
+                stringResource(R.string.debug_problem_other, "${outcome.question}: ${outcome.printed}"),
+                style = ValoTheme.typography.bodyMd,
+            )
+        }
+
         is StatementImportOutcome.Failed -> Section(stringResource(R.string.debug_import_failed)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(problemText(outcome.problem), style = ValoTheme.typography.bodyMd, modifier = Modifier.weight(1f))
@@ -72,13 +80,25 @@ private fun Imported(statement: ImportedStatement, instruments: List<Instrument>
 @Composable
 private fun problemText(problem: ImportProblem): String = when (problem) {
     ImportProblem.NeedsPassword -> stringResource(R.string.debug_problem_needs_password)
+
     ImportProblem.WrongPassword -> stringResource(R.string.debug_problem_wrong_password)
+
     ImportProblem.NoText -> stringResource(R.string.debug_problem_no_text)
+
     ImportProblem.PdfNotSupported -> stringResource(R.string.debug_problem_pdf_unsupported)
+
     ImportProblem.UnsupportedLayout -> stringResource(R.string.debug_problem_layout)
+
     ImportProblem.TooLarge -> stringResource(R.string.debug_problem_too_large)
+
     ImportProblem.Unreadable -> stringResource(R.string.debug_problem_unreadable)
+
     is ImportProblem.DoesNotBalance -> stringResource(R.string.debug_problem_does_not_balance)
+
     is ImportProblem.RunningBalanceBroken -> stringResource(R.string.debug_problem_running_balance, problem.row)
+
     is ImportProblem.Other -> stringResource(R.string.debug_problem_other, problem.detail)
+
+    // Row-level problems: the debug screen shows them as data.
+    else -> stringResource(R.string.debug_problem_other, problem.toString())
 }

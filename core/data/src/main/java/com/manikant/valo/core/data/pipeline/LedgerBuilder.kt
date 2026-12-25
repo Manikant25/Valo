@@ -113,6 +113,12 @@ internal object LedgerBuilder {
             instrumentLast4 = target.last4 ?: statement.instrumentLast4,
             instrumentType = target.type,
         )
+
+        // Imports turn an added account into a choice and an Existing target; by its number otherwise.
+        is StatementTarget.Added -> statement.copy(
+            instrumentLast4 = target.last4 ?: statement.instrumentLast4,
+            instrumentType = target.type,
+        )
     }
 
     private fun instrumentOf(statement: Statement, view: LedgerView): Instrument? =

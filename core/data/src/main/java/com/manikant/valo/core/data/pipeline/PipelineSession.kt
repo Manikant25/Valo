@@ -222,6 +222,11 @@ internal class PipelineSession(
         updateTrace(itemId) { it.copy(outcome = MessageOutcome.DISMISSED) }
     }
 
+    /** The ids of every line of the statements imported so far. */
+    fun statementLineIds(): Set<String> = statements.flatMapTo(HashSet()) { pending ->
+        pending.statement.lines.map { it.id }
+    }
+
     /** Adds [statement], replacing an earlier import of the same file, which it returns. */
     fun addStatement(statement: PendingStatement): PendingStatement? {
         val earlier = statements.firstOrNull { it.statement.id == statement.statement.id }

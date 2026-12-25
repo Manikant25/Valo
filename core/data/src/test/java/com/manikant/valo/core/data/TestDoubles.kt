@@ -3,13 +3,16 @@ package com.manikant.valo.core.data
 import com.manikant.valo.core.data.fixture.DirectoryFixtureFiles
 import com.manikant.valo.core.data.pipeline.ImportProblem
 import com.manikant.valo.core.data.pipeline.PickedFile
-import com.manikant.valo.core.data.pipeline.StatementTarget
+import com.manikant.valo.core.data.pipeline.StatementAccount
+import com.manikant.valo.core.data.statement.OpenedStatement
+import com.manikant.valo.core.data.statement.StatementOpen
 import com.manikant.valo.core.data.statement.StatementRead
 import com.manikant.valo.core.data.statement.StatementReader
 import com.manikant.valo.core.database.LedgerStore
 import com.manikant.valo.core.database.StoredInput
 import com.manikant.valo.core.database.StoredLedger
 import com.manikant.valo.core.model.InstrumentChoice
+import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.LearnedTemplate
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.Rule
@@ -144,21 +147,51 @@ class FakeSource(
     override fun hasAccess() = true
 }
 
-/** Hands back whatever the test set, and remembers the password it was given. */
+/**
+ * Hands back whatever the test set ([result], read as any kind), says the file prints [printed],
+ * and remembers the password it was given and how each read was asked for.
+ */
 internal class FakeStatementReader(var result: StatementRead = StatementRead.Failed(ImportProblem.Unreadable)) :
     StatementReader {
     override val pdfSupported = true
     var passwordSeen: String? = null
     var passwordAfter: CharArray? = null
+    var printed = StatementAccount()
+    var opens = 0
+    val reads = mutableListOf<Pair<InstrumentType, String?>>()
 
-    override suspend fun read(file: PickedFile, password: CharArray?, target: StatementTarget): StatementRead {
+    override suspend fun open(file: PickedFile, password: CharArray?): StatementOpen {
+        opens++
         passwordSeen = password?.concatToString()
         passwordAfter = password
-        return result
+        val failed = result as? StatementRead.Failed
+        if (failed != null && failed.problem in OPEN_PROBLEMS) return StatementOpen.Failed(failed.problem)
+        return StatementOpen.Opened(
+            object : OpenedStatement {
+                override val printed = this@FakeStatementReader.printed
+
+                override fun read(type: InstrumentType, last4: String?): StatementRead {
+                    reads += type to last4
+                    return result
+                }
+            },
+        )
     }
 
     fun returns(statement: Statement) {
         result = StatementRead.Read(statement)
+    }
+
+    private companion object {
+        /** Problems of opening the file rather than reading the statement in it. */
+        val OPEN_PROBLEMS = setOf(
+            ImportProblem.NeedsPassword,
+            ImportProblem.WrongPassword,
+            ImportProblem.Unreadable,
+            ImportProblem.NoText,
+            ImportProblem.PdfNotSupported,
+            ImportProblem.TooLarge,
+        )
     }
 }
 

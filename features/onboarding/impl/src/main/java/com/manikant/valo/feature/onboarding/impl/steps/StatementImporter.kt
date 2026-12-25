@@ -44,6 +44,8 @@ internal class StatementImporter(private val pipeline: PipelineRepository, priva
             mutableStatus.value = when (outcome) {
                 is StatementImportOutcome.Imported -> ImportStatus.Imported(outcome.statement.lines)
 
+                is StatementImportOutcome.NeedsAccount -> ImportStatus.Failed(ImportProblem.AccountNotFound)
+
                 is StatementImportOutcome.Failed -> when (outcome.problem) {
                     ImportProblem.NeedsPassword -> ImportStatus.NeedsPassword(file, type, wrong = false)
                     ImportProblem.WrongPassword -> ImportStatus.NeedsPassword(file, type, wrong = true)

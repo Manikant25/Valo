@@ -13,7 +13,6 @@ import com.manikant.valo.core.data.llm.NoModelWorkScheduler
 import com.manikant.valo.core.data.money.HomeCurrencySource
 import com.manikant.valo.core.data.money.LocaleHomeCurrency
 import com.manikant.valo.core.data.regions.RegionPackSource
-import com.manikant.valo.core.data.statement.StatementRead
 import com.manikant.valo.core.data.statement.StatementReader
 import com.manikant.valo.core.database.InMemoryModelAnswerStore
 import com.manikant.valo.core.database.LedgerStore
@@ -103,6 +102,8 @@ internal class DefaultPipelineRepository(
 
     /** Whether the restored ledger is a generator persona's, which a restart leaves alone. */
     private var restoredFixture = false
+
+    private val statements = StatementImports(statementReader, store, holder, { session }, ::startRealSession)
 
     private val modelRunner =
         PipelineModelRunner(gate, holder, model, answers, workDispatcher, nanoTime) { session }
@@ -340,41 +341,13 @@ internal class DefaultPipelineRepository(
         file: PickedFile,
         password: CharArray?,
         target: StatementTarget,
-    ): StatementImportOutcome = change(ActivityKind.IMPORTING) {
-        val read = try {
-            statementReader.read(file, password, target)
-        } finally {
-            password?.fill(Char.MIN_VALUE)
-        }
-        when (read) {
-            is StatementRead.Failed -> StatementImportOutcome.Failed(read.problem)
-
-            is StatementRead.Read -> {
-                if (session.kind == SessionKind.EMPTY || session.kind == SessionKind.RESTORED) startRealSession()
-                addStatement(PendingStatement(file.name, read.statement, target))
-            }
-        }
+    ): StatementImportOutcome = try {
+        change(ActivityKind.IMPORTING) { statements.import(file, password, target) }
+    } finally {
+        password?.fill(Char.MIN_VALUE)
     }
 
-    /**
-     * Rebuilds with [pending] added. A statement that makes the build fail is taken back before
-     * anything is stored, so it never breaks a later rebuild, and the import says it failed.
-     */
-    @Suppress("TooGenericExceptionCaught") // Any failure of the build means: not this statement.
-    private suspend fun addStatement(pending: PendingStatement): StatementImportOutcome {
-        val earlier = session.addStatement(pending)
-        val built = try {
-            holder.rebuildIf(session) { true }
-        } catch (e: CancellationException) {
-            session.undoStatement(pending, earlier)
-            throw e
-        } catch (e: RuntimeException) {
-            session.undoStatement(pending, earlier)
-            return StatementImportOutcome.Failed(ImportProblem.Other("ledger: ${e::class.simpleName}"))
-        }
-        val summary = checkNotNull(built).statements.first { it.id == pending.statement.id }
-        return StatementImportOutcome.Imported(summary)
-    }
+    override fun discardPendingStatement() = statements.discard()
 
     override suspend fun decideInstrument(choice: InstrumentChoice) = change(ActivityKind.REBUILDING) {
         // A merge target the user hasn't decided about is pinned as it is now, so the merge
@@ -428,6 +401,7 @@ internal class DefaultPipelineRepository(
         store.clearAll()
         session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), regions.activeRegions())
         restoredFixture = false
+        statements.discard()
         holder.reset(PipelineState(ledger = LedgerView.empty(homeCurrency.homeCurrency())))
     }
 
