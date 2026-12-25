@@ -9,3 +9,10 @@ data object HomeRoute
 /** H-03 Coverage and unexplained money: a full screen that opens from Home's coverage meter. */
 @Serializable
 data object HomeCoverageRoute
+
+/**
+ * H-04 Monthly review: last month's facts and Valo's paragraph about them, a full screen that opens
+ * from Home's month header and from the review's notification on the 1st.
+ */
+@Serializable
+data object HomeMonthlyReviewRoute

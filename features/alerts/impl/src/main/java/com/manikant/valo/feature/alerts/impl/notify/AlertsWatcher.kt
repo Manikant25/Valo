@@ -9,6 +9,7 @@ import androidx.work.WorkerParameters
 import com.manikant.valo.core.data.pipeline.ActivityKind
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.feature.alerts.impl.engine.AlertKind
+import com.manikant.valo.feature.alerts.impl.review.MonthlyReviewScheduler
 import com.manikant.valo.feature.alerts.impl.store.AlertsStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -37,7 +38,8 @@ import kotlin.time.Duration.Companion.seconds
  * Starts alert checks for the life of the process: `:app` calls [start] once. Live messages reach
  * the pipeline whenever the process runs (the notification listener and the SMS receiver keep
  * it alive), so scams and pace are checked as each change to the pipeline settles. Dues and
- * refunds wait for the morning's [AlertsWorker], scheduled while either is turned on.
+ * refunds wait for the morning's [AlertsWorker], scheduled while either is turned on; the monthly
+ * review waits for its own job ([reviewScheduler]), scheduled while its switch is on.
  */
 class AlertsWatcher(
     private val pipeline: PipelineRepository,
@@ -45,6 +47,7 @@ class AlertsWatcher(
     private val checker: AlertsChecker,
     private val scheduler: DailyCheckScheduler,
     private val scope: CoroutineScope,
+    private val reviewScheduler: MonthlyReviewScheduler? = null,
 ) {
     private var started = false
 
@@ -55,6 +58,13 @@ class AlertsWatcher(
         scope.launch {
             store.state.map { it.settings.needsDailyCheck }.distinctUntilChanged().collect { needed ->
                 if (needed) scheduler.schedule() else scheduler.cancel()
+            }
+        }
+        reviewScheduler?.let { review ->
+            scope.launch {
+                store.state.map { it.settings.monthlyReview }.distinctUntilChanged().collect { on ->
+                    if (on) review.schedule() else review.cancel()
+                }
             }
         }
         scope.launch {

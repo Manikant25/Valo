@@ -1,6 +1,7 @@
 package com.manikant.valo.feature.home.impl
 
 import com.manikant.valo.feature.home.impl.coverage.CoverageViewModel
+import com.manikant.valo.feature.home.impl.review.MonthlyReviewViewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
@@ -8,4 +9,5 @@ import org.koin.dsl.module
 val homeModule = module {
     viewModelOf(::HomeViewModel)
     viewModelOf(::CoverageViewModel)
+    viewModelOf(::MonthlyReviewViewModel)
 }

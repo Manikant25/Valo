@@ -22,4 +22,7 @@ object AlertLaunch {
 
     /** Scam alert ids start with this; they open [ScamWarningRoute], everything else the inbox. */
     const val SCAM_PREFIX = "scam:"
+
+    /** The monthly review's notification (`review:2026-11`): it opens the review screen (H-04). */
+    const val REVIEW_PREFIX = "review:"
 }

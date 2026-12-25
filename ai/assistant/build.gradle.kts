@@ -8,6 +8,8 @@ plugins {
 dependencies {
     api(projects.ai.llm)
     api(projects.domain.tools)
+    // The monthly review's facts, which MonthlyReviewWriter rewrites and grounds.
+    api(projects.domain.review)
     api(libs.kotlinx.coroutines.core)
 
     testImplementation(libs.kotlinx.coroutines.test)

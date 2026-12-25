@@ -8,6 +8,7 @@ import com.manikant.valo.feature.alerts.api.AlertLaunch
 import com.manikant.valo.feature.alerts.api.AlertSettingsRoute
 import com.manikant.valo.feature.alerts.api.AlertsRoute
 import com.manikant.valo.feature.alerts.api.ScamWarningRoute
+import com.manikant.valo.feature.home.api.HomeMonthlyReviewRoute
 
 /**
  * Adds Alerts to the app's NavHost, each a full screen with its own top bar and a back arrow: the
@@ -27,7 +28,11 @@ fun NavGraphBuilder.alertsScreen(navController: NavController, onBack: () -> Uni
     composable<AlertSettingsRoute> { AlertSettingsRoute(onBack = onBack) }
 }
 
-/** Opens the alert a notification was for: a scam's warning, anything else in the inbox. */
+/** Opens the alert a notification was for: a scam's warning, the monthly review, anything else in the inbox. */
 fun NavController.openAlert(alertId: String) {
-    if (alertId.startsWith(AlertLaunch.SCAM_PREFIX)) navigate(ScamWarningRoute(alertId)) else navigate(AlertsRoute)
+    when {
+        alertId.startsWith(AlertLaunch.SCAM_PREFIX) -> navigate(ScamWarningRoute(alertId))
+        alertId.startsWith(AlertLaunch.REVIEW_PREFIX) -> navigate(HomeMonthlyReviewRoute) { launchSingleTop = true }
+        else -> navigate(AlertsRoute)
+    }
 }

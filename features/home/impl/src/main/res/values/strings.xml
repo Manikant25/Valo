@@ -92,4 +92,15 @@
     <string name="home_theme_system">System</string>
     <string name="home_theme_light">Light</string>
     <string name="home_theme_dark">Dark</string>
+
+    <!-- H-04 Monthly review. -->
+    <string name="review_title" tools:ignore="MissingTranslation">Monthly review</string>
+    <string name="review_open" tools:ignore="MissingTranslation">Last month in review</string>
+    <string name="review_subtitle" tools:ignore="MissingTranslation">Your month in review</string>
+    <string name="review_writing" tools:ignore="MissingTranslation">Valo is putting this into words…</string>
+    <string name="review_by_valo" tools:ignore="MissingTranslation">Written by Valo from the facts below</string>
+    <string name="review_from_facts" tools:ignore="MissingTranslation">Put together from the facts below</string>
+    <string name="review_facts" tools:ignore="MissingTranslation">The facts</string>
+    <string name="review_empty_title" tools:ignore="MissingTranslation">Nothing to review for %1$s</string>
+    <string name="review_empty_body" tools:ignore="MissingTranslation">Once a month has payments in it, I\'ll sum it up here on the 1st.</string>
 </resources>
