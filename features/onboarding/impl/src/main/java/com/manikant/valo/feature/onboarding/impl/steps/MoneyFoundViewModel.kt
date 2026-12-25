@@ -9,6 +9,7 @@ import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.datastore.dailyRates
+import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.feature.onboarding.impl.flow.DataSource
@@ -130,6 +131,14 @@ internal class MoneyFoundViewModel(
     /** Imports a statement the user picked, as a bank account's or a card's. */
     fun importStatement(file: PickedFile, type: InstrumentType, password: CharArray? = null) =
         importer.import(file, type, password)
+
+    /** The account the user picked for the statement that asked which account it is. */
+    fun useStatementAccount(question: ImportStatus.ChooseAccount, account: Instrument) =
+        importer.useAccount(question, account)
+
+    /** The account the user added for the statement that asked which account it is. */
+    fun addStatementAccount(question: ImportStatus.ChooseAccount, account: NewAccount) =
+        importer.addAccount(question, account)
 
     fun dismissImportStatus() = importer.dismiss()
 }

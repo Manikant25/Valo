@@ -25,10 +25,12 @@ import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.NotificationApp
 import com.manikant.valo.feature.onboarding.impl.R
 import com.manikant.valo.feature.onboarding.impl.steps.ImportStatus
+import com.manikant.valo.feature.onboarding.impl.steps.NewAccount
 import com.manikant.valo.feature.onboarding.impl.ui.Note
 import com.manikant.valo.feature.onboarding.impl.ui.rememberStatementPicker
 import kotlinx.datetime.LocalDate
@@ -61,6 +63,8 @@ internal fun DataSourcesRouteScreen(onBack: () -> Unit, onChooseApps: () -> Unit
             onImport = pickStatement,
             onPassword = { status, password -> viewModel.importStatement(status.file, status.type, password) },
             onDismissImportStatus = viewModel::dismissImportStatus,
+            onPickAccount = viewModel::useStatementAccount,
+            onAddAccount = viewModel::addStatementAccount,
         ),
     )
 }
@@ -75,6 +79,8 @@ internal class DataSourcesActions(
     val onImport: (InstrumentType) -> Unit = {},
     val onPassword: (ImportStatus.NeedsPassword, CharArray) -> Unit = { _, _ -> },
     val onDismissImportStatus: () -> Unit = {},
+    val onPickAccount: (ImportStatus.ChooseAccount, Instrument) -> Unit = { _, _ -> },
+    val onAddAccount: (ImportStatus.ChooseAccount, NewAccount) -> Unit = { _, _ -> },
 )
 
 /**

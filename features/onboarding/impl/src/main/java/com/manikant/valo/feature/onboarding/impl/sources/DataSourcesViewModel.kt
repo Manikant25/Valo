@@ -6,11 +6,13 @@ import com.manikant.valo.core.data.pipeline.CaptureSourceStatus
 import com.manikant.valo.core.data.pipeline.PickedFile
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineState
+import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.NotificationApp
 import com.manikant.valo.core.model.NotificationApps
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.feature.onboarding.impl.steps.ImportStatus
+import com.manikant.valo.feature.onboarding.impl.steps.NewAccount
 import com.manikant.valo.feature.onboarding.impl.steps.StatementImporter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -107,6 +109,14 @@ internal class DataSourcesViewModel(
 
     fun importStatement(file: PickedFile, type: InstrumentType, password: CharArray? = null) =
         importer.import(file, type, password)
+
+    /** The account the user picked for the statement that asked which account it is. */
+    fun useStatementAccount(question: ImportStatus.ChooseAccount, account: Instrument) =
+        importer.useAccount(question, account)
+
+    /** The account the user added for the statement that asked which account it is. */
+    fun addStatementAccount(question: ImportStatus.ChooseAccount, account: NewAccount) =
+        importer.addAccount(question, account)
 
     fun dismissImportStatus() = importer.dismiss()
 
