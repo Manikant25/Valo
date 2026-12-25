@@ -18,9 +18,11 @@ import com.manikant.valo.domain.ingest.MessageNotice
 import com.manikant.valo.domain.ledger.CapturedTransaction
 import com.manikant.valo.domain.ledger.InstrumentChoices
 import com.manikant.valo.domain.ledger.InstrumentRegistry
+import com.manikant.valo.domain.ledger.LedgerConfig
 import com.manikant.valo.domain.ledger.Reconciler
 import com.manikant.valo.domain.regions.ActiveRegions
 import com.manikant.valo.domain.tools.AssistantLedger
+import kotlinx.datetime.TimeZone
 
 /** A statement waiting in the ledger's inputs, with the instrument the user chose for it. */
 internal class PendingStatement(val name: String, val statement: Statement, val target: StatementTarget)
@@ -34,6 +36,11 @@ internal class LedgerInputs(
     val rules: List<Rule>,
     /** The region packs the messages were read with: sender scheme, bank names, rails, merchant seeds. */
     val regions: ActiveRegions,
+    /**
+     * The zone the ledger reads dates in now: a printed date becomes an instant in it, and days,
+     * months and cycles are worked out in it ([com.manikant.valo.core.data.time.TimeZoneSource]).
+     */
+    val zone: TimeZone,
     /** What the user decided about instruments: applied on every rebuild. */
     val choices: List<InstrumentChoice> = emptyList(),
     /** The stored ledger the session started from: kept where the rest doesn't reproduce it ([CarriedLedger]). */
@@ -74,9 +81,10 @@ internal object LedgerBuilder {
             CardCycle(card.id, notice.statementDate, notice.dueDate, notice.totalDue, notice.minDue, unpaid)
         }
         val statements = inputs.statements.map { it to it.resolve(registry) }
-        val reconciled = Reconciler(registry).reconcile(inputs.captured, statements.map { it.second }, cycles)
+        val reconciled = Reconciler(registry, LedgerConfig(zone = inputs.zone))
+            .reconcile(inputs.captured, statements.map { it.second }, cycles)
         // Merchants and owed anchors as the assistant's evals build them too (AssistantLedger).
-        val resolved = AssistantLedger.resolve(reconciled, inputs.regions, inputs.rules)
+        val resolved = AssistantLedger.resolve(reconciled, inputs.regions, inputs.rules, inputs.zone)
         val built = LedgerView(
             instruments = resolved.ledger.instruments,
             transactions = resolved.ledger.transactions,
@@ -86,6 +94,7 @@ internal object LedgerBuilder {
             merchantNames = resolved.merchantNames,
             merchantAliases = resolved.merchantAliases,
             homeCurrency = homeCurrency,
+            zone = inputs.zone,
             billedRates = billedRates(resolved.ledger.billedRates, inputs.carried.billedRates),
         )
         val view = CarriedLedger.merge(built, inputs.carried, registry.choices, inputs.notMoney)

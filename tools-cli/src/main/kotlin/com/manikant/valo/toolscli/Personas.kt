@@ -113,7 +113,12 @@ class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
         )
         val statements = loaded.statements.filter { it.periodEnd < today }
         val reconciled = FixtureLedger.reconcile(inbox, statements)
-        val resolved = AssistantLedger.resolve(reconciled.ledger, INDIA, FixtureCorrections.oneRulePerMerchant(full))
+        val resolved = AssistantLedger.resolve(
+            reconciled.ledger,
+            INDIA,
+            FixtureCorrections.oneRulePerMerchant(full),
+            ZONE,
+        )
         val ledger = resolved.ledger
         val snapshot = LedgerSnapshot(
             ledger.instruments,

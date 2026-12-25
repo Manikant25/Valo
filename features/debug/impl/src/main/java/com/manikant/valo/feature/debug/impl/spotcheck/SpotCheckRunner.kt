@@ -103,7 +103,10 @@ internal class SpotCheckRunner(
         val started = nanoTime()
         try {
             val pipeline =
-                IngestPipeline(IngestConfig(regions = regions, homeCurrency = ledgers.currency), deferModel = true)
+                IngestPipeline(
+                    IngestConfig(regions = regions, homeCurrency = ledgers.currency, zone = ledgers.zone),
+                    deferModel = true,
+                )
             var result = pipeline.process(item.message)
             var modelRan = false
             var turns = emptyList<TimedTurn>()

@@ -13,6 +13,7 @@ import com.manikant.valo.domain.ledger.merchant.MerchantDictionary
 import com.manikant.valo.domain.ledger.merchant.MerchantResolver
 import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 /**
  * How the ledger the assistant's tools read is made, in one place for the app (`:core:data`'s
@@ -44,9 +45,12 @@ object AssistantLedger {
         val payeeNames: Map<String, String> by lazy { payeeNames(ledger.transactions, merchantNames) }
     }
 
-    /** Fills in [reconciled]'s merchants and categories from [regions]' dictionary, then [rules]. */
-    fun resolve(reconciled: ReconciledLedger, regions: ActiveRegions, rules: List<Rule>): Resolved {
-        val resolver = MerchantResolver(MerchantDictionary.of(regions), rules)
+    /**
+     * Fills in [reconciled]'s merchants and categories from [regions]' dictionary, then [rules];
+     * days of the month (a biller's usual day) are read in [zone].
+     */
+    fun resolve(reconciled: ReconciledLedger, regions: ActiveRegions, rules: List<Rule>, zone: TimeZone): Resolved {
+        val resolver = MerchantResolver(MerchantDictionary.of(regions), rules, zone)
         val resolutions = resolver.resolveAll(reconciled)
         val transactions = reconciled.transactions.map { txn ->
             resolutions[txn.id]?.let { txn.copy(merchantId = it.merchantId, categoryId = it.categoryId) } ?: txn

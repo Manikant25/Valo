@@ -65,6 +65,7 @@ internal object AlertsTestData {
         links = emptyList(),
         cycles = cycles,
         homeCurrency = Currency.EUR,
+        zone = zone,
     )
 
     fun scamTrace(id: String, at: Instant, origin: MessageOrigin = MessageOrigin.LIVE) = MessageTrace(

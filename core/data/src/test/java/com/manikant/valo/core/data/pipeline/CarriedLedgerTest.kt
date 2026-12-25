@@ -18,6 +18,7 @@ import com.manikant.valo.core.model.TxnSource
 import com.manikant.valo.domain.ledger.InstrumentChoices
 import com.manikant.valo.domain.ledger.key
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -69,7 +70,7 @@ class CarriedLedgerTest {
         instruments: List<Instrument> = listOf(account),
         links: List<TxnLink> = emptyList(),
         cycles: List<CardCycle> = emptyList(),
-    ) = LedgerView(instruments, transactions, sources, links, cycles, homeCurrency = Currency.EUR)
+    ) = LedgerView(instruments, transactions, sources, links, cycles, homeCurrency = Currency.EUR, zone = TimeZone.UTC)
 
     private fun LedgerView.stored() = StoredLedger(instruments, transactions, sources, links, cycles)
 

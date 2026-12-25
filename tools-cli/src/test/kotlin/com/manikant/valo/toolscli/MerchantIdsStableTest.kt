@@ -46,7 +46,7 @@ class MerchantIdsStableTest(private val persona: String, private val corrected: 
                 full.messages.filter { it.receivedAt < end },
             )
             val reconciled = FixtureLedger.reconcile(inbox, statements.filter { it.periodEnd < day })
-            val resolved = AssistantLedger.resolve(reconciled.ledger, INDIA, rules)
+            val resolved = AssistantLedger.resolve(reconciled.ledger, INDIA, rules, Personas.ZONE)
             resolved.ledger.transactions.forEach { txn ->
                 val id = txn.merchantId ?: return@forEach
                 reconciled.truthOf[txn.id].orEmpty().mapNotNull(merchantOf::get).toSet().forEach { merchant ->

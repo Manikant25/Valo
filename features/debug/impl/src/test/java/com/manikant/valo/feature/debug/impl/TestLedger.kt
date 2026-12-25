@@ -27,6 +27,7 @@ import com.manikant.valo.domain.ingest.Classification
 import com.manikant.valo.domain.ingest.review.ReviewItem
 import com.manikant.valo.domain.ingest.review.ReviewReason
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
 import kotlin.time.Instant
 
@@ -104,6 +105,7 @@ object TestLedger {
         cycles = emptyList(),
         merchantNames = mapOf("t1" to "Udupi Tiffin House"),
         homeCurrency = Currency.INR,
+        zone = TimeZone.of("Asia/Kolkata"),
     )
 
     /** Newest first, as the repository publishes them. */

@@ -21,8 +21,11 @@ data class IngestConfig(
      * amount is in the currency it prints ([currencies]), whatever the home currency.
      */
     val homeCurrency: Currency,
-    /** The user's time zone: a message's arrival day supplies years that dates don't print. */
-    val zone: TimeZone = TimeZone.of("Asia/Kolkata"),
+    /**
+     * The user's time zone, the device's on the phone: a message's arrival day supplies years
+     * that dates don't print.
+     */
+    val zone: TimeZone,
     /** A built-in template: a reviewed, whole-message format. */
     val templateConfidencePercent: Int = 95,
     /** A template learned from a confirmed extraction. */

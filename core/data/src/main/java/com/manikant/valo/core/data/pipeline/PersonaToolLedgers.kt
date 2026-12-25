@@ -6,6 +6,7 @@ import com.manikant.valo.core.data.fixture.FixtureFiles
 import com.manikant.valo.core.data.fixture.PersonaFixture
 import com.manikant.valo.core.data.fixture.PersonaFixtureReader
 import com.manikant.valo.core.data.regions.FixtureRegions
+import com.manikant.valo.core.data.time.TimeZoneSource
 import com.manikant.valo.domain.tools.AssistantLedger
 import com.manikant.valo.domain.tools.ToolLedger
 import kotlinx.coroutines.sync.Mutex
@@ -46,6 +47,9 @@ class PersonaToolLedgers(files: FixtureFiles, regions: FixtureRegions) {
     /** What the personas' amounts are in when their messages print no currency. */
     val currency: Currency get() = PersonaFixtureReader.CURRENCY
 
+    /** The zone the personas' days end in, whatever the device's. */
+    val zone: TimeZone get() = ZONE
+
     /** The personas this build packages; empty in release builds. */
     fun personas(): List<String> = reader.available()
 
@@ -64,6 +68,7 @@ class PersonaToolLedgers(files: FixtureFiles, regions: FixtureRegions) {
             fixture.merchantRules,
             active,
             PersonaFixtureReader.CURRENCY,
+            TimeZoneSource.fixed(ZONE),
             fixture.truth,
         )
         fixture.messages.filter { it.receivedAt < end }.sortedBy { it.receivedAt }
@@ -89,7 +94,6 @@ class PersonaToolLedgers(files: FixtureFiles, regions: FixtureRegions) {
     }
 
     private companion object {
-        /** The generator's personas live in India; their days end at midnight there. */
-        val ZONE = TimeZone.of("Asia/Kolkata")
+        val ZONE = PersonaFixtureReader.ZONE
     }
 }

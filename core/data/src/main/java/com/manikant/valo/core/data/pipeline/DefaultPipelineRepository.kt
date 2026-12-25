@@ -14,6 +14,7 @@ import com.manikant.valo.core.data.money.HomeCurrencySource
 import com.manikant.valo.core.data.money.LocaleHomeCurrency
 import com.manikant.valo.core.data.regions.RegionPackSource
 import com.manikant.valo.core.data.statement.StatementReader
+import com.manikant.valo.core.data.time.TimeZoneSource
 import com.manikant.valo.core.database.InMemoryModelAnswerStore
 import com.manikant.valo.core.database.LedgerStore
 import com.manikant.valo.core.database.ModelAnswerStore
@@ -92,13 +93,25 @@ internal class DefaultPipelineRepository(
     private val unlocks: Flow<Unit> = emptyFlow(),
     /** Downloaded reference rates (daily exchange rates, when the user turned them on), and each update. */
     private val referenceRates: Flow<FxRateSource> = emptyFlow(),
+    /**
+     * The zone the ledger's days and months are read in: the device's in the app ([DeviceTimeZone]),
+     * a fixed one in tests. Generator personas keep India's.
+     */
+    private val zones: TimeZoneSource = TimeZoneSource.UTC,
 ) : PipelineRepository {
 
     private val fixtures = PersonaFixtureReader(fixtureFiles, fixtureRegions)
     private val lock = gate.lock
     private val ready = CompletableDeferred<Unit>()
     private var session =
-        PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), ActiveRegions.NONE, LedgerView.EMPTY.homeCurrency)
+        PipelineSession(
+            SessionKind.EMPTY,
+            emptyList(),
+            emptyList(),
+            ActiveRegions.NONE,
+            LedgerView.EMPTY.homeCurrency,
+            TimeZoneSource.fixed(LedgerView.EMPTY.zone),
+        )
     private val holder = PipelineStateHolder(store, homeCurrency)
 
     /** Whether the restored ledger is a generator persona's, which a restart leaves alone. */
@@ -142,6 +155,8 @@ internal class DefaultPipelineRepository(
             ready.complete(Unit)
             // Read once the database is open; a failure leaves the ledger without them, never stopped.
             launch { referenceRates.catch { }.collect { holder.useReference(it) } }
+            // The user travelled or changed the zone: days and months follow it from now on.
+            launch { zones.changes.collect { rezone() } }
             model.refresh()
             catchUp()
             processQueued()
@@ -149,6 +164,15 @@ internal class DefaultPipelineRepository(
             launch { unlocks.collect { processQueued() } }
             for (message in arrived) onLive(message)
         }
+    }
+
+    /**
+     * Reads the ledger on show in the zone in use now, without rebuilding it: stored instants stay
+     * as they are, and only how they fall into days and months changes ([TimeZoneSource]). A
+     * generator persona keeps India's zone.
+     */
+    private suspend fun rezone() = lock.withLock {
+        if (session.kind != SessionKind.FIXTURE && !restoredFixture) holder.rezone(session.zone())
     }
 
     private suspend fun onArrived(message: RawMessage) {
@@ -205,6 +229,7 @@ internal class DefaultPipelineRepository(
                         store.rules(),
                         regions.activeRegions(),
                         home,
+                        zones,
                         choices = choices,
                     )
                     val ledger = with(stored) {
@@ -215,6 +240,7 @@ internal class DefaultPipelineRepository(
                             links,
                             cycles,
                             homeCurrency = home,
+                            zone = if (restoredFixture) PersonaFixtureReader.ZONE else zones.zone(),
                             billedRates = billedRates,
                         )
                     }
@@ -287,6 +313,7 @@ internal class DefaultPipelineRepository(
                 rules,
                 fixtureRegions,
                 PersonaFixtureReader.CURRENCY,
+                PERSONA_ZONE,
                 fixture.truth,
             )
             fixture.messages.sortedBy { it.receivedAt }.forEachIndexed { index, message ->
@@ -410,10 +437,10 @@ internal class DefaultPipelineRepository(
         modelWorkScheduler.cancel()
         store.clearAll()
         val home = homeCurrency.homeCurrency()
-        session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), regions.activeRegions(), home)
+        session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), regions.activeRegions(), home, zones)
         restoredFixture = false
         statements.discard()
-        holder.reset(PipelineState(ledger = LedgerView.empty(home)))
+        holder.reset(PipelineState(ledger = LedgerView.empty(home, zones.zone())))
     }
 
     /**
@@ -494,6 +521,7 @@ internal class DefaultPipelineRepository(
             store.rules(),
             regions.activeRegions(),
             homeCurrency.homeCurrency(),
+            zones,
             choices = store.instrumentChoices(),
         )
         if (!leavingFixture) {
@@ -506,6 +534,7 @@ internal class DefaultPipelineRepository(
 
     private companion object {
         const val PROGRESS_STEP = 50
+        val PERSONA_ZONE = TimeZoneSource.fixed(PersonaFixtureReader.ZONE)
         val RESTORE_RETRY_FIRST = 500.milliseconds
         val RESTORE_RETRY_MAX = 30.seconds
     }

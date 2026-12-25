@@ -4,6 +4,7 @@ import com.manikant.valo.core.model.CardCycle
 import com.manikant.valo.core.model.InstrumentType
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -27,6 +28,17 @@ class RangeResolverTest {
         assertEquals(date("2026-06-10"), resolver.today())
         assertEquals(range("2026-06-10", "2026-06-10"), named(NamedRange.TODAY))
         assertEquals(range("2026-06-09", "2026-06-09"), named(NamedRange.YESTERDAY))
+    }
+
+    @Test
+    fun `the same instant is a different day and month in the device's zone`() {
+        // 03:30 UTC on 1 April 2026: still 31 March in New York, already 1 April in London (summer time).
+        val instant = Instant.parse("2026-04-01T03:30:00Z")
+        val newYork = RangeResolver(FixedClock(instant), TimeZone.of("America/New_York"))
+        assertEquals(range("2026-03-01", "2026-03-31"), newYork.resolve(RangeSpec.Named(NamedRange.THIS_MONTH)))
+        val london = RangeResolver(FixedClock(instant), TimeZone.of("Europe/London"))
+        assertEquals(range("2026-04-01", "2026-04-01"), london.resolve(RangeSpec.Named(NamedRange.THIS_MONTH)))
+        assertEquals(range("2026-03-01", "2026-03-31"), london.resolve(RangeSpec.Named(NamedRange.LAST_MONTH)))
     }
 
     @Test

@@ -63,6 +63,8 @@ import com.manikant.valo.core.data.review.DefaultMonthlyReviewRepository
 import com.manikant.valo.core.data.review.MonthlyReviewRepository
 import com.manikant.valo.core.data.statement.ImporterStatementReader
 import com.manikant.valo.core.data.statement.StatementReader
+import com.manikant.valo.core.data.time.DeviceTimeZone
+import com.manikant.valo.core.data.time.TimeZoneSource
 import com.manikant.valo.core.database.LedgerStore
 import com.manikant.valo.core.database.ModelAnswerStore
 import com.manikant.valo.core.database.PlanStore
@@ -195,7 +197,9 @@ val dataModule = module {
             workDispatcher = Dispatchers.IO,
         )
     }
-    single<QuickAddReader> { ParserQuickAddReader(homeCurrency = get()) }
+    // The device's zone, read each time it is asked for: days, months and cycles follow it (QA-25).
+    single<TimeZoneSource> { DeviceTimeZone(androidContext()) }
+    single<QuickAddReader> { ParserQuickAddReader(homeCurrency = get(), timeZone = get<TimeZoneSource>()::zone) }
     single<QuickAddSaver> { PipelineQuickAddSaver(pipeline = get()) }
     single<VoiceInput> { OnDeviceVoiceInput(androidContext()) }
     single<ExtractionPromptSource> { AssetExtractionPrompts(androidContext().assets) }
@@ -232,6 +236,7 @@ val dataModule = module {
             ),
             unlocks = unlockEvents(androidContext()),
             referenceRates = get<DailyRates>().rates,
+            zones = get(),
         )
     }
     single<HomeRepository> {

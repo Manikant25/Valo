@@ -57,6 +57,7 @@ internal object CarriedLedger {
             links = carried.links.filter { it.fromId in keptIds || it.toId in keptIds },
             cycles = cycles,
             homeCurrency = fresh.homeCurrency,
+            zone = fresh.zone,
         ).withChoices(choices)
         return combine(fresh.replacing(plan.replaced), kept, plan.moved, carried)
     }

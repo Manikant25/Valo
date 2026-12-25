@@ -36,7 +36,7 @@ import org.junit.Test
 class PrintedCurrencyTest {
 
     private fun config(home: Currency, regions: ActiveRegions = ActiveRegions.NONE) =
-        IngestConfig(regions = regions, homeCurrency = home)
+        IngestConfig(regions = regions, homeCurrency = home, zone = INDIA_ZONE)
 
     private fun answer(amount: String, balance: String? = null, merchant: String = "Corner Cafe") = LlmExtraction(
         isTxn = true,

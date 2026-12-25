@@ -5,6 +5,7 @@ import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.core.model.TxnKind
+import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.time.Instant
@@ -42,6 +43,7 @@ class LedgerViewPayeeNamesTest {
                 "t4" to "X",
             ),
             homeCurrency = Currency.INR,
+            zone = TimeZone.of("Asia/Kolkata"),
         )
         assertEquals(mapOf("k-cpb" to "City Power Board"), view.payeeNames())
     }

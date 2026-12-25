@@ -10,10 +10,13 @@ import com.manikant.valo.domain.engines.BalanceAnchor
 import com.manikant.valo.domain.ledger.ReconciledLedger
 import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class AssistantLedgerTest {
+
+    private val zone = TimeZone.of("Asia/Kolkata")
 
     private val account = DecemberLedger.account
     private val card = DecemberLedger.instrument("card", InstrumentType.CREDIT_CARD, "Card").copy(last4 = "9876")
@@ -39,7 +42,7 @@ class AssistantLedgerTest {
             printedCounterparties = mapOf("a" to listOf("CITY POWER BOARD"), "b" to listOf("CITY POWER BOARD")),
         )
         val rules = listOf(Rule("r1", "city power board", "bills_utilities", null))
-        val resolved = AssistantLedger.resolve(reconciled, ActiveRegions.NONE, rules)
+        val resolved = AssistantLedger.resolve(reconciled, ActiveRegions.NONE, rules, zone)
         assertEquals(listOf("bills_utilities", "bills_utilities"), resolved.ledger.transactions.map { it.categoryId })
         val merchantId = checkNotNull(resolved.ledger.transactions.first().merchantId)
         assertEquals(mapOf(merchantId to "City Power Board"), resolved.payeeNames)
@@ -60,7 +63,7 @@ class AssistantLedgerTest {
         )
         val first = paid("a", "2026-10-12", "power.board@kestrel")
         val second = paid("b", "2026-11-12", "CITY POWER BOARD")
-        val apart = AssistantLedger.resolve(reconciled(first, second), ActiveRegions.NONE, emptyList())
+        val apart = AssistantLedger.resolve(reconciled(first, second), ActiveRegions.NONE, emptyList(), zone)
         // A stored filter (a chat's tool run, a saved filter) kept the second merchant's id.
         val stored = checkNotNull(apart.ledger.transactions.last().merchantId)
         assertEquals("k-citypowerboard", stored)
@@ -69,6 +72,7 @@ class AssistantLedgerTest {
             reconciled(first, second, paid("c", "2026-12-12", "CITY POWER BOARD", "power.board@kestrel")),
             ActiveRegions.NONE,
             emptyList(),
+            zone,
         )
         assertEquals(setOf("k-powerboard"), joined.ledger.transactions.map { it.merchantId }.toSet())
         val tools = AssistantLedger.toolLedger(
