@@ -44,6 +44,11 @@ data class SpentView(
     val transactionCount: Int,
     /** Spends and refunds in another currency with no known rate: left out of every total above. */
     val unconverted: List<String> = emptyList(),
+    /**
+     * What [unconverted] adds up to in its own currencies, spending minus refunds, one amount per
+     * currency ([perCurrency]): the money [total] doesn't count. Never added to it.
+     */
+    val notConverted: List<Money> = emptyList(),
 )
 
 /** The *Cash flow* view of a range: money in and out of bank accounts, UPI Lite, wallets and cash. */
@@ -55,6 +60,10 @@ data class CashFlowView(
     val transactionCount: Int,
     /** Movements in another currency with no known rate: left out of every total above. */
     val unconverted: List<String> = emptyList(),
+    /** What [moneyIn] left out for want of a rate, per currency in its own currency. */
+    val notConvertedIn: List<Money> = emptyList(),
+    /** What [moneyOut] left out for want of a rate (spends and bill payments minus refunds), per currency. */
+    val notConvertedOut: List<Money> = emptyList(),
 ) {
     val net: Money get() = moneyIn - moneyOut
 }
@@ -75,7 +84,8 @@ data class CashFlowView(
  * [CoverageEngine] reports instead of filling in.
  *
  * Amounts are in the ledger's home currency, each converted at its own day's rate; one with no
- * known rate is left out and listed in the view's `unconverted` ([LedgerSnapshot]).
+ * known rate is left out of the totals, listed in the view's `unconverted` ([LedgerSnapshot]) and
+ * added up in its own currency (`notConverted`), so a screen or an answer can say what it left out.
  */
 class SpendEngine(private val snapshot: LedgerSnapshot) {
 
@@ -83,6 +93,7 @@ class SpendEngine(private val snapshot: LedgerSnapshot) {
         val spends = snapshot.within(range).mapNotNull { txn -> signedSpend(txn)?.let { txn to it } }
         val converted = spends.map { (txn, amount) -> txn to snapshot.toHome(amount, snapshot.dateOf(txn)) }
         val counted = converted.mapNotNull { (txn, amount) -> amount?.let { txn to it } }
+        val leftOut = converted.filter { it.second == null }.map { it.first.id }.toSet()
         return SpentView(
             range = range,
             total = snapshot.total(counted.map { it.second }),
@@ -91,6 +102,7 @@ class SpendEngine(private val snapshot: LedgerSnapshot) {
             byChannel = sumBy(counted) { (txn, _) -> channelOf(txn) },
             transactionCount = counted.size,
             unconverted = converted.filter { it.second == null }.map { it.first.id },
+            notConverted = perCurrency(spends.filter { (txn, _) -> txn.id in leftOut }.map { it.second }),
         )
     }
 
@@ -105,6 +117,8 @@ class SpendEngine(private val snapshot: LedgerSnapshot) {
             moneyOut = out.total - refunds.total,
             transactionCount = moneyIn.counted.size + out.counted.size + refunds.counted.size,
             unconverted = moneyIn.unconvertedIds + out.unconvertedIds + refunds.unconvertedIds,
+            notConvertedIn = moneyIn.notConverted,
+            notConvertedOut = perCurrency(out.notConverted + refunds.notConverted.map { -it }),
         )
     }
 

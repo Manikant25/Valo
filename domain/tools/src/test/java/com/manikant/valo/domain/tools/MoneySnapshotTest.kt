@@ -39,7 +39,7 @@ class MoneySnapshotTest {
             Owed on cards: ₹0; not known yet for card
             Dues still open this_month: none
             Safe to spend: ₹7,138 a day, ₹92,800 until payday 1 Jan 2027 (13 days)
-            Coverage this_month: 100% of spending accounted for
+            Coverage this_month: 83% of spending accounted for
             Account ids: acct = Savings ••1234, card = Card ••9876
             """.trimIndent(),
             snapshotText(),

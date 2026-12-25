@@ -34,6 +34,8 @@ data class HeldBalance(
     val homeBalance: Money? = balance,
     /** Later transactions in another currency with no known rate, left out of [balance]. */
     val unconverted: List<String> = emptyList(),
+    /** What [unconverted] adds up to in its own currencies, credits positive ([perCurrency]). */
+    val notConverted: List<Money> = emptyList(),
 )
 
 /**
@@ -106,6 +108,7 @@ internal class HeldBalances(private val snapshot: LedgerSnapshot) {
             knownOn = null,
             homeBalance = snapshot.toHome(balance, day),
             unconverted = converted.filter { it.second == null }.map { it.first.id },
+            notConverted = perCurrency(converted.filter { it.second == null }.map { signed(it.first) }),
         )
     }
 

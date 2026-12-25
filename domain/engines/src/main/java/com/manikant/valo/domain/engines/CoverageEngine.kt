@@ -34,17 +34,36 @@ data class CoverageReport(
     val spent: Money,
     val unexplained: Money,
     val outflows: List<UnexplainedOutflow>,
+    /** Spending with no exchange rate, per currency in its own currency: left out of [spent]. */
+    val notConverted: List<Money> = emptyList(),
+    /** Spends and refunds that went into [spent]. */
+    val countedSpends: Int = 0,
+    /** Spends (not refunds) with no exchange rate, left out of [spent]. */
+    val unconvertedSpends: Int = 0,
 ) {
-    /** spent ÷ (spent + unexplained), rounded down; 100 when there's nothing to explain. */
+    /**
+     * spent ÷ (spent + unexplained + spending with no rate), rounded down; 100 when there's
+     * nothing to explain and nothing was left out.
+     *
+     * Spending with no exchange rate is not accounted for in the home currency. Its value there
+     * isn't known, so each such spend weighs as much as the average spend that was converted;
+     * with none converted, nothing is accounted for (0). Either way the meter never reads 100
+     * while amounts are left out.
+     */
     val percent: Int
         get() {
-            val gap = maxOf(unexplained.minor, 0L)
+            if (unconvertedSpends > 0 && (countedSpends == 0 || spent.minor <= 0L)) return 0
+            val leftOut = if (unconvertedSpends == 0) 0L else spent.minor * unconvertedSpends / countedSpends
+            val gap = maxOf(unexplained.minor, 0L) + leftOut
             val whole = spent.minor + gap
             return if (whole <= 0L || gap == 0L) PERCENT else (spent.minor.coerceAtLeast(0L) * PERCENT / whole).toInt()
         }
 
     /** Every outflow's balance at both ends was known. */
     val exact: Boolean get() = outflows.all { it.exact }
+
+    /** No spending was left out for want of an exchange rate. */
+    val converted: Boolean get() = unconvertedSpends == 0 && notConverted.isEmpty()
 
     private companion object {
         const val PERCENT = 100
@@ -68,7 +87,9 @@ data class CoverageReport(
  *
  * Amounts are in the ledger's home currency, each converted at its own day's rate; one with no
  * known rate is left out and listed ([UnexplainedOutflow.unconverted]), and a balance with no
- * known rate counts as not known.
+ * known rate counts as not known. Spending with no known rate is not accounted for either: it
+ * lowers the percentage too ([CoverageReport.percent]) and is listed in its own currency
+ * ([CoverageReport.notConverted]).
  */
 class CoverageEngine(private val snapshot: LedgerSnapshot) {
 
@@ -95,11 +116,16 @@ class CoverageEngine(private val snapshot: LedgerSnapshot) {
                 unconverted = loaded.unconvertedIds + logged.unconvertedIds,
             )
         }
+        val spent = spend.spent(range)
+        val leftOut = spent.unconverted.toSet()
         return CoverageReport(
             range = range,
-            spent = spend.spent(range).total,
+            spent = spent.total,
             unexplained = snapshot.total(outflows.map { it.unexplained }),
             outflows = outflows,
+            notConverted = spent.notConverted,
+            countedSpends = spent.transactionCount,
+            unconvertedSpends = inRange.count { it.id in leftOut && it.direction == Direction.DEBIT },
         )
     }
 

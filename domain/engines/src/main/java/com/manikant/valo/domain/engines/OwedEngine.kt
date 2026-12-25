@@ -27,6 +27,11 @@ data class OwedLine(
     val latestCycle: CardCycle?,
     /** Transactions in another currency with no known rate: left out of every amount above. */
     val unconverted: List<String> = emptyList(),
+    /**
+     * What [unconverted] adds to the amount owed, in its own currencies ([perCurrency]): charges
+     * positive, payments and refunds negative. Left out of [outstanding].
+     */
+    val notConverted: List<Money> = emptyList(),
 ) {
     /** Of the latest bill, what is still unpaid (never below zero). */
     val billedUnpaid: Money?
@@ -109,6 +114,10 @@ class OwedEngine(private val snapshot: LedgerSnapshot) {
                 unconverted = listOf(opening, charged, repaid, refunded, other).flatMap {
                     it.unconvertedIds
                 }.distinct(),
+                notConverted = perCurrency(
+                    opening.notConverted + charged.notConverted +
+                        (repaid.notConverted + refunded.notConverted + other.notConverted).map { -it },
+                ),
             )
         }
         return OwedView(range, lines, snapshot.total(lines.map { it.outstanding }))
@@ -128,7 +137,7 @@ class OwedEngine(private val snapshot: LedgerSnapshot) {
                 !lowers(it)
             }
         }
-        return HomeSum(anchor.balance + between.total, between.counted, between.unconverted)
+        return HomeSum(anchor.balance + between.total, between.counted, between.unconverted, between.notConverted)
     }
 
     /** A credit lowers the amount owed; a debit adds to it. */
