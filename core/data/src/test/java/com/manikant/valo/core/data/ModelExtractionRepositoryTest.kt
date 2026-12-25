@@ -267,4 +267,45 @@ class ModelExtractionRepositoryTest {
         assertEquals(1, engine.unloads)
         assertEquals(MessageOutcome.NEEDS_REVIEW, repository.trace(newer).outcome)
     }
+
+    @Test
+    fun `model readings keep their printed currency, and an unmarked amount is in the home currency`() = runTest {
+        // QA-08: a euro phone with no region pack; nothing here is rupees.
+        val dollars = sms("You spent $42.10 at Corner Cafe with card ending 4821", "KESTREL", "09:00:00")
+        val unmarked = sms("You spent 23.75 at Harbour Deli with card ending 4821", "KESTREL", "10:00:00")
+        fun answer(prompt: String): List<String> {
+            val deli = prompt.contains("Harbour Deli")
+            val amount = if (deli) "23.75" else "42.10"
+            val merchant = if (deli) "Harbour Deli" else "Corner Cafe"
+            return listOf(
+                """{"is_txn": true, "kind": "PURCHASE", "amount": "$amount", "direction": "DEBIT", """ +
+                    """"account_last4": "4821", "merchant": "$merchant", "ref_no": null, """ +
+                    """"balance": null, "date": null}""",
+            )
+        }
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val repository = DefaultPipelineRepository(
+            homeCurrency = { Currency.EUR },
+            store = store,
+            sources = listOf(FakeSource(SourceType.SMS, history = listOf(dollars, unmarked))),
+            fixtureFiles = TestFixtures.files,
+            statementReader = FakeStatementReader(),
+            scope = backgroundScope,
+            workDispatcher = dispatcher,
+            model = ExtractionModelHost(FakeExtractionModel(FakeLlmEngine(reply = ::answer)), {
+                TestPrompts.s1
+            }, dispatcher),
+            answers = answers,
+            modelWorkScheduler = scheduler,
+        )
+        repository.backfill(SourceType.SMS)
+        assertEquals(ModelRunOutcome.Done, repository.runModelWork(ModelWorkRequest(SourceType.SMS)))
+
+        assertEquals(Money(42_10, Currency.USD), repository.trace(dollars).extraction!!.amount)
+        assertEquals(Money(23_75, Currency.EUR), repository.trace(unmarked).extraction!!.amount)
+        assertEquals(
+            setOf(Money(42_10, Currency.USD), Money(23_75, Currency.EUR)),
+            repository.state.value.ledger.transactions.map { it.amount }.toSet(),
+        )
+    }
 }
