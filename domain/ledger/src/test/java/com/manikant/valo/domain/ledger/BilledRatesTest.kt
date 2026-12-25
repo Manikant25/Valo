@@ -7,6 +7,8 @@ import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.ParsedBy
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
+import com.manikant.valo.core.model.Statement
+import com.manikant.valo.core.model.StatementLine
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.core.model.fx.FxRate
 import com.manikant.valo.domain.ledger.golden.FixtureLedger
@@ -109,6 +111,83 @@ class BilledRatesTest {
         assertTrue(
             "${rates.size} days",
             rates.size >= foreign.map { it.occurredAt.toLocalDateTime(IST).date }.distinct().size * 3 / 4,
+        )
+    }
+
+    @Test
+    fun `a card statement's line that prints the spend's own amount is the same spend, and gives its rate exactly`() {
+        val alert = spend("a1", "2026-03-03 11:00:00", usd(1_250), limit = null)
+        val ledger = Reconciler(InstrumentRegistry(regions = INDIA)).reconcile(
+            listOf(alert),
+            listOf(
+                cardStatement(
+                    StatementLine(
+                        "s1",
+                        LocalDate(2026, 3, 4),
+                        "HARBOR CAFE LISBON USD 12.50",
+                        inr(105_000),
+                        Direction.DEBIT,
+                        null,
+                        null,
+                    ),
+                    StatementLine(
+                        "s2",
+                        LocalDate(2026, 3, 4),
+                        "CORNER BOOKS USD 9.00",
+                        inr(76_000),
+                        Direction.DEBIT,
+                        null,
+                        null,
+                    ),
+                ),
+            ),
+        )
+
+        val spend = ledger.transactions.single { it.amount == usd(1_250) }
+        assertEquals(
+            setOf("a1", "s1"),
+            ledger.sources.filter {
+                it.transactionId == spend.id
+            }.map { it.rawRef }.toSet(),
+        )
+        assertEquals(2, ledger.transactions.size)
+        assertEquals(inr(105_000), ledger.billedRates.single().convert(usd(1_250)))
+    }
+
+    @Test
+    fun `a statement line in the card's currency that prints no foreign amount stays a line of its own`() {
+        val ledger = Reconciler(InstrumentRegistry(regions = INDIA)).reconcile(
+            listOf(spend("a1", "2026-03-03 11:00:00", usd(1_250), limit = null)),
+            listOf(
+                cardStatement(
+                    StatementLine(
+                        "s1",
+                        LocalDate(2026, 3, 4),
+                        "HARBOR CAFE LISBON",
+                        inr(105_000),
+                        Direction.DEBIT,
+                        null,
+                        null,
+                    ),
+                ),
+            ),
+        )
+        assertEquals(2, ledger.transactions.size)
+        assertTrue(ledger.billedRates.isEmpty())
+    }
+
+    /** The Kestrel card's March statement, owed balances negative. */
+    private fun cardStatement(vararg lines: StatementLine): Statement {
+        val owed = lines.sumOf { it.amount.minor }
+        return Statement(
+            id = "kst-mar",
+            instrumentLast4 = "4417",
+            periodStart = LocalDate(2026, 3, 1),
+            periodEnd = LocalDate(2026, 3, 31),
+            openingBalance = inr(0),
+            closingBalance = inr(-owed),
+            lines = lines.toList(),
+            instrumentId = "i-4417",
         )
     }
 

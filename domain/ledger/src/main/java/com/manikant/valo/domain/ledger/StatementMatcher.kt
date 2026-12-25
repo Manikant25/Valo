@@ -20,7 +20,10 @@ import kotlin.math.abs
  * A statement belongs to the instrument the user picked on import, else to the one with its
  * last-4 digits. A line matches a transaction on that instrument (or on a debit card it funds)
  * with the same direction and amount, dated within [LedgerConfig.statementDayTolerance] days and without a conflicting
- * reference, that no other line has matched. A shared reference wins, then the nearest date. A
+ * reference, that no other line has matched. A spend abroad, captured in its own currency, is
+ * billed on the statement in the card's: that line matches it when its narration prints the
+ * amount the alert did ("USD 14.99"), and its amount is what the spend cost
+ * ([Draft.billedAmount]). A shared reference wins, then the nearest date. A
  * statement that doesn't balance was read wrongly and is rejected whole. Each line's narration is
  * read for the payee and for kind words ([StatementNarration]).
  */
@@ -41,7 +44,7 @@ internal class StatementMatcher(private val registry: InstrumentRegistry, privat
                         { dayGap(it, line.date) },
                         { it.occurredAt },
                     )
-                    val match = drafts.filter { fits(it, observation, line.date) }.minWithOrNull(closest)
+                    val match = drafts.filter { fits(it, observation, line) }.minWithOrNull(closest)
                     if (match != null) match.add(observation) else drafts += Draft("t-${line.id}", observation)
                 }
             }
@@ -57,12 +60,19 @@ internal class StatementMatcher(private val registry: InstrumentRegistry, privat
         ?: statement.instrumentLast4?.let { registry.numbered(it, InstrumentType.BANK_ACCOUNT) }
             ?.takeUnless { registry.choices.isNotMine(it.id) }
 
-    private fun fits(draft: Draft, observation: Observation, date: LocalDate): Boolean {
+    private fun fits(draft: Draft, observation: Observation, line: StatementLine): Boolean {
         val conflicting =
             draft.refNo != null && observation.refNo != null && !sameReference(draft.refNo, observation.refNo)
         return onStatement(draft, observation.instrument.instrumentId) && draft.direction == observation.direction &&
-            draft.amount == observation.amount && SourceType.STATEMENT !in draft.sourceTypes && !conflicting &&
-            dayGap(draft, date) <= config.statementDayTolerance
+            sameAmount(draft, observation, line) && SourceType.STATEMENT !in draft.sourceTypes && !conflicting &&
+            dayGap(draft, line.date) <= config.statementDayTolerance
+    }
+
+    /** The same amount, or a spend abroad billed in the statement's currency with its own amount printed. */
+    private fun sameAmount(draft: Draft, observation: Observation, line: StatementLine): Boolean {
+        val billedAbroad = draft.amount.currency != observation.amount.currency &&
+            draft.amount in ForeignAmountText.printed(line.description)
+        return draft.amount == observation.amount || billedAbroad
     }
 
     /** On the statement's instrument, or on a debit card it funds: the account statement prints card payments. */
