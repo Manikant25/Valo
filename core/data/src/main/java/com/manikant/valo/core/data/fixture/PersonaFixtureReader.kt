@@ -111,7 +111,12 @@ internal class PersonaFixtureReader(private val files: FixtureFiles, regions: Ac
     private fun statement(persona: String, o: JsonObject): FixtureStatement? {
         val type = InstrumentType.valueOf(o.string("type")!!)
         val last4 = o.string("last4")
-        val options = StatementImportOptions(instrumentLast4 = last4, balanceSemantics = BalanceSemantics.of(type))
+        val options =
+            StatementImportOptions(
+                instrumentLast4 = last4,
+                currency = CURRENCY,
+                balanceSemantics = BalanceSemantics.of(type),
+            )
         val result = CsvStatementParser.parse(text("$persona/${o.string("file")}"), options = options)
         val statement = (result as? StatementImportResult.Imported)?.statement ?: return null
         // A BNPL account has no number: the user picks it when importing its statement.

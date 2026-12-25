@@ -21,6 +21,10 @@ data class StatementImportOptions(
     /** Statement period as printed; defaults to the dated balance rows, else the first and last line dates. */
     val periodStart: LocalDate? = null,
     val periodEnd: LocalDate? = null,
+    /**
+     * What the file's amounts are in. The app always passes the account's currency, else the
+     * user's home currency (`StatementImports` in `:core:data`); rupees only as the tests' default.
+     */
     val currency: Currency = Currency.INR,
     /** [BalanceSemantics.OWED] for credit card and BNPL statements. */
     val balanceSemantics: BalanceSemantics = BalanceSemantics.HELD,

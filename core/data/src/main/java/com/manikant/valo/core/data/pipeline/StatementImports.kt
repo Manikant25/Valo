@@ -1,5 +1,6 @@
 package com.manikant.valo.core.data.pipeline
 
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.data.statement.OpenedStatement
 import com.manikant.valo.core.data.statement.StatementOpen
 import com.manikant.valo.core.data.statement.StatementRead
@@ -21,6 +22,8 @@ import kotlinx.coroutines.CancellationException
  *   reads like the other kind (a card's statement from the bank account button) asks which
  *   account it is ([StatementImportOutcome.NeedsAccount]), and is kept in memory for the answer.
  * - **Kind:** card statements are read as owed, so their spends stay spends.
+ * - **Currency:** the account's own, as the ledger knows it, else the user's home currency, never a
+ *   fixed one (QA-09; [statementCurrency]).
  * - **Never kept when it fails:** a statement the build throws on, or that the ledger rejects, is
  *   taken back before anything is stored, and the import says why.
  */
@@ -31,6 +34,8 @@ internal class StatementImports(
     private val session: () -> PipelineSession,
     /** Starts real capture when the session is empty or restored, so the statement joins it. */
     private val startRealSession: suspend () -> Unit,
+    /** The user's home currency: a statement's amounts are in it when its account has none yet. */
+    private val homeCurrency: suspend () -> Currency,
 ) {
     /** The file that asked which account it is, by its URI, until it is imported or discarded. */
     @Volatile
@@ -102,7 +107,7 @@ internal class StatementImports(
             match != null -> add(file, opened, StatementTarget.Existing(match.id, match.type), printed.last4)
 
             // A file that can't be read says so before anyone is asked which account it is.
-            else -> when (val read = opened.read(type, printed.last4)) {
+            else -> when (val read = opened.read(type, printed.last4, homeCurrency())) {
                 is StatementRead.Failed -> StatementImportOutcome.Failed(read.problem)
 
                 is StatementRead.Read -> StatementImportOutcome.NeedsAccount(
@@ -166,9 +171,12 @@ internal class StatementImports(
         opened: OpenedStatement,
         target: StatementTarget,
         last4: String?,
-    ): StatementImportOutcome = when (val read = opened.read(target.type, last4)) {
-        is StatementRead.Failed -> StatementImportOutcome.Failed(read.problem)
-        is StatementRead.Read -> addStatement(PendingStatement(file.name, read.statement, target))
+    ): StatementImportOutcome {
+        val currency = statementCurrency(target, last4, holder.state.value.ledger, homeCurrency())
+        return when (val read = opened.read(target.type, last4, currency)) {
+            is StatementRead.Failed -> StatementImportOutcome.Failed(read.problem)
+            is StatementRead.Read -> addStatement(PendingStatement(file.name, read.statement, target))
+        }
     }
 
     /**
@@ -223,4 +231,34 @@ internal class StatementImports(
         /** Cards and BNPL accounts print what is owed; bank accounts what is held. */
         fun owed(type: InstrumentType) = type == InstrumentType.CREDIT_CARD || type == InstrumentType.BNPL
     }
+}
+
+/**
+ * The currency a statement for [target] is read in: the account's own, as [ledger] knows it
+ * ([accountCurrency]), for the account picked or the one with the statement's [last4] digits;
+ * else [home], the user's home currency (a new account, or one the ledger has no amounts for).
+ */
+internal fun statementCurrency(target: StatementTarget, last4: String?, ledger: LedgerView, home: Currency): Currency {
+    val account = when (target) {
+        is StatementTarget.Existing -> ledger.accountCurrency(target.instrumentId)
+
+        is StatementTarget.ByNumber -> last4?.let { digits ->
+            ledger.instruments.filter { it.last4 == digits }
+                .mapNotNull { ledger.accountCurrency(it.id) }.distinct().singleOrNull()
+        }
+
+        is StatementTarget.New, is StatementTarget.Added -> null
+    }
+    return account ?: home
+}
+
+/**
+ * The currency [instrumentId] holds its money in: that of its latest printed balance (a card's
+ * limit stays in its own currency whatever was spent abroad), else of most of its transactions;
+ * `null` when the ledger has none for it.
+ */
+internal fun LedgerView.accountCurrency(instrumentId: String): Currency? {
+    val own = transactionsOn(instrumentId)
+    return own.lastOrNull { it.balanceAfter != null }?.balanceAfter?.currency
+        ?: own.groupingBy { it.amount.currency }.eachCount().maxByOrNull { it.value }?.key
 }
