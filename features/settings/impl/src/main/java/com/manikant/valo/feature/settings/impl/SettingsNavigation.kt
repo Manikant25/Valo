@@ -25,6 +25,7 @@ import com.manikant.valo.feature.settings.impl.data.ExportScreenRoute
 import com.manikant.valo.feature.settings.impl.data.RestoreScreenRoute
 import com.manikant.valo.feature.settings.impl.data.YourDataAction
 import com.manikant.valo.feature.settings.impl.data.YourDataScreen
+import com.manikant.valo.feature.settings.impl.rates.DailyRatesEntry
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -55,6 +56,7 @@ fun NavGraphBuilder.settingsScreen(
             onOpenBrain = onOpenBrain,
             onOpenDataSources = onOpenDataSources,
             onOpenYourData = { onNavigate(YourDataRoute) },
+            dailyRatesSection = { DailyRatesEntry() },
             securitySection = securitySection,
             onOpenFeedback = onOpenFeedback,
             developerEntry = developerEntry,

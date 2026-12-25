@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- T-12 daily exchange rates. English only for now. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="daily_rates_title">Daily exchange rates</string>
+    <string name="daily_rates_body">Once a day, Valo downloads the reference rates the European Central Bank publishes, so amounts in other currencies count in your totals. It is one public file, the same for everyone; nothing about you is sent.</string>
+    <string name="daily_rates_latest">Latest rates: %1$s</string>
+    <string name="daily_rates_none">No rates downloaded yet</string>
+</resources>

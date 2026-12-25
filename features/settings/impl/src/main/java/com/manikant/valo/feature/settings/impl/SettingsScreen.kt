@@ -29,7 +29,7 @@ import com.manikant.valo.feature.settings.impl.data.YourDataEntry
 /**
  * T-01 Settings (APP_SPEC §8.7), as a shell: what will be here, and no made-up data. `:app`
  * passes [onOpenBrain] (T-05 Valo's brain), [onOpenDataSources] (C-04 Data sources),
- * [onOpenYourData] (T-07 Your data), [securitySection]
+ * [onOpenYourData] (T-07 Your data), [dailyRatesSection] (T-12's daily exchange rates), [securitySection]
  * (T-04 Security, from the lock feature) and [onOpenFeedback] (beta Send feedback). Debug builds pass
  * [developerEntry], the card that opens T-11 Developer; release builds have neither the card nor
  * its text.
@@ -41,6 +41,7 @@ internal fun SettingsScreen(
     onOpenBrain: (() -> Unit)? = null,
     onOpenDataSources: (() -> Unit)? = null,
     onOpenYourData: (() -> Unit)? = null,
+    dailyRatesSection: (@Composable () -> Unit)? = null,
     securitySection: (@Composable () -> Unit)? = null,
     onOpenFeedback: (() -> Unit)? = null,
     developerEntry: (@Composable () -> Unit)? = null,
@@ -84,6 +85,9 @@ internal fun SettingsScreen(
                         .riseIn(next++)
                         .padding(horizontal = ValoTheme.spacing.gutter),
                 )
+            }
+            if (dailyRatesSection != null) {
+                Box(Modifier.riseIn(next++).padding(horizontal = ValoTheme.spacing.gutter)) { dailyRatesSection() }
             }
             if (securitySection != null) {
                 Box(Modifier.riseIn(next++).padding(horizontal = ValoTheme.spacing.gutter)) { securitySection() }
