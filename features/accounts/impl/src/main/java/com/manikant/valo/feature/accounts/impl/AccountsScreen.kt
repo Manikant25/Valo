@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -20,16 +21,26 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.em
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.EmptyState
+import com.manikant.valo.core.designsystem.component.EmptyStateArt
 import com.manikant.valo.core.designsystem.component.LocalBarsPadding
 import com.manikant.valo.core.designsystem.component.SkeletonCard
 import com.manikant.valo.core.designsystem.component.StatusPill
 import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
+import com.manikant.valo.core.designsystem.motion.firstTime
+import com.manikant.valo.core.designsystem.motion.rememberRiseInOnce
+import com.manikant.valo.core.designsystem.motion.riseIn
+import com.manikant.valo.core.designsystem.motion.riseInIf
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -89,11 +100,12 @@ private fun AccountsList(state: AccountsUiState, openDetail: (String) -> Unit) {
                 .padding(LocalBarsPadding.current)
                 .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
-        ) { repeat(LOADING_CARDS) { SkeletonCard(Modifier.fillMaxWidth()) } }
+        ) { repeat(LOADING_CARDS) { SkeletonCard(Modifier.fillMaxWidth().riseIn(it)) } }
 
         AccountsUiState.Empty -> EmptyState(
             title = stringResource(R.string.accounts_empty_title),
             body = stringResource(R.string.accounts_empty_body),
+            art = EmptyStateArt.ValoOnDisc,
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
@@ -107,6 +119,10 @@ private fun AccountsList(state: AccountsUiState, openDetail: (String) -> Unit) {
 
 @Composable
 private fun ReadyList(state: AccountsUiState.Ready, openDetail: (String) -> Unit) {
+    // Banner, headings and rows rise in one after another when the list first shows, in list
+    // order; a row that scrolls back into view later is simply there.
+    val rises = rememberRiseInOnce()
+    val order = remember(state) { state.listKeys() }
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -118,6 +134,7 @@ private fun ReadyList(state: AccountsUiState.Ready, openDetail: (String) -> Unit
     ) {
         if (state.toConfirm > 0) {
             item(key = "banner") {
+                val rise = Modifier.riseInIf(rises.firstTime("banner"), order.indexOf("banner"))
                 Banner(
                     message = pluralStringResource(
                         R.plurals.accounts_to_confirm_banner,
@@ -125,51 +142,75 @@ private fun ReadyList(state: AccountsUiState.Ready, openDetail: (String) -> Unit
                         state.toConfirm,
                     ),
                     tone = StatusTone.Info,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().then(rise),
                 )
             }
         }
         state.groups.forEach { (group, items) ->
-            item(key = "group-$group") { GroupHeading(stringResource(group.label())) }
+            item(key = "group-$group") {
+                val key = "group-$group"
+                GroupHeading(stringResource(group.label()), Modifier.riseInIf(rises.firstTime(key), order.indexOf(key)))
+            }
             items(items, key = { it.instrument.id }) { item ->
-                InstrumentRow(item, onClick = { openDetail(item.instrument.id) })
+                val key = item.instrument.id
+                InstrumentRow(
+                    item,
+                    onClick = { openDetail(item.instrument.id) },
+                    modifier = Modifier.riseInIf(rises.firstTime(key), order.indexOf(key)),
+                )
             }
         }
         if (state.notMine.isNotEmpty()) {
-            item(key = "group-not-mine") { GroupHeading(stringResource(R.string.accounts_group_not_mine)) }
+            item(key = "group-not-mine") {
+                val key = "group-not-mine"
+                GroupHeading(
+                    stringResource(R.string.accounts_group_not_mine),
+                    Modifier.riseInIf(rises.firstTime(key), order.indexOf(key)),
+                )
+            }
             items(state.notMine, key = { "not-mine-${it.id}" }) { instrument ->
-                NotMineRow(instrument, onClick = { openDetail(instrument.id) })
+                val key = "not-mine-${instrument.id}"
+                NotMineRow(
+                    instrument,
+                    onClick = { openDetail(instrument.id) },
+                    modifier = Modifier.riseInIf(rises.firstTime(key), order.indexOf(key)),
+                )
             }
         }
     }
 }
 
 @Composable
-private fun GroupHeading(text: String) {
+private fun GroupHeading(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = ValoTheme.typography.labelLg,
         color = ValoTheme.colors.content.secondary,
-        modifier = Modifier
+        modifier = modifier
             .padding(top = ValoTheme.spacing.md)
             .semantics { heading() },
     )
 }
 
 @Composable
-private fun InstrumentRow(item: InstrumentItem, onClick: () -> Unit) {
+private fun InstrumentRow(item: InstrumentItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val instrument = item.instrument
     ValoCard(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .testTag(rowTag(instrument.id)),
         onClick = onClick,
+        haptic = ValoHapticEvent.Tick,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xxs)) {
-                Text(instrument.label, style = ValoTheme.typography.titleSm)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
+                Text(
+                    text = tightBullets(instrument.label),
+                    modifier = Modifier.padding(bottom = ValoTheme.spacing.xxs),
+                    style = ValoTheme.typography.titleSm,
+                )
                 Secondary(typeLine(instrument, item.currencies))
-                item.fundedByLabel?.let { Secondary(stringResource(R.string.accounts_funded_by, it)) }
+                item.fundedByLabel?.let { Secondary(stringResource(R.string.accounts_funded_by, it), tight = true) }
                 Secondary(pluralStringResource(R.plurals.accounts_transactions, item.transactions, item.transactions))
             }
             Column(
@@ -186,14 +227,20 @@ private fun InstrumentRow(item: InstrumentItem, onClick: () -> Unit) {
 }
 
 @Composable
-private fun NotMineRow(instrument: Instrument, onClick: () -> Unit) {
+private fun NotMineRow(instrument: Instrument, onClick: () -> Unit, modifier: Modifier = Modifier) {
     ValoCard(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .testTag(rowTag(instrument.id)),
         onClick = onClick,
+        haptic = ValoHapticEvent.Tick,
     ) {
-        Text(instrument.label, style = ValoTheme.typography.titleSm, color = ValoTheme.colors.content.secondary)
+        Text(
+            text = tightBullets(instrument.label),
+            modifier = Modifier.padding(bottom = ValoTheme.spacing.xs),
+            style = ValoTheme.typography.titleSm,
+            color = ValoTheme.colors.content.secondary,
+        )
         Secondary(typeLine(instrument, emptyList()))
     }
 }
@@ -210,9 +257,18 @@ internal fun typeLine(instrument: Instrument, currencies: List<Currency>): Strin
 internal fun currencyLabel(currency: Currency): String =
     if (currency.symbol == currency.code) currency.code else "${currency.code} ${currency.symbol}"
 
+/**
+ * A caption line. With [tight], runs of the bullets in a masked number ("••2235") sit closer, as
+ * Figtree sets them wide; the text itself is unchanged.
+ */
 @Composable
-internal fun Secondary(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier = modifier, style = ValoTheme.typography.caption, color = ValoTheme.colors.content.secondary)
+internal fun Secondary(text: String, modifier: Modifier = Modifier, tight: Boolean = false) {
+    Text(
+        text = if (tight) tightBullets(text) else AnnotatedString(text),
+        modifier = modifier,
+        style = ValoTheme.typography.caption,
+        color = ValoTheme.colors.content.secondary,
+    )
 }
 
 /** Lets UI tests find the screen. */
