@@ -237,6 +237,27 @@ class ReconcilerTest {
     }
 
     @Test
+    fun `a statement put on an account another statement discovered finds it, whatever the ids`() {
+        val byNumber =
+            statement(
+                "z-nov",
+                inr(20_000_00),
+                listOf(line("tea", LocalDate(2026, 11, 10), 50_00, "KESTREL CAFE", null)),
+            )
+        val picked = statement(
+            "a-dec",
+            inr(19_950_00),
+            listOf(line("fuel", LocalDate(2026, 12, 3), 1_500_00, "HIGHWAY FUELS", null)),
+        )
+            .copy(instrumentLast4 = null, instrumentId = "i-8744")
+
+        val ledger = Reconciler(InstrumentRegistry(regions = INDIA)).reconcile(emptyList(), listOf(picked, byNumber))
+
+        assertTrue(ledger.rejectedStatements.isEmpty())
+        assertEquals(listOf("i-8744", "i-8744"), ledger.transactions.map { it.instrumentId })
+    }
+
+    @Test
     fun `an account statement line matches the payment its debit card made`() {
         val account = Msg("acct", "2026-01-02 09:00:00", 100_00, merchant = "ARJUN MEHTA")
         val card = Msg(

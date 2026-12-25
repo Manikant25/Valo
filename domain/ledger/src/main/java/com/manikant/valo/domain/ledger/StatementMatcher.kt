@@ -37,8 +37,10 @@ internal class StatementMatcher(private val registry: InstrumentRegistry, privat
     fun attach(statements: List<Statement>, drafts: MutableList<Draft>): List<String> {
         val rejected = mutableListOf<String>()
         val attached = HashSet<String>()
+        // Numbers first: a statement the user put on an account another statement discovered finds it.
+        val instruments = statements.sortedBy { it.instrumentId != null }.associate { it.id to instrumentOf(it) }
         statements.sortedBy { it.id }.forEach { statement ->
-            val instrument = instrumentOf(statement)
+            val instrument = instruments[statement.id]
             if (!statement.balances || instrument == null) {
                 rejected += statement.id
             } else {
