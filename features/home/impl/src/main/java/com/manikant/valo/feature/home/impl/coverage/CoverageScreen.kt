@@ -104,10 +104,24 @@ private fun CoverageContent(coverage: CoverageSummary) {
             color = ValoTheme.colors.status.positive,
             animateFill = true,
         )
-        AmountRow(stringResource(R.string.coverage_spent), coverage.spent)
-        AmountRow(stringResource(R.string.coverage_unexplained), coverage.unexplained)
+        // A zero beside spending with no rate would read as nothing spent: those rows wait for a rate.
+        val leftOut = coverage.notConverted.isNotEmpty()
+        if (!(leftOut && coverage.spent.isZero)) AmountRow(stringResource(R.string.coverage_spent), coverage.spent)
+        if (!(leftOut && coverage.unexplained.isZero)) {
+            AmountRow(stringResource(R.string.coverage_unexplained), coverage.unexplained)
+        }
+        // H-03: amounts not converted for lack of an exchange rate, each in its own currency.
+        coverage.notConverted.forEach { AmountRow(stringResource(R.string.coverage_not_converted), it) }
+        if (coverage.notConverted.isNotEmpty()) {
+            Caption(
+                stringResource(R.string.coverage_not_converted_body, coverage.spent.currency.code),
+                Modifier.padding(top = ValoTheme.spacing.xs),
+            )
+        }
     }
     if (coverage.unexplainedItems.isEmpty()) {
+        // Nothing to list, but with spending left out for want of a rate it isn't all accounted for.
+        if (coverage.notConverted.isNotEmpty()) return
         EmptyState(
             title = stringResource(R.string.coverage_none_title),
             body = stringResource(R.string.coverage_none_body),
@@ -187,6 +201,7 @@ internal class CoveragePreviewStates : PreviewParameterProvider<CoverageUiState>
         CoverageUiState.Ready(HomePreviewData.snapshot.period, HomePreviewData.snapshot.coverage),
         CoverageUiState.Ready(HomePreviewData.pastMonthSnapshot.period, HomePreviewData.pastMonthSnapshot.coverage),
         CoverageUiState.Loading,
+        CoverageUiState.Ready(HomePreviewData.noRateSnapshot.period, HomePreviewData.noRateSnapshot.coverage),
     )
 }
 

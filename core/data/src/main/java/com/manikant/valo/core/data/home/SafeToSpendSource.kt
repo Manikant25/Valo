@@ -15,6 +15,23 @@ sealed interface SafeToSpend {
         val today: Money,
         /** The next payday, when one was detected. */
         val payday: LocalDate?,
+        /**
+         * Balances with no exchange rate, per currency in its own currency: left out, so [today]
+         * is lower than it could be, never higher.
+         */
+        val notCounted: List<Money> = emptyList(),
+    ) : SafeToSpend
+
+    /**
+     * There is a payday and a balance, but amounts with no exchange rate make any number wrong
+     * (H-01 "Safe-to-spend incomplete"): a bill would be left out, or nothing held converts. Home
+     * shows what has no rate, in its own currency, instead of a number.
+     */
+    data class Incomplete(
+        /** Balances (and moves on them) with no rate, per currency. */
+        val balances: List<Money>,
+        /** Dues before payday with no rate, per currency. */
+        val dues: List<Money>,
     ) : SafeToSpend
 }
 

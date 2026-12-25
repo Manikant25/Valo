@@ -55,6 +55,27 @@
 
     <string name="home_cash">Cash</string>
 
+    <!-- Amounts with no exchange rate to the home currency (H-01 "Not counted: … without a rate"). -->
+    <string name="home_not_counted" tools:ignore="MissingTranslation">Not counted, no exchange rate</string>
+    <!-- %1$s is the home currency's code, e.g. "EUR". Under a figure shown in its own currency. -->
+    <string name="home_no_rate_caption" tools:ignore="MissingTranslation">No exchange rate to %1$s yet</string>
+    <plurals name="home_spent_no_rate_count" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d payment with no exchange rate to %2$s yet</item>
+        <item quantity="other">%1$d payments with no exchange rate to %2$s yet</item>
+    </plurals>
+    <string name="home_no_rate_title" tools:ignore="MissingTranslation">Some amounts aren\'t counted</string>
+    <!-- %1$s lists currency codes, e.g. "INR, AED"; %2$s is the home currency's code. Daily rates are off. -->
+    <string name="home_no_rate_off" tools:ignore="MissingTranslation">There\'s no exchange rate from %1$s to %2$s, so those amounts are shown in their own currency and left out of totals. Daily rates would convert them.</string>
+    <!-- %1$s lists currency codes. Daily rates are on but don't cover them (yet). -->
+    <string name="home_no_rate_on" tools:ignore="MissingTranslation">The daily rates have no rate for %1$s yet, so those amounts are shown in their own currency and left out of totals.</string>
+    <string name="home_no_rate_action" tools:ignore="MissingTranslation">Turn on daily rates</string>
+    <string name="home_safe_incomplete" tools:ignore="MissingTranslation">Incomplete</string>
+    <!-- %1$s is the home currency's code. -->
+    <string name="home_safe_incomplete_body" tools:ignore="MissingTranslation">Some balances or bills have no exchange rate to %1$s, so I can\'t work this out yet.</string>
+    <string name="home_safe_incomplete_held" tools:ignore="MissingTranslation">Held, no exchange rate</string>
+    <string name="home_safe_incomplete_dues" tools:ignore="MissingTranslation">Bills, no exchange rate</string>
+    <string name="home_safe_partial" tools:ignore="MissingTranslation">Balances with no exchange rate aren\'t included, so this may be low.</string>
+
     <!-- H-03 Coverage and unexplained money. -->
     <string name="coverage_title">Coverage</string>
     <string name="coverage_headline">%1$d%% accounted for</string>
@@ -66,6 +87,9 @@
     <string name="coverage_estimate">Estimate</string>
     <string name="coverage_estimate_body">I don\'t have balances for both ends of this period everywhere, so these are estimates.</string>
     <string name="coverage_none_title">Everything is accounted for</string>
+    <string name="coverage_not_converted" tools:ignore="MissingTranslation">Spent, no exchange rate</string>
+    <!-- %1$s is the home currency's code. -->
+    <string name="coverage_not_converted_body" tools:ignore="MissingTranslation">Spending with no exchange rate to %1$s isn\'t accounted for until it has one.</string>
     <string name="coverage_none_body">Every rupee that went into cash, UPI Lite and wallets has a record of what it bought.</string>
 
     <!-- Spending categories. -->

@@ -53,7 +53,8 @@ class ToolExecutorTest {
         assertEquals("₹21,300", result.text("total"))
         assertEquals("5", result.text("transaction_count"))
         assertEquals("1", result.text("not_converted"))
-        assertEquals("100", result.text("coverage_pct"))
+        // The dollar purchase has no rate: it stands in as an average spend (₹4,260), not accounted for.
+        assertEquals("83", result.text("coverage_pct"))
         val categories = result.list("by_category").map { it.text("name") to it.text("amount") }
         assertEquals("travel" to "₹9,000", categories.first())
         assertEquals(5, categories.size)

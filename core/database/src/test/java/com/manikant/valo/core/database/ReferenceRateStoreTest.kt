@@ -25,20 +25,26 @@ class ReferenceRateStoreTest {
     fun tearDown() = db.close()
 
     @Test
-    fun aDownloadReplacesTheLastAndLeavesTheBilledRatesAlone() = runTest {
+    fun aDownloadAddsToTheHistoryAndLeavesTheBilledRatesAlone() = runTest {
         val billed = FxRate.parse(Currency.USD, Currency.INR, day, "84.2")
         ledger.replaceLedger(StoredLedger.EMPTY.copy(billedRates = listOf(billed)))
-        store.replace(listOf(FxRate.parse(Currency.EUR, Currency.USD, day, "1.2")))
+        // An older download: a day the latest 90-day file no longer holds.
+        val older = FxRate.parse(Currency.EUR, Currency.INR, LocalDate(2025, 11, 3), "101")
+        store.merge(listOf(older, FxRate.parse(Currency.EUR, Currency.USD, day, "1.2")))
         val latest = listOf(
             FxRate.parse(Currency.EUR, Currency.INR, day, "105"),
+            // The same day and pair published again: the new rate wins.
             FxRate.parse(Currency.EUR, Currency.USD, day, "1.25"),
         )
-        store.replace(latest)
+        store.merge(latest)
 
-        assertEquals(latest, store.rates.first())
+        assertEquals(
+            listOf(latest[0], older, latest[1]).sortedWith(compareBy({ it.to.code }, { it.date })),
+            store.rates.first(),
+        )
         assertEquals(listOf(billed), ledger.loadLedger().billedRates)
 
         ledger.replaceLedger(StoredLedger.EMPTY)
-        assertEquals(latest, store.rates.first())
+        assertEquals(3, store.rates.first().size)
     }
 }

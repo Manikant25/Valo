@@ -61,6 +61,26 @@ sealed interface SafeToSpend {
             get() = unconvertedBalances.isEmpty() && unconvertedDues.isEmpty() &&
                 balances.all { it.unconverted.isEmpty() }
 
+        /** Known balances with no rate for today, in their own currencies ([perCurrency]): left out of [held]. */
+        val notConvertedBalances: List<Money> get() = perCurrency(unconvertedBalances.mapNotNull { it.balance })
+
+        /** Dues with no rate for today, in their own currencies: left out of the dues totals. */
+        val notConvertedDues: List<Money> get() = perCurrency(unconvertedDues.map { it.amount })
+
+        /** Transactions left out of the balances for want of a rate, in their own currencies, credits positive. */
+        val notConvertedMoves: List<Money> get() = perCurrency(balances.flatMap { it.notConverted })
+
+        /**
+         * [available] can't be relied on for want of exchange rates: a due or a debit was left out,
+         * so it would read too high, or no known balance could be converted, so it would read as
+         * if nothing were held. A balance with no rate beside others that converted only makes it
+         * lower than it is, which is safe: that is still [Available] with [notConvertedBalances].
+         */
+        val incomplete: Boolean
+            get() = notConvertedDues.isNotEmpty() ||
+                notConvertedMoves.any { it.isNegative } ||
+                (unconvertedBalances.isNotEmpty() && balances.none { it.balance != null && it.homeBalance != null })
+
         /** How much the dues and set-asides exceed what is held, when they do. */
         val shortfall: Money? get() = (-available).takeIf { available.isNegative }
     }
@@ -100,7 +120,8 @@ sealed interface SafeToSpend {
  *
  * Integer [Money] throughout, in the ledger's home currency: balances and dues in another
  * currency are converted at today's rate, and left out (and listed) when no rate is known
- * ([SafeToSpend.Available.converted]).
+ * ([SafeToSpend.Available.converted]). When what was left out makes the number unreliable, it
+ * says so ([SafeToSpend.Available.incomplete]) and callers show what is missing instead.
  */
 class SafeToSpendEngine(private val snapshot: LedgerSnapshot) {
 

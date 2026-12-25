@@ -121,4 +121,13 @@ class WidgetModelTest {
             widgetModel(SafeToSpend.NotAvailableYet, today, hidden = false, numbering = NumberingStyle.Indian),
         )
     }
+
+    @Test
+    fun amountsWithNoExchangeRateShowNoAmount() {
+        val incomplete = SafeToSpend.Incomplete(balances = listOf(rupees(1_15_600)), dues = emptyList())
+        assertEquals(
+            WidgetModel.NotAvailable,
+            widgetModel(incomplete, today, hidden = false, numbering = NumberingStyle.Indian),
+        )
+    }
 }

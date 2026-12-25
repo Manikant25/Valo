@@ -6,6 +6,7 @@ import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.data.pipeline.fixtureGapAnchors
 import com.manikant.valo.domain.engines.PaydayDetector
 import com.manikant.valo.domain.engines.SafeToSpendEngine
+import com.manikant.valo.domain.engines.perCurrency
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -20,7 +21,8 @@ import com.manikant.valo.domain.engines.SafeToSpend as EngineSafeToSpend
  * before the next payday, spread over the days left. Recomputed only when the ledger changes.
  *
  * When the engine can't work it out (no payday detected, no bank balance known), Home keeps saying
- * so instead of showing a guess.
+ * so instead of showing a guess; when amounts with no exchange rate would make the number wrong,
+ * Home shows what has no rate instead ([SafeToSpend.Incomplete]).
  */
 internal class EngineSafeToSpendSource(
     pipeline: PipelineRepository,
@@ -45,7 +47,19 @@ internal class EngineSafeToSpendSource(
             anchors = state.fixtureGapAnchors(),
         )
         return when (result) {
-            is EngineSafeToSpend.Available -> SafeToSpend.Available(today = result.perDay, payday = result.payday)
+            is EngineSafeToSpend.Available -> if (result.incomplete) {
+                SafeToSpend.Incomplete(
+                    balances = perCurrency(result.notConvertedBalances + result.notConvertedMoves),
+                    dues = result.notConvertedDues,
+                )
+            } else {
+                SafeToSpend.Available(
+                    today = result.perDay,
+                    payday = result.payday,
+                    notCounted = result.notConvertedBalances,
+                )
+            }
+
             is EngineSafeToSpend.Unavailable -> SafeToSpend.NotAvailableYet
         }
     }

@@ -12,6 +12,7 @@ import com.manikant.valo.domain.engines.OwedEngine
 import com.manikant.valo.domain.engines.OwedLine
 import com.manikant.valo.domain.engines.SpendEngine
 import com.manikant.valo.domain.engines.SpentView
+import com.manikant.valo.domain.engines.perCurrency
 import kotlinx.datetime.LocalDate
 
 /**
@@ -60,6 +61,8 @@ private fun SpentView.toSummary() = SpentSummary(
         .map { (category, amount) -> CategorySpend(category, amount) }
         .sortedWith(compareByDescending<CategorySpend> { it.amount }.thenBy { it.categoryId }),
     transactionCount = transactionCount,
+    notCounted = notConverted,
+    notCountedCount = unconverted.size,
 )
 
 private fun PipelineState.owedSummary(snapshot: LedgerSnapshot, period: DateRange, refs: InstrumentRefs): OwedSummary {
@@ -72,8 +75,10 @@ private fun PipelineState.owedSummary(snapshot: LedgerSnapshot, period: DateRang
                 outstanding = line.owed,
                 bill = line.bill(asOf = period.endInclusive),
                 anchored = line.anchored,
+                notCounted = line.notConverted,
             )
         },
+        notCounted = perCurrency(owed.lines.flatMap { it.notConverted }),
     )
 }
 
@@ -105,6 +110,7 @@ private fun CoverageReport.toSummary(refs: InstrumentRefs) = CoverageSummary(
                 exact = it.exact,
             )
         },
+    notConverted = notConverted,
 )
 
 /** Names instruments for Home; cash the ledger never named is [CoverageEngine.CASH]. */

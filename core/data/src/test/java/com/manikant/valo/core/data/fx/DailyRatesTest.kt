@@ -49,6 +49,18 @@ class DailyRatesTest {
     }
 
     @Test
+    fun `a download keeps the older days already stored`() = runTest {
+        val older = FxRate.parse(Currency.EUR, Currency.INR, LocalDate(2025, 11, 3), "101")
+        store.rates.value = listOf(older)
+        val daily = DailyRates(MemoryPreferences(), store, { file }, scheduler, StandardTestDispatcher(testScheduler))
+
+        assertTrue(daily.download())
+
+        assertEquals(3, store.rates.value.size)
+        assertTrue(older in store.rates.value)
+    }
+
+    @Test
     fun `a failed or empty download keeps the rates already stored`() = runTest {
         val kept = listOf(FxRate.parse(Currency.EUR, Currency.INR, LocalDate(2026, 3, 5), "102"))
         store.rates.value = kept
@@ -108,8 +120,9 @@ class DailyRatesTest {
     private class MemoryRateStore : ReferenceRateStore {
         override val rates = MutableStateFlow<List<FxRate>>(emptyList())
 
-        override suspend fun replace(rates: List<FxRate>) {
-            this.rates.value = rates
+        override suspend fun merge(rates: List<FxRate>) {
+            val incoming = rates.map { Triple(it.from, it.to, it.date) }.toSet()
+            this.rates.value = this.rates.value.filter { Triple(it.from, it.to, it.date) !in incoming } + rates
         }
     }
 
