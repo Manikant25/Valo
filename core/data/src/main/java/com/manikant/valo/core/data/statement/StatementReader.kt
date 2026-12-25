@@ -9,6 +9,7 @@ import com.manikant.valo.capture.statements.StatementImportOptions
 import com.manikant.valo.capture.statements.StatementImportResult
 import com.manikant.valo.capture.statements.StatementImporter
 import com.manikant.valo.capture.statements.StatementProblem
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.data.pipeline.ImportProblem
 import com.manikant.valo.core.data.pipeline.PickedFile
 import com.manikant.valo.core.data.pipeline.StatementAccount
@@ -36,8 +37,11 @@ internal interface OpenedStatement {
     /** The account or card the file prints. */
     val printed: StatementAccount
 
-    /** The statement, read as a [type]'s (cards' balances are owed); [last4] goes into its line ids. */
-    fun read(type: InstrumentType, last4: String?): StatementRead
+    /**
+     * The statement, read as a [type]'s (cards' balances are owed) with its amounts in [currency]
+     * (the account's, else the home currency: never a fixed one); [last4] goes into its line ids.
+     */
+    fun read(type: InstrumentType, last4: String?, currency: Currency): StatementRead
 }
 
 internal sealed interface StatementRead {
@@ -63,8 +67,12 @@ internal class ImporterStatementReader(private val csv: StatementImporter, priva
     private class FileStatement(private val file: StatementFile) : OpenedStatement {
         override val printed = StatementAccount(file.printed.last4, file.printed.type)
 
-        override fun read(type: InstrumentType, last4: String?): StatementRead {
-            val options = StatementImportOptions(instrumentLast4 = last4, balanceSemantics = BalanceSemantics.of(type))
+        override fun read(type: InstrumentType, last4: String?, currency: Currency): StatementRead {
+            val options = StatementImportOptions(
+                instrumentLast4 = last4,
+                currency = currency,
+                balanceSemantics = BalanceSemantics.of(type),
+            )
             return when (val result = file.parse(options)) {
                 is StatementImportResult.Imported -> StatementRead.Read(result.statement)
                 is StatementImportResult.Rejected -> StatementRead.Failed(result.problem.toImportProblem())

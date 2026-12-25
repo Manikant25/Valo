@@ -1,5 +1,6 @@
 package com.manikant.valo.core.data
 
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.data.fixture.DirectoryFixtureFiles
 import com.manikant.valo.core.data.pipeline.ImportProblem
 import com.manikant.valo.core.data.pipeline.PickedFile
@@ -160,6 +161,9 @@ internal class FakeStatementReader(var result: StatementRead = StatementRead.Fai
     var opens = 0
     val reads = mutableListOf<Pair<InstrumentType, String?>>()
 
+    /** The currency each read was asked for. */
+    val currencies = mutableListOf<Currency>()
+
     override suspend fun open(file: PickedFile, password: CharArray?): StatementOpen {
         opens++
         passwordSeen = password?.concatToString()
@@ -170,8 +174,9 @@ internal class FakeStatementReader(var result: StatementRead = StatementRead.Fai
             object : OpenedStatement {
                 override val printed = this@FakeStatementReader.printed
 
-                override fun read(type: InstrumentType, last4: String?): StatementRead {
+                override fun read(type: InstrumentType, last4: String?, currency: Currency): StatementRead {
                     reads += type to last4
+                    currencies += currency
                     return result
                 }
             },

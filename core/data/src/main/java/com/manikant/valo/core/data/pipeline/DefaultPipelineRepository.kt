@@ -103,7 +103,8 @@ internal class DefaultPipelineRepository(
     /** Whether the restored ledger is a generator persona's, which a restart leaves alone. */
     private var restoredFixture = false
 
-    private val statements = StatementImports(statementReader, store, holder, { session }, ::startRealSession)
+    private val statements =
+        StatementImports(statementReader, store, holder, { session }, ::startRealSession, homeCurrency::homeCurrency)
 
     private val modelRunner =
         PipelineModelRunner(gate, holder, model, answers, workDispatcher, nanoTime) { session }
