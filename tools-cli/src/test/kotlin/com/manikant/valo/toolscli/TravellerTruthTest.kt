@@ -56,7 +56,14 @@ class TravellerTruthTest {
 
         val costs = call("get_avoidable_costs", """{"range": "this_year"}""").getValue("by_type").jsonArray
             .associate { it.jsonObject.text("type") to it.jsonObject.text("amount") }
-        assertEquals(inr(transactions.filter { "fx_markup_of" in it }.sumOf { it.paise() }), costs["fx_markup"])
+        assertEquals(
+            inr(
+                transactions.filter {
+                    "fx_markup_of" in it
+                }.sumOf { it.paise() },
+            ),
+            costs["foreign currency markup"],
+        )
     }
 
     @Test

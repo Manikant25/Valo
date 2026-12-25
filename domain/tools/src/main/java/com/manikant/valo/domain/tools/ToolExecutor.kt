@@ -78,7 +78,7 @@ class ToolExecutor(
         ToolSchemas.GET_GOAL_STATUS -> findings.goalStatus(call)
         ToolSchemas.GET_RECURRING -> findings.recurring()
         ToolSchemas.GET_PENDING_REFUNDS -> findings.pendingRefunds()
-        ToolSchemas.GET_AVOIDABLE_COSTS -> findings.avoidableCosts(call)
+        ToolSchemas.GET_AVOIDABLE_COSTS -> findings.avoidableCosts(call, CostWords.named(terms.question))
         ToolSchemas.GET_UNEXPLAINED_OUTFLOWS -> findings.unexplainedOutflows(call)
         else -> error("${call.name} is in ToolSchemas but has no runner")
     }
