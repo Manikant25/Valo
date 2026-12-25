@@ -91,6 +91,16 @@ class UnconvertedAmountsTest {
     }
 
     @Test
+    fun `with no rate, a statement balance still anchors the card, in rupees`() {
+        // ₹10,000 owed at the start of January, then ₹1,800 spent and ₹300 refunded.
+        val anchor = BalanceAnchor(CARD.id, date("2026-01-01"), inr(10_000_00))
+        val line = OwedEngine(euroHome()).owed(JANUARY, listOf(anchor)).lines.single { it.instrumentId == CARD.id }
+        assertTrue(line.anchored)
+        assertEquals(Money.zero(eur), line.outstanding)
+        assertEquals(listOf(inr(11_500_00)), line.notConverted)
+    }
+
+    @Test
     fun `with a rate, nothing is left out and only the cash gap lowers coverage`() {
         val rate = FxRateTable(listOf(FxRate.parse(eur, Currency.INR, date("2026-01-01"), "100")), maxAgeDays = 31)
         val ledger = euroHome(rate)
