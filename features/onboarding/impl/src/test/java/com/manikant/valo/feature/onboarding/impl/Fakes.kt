@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import java.io.File
 
-/** Preferences in memory; the onboarding, region and currency setters are recorded. */
+/** Preferences in memory; the onboarding, region, currency and daily-rates setters are recorded. */
 internal class FakePreferences(initial: AppPreferences = AppPreferences()) : AppPreferencesRepository {
     val stored = MutableStateFlow(initial)
     override val preferences = stored
@@ -42,6 +42,8 @@ internal class FakePreferences(initial: AppPreferences = AppPreferences()) : App
     override suspend fun setRegionPacks(ids: Set<String>?) = stored.update { it.copy(regionPacks = ids) }
 
     override suspend fun setHomeCurrency(currency: Currency?) = stored.update { it.copy(homeCurrency = currency) }
+
+    override suspend fun setDailyRates(enabled: Boolean) = stored.update { it.copy(dailyRates = enabled) }
 
     override suspend fun setTheme(theme: ThemePreference) = Unit
 

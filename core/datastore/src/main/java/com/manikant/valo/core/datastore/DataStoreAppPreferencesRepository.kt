@@ -59,6 +59,10 @@ internal class DataStoreAppPreferencesRepository(
         dataStore.edit { it[Keys.PRIVACY_MODE] = enabled }
     }
 
+    override suspend fun setDailyRates(enabled: Boolean) {
+        dataStore.edit { it[Keys.DAILY_RATES] = enabled }
+    }
+
     override suspend fun setNumberingStyle(style: NumberingStyle?) {
         dataStore.edit {
             if (style == null) it.remove(Keys.NUMBERING_STYLE) else it[Keys.NUMBERING_STYLE] = style.storageKey
@@ -102,6 +106,7 @@ internal class DataStoreAppPreferencesRepository(
 
         /** An ISO 4217 code. */
         val HOME_CURRENCY = stringPreferencesKey("home_currency")
+        val DAILY_RATES = booleanPreferencesKey("daily_rates")
         val ONBOARDING_STEP = stringPreferencesKey("onboarding_step")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
 
@@ -140,6 +145,7 @@ private fun Preferences.toAppPreferences(lockKeys: DataStoreAppPreferencesReposi
         numberingStyle = NumberingStyle.entries.byKey(this[keys.NUMBERING_STYLE]) { it.storageKey },
         regionPacks = this[keys.REGION_PACKS],
         homeCurrency = this[keys.HOME_CURRENCY]?.let(Currency::forCode),
+        dailyRates = this[keys.DAILY_RATES] ?: defaults.dailyRates,
         onboarding = OnboardingProgress(
             currentStep = OnboardingStep.entries.byKey(this[keys.ONBOARDING_STEP]) { it.storageKey }
                 ?: defaults.onboarding.currentStep,

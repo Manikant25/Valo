@@ -2,7 +2,9 @@ package com.manikant.valo.feature.onboarding.impl.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -11,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -19,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.character.ValoMood
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
@@ -35,6 +39,7 @@ import com.manikant.valo.feature.onboarding.impl.steps.ImportStatus
 import com.manikant.valo.feature.onboarding.impl.steps.MoneyFound
 import com.manikant.valo.feature.onboarding.impl.steps.MoneyFoundUiState
 import com.manikant.valo.feature.onboarding.impl.steps.MoneyFoundViewModel
+import com.manikant.valo.feature.onboarding.impl.steps.RatesPrompt
 import org.koin.compose.viewmodel.koinViewModel
 
 /** O-08 Reading your money: starts reading the SMS inbox (when allowed) and shows live counters. */
@@ -50,6 +55,8 @@ internal fun ImportStep(onContinue: () -> Unit) {
         onPassword = { status, password -> viewModel.importStatement(status.file, status.type, password) },
         onDismissStatus = viewModel::dismissImportStatus,
         onContinue = onContinue,
+        onTurnOnRates = viewModel::turnOnRates,
+        onDeclineRates = viewModel::declineRates,
     )
 }
 
@@ -61,6 +68,8 @@ internal fun ImportContent(
     onDismissStatus: () -> Unit,
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
+    onTurnOnRates: () -> Unit = {},
+    onDeclineRates: () -> Unit = {},
 ) {
     val found = state.found
     StepLayout(
@@ -90,12 +99,42 @@ internal fun ImportContent(
         } else {
             Note(stringResource(R.string.onboarding_import_no_sms))
         }
+        when (state.ratesPrompt) {
+            RatesPrompt.Ask -> RatesQuestion(found.otherCurrencies, onTurnOnRates, onDeclineRates)
+            RatesPrompt.On -> Note(stringResource(R.string.onboarding_rates_on))
+            RatesPrompt.Hidden -> Unit
+        }
         if (state.statementsChosen) {
             SectionHeading(stringResource(R.string.onboarding_import_statement))
             StatementImportControls(state.importStatus, onImport, onPassword, onDismissStatus)
         }
     }
 }
+
+/** "I see amounts in USD too": turn on daily exchange rates, or not now (APP_SPEC O-08). */
+@Composable
+private fun RatesQuestion(currencies: List<String>, onTurnOn: () -> Unit, onNotNow: () -> Unit) {
+    ValoCard(Modifier.testTag(RATES_QUESTION_TAG)) {
+        Text(
+            stringResource(R.string.onboarding_rates_title, currencies.joinToString(", ")),
+            style = ValoTheme.typography.titleMd,
+        )
+        Spacer(Modifier.height(ValoTheme.spacing.xs))
+        Text(
+            stringResource(R.string.onboarding_rates_body),
+            style = ValoTheme.typography.bodyMd,
+            color = ValoTheme.colors.content.secondary,
+        )
+        Spacer(Modifier.height(ValoTheme.spacing.md))
+        Row(horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
+            ValoButton(onClick = onTurnOn) { Text(stringResource(R.string.onboarding_rates_turn_on)) }
+            ValoOutlinedButton(onClick = onNotNow) { Text(stringResource(R.string.onboarding_rates_not_now)) }
+        }
+    }
+}
+
+/** O-08's exchange-rates question. */
+internal const val RATES_QUESTION_TAG = "onboarding_rates_question"
 
 @Composable
 private fun Counters(found: MoneyFound) {
@@ -179,9 +218,11 @@ private fun ImportPreview() {
                     cards = 1,
                     waitingForBrain = 3,
                     busy = true,
+                    otherCurrencies = listOf("EUR", "USD"),
                 ),
                 smsReadable = true,
                 statementsChosen = true,
+                ratesPrompt = RatesPrompt.Ask,
             ),
             onImport = {},
             onPassword = { _, _ -> },

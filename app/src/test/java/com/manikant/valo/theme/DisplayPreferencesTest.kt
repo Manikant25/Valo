@@ -48,6 +48,8 @@ class DisplayPreferencesTest {
             writes += "privacy=$enabled"
             stored.update { it?.copy(privacyMode = enabled) }
         }
+
+        override suspend fun setDailyRates(enabled: Boolean) = Unit
         override suspend fun setNumberingStyle(style: NumberingStyle?) {
             writes += "numbering=$style"
             stored.update { it?.copy(numberingStyle = style) }

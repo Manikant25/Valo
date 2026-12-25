@@ -28,6 +28,11 @@ data class AppPreferences(
      * converted into it. `null` until the user picks one: the app then follows the device region.
      */
     val homeCurrency: Currency? = null,
+    /**
+     * Daily exchange rates (O-08, T-12): download the day's reference-rate file, the same for
+     * everyone, so amounts in other currencies convert. Off until the user turns it on.
+     */
+    val dailyRates: Boolean = false,
     val onboarding: OnboardingProgress = OnboardingProgress(),
 )
 

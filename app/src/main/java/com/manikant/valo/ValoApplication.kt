@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.StrictMode
 import android.util.Log
 import androidx.work.Configuration
+import com.manikant.valo.core.data.fx.startDailyRates
 import com.manikant.valo.core.designsystem.theme.warmUpValoFonts
 import com.manikant.valo.di.valoModules
 import com.manikant.valo.feature.alerts.impl.startAlerts
@@ -47,6 +48,8 @@ class ValoApplication :
         }.koin
         // Scam warnings and pace alerts follow live messages for as long as the process runs.
         koin.startAlerts()
+        // The daily exchange-rate download runs while its switch is on.
+        koin.startDailyRates()
     }
 
     /**

@@ -6,6 +6,7 @@ import com.manikant.valo.domain.regions.ActiveRegions
 import com.manikant.valo.startup.StartupTask
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -73,6 +74,8 @@ class KoinGraphTest {
             CoroutineScope::class,
             // The debug perf run's intent extras, passed as a parameter by PerfRunActivity.
             Map::class,
+            // Settings' daily exchange rates: the latest rates' day, mapped from DailyRates in the module.
+            Flow::class,
         )
     }
 }

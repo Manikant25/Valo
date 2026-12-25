@@ -16,17 +16,22 @@ import javax.xml.parsers.DocumentBuilderFactory
 object NetworkAccessRules {
 
     /**
-     * Hosts Valo connects to, read from the model download's own allow-list (`ModelHosts.kt` in
-     * `:ai:modelstore`, #46): `DOWNLOAD_HOST` and its subdomains, and subdomains of `CDN_DOMAIN`,
-     * the same hosts `ModelHosts.isAllowedHost` accepts. An opted-in exchange-rate host (SG1)
-     * gets added the same way when it exists.
+     * Hosts Valo connects to, read from the two downloads' own allow-lists: the model's
+     * (`ModelHosts.kt` in `:ai:modelstore`, #46: `DOWNLOAD_HOST` and its subdomains, and subdomains
+     * of `CDN_DOMAIN`, the hosts `ModelHosts.isAllowedHost` accepts) and the daily exchange-rate
+     * file's, when the user turned it on (`RateHosts.kt` in `:core:data`: `RATE_HOST` only).
      */
-    fun contactedHosts(modelHostsSource: String): List<String> {
-        fun constant(name: String): String =
-            Regex("""const val $name = "([A-Za-z0-9.-]+)"""").find(modelHostsSource)?.groupValues?.get(1)
-                ?: throw IllegalArgumentException("ModelHosts has no const val $name")
-        val download = constant("DOWNLOAD_HOST")
-        return listOf(download, "*.$download", "*.${constant("CDN_DOMAIN")}")
+    fun contactedHosts(modelHostsSource: String, rateHostsSource: String): List<String> {
+        fun constant(source: String, name: String): String =
+            Regex("""const val $name = "([A-Za-z0-9.-]+)"""").find(source)?.groupValues?.get(1)
+                ?: throw IllegalArgumentException("No const val $name in the hosts file")
+        val download = constant(modelHostsSource, "DOWNLOAD_HOST")
+        return listOf(
+            download,
+            "*.$download",
+            "*.${constant(modelHostsSource, "CDN_DOMAIN")}",
+            constant(rateHostsSource, "RATE_HOST"),
+        )
     }
 
     /**

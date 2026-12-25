@@ -1,6 +1,7 @@
 package com.manikant.valo.feature.settings.impl
 
 import android.content.Context
+import com.manikant.valo.core.data.fx.DailyRates
 import com.manikant.valo.feature.settings.impl.brain.BrainViewModel
 import com.manikant.valo.feature.settings.impl.data.BackupViewModel
 import com.manikant.valo.feature.settings.impl.data.ContentResolverDocuments
@@ -8,7 +9,9 @@ import com.manikant.valo.feature.settings.impl.data.DeleteEverythingViewModel
 import com.manikant.valo.feature.settings.impl.data.DocumentStreams
 import com.manikant.valo.feature.settings.impl.data.ExportViewModel
 import com.manikant.valo.feature.settings.impl.data.RestoreViewModel
+import com.manikant.valo.feature.settings.impl.rates.DailyRatesViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.map
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -20,7 +23,8 @@ import org.koin.dsl.module
  * `dataModule`'s `BackupRepository`, `SpreadsheetExportRepository` and `DeleteEverything`; files
  * the user picks are opened through the app's content resolver; a restore tells every bound
  * `BackupRestoredListener` (none is required). Send feedback over the beta
- * reports (`:core:datastore`'s feedback module). The settings' own ViewModel arrives with T-01.
+ * reports (`:core:datastore`'s feedback module). T-12's daily exchange rates over the preference
+ * and `dataModule`'s `DailyRates`. The settings' own ViewModel arrives with T-01.
  */
 val settingsModule: Module = module {
     viewModel { BrainViewModel(store = get(), ioDispatcher = Dispatchers.IO) }
@@ -34,4 +38,7 @@ val settingsModule: Module = module {
         RestoreViewModel(repository = get(), documents = get(), ioDispatcher = Dispatchers.IO, listeners = getAll())
     }
     viewModelOf(::SendFeedbackViewModel)
+    viewModel {
+        DailyRatesViewModel(preferences = get(), latestDay = get<DailyRates>().rates.map { it.latestDay })
+    }
 }

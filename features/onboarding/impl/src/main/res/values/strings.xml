@@ -152,6 +152,11 @@
     <string name="onboarding_import_background">You can keep going, I\'ll finish in the background.</string>
     <string name="onboarding_import_no_sms">Nothing to read automatically yet. Import a statement, or carry on: new payment alerts will show up as they arrive.</string>
     <string name="onboarding_import_statement">Import a statement</string>
+    <string name="onboarding_rates_title">I see amounts in %1$s too</string>
+    <string name="onboarding_rates_body">Turn on daily exchange rates to count them in your totals. Valo downloads one public rate file a day, the same for everyone; nothing about you is sent.</string>
+    <string name="onboarding_rates_turn_on">Turn on</string>
+    <string name="onboarding_rates_not_now">Not now</string>
+    <string name="onboarding_rates_on">Daily exchange rates are on. You can turn them off in Settings.</string>
     <string name="onboarding_import_bank_statement">Bank account statement</string>
     <string name="onboarding_import_card_statement">Card statement</string>
     <string name="onboarding_import_importing">Importing…</string>
