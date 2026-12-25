@@ -35,6 +35,7 @@ internal object HomePreviewData {
     private val card =
         InstrumentRef("i-8148", InstrumentType.CREDIT_CARD, "Kestrel", "8148", "Kestrel Credit Card ••8148")
     private val payLater = InstrumentRef("i-bnpl", InstrumentType.BNPL, "Lumen", null, "Lumen Pay Later")
+    private val dirhamWallet = InstrumentRef("i-aed", InstrumentType.WALLET, "Zenora", null, "Zenora Travel Wallet")
 
     val snapshot = HomeSnapshot(
         period = DateRange(LocalDate(2026, 12, 1), LocalDate(2026, 12, 11)),
@@ -108,6 +109,66 @@ internal object HomePreviewData {
         ),
         owed = OwedSummary(Money.zero(Currency.INR), emptyList()),
     )
+
+    private val noEuros = Money.zero(Currency.EUR)
+    private fun dirhams(amount: Long) = Money.ofMajor(amount, Currency.of("AED"))
+
+    /**
+     * A euro home currency over a rupee money map with daily rates off (#243 QA-06): nothing
+     * converts, so every figure is in rupees and no total is a euro zero.
+     */
+    val noRateSnapshot = HomeSnapshot(
+        period = snapshot.period,
+        isCurrentMonth = true,
+        spent = SpentSummary(
+            total = noEuros,
+            byChannel = emptyList(),
+            byCategory = emptyList(),
+            transactionCount = 0,
+            notCounted = listOf(rupees(23_480)),
+            notCountedCount = 62,
+        ),
+        owed = OwedSummary(
+            total = noEuros,
+            accounts = listOf(
+                OwedAccount(card, noEuros, bill = null, anchored = true, notCounted = listOf(rupees(12_150))),
+            ),
+            notCounted = listOf(rupees(12_150)),
+        ),
+        reallyYours = ReallyYours(
+            total = noEuros,
+            holdings = listOf(
+                Holding(savings, rupees(84_300), exact = true, counted = false),
+                Holding(salary, rupees(36_910), exact = true, counted = false),
+            ),
+            notCounted = listOf(rupees(1_21_210)),
+        ),
+        coverage = CoverageSummary(
+            percent = 0,
+            spent = noEuros,
+            unexplained = noEuros,
+            exact = true,
+            unexplainedItems = emptyList(),
+            notConverted = listOf(rupees(23_480)),
+        ),
+    )
+
+    /** A rupee home with dirham spends and a dirham wallet the daily rates don't cover (#243 QA-29). */
+    val partlyConvertedSnapshot = snapshot.copy(
+        spent = snapshot.spent.copy(notCounted = listOf(dirhams(180)), notCountedCount = 2),
+        reallyYours = snapshot.reallyYours.copy(
+            holdings = snapshot.reallyYours.holdings +
+                Holding(dirhamWallet, dirhams(250), exact = true, counted = false),
+            notCounted = listOf(dirhams(250)),
+        ),
+        coverage = snapshot.coverage.copy(percent = 86, notConverted = listOf(dirhams(180))),
+    )
+
+    val safeToSpendIncomplete: SafeToSpend =
+        SafeToSpend.Incomplete(balances = listOf(rupees(1_21_210)), dues = emptyList())
+
+    val safeToSpendPartlyConverted: SafeToSpend =
+        SafeToSpend.Available(rupees(1_480), LocalDate(2026, 12, 31), notCounted = listOf(dirhams(250)))
 
     val safeToSpendUnavailable: SafeToSpend = SafeToSpend.NotAvailableYet
 

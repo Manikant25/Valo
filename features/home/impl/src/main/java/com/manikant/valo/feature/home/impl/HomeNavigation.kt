@@ -20,12 +20,14 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * Adds Home (H-01), its coverage screen (H-03) and the monthly review (H-04, both full screens
  * with a back arrow) to the app's NavHost. Called from `:app`, which passes [developerEntry] (the
- * card that opens the developer screens) in debug builds only.
+ * card that opens the developer screens) in debug builds only. [onOpenSettings] opens Settings,
+ * where daily exchange rates are turned on, from Home's no-rate banner.
  */
 fun NavGraphBuilder.homeScreen(
     onOpenCoverage: () -> Unit,
     onOpenMonthlyReview: () -> Unit,
     onBack: () -> Unit,
+    onOpenSettings: () -> Unit = {},
     developerEntry: (@Composable () -> Unit)? = null,
 ) {
     composable<HomeRoute> {
@@ -39,6 +41,7 @@ fun NavGraphBuilder.homeScreen(
             onOpenCoverage = onOpenCoverage,
             onOpenMonthlyReview = onOpenMonthlyReview,
             onReportNumber = viewModel::onReportNumber,
+            onOpenSettings = onOpenSettings,
             developerEntry = developerEntry,
         )
     }

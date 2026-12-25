@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -42,6 +43,7 @@ class HomeScreenTest {
     val compose = createComposeRule()
 
     private var coverageOpened = 0
+    private var settingsOpened = 0
     private val reported = mutableListOf<Pair<ReportSubject, NumberProblem>>()
 
     private fun show(state: HomeUiState, hidden: Boolean = false, withDeveloperEntry: Boolean = false) {
@@ -54,6 +56,7 @@ class HomeScreenTest {
                         onThemeSelected = {},
                         onOpenCoverage = { coverageOpened++ },
                         onReportNumber = { subject, problem -> reported += subject to problem },
+                        onOpenSettings = { settingsOpened++ },
                         developerEntry = if (withDeveloperEntry) ({ Text(DEVELOPER) }) else null,
                     )
                 }
@@ -205,6 +208,76 @@ class HomeScreenTest {
         }
 
         compose.onNodeWithText("Everything is accounted for").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aForeignHomeCurrencyWithNoRateShowsTheRupeesNeverAEuroZero() {
+        show(HomeUiState.Ready(HomePreviewData.noRateSnapshot, HomePreviewData.safeToSpendIncomplete))
+
+        compose.onAllNodesWithText("€0", substring = true).assertCountEquals(0)
+        compose.onNodeWithText("62 payments with no exchange rate to EUR yet").performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithText("No exchange rate to EUR yet").assertCountEquals(2)
+        compose.onNodeWithText("Incomplete").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Held, no exchange rate").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(NO_RATE_BANNER_TAG).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("There's no exchange rate from INR to EUR", substring = true).assertIsDisplayed()
+
+        compose.onNodeWithText("Turn on daily rates").performScrollTo().performClick()
+        assertEquals(1, settingsOpened)
+    }
+
+    @Test
+    fun amountsWithNoRateAreMaskedByThePrivacyEyeToo() {
+        show(HomeUiState.Ready(HomePreviewData.noRateSnapshot, HomePreviewData.safeToSpendIncomplete), hidden = true)
+
+        compose.onAllNodesWithText("23,480", substring = true).assertCountEquals(0)
+        compose.onAllNodesWithText("1,21,210", substring = true).assertCountEquals(0)
+        compose.onAllNodesWithText("121,210", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun withDailyRatesOnACurrencyTheyLackIsNamedWithoutTheSwitch() {
+        show(
+            HomeUiState.Ready(
+                HomePreviewData.partlyConvertedSnapshot,
+                HomePreviewData.safeToSpendPartlyConverted,
+                dailyRatesOn = true,
+            ),
+        )
+
+        compose.onNodeWithText("The daily rates have no rate for AED yet", substring = true).assertIsDisplayed()
+        compose.onAllNodesWithText("Turn on daily rates").assertCountEquals(0)
+        // Spent, Really yours and safe to spend each say what they left out.
+        compose.onAllNodesWithTag(NOT_COUNTED_TAG).assertCountEquals(3)
+        compose.onNodeWithText("Balances with no exchange rate aren't included", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun everythingConvertedShowsNoBannerOrNotCountedLine() {
+        show(HomeUiState.Ready(HomePreviewData.snapshot, HomePreviewData.safeToSpendAvailable))
+
+        compose.onAllNodesWithTag(NO_RATE_BANNER_TAG).assertCountEquals(0)
+        compose.onAllNodesWithTag(NOT_COUNTED_TAG).assertCountEquals(0)
+    }
+
+    @Test
+    fun coverageWithSpendingLeftOutIsNeverAllAccountedFor() {
+        compose.setContent {
+            ValoTheme {
+                CoverageScreen(
+                    state = CoverageUiState.Ready(
+                        HomePreviewData.noRateSnapshot.period,
+                        HomePreviewData.noRateSnapshot.coverage,
+                    ),
+                    onBack = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("Spent, no exchange rate").assertIsDisplayed()
+        compose.onAllNodesWithText("Everything is accounted for").assertCountEquals(0)
     }
 
     private companion object {

@@ -81,6 +81,28 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun theDailyRatesSwitchReachesHome() = runTest {
+        home.home.value = HomeState.Ready(HomePreviewData.snapshot)
+        val viewModel = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+        assertEquals(false, (viewModel.state.value as HomeUiState.Ready).dailyRatesOn)
+
+        preferences.setDailyRates(true)
+
+        assertEquals(true, (viewModel.state.value as HomeUiState.Ready).dailyRatesOn)
+    }
+
+    @Test
+    fun currenciesWithoutARateAreGatheredFromEveryCard() {
+        val ready = HomeUiState.Ready(HomePreviewData.noRateSnapshot, HomePreviewData.safeToSpendIncomplete)
+        assertEquals(listOf("INR"), ready.currenciesWithoutRate)
+        val partly = HomeUiState.Ready(HomePreviewData.partlyConvertedSnapshot, HomePreviewData.safeToSpendAvailable)
+        assertEquals(listOf("AED"), partly.currenciesWithoutRate)
+        val converted = HomeUiState.Ready(HomePreviewData.snapshot, SafeToSpend.NotAvailableYet)
+        assertEquals(emptyList<String>(), converted.currenciesWithoutRate)
+    }
+
+    @Test
     fun coverageReadsTheSameSnapshot() = runTest {
         home.home.value = HomeState.Ready(HomePreviewData.snapshot)
         val viewModel = CoverageViewModel(home)

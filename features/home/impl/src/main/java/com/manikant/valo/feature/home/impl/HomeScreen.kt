@@ -41,10 +41,12 @@ import com.manikant.valo.core.designsystem.character.ValoCharacter
 import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.character.ValoMood
 import com.manikant.valo.core.designsystem.character.valoLandingSpot
+import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.EmptyState
 import com.manikant.valo.core.designsystem.component.EmptyStateArt
 import com.manikant.valo.core.designsystem.component.LocalBarsPadding
 import com.manikant.valo.core.designsystem.component.SkeletonCard
+import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
 import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
@@ -75,6 +77,7 @@ internal fun HomeScreen(
     modifier: Modifier = Modifier,
     onOpenMonthlyReview: (() -> Unit)? = null,
     onReportNumber: (ReportSubject, NumberProblem) -> Unit = { _, _ -> },
+    onOpenSettings: () -> Unit = {},
     developerEntry: (@Composable () -> Unit)? = null,
 ) {
     // Time to full display: the money map, or the empty state, is on screen.
@@ -116,6 +119,7 @@ internal fun HomeScreen(
                     onOpenCoverage,
                     onOpenMonthlyReview,
                     onReportNumber,
+                    onOpenSettings,
                 )
             }
             if (state !is HomeUiState.Loading) {
@@ -145,8 +149,10 @@ private fun ReadyCards(
     onOpenCoverage: () -> Unit,
     onOpenMonthlyReview: (() -> Unit)?,
     onReportNumber: (ReportSubject, NumberProblem) -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     PeriodHeader(state.snapshot, onOpenMonthlyReview)
+    NoRateBanner(state, onOpenSettings)
     Cards(
         twoColumns,
         first = {
@@ -172,6 +178,31 @@ private fun ReadyCards(
         CategoriesCard(state.snapshot.spent, Modifier.fillMaxWidth().riseIn(index = 4), shareable = true)
     }
     HomeNumberReport(state, onReportNumber, Modifier.fillMaxWidth().riseIn(index = 5))
+}
+
+/**
+ * H-01 "Needs you: amounts without an exchange rate": which currencies have no rate, and the way
+ * to fix it. With daily rates off (the default) it offers to turn them on in Settings (T-12, the
+ * switch with its explainer); with them on, the rate file doesn't cover those currencies yet.
+ */
+@Composable
+private fun NoRateBanner(state: HomeUiState.Ready, onOpenSettings: () -> Unit) {
+    val currencies = state.currenciesWithoutRate
+    if (currencies.isEmpty()) return
+    val home = state.snapshot.spent.total.currency.code
+    val listed = currencies.joinToString(", ")
+    Banner(
+        title = stringResource(R.string.home_no_rate_title),
+        message = if (state.dailyRatesOn) {
+            stringResource(R.string.home_no_rate_on, listed)
+        } else {
+            stringResource(R.string.home_no_rate_off, listed, home)
+        },
+        tone = StatusTone.Info,
+        modifier = Modifier.testTag(NO_RATE_BANNER_TAG),
+        actionLabel = stringResource(R.string.home_no_rate_action).takeIf { !state.dailyRatesOn },
+        onAction = onOpenSettings.takeIf { !state.dailyRatesOn },
+    )
 }
 
 /** Two columns side by side, or the second under the first. */
@@ -285,6 +316,7 @@ private val THEME_OPTIONS = listOf(
 /** Used by :benchmarks to detect that Home is on screen. */
 internal const val HOME_TEST_TAG = "home"
 internal const val HOME_EMPTY_TAG = "home-empty"
+internal const val NO_RATE_BANNER_TAG = "home-no-rate"
 
 /** Medium width (600 dp) and up: the Fold4's inner screen, tablets. */
 private val TWO_COLUMN_WIDTH = 600.dp
@@ -303,6 +335,14 @@ internal class HomePreviewStates : PreviewParameterProvider<HomeUiState> {
         HomeUiState.Ready(HomePreviewData.pastMonthSnapshot, HomePreviewData.safeToSpendAvailable),
         HomeUiState.Loading,
         HomeUiState.Empty,
+        // A euro home currency over rupees, daily rates off: nothing converts (#243 QA-06).
+        HomeUiState.Ready(HomePreviewData.noRateSnapshot, HomePreviewData.safeToSpendIncomplete),
+        // A rupee home with some dirhams the daily rates don't cover (#243 QA-29).
+        HomeUiState.Ready(
+            HomePreviewData.partlyConvertedSnapshot,
+            HomePreviewData.safeToSpendPartlyConverted,
+            dailyRatesOn = true,
+        ),
     )
 }
 

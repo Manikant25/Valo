@@ -64,17 +64,21 @@ internal fun ReallyYoursCard(
     HomeCard(modifier.testTag(REALLY_YOURS_TAG), onTap = { rolls++ }) {
         CardTitle(stringResource(R.string.home_really_yours_title))
         key(rolls) {
-            AmountText(
-                amount = reallyYours.total,
-                modifier = Modifier.padding(top = ValoTheme.spacing.sm),
+            Headline(
+                total = reallyYours.total,
+                notCounted = reallyYours.notCounted,
+                countedNothing = reallyYours.countedNothing,
                 style = ValoTheme.typography.displayAmount,
-                rolling = true,
+                modifier = Modifier.padding(top = ValoTheme.spacing.sm),
             )
         }
         Caption(
             stringResource(R.string.home_really_yours_body, asOfLabel),
             Modifier.padding(top = ValoTheme.spacing.xs),
         )
+        if (!reallyYours.countedNothing) {
+            NotCountedRow(reallyYours.notCounted, Modifier.padding(top = ValoTheme.spacing.sm))
+        }
         Column(
             modifier = Modifier.padding(top = ValoTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
@@ -88,7 +92,7 @@ internal fun ReallyYoursCard(
             modifier = Modifier.padding(vertical = ValoTheme.spacing.lg),
             color = ValoTheme.colors.border.subtle,
         )
-        SafeToSpendSection(safeToSpend)
+        SafeToSpendSection(safeToSpend, home = reallyYours.total.currency.code)
     }
 }
 
@@ -128,7 +132,7 @@ private fun HoldingRow(holding: Holding) {
 }
 
 @Composable
-private fun SafeToSpendSection(safeToSpend: SafeToSpend) {
+private fun SafeToSpendSection(safeToSpend: SafeToSpend, home: String) {
     Column(
         modifier = Modifier
             .testTag(SAFE_TO_SPEND_TAG)
@@ -141,7 +145,7 @@ private fun SafeToSpendSection(safeToSpend: SafeToSpend) {
             color = ValoTheme.colors.content.primary,
         )
         when (safeToSpend) {
-            SafeToSpend.NotAvailableYet, is SafeToSpend.Incomplete -> {
+            SafeToSpend.NotAvailableYet -> {
                 Text(
                     text = stringResource(R.string.home_safe_unavailable),
                     style = ValoTheme.typography.amountLg,
@@ -153,6 +157,22 @@ private fun SafeToSpendSection(safeToSpend: SafeToSpend) {
             is SafeToSpend.Available -> {
                 AmountText(amount = safeToSpend.today, style = ValoTheme.typography.displayAmount, rolling = true)
                 safeToSpend.payday?.let { Caption(stringResource(R.string.home_safe_until_payday, dayAndMonth(it))) }
+                if (safeToSpend.notCounted.isNotEmpty()) {
+                    NotCountedRow(safeToSpend.notCounted)
+                    Caption(stringResource(R.string.home_safe_partial))
+                }
+            }
+
+            // H-01 "Safe-to-spend incomplete": what has no rate, in its own currency, never a number.
+            is SafeToSpend.Incomplete -> {
+                Text(
+                    text = stringResource(R.string.home_safe_incomplete),
+                    style = ValoTheme.typography.amountLg,
+                    color = ValoTheme.colors.content.tertiary,
+                )
+                Caption(stringResource(R.string.home_safe_incomplete_body, home))
+                NotCountedRow(safeToSpend.balances, label = stringResource(R.string.home_safe_incomplete_held))
+                NotCountedRow(safeToSpend.dues, label = stringResource(R.string.home_safe_incomplete_dues))
             }
         }
     }
@@ -169,16 +189,39 @@ internal fun SpentCard(snapshot: HomeSnapshot, onOpenCoverage: () -> Unit, modif
             stringResource(R.string.home_spent_title_past, monthName(snapshot.period.start))
         }
         CardTitle(title)
-        AmountText(
-            amount = spent.total,
-            modifier = Modifier.padding(top = ValoTheme.spacing.xs),
-            style = ValoTheme.typography.amountLg,
-            rolling = true,
-        )
-        Caption(
-            pluralStringResource(R.plurals.home_spent_count, spent.transactionCount, spent.transactionCount),
-            Modifier.padding(top = ValoTheme.spacing.xs),
-        )
+        if (spent.countedNothing) {
+            // Nothing converted: the spending in its own currencies, and how many payments.
+            Column(Modifier.padding(top = ValoTheme.spacing.xs)) {
+                spent.notCounted.forEachIndexed { index, amount ->
+                    AmountText(
+                        amount = amount,
+                        style = if (index == 0) ValoTheme.typography.amountLg else ValoTheme.typography.amountMd,
+                        rolling = true,
+                    )
+                }
+            }
+            Caption(
+                pluralStringResource(
+                    R.plurals.home_spent_no_rate_count,
+                    spent.notCountedCount,
+                    spent.notCountedCount,
+                    spent.total.currency.code,
+                ),
+                Modifier.padding(top = ValoTheme.spacing.xs),
+            )
+        } else {
+            AmountText(
+                amount = spent.total,
+                modifier = Modifier.padding(top = ValoTheme.spacing.xs),
+                style = ValoTheme.typography.amountLg,
+                rolling = true,
+            )
+            Caption(
+                pluralStringResource(R.plurals.home_spent_count, spent.transactionCount, spent.transactionCount),
+                Modifier.padding(top = ValoTheme.spacing.xs),
+            )
+            NotCountedRow(spent.notCounted, Modifier.padding(top = ValoTheme.spacing.sm))
+        }
         if (spent.byChannel.isNotEmpty()) {
             MoneyBar(
                 segments = spent.byChannel.map { MoneyBarSegment(it.channel.moneyChannel, it.amount) },
@@ -329,13 +372,15 @@ internal fun OwedCard(owed: OwedSummary, modifier: Modifier = Modifier) {
             Caption(stringResource(R.string.home_owed_none))
             return@HomeCard
         }
-        AmountText(
-            amount = owed.total,
-            modifier = Modifier.padding(top = ValoTheme.spacing.xs),
+        Headline(
+            total = owed.total,
+            notCounted = owed.notCounted,
+            countedNothing = owed.countedNothing,
             style = ValoTheme.typography.amountLg,
+            modifier = Modifier.padding(top = ValoTheme.spacing.xs),
             color = ValoTheme.colors.money.owed,
-            rolling = true,
         )
+        if (!owed.countedNothing) NotCountedRow(owed.notCounted, Modifier.padding(top = ValoTheme.spacing.sm))
         val nearest = owed.nearestDue
         Column(
             modifier = Modifier.padding(top = ValoTheme.spacing.md),
@@ -369,7 +414,12 @@ private fun OwedRow(account: OwedAccount, highlighted: Boolean) {
             )
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
                 val outstanding = account.outstanding
-                if (outstanding != null) {
+                if (account.countedNothing) {
+                    // What it owes in the card's own currency: there is no rate to convert it.
+                    Column(horizontalAlignment = Alignment.End) {
+                        account.notCounted.forEach { AmountText(amount = it) }
+                    }
+                } else if (outstanding != null) {
                     AmountText(amount = outstanding)
                 } else {
                     Text(

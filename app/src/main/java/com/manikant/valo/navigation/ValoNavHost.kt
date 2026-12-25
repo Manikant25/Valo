@@ -74,6 +74,7 @@ internal fun ValoNavHost(appState: ValoAppState, startAtOnboarding: Boolean, mod
             onOpenCoverage = navController::navigateToHomeCoverage,
             onOpenMonthlyReview = navController::navigateToMonthlyReview,
             onBack = appState::navigateBack,
+            onOpenSettings = appState::navigateToSettings,
             developerEntry = developerEntry,
         )
         activitySection(onQuickAdd = { navController.navigate(QuickAddRoute) { launchSingleTop = true } })

@@ -47,7 +47,7 @@ internal class FakePreferences(initial: AppPreferences = AppPreferences()) : App
 
     override suspend fun setPrivacyMode(enabled: Boolean) = Unit
 
-    override suspend fun setDailyRates(enabled: Boolean) = Unit
+    override suspend fun setDailyRates(enabled: Boolean) = stored.update { it.copy(dailyRates = enabled) }
 
     override suspend fun setNumberingStyle(style: NumberingStyle?) = Unit
 

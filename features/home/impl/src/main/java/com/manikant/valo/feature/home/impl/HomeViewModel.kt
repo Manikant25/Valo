@@ -11,6 +11,7 @@ import com.manikant.valo.core.data.home.SafeToSpend
 import com.manikant.valo.core.data.home.SafeToSpendSource
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.datastore.ThemePreference
+import com.manikant.valo.core.datastore.dailyRates
 import com.manikant.valo.core.datastore.feedback.NumberReportStore
 import com.manikant.valo.core.datastore.theme
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,7 +29,28 @@ internal sealed interface HomeUiState {
     /** Nothing captured yet. */
     data object Empty : HomeUiState
 
-    data class Ready(val snapshot: HomeSnapshot, val safeToSpend: SafeToSpend) : HomeUiState
+    data class Ready(
+        val snapshot: HomeSnapshot,
+        val safeToSpend: SafeToSpend,
+        /** Daily exchange rates are on (T-12): amounts with no rate then lack one the rate file doesn't have. */
+        val dailyRatesOn: Boolean = false,
+    ) : HomeUiState {
+        /**
+         * The currencies some amount on Home has no exchange rate for, by code: left out of the
+         * totals and shown in their own currency (#243 QA-06, QA-29).
+         */
+        val currenciesWithoutRate: List<String>
+            get() {
+                val safe = when (safeToSpend) {
+                    is SafeToSpend.Available -> safeToSpend.notCounted
+                    is SafeToSpend.Incomplete -> safeToSpend.balances + safeToSpend.dues
+                    SafeToSpend.NotAvailableYet -> emptyList()
+                }
+                val amounts = snapshot.spent.notCounted + snapshot.owed.notCounted +
+                    snapshot.reallyYours.notCounted + snapshot.coverage.notConverted + safe
+                return amounts.map { it.currency.code }.distinct().sorted()
+            }
+    }
 }
 
 /**
@@ -48,7 +70,8 @@ internal class HomeViewModel(
     val state: StateFlow<HomeUiState> = combine(
         home.home,
         safeToSpend.safeToSpend.onStart { emit(SafeToSpend.NotAvailableYet) },
-    ) { snapshot, safe -> snapshot.toUiState(safe) }
+        preferences.dailyRates.onStart { emit(false) },
+    ) { snapshot, safe, dailyRates -> snapshot.toUiState(safe, dailyRates) }
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -73,8 +96,8 @@ internal class HomeViewModel(
     }
 }
 
-private fun HomeState.toUiState(safeToSpend: SafeToSpend): HomeUiState = when (this) {
+private fun HomeState.toUiState(safeToSpend: SafeToSpend, dailyRates: Boolean = false): HomeUiState = when (this) {
     HomeState.Loading -> HomeUiState.Loading
     HomeState.Empty -> HomeUiState.Empty
-    is HomeState.Ready -> HomeUiState.Ready(snapshot, safeToSpend)
+    is HomeState.Ready -> HomeUiState.Ready(snapshot, safeToSpend, dailyRates)
 }
