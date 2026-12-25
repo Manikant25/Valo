@@ -29,15 +29,22 @@ import kotlin.math.abs
  */
 internal class StatementMatcher(private val registry: InstrumentRegistry, private val config: LedgerConfig) {
 
-    /** Adds the lines of [statements] to [drafts]; returns the ids of rejected statements. */
+    /**
+     * Adds the lines of [statements] to [drafts]; returns the ids of rejected statements. A line
+     * two statements share (overlapping exports, or the CSV and the PDF of one month: line ids are
+     * content hashes) is one movement, so it attaches once, from the first statement by id.
+     */
     fun attach(statements: List<Statement>, drafts: MutableList<Draft>): List<String> {
         val rejected = mutableListOf<String>()
+        val attached = HashSet<String>()
         statements.sortedBy { it.id }.forEach { statement ->
             val instrument = instrumentOf(statement)
             if (!statement.balances || instrument == null) {
                 rejected += statement.id
             } else {
-                statement.lines.sortedWith(compareBy({ it.date }, { it.id })).forEach { line ->
+                statement.lines.filter {
+                    attached.add(it.id)
+                }.sortedWith(compareBy({ it.date }, { it.id })).forEach { line ->
                     val observation = observe(line, InstrumentMatch(instrument.id, instrument.type))
                     val closest = compareBy<Draft>(
                         { !sameReference(it.refNo, line.refNo) },

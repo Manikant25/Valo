@@ -1,5 +1,6 @@
 package com.manikant.valo.domain.ledger
 
+import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.model.CardCycle
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.InstrumentType
@@ -180,6 +181,40 @@ class ReconcilerTest {
     }
 
     @Test
+    fun `two statements that share lines import each shared line once`() {
+        // QA-05 (#243): overlapping exports used to crash the rebuild ("candidate ids must be unique").
+        val tea = line("tea", LocalDate(2026, 1, 10), 50_00, "KESTREL CAFE", null)
+        val rent = line("rent", LocalDate(2026, 1, 20), 9_000_00, "ZENORA RENT", null)
+        val fuel = line("fuel", LocalDate(2026, 2, 3), 1_500_00, "HIGHWAY FUELS", null)
+        val january = statement("jan", inr(20_000_00), listOf(tea, rent))
+        val overlapping = statement("jan-feb", inr(20_000_00), listOf(tea, rent, fuel))
+
+        val ledger = Reconciler(
+            InstrumentRegistry(regions = INDIA),
+        ).reconcile(emptyList(), listOf(january, overlapping))
+
+        assertTrue(ledger.rejectedStatements.isEmpty())
+        assertEquals(listOf(50_00L, 9_000_00L, 1_500_00L), ledger.transactions.map { it.amount.minor })
+        assertEquals(listOf("tea", "rent", "fuel"), ledger.sources.map { it.rawRef })
+    }
+
+    @Test
+    fun `the CSV and the PDF of the same month import once, whichever comes first`() {
+        val lines = listOf(
+            line("tea", LocalDate(2026, 1, 10), 50_00, "KESTREL CAFE", null),
+            line("rent", LocalDate(2026, 1, 20), 9_000_00, "ZENORA RENT", null),
+        )
+        val csv = statement("csv", inr(20_000_00), lines)
+        val pdf = statement("pdf", inr(20_000_00), lines)
+
+        listOf(listOf(csv, pdf), listOf(pdf, csv), listOf(csv, csv)).forEach { statements ->
+            val ledger = Reconciler(InstrumentRegistry(regions = INDIA)).reconcile(emptyList(), statements)
+            assertEquals(2, ledger.transactions.size)
+            assertEquals(2, ledger.sources.size)
+        }
+    }
+
+    @Test
     fun `an account statement line matches the payment its debit card made`() {
         val account = Msg("acct", "2026-01-02 09:00:00", 100_00, merchant = "ARJUN MEHTA")
         val card = Msg(
@@ -328,6 +363,17 @@ class ReconcilerTest {
         assertEquals(LinkType.TRANSFER_PAIR, ledger.links.single().linkType)
         assertEquals("i-8744", ledger.instruments.single { it.type == InstrumentType.UPI_LITE }.fundedBy)
     }
+
+    /** A Zenora account statement of debits [lines], from [opening]. */
+    private fun statement(id: String, opening: Money, lines: List<StatementLine>) = Statement(
+        id = id,
+        instrumentLast4 = "8744",
+        periodStart = lines.minOf { it.date },
+        periodEnd = lines.maxOf { it.date },
+        openingBalance = opening,
+        closingBalance = opening - Money(lines.sumOf { it.amount.minor }, opening.currency),
+        lines = lines,
+    )
 
     private fun line(id: String, date: LocalDate, paise: Long, description: String, ref: String?) =
         StatementLine(id, date, description, inr(paise), Direction.DEBIT, ref, balanceAfter = null)

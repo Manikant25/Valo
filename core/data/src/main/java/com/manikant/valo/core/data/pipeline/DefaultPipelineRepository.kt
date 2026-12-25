@@ -351,12 +351,29 @@ internal class DefaultPipelineRepository(
 
             is StatementRead.Read -> {
                 if (session.kind == SessionKind.EMPTY || session.kind == SessionKind.RESTORED) startRealSession()
-                session.addStatement(PendingStatement(file.name, read.statement, target))
-                holder.rebuild(session)
-                val summary = holder.state.value.statements.first { it.id == read.statement.id }
-                StatementImportOutcome.Imported(summary)
+                addStatement(PendingStatement(file.name, read.statement, target))
             }
         }
+    }
+
+    /**
+     * Rebuilds with [pending] added. A statement that makes the build fail is taken back before
+     * anything is stored, so it never breaks a later rebuild, and the import says it failed.
+     */
+    @Suppress("TooGenericExceptionCaught") // Any failure of the build means: not this statement.
+    private suspend fun addStatement(pending: PendingStatement): StatementImportOutcome {
+        val earlier = session.addStatement(pending)
+        val built = try {
+            holder.rebuildIf(session) { true }
+        } catch (e: CancellationException) {
+            session.undoStatement(pending, earlier)
+            throw e
+        } catch (e: RuntimeException) {
+            session.undoStatement(pending, earlier)
+            return StatementImportOutcome.Failed(ImportProblem.Other("ledger: ${e::class.simpleName}"))
+        }
+        val summary = checkNotNull(built).statements.first { it.id == pending.statement.id }
+        return StatementImportOutcome.Imported(summary)
     }
 
     override suspend fun decideInstrument(choice: InstrumentChoice) = change(ActivityKind.REBUILDING) {
