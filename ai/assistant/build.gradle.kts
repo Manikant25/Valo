@@ -11,6 +11,9 @@ dependencies {
     // The monthly review's facts, which MonthlyReviewWriter rewrites and grounds.
     api(projects.domain.review)
     api(libs.kotlinx.coroutines.core)
+    // Answers are Markdown (#274): parsed here, so grounding reads their plain text and the chat draws them.
+    implementation(libs.commonmark)
+    implementation(libs.commonmark.ext.gfm.tables)
 
     testImplementation(libs.kotlinx.coroutines.test)
 }

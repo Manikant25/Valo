@@ -30,6 +30,31 @@ class GroundingCheckerTest {
     }
 
     @Test
+    fun `formatted answers are checked on their words, table cells included (#274)`() {
+        val source = """{"total":"₹4,024","rows":[{"name":"rent","amount":"₹9,000"},""" +
+            """{"name":"food","amount":"₹2,100"}]}"""
+        assertTrue(check("You spent **₹4,024** this month.", source).grounded)
+        assertTrue(check("*About* `₹4,024` in all.", source).grounded)
+        val table = listOf(
+            "| Category | Spent |",
+            "|---|---:|",
+            "| Rent | **₹9,000** |",
+            "| Food | ₹2,100 |",
+        ).joinToString("\n")
+        assertTrue(check(table, source).grounded)
+        // A cell with a figure from nowhere is still caught, as written.
+        assertEquals(listOf("₹2,500".drop(1)), check(table.replace("₹2,100", "₹2,500"), source).ungrounded)
+    }
+
+    @Test
+    fun `a numbered list's markers are not figures, but its figures are checked`() {
+        val source = """{"a":"₹10","b":"₹20","c":"₹30","d":"₹40","e":"₹50"}"""
+        val list = (1..5).joinToString("\n") { "$it. Item ₹${it * 10}" }
+        assertTrue(check(list, source).grounded)
+        assertEquals(listOf("60"), check("$list\n6. Item ₹60", source).ungrounded)
+    }
+
+    @Test
     fun `a number from nowhere is named as written`() {
         assertEquals(listOf("1,30,000", "45"), check("About ₹1,30,000 over 45 payments.", result).ungrounded)
         assertEquals(listOf("3,000"), check("Roughly ₹3,000.", "3").ungrounded)
