@@ -142,6 +142,7 @@ object TestLedger {
         persona = "salaried",
         messageCount = 4,
         messagesByClass = mapOf("transaction" to 3, "otp" to 1),
+        // One of the five is a cash spend nothing reported.
         transactionCount = 5,
         instruments = listOf(TruthInstrument("sal-acc", InstrumentType.BANK_ACCOUNT, "1111", "Kestrel Bank")),
         cycleCount = 0,
@@ -162,6 +163,7 @@ object TestLedger {
                 zero, emptyMap(), inr(2_000), zero, inr(2_000), zero, emptyMap(), zero, emptyMap(),
             ),
         ),
+        reportedByMessages = 4,
     )
 
     val state = PipelineState(

@@ -76,6 +76,7 @@ private fun ComparisonSection(comparison: PersonaComparison, outcomes: Map<Messa
     Section(stringResource(R.string.debug_sources_truth, comparison.persona)) {
         CountRow(R.string.debug_sources_count_messages, comparison.messages)
         CountRow(R.string.debug_sources_count_transactions, comparison.transactions)
+        Field(stringResource(R.string.debug_sources_unreported), comparison.unreported.toString())
         CountRow(R.string.debug_sources_count_instruments, comparison.instruments)
         CountRow(R.string.debug_sources_count_cycles, comparison.cycles)
         CountRow(R.string.debug_sources_count_statements, comparison.statements)
