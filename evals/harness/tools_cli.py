@@ -23,11 +23,16 @@ merchant resolver and engines, with the India pack active.
   -> `grounded`, `ungrounded` (numbers no source gives), `runs`
 - `gate`: `text` -> `verdict` (pass | scam | out_of_scope) with `rule` or `topic`
 - `scam`: `text`, optional `from_phone` -> `rule` (null when no scam rule matches)
-- `ask`: `question`, optional `examples`, `snapshot` -> `gate` (pass | scam | out_of_scope); for a
+- `ask`: `question`, optional `examples`, `snapshot`, `history` ([{question, answer}], the chat so
+  far, oldest first, as the app passes it) -> `gate` (pass | scam | out_of_scope); for a
   question that passes, the app's tool loop on the model at `VALO_LLM_URL` (llama-server):
   `outcome` (answered | failed), `answer`, `grounding` (first_try | retried | template), `reason`,
   `runs` (each call as run, with its result), `wall_ms` and `turns` (per model turn: wall_ms,
   prefill and decode tokens, prompt_ms, constrained)
+- `ledger` -> `today`, `home_currency`, `ranges` (every named range as {start, end}, null when it
+  can't be worked out) and `rows`: every transaction as the tools read it (date, kind, direction,
+  category, payee, instrument, channel, amount_minor, home_minor, spent_minor: what it adds to the
+  Spent view). For benchmarks whose expected figures the tools can't express yet (#271).
 - `extract`: `text`, `sender`, `received_at` (ISO instant), optional `channel` (sms | notification)
   -> `result` (accepted | notice | needs_review | dropped | duplicate), `class`, `rule`, and
   `extraction` or `notice`, amounts as {minor, currency}, and `model_asked`. Templates only by

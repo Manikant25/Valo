@@ -12,6 +12,9 @@ question of the question set through the app's tool loop on llama-server, with t
 quantization the phone runs. The model is started here (greedy, fixed seed) unless --llm-url
 points at a running server.
 
+The real-life chat benchmark (#271: real questions, scored right / honest decline / silent wrong /
+error) has its own set and runner: `python -m evals.harness.real_life` (see that module).
+
 Questions with `tags` (the traveller's multi-currency questions, #202) are asked like the others
 but scored in a section of their own, "multi_currency", until they are stable: they stay out of the
 assistant section's metrics and its breakdowns, and their detail rows are `set: "multi_currency"`,
