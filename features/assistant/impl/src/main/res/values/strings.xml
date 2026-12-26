@@ -22,6 +22,8 @@
         <item quantity="other">Based on %d transactions</item>
     </plurals>
     <string name="assistant_coverage">%d%% of spending accounted for</string>
+    <!-- TalkBack, on a table in an answer (#274): its column names; each row is then read with them. -->
+    <string name="assistant_table_columns">Table with columns %1$s</string>
 
     <!-- K-01 chat history: past conversations, kept only on this phone. -->
     <string name="chat_history_title">Chats</string>
