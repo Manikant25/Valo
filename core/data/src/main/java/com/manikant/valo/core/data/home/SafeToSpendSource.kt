@@ -20,6 +20,10 @@ sealed interface SafeToSpend {
          * is lower than it could be, never higher.
          */
         val notCounted: List<Money> = emptyList(),
+        /** Kept back for the goals this pay period (#243 QA-16); `null` when nothing is. */
+        val goalSavings: Money? = null,
+        /** The user's safety buffer, never counted as spendable (#243 QA-16); `null` without one. */
+        val buffer: Money? = null,
     ) : SafeToSpend
 
     /**

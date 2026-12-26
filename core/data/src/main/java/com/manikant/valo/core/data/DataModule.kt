@@ -28,6 +28,7 @@ import com.manikant.valo.core.data.home.DefaultHomeRepository
 import com.manikant.valo.core.data.home.EngineSafeToSpendSource
 import com.manikant.valo.core.data.home.HomeRepository
 import com.manikant.valo.core.data.home.SafeToSpendSource
+import com.manikant.valo.core.data.home.SetAsideSource
 import com.manikant.valo.core.data.llm.AssetExtractionPrompts
 import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.ExtractionPromptSource
@@ -284,8 +285,15 @@ val dataModule = module {
         )
     }
     single<SafeToSpendSource> {
-        EngineSafeToSpendSource(pipeline = get(), clock = Clock.System, workDispatcher = Dispatchers.Default)
+        EngineSafeToSpendSource(
+            pipeline = get(),
+            clock = Clock.System,
+            workDispatcher = Dispatchers.Default,
+            setAsides = get(),
+        )
     }
+    // The goals' savings and the safety buffer, kept back from safe-to-spend on Home and in the chat.
+    single<SetAsideSource> { SetAsideSource.of(plan = get(), profile = get()) }
     // One store for Plan and the chat's goals.
     single<PlanStore> {
         val provider = get<ValoDatabaseProvider>()
@@ -299,6 +307,7 @@ val dataModule = module {
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
             workDispatcher = Dispatchers.Default,
             moneyMonth = get<UserProfileRepository>().profile.map { it.effectiveMoneyMonth },
+            safetyBuffer = get<UserProfileRepository>().profile.map { it.safetyBuffer },
         )
     }
     // One gate for the chat and K-03 scam check, made again only when the packs change.
@@ -326,6 +335,7 @@ val dataModule = module {
             regions = get(),
             log = ChatFailureLog.LOGCAT,
             warmScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            setAsides = get(),
         ).also { runtime -> androidContext().registerComponentCallbacks(AssistantMemoryTrim(runtime)) }
     }
     single<MonthlyReviewRepository> {

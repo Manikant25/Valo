@@ -157,6 +157,17 @@ private fun SafeToSpendSection(safeToSpend: SafeToSpend, home: String) {
             is SafeToSpend.Available -> {
                 AmountText(amount = safeToSpend.today, style = ValoTheme.typography.displayAmount, rolling = true)
                 safeToSpend.payday?.let { Caption(stringResource(R.string.home_safe_until_payday, dayAndMonth(it))) }
+                // Kept back from the number (#243 QA-16): the goals' savings and the O-11 safety buffer.
+                NotCountedRow(
+                    listOfNotNull(safeToSpend.goalSavings),
+                    label = stringResource(R.string.home_safe_goal_savings),
+                    tag = SAFE_GOAL_SAVINGS_TAG,
+                )
+                NotCountedRow(
+                    listOfNotNull(safeToSpend.buffer),
+                    label = stringResource(R.string.home_safe_buffer),
+                    tag = SAFE_BUFFER_TAG,
+                )
                 if (safeToSpend.notCounted.isNotEmpty()) {
                     NotCountedRow(safeToSpend.notCounted)
                     Caption(stringResource(R.string.home_safe_partial))
@@ -478,6 +489,8 @@ private val CATEGORY_METER = 4.dp
 internal const val REALLY_YOURS_TAG = "home-really-yours"
 internal const val CATEGORIES_SHARE_TAG = "home-categories-share"
 internal const val SAFE_TO_SPEND_TAG = "home-safe-to-spend"
+internal const val SAFE_GOAL_SAVINGS_TAG = "home-safe-goal-savings"
+internal const val SAFE_BUFFER_TAG = "home-safe-buffer"
 internal const val SPENT_TAG = "home-spent"
 internal const val COVERAGE_TAG = "home-coverage"
 internal const val CATEGORIES_TAG = "home-categories"
