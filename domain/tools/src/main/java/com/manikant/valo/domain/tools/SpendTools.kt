@@ -54,6 +54,8 @@ internal class SpendTools(private val ledger: ToolLedger, private val scope: Too
         put("total", text.money(view.total))
         put("transaction_count", view.transactionCount)
         notConverted(NOT_CONVERTED, view.notConverted, text)
+        // Refunds of purchases before the range lower its total, even below zero (#243 QA-07).
+        view.earlierRefunds?.let { put(EARLIER_REFUNDS, text.money(it)) }
         if (groupBy != null) breakdown(groupBy.wire, breakdown(filtered, range, groupBy))
     }
 
@@ -190,6 +192,9 @@ internal class SpendTools(private val ledger: ToolLedger, private val scope: Too
     private companion object {
         const val UNKNOWN = "unknown"
         const val NOT_CONVERTED = "not_converted"
+
+        /** Refunds in a spend total whose purchases came before its range (#243 QA-07). */
+        const val EARLIER_REFUNDS = "refunds_of_earlier_purchases"
         const val CUT_GOAL_NOTE = "Goal dates aren't tracked yet; the monthly saving is what this cut adds to it."
     }
 }

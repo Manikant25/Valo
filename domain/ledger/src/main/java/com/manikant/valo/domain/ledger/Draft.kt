@@ -57,7 +57,11 @@ internal class Draft(val id: String, first: Observation) {
 
     /** The most specific hint any source gave: "bill payment" beats "purchase". */
     val kindHint: TxnKind
-        get() = observations.map { it.kindHint }.firstOrNull { it !in GENERIC_KINDS } ?: observations.first().kindHint
+        get() = hintSource.kindHint
+
+    /** The source [kindHint] comes from. */
+    private val hintSource: Observation
+        get() = observations.firstOrNull { it.kindHint !in GENERIC_KINDS } ?: observations.first()
 
     fun add(observation: Observation) {
         observations += observation
@@ -80,6 +84,7 @@ internal class Draft(val id: String, first: Observation) {
         refNo = refNo,
         counterparties = counterparties,
         kindHint = kindHint,
+        hintByModel = hintSource.parsedBy == ParsedBy.LLM,
     )
 
     fun toTransaction(kind: TxnKind) = Transaction(

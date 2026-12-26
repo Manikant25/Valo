@@ -51,6 +51,12 @@ data class SpentSummary(
     val notCounted: List<Money> = emptyList(),
     /** Spends and refunds in [notCounted]. */
     val notCountedCount: Int = 0,
+    /**
+     * Refunds in [total] for purchases made before [HomeSnapshot.period] (or never seen), as a
+     * positive amount: Home says so, so a total they push below zero isn't a bare negative
+     * (#243 QA-07). `null` when there are none.
+     */
+    val earlierRefunds: Money? = null,
 ) {
     /** Nothing could be converted: [total] is no measure of the spending, [notCounted] is. */
     val countedNothing: Boolean get() = transactionCount == 0 && notCounted.isNotEmpty()

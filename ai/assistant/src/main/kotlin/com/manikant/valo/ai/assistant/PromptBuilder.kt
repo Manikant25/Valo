@@ -5,6 +5,8 @@ import com.manikant.valo.domain.tools.ToolOutcome
 import com.manikant.valo.domain.tools.ToolSchemas
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 
 /** One earlier exchange in the chat: the question and the answer Valo gave. */
 data class ChatTurn(val question: String, val answer: String)
@@ -104,10 +106,13 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
      * What the answer's words must give: the result's [HEADLINES] keys it has. Null for any other
      * tool, and for a result that is `unavailable` (its message is the answer), unless it lists
      * amounts with no exchange rate: those are said too. `compare_periods` has a headline only
-     * when amounts were left out; otherwise its card leads.
+     * when amounts were left out; otherwise its card leads. Refunds of earlier purchases are asked
+     * for only when they took the total below zero; otherwise the card shows them.
      */
     private fun headline(outcome: ToolOutcome.Done): String? {
-        val keys = HEADLINES[outcome.call.name].orEmpty().filter { it in outcome.json }
+        val negative = outcome.json[TOTAL]?.jsonPrimitive?.contentOrNull?.trimStart()?.startsWith("-") == true
+        val keys = HEADLINES[outcome.call.name].orEmpty()
+            .filter { it in outcome.json && (it != EARLIER_REFUNDS || negative) }
         val leftOut = keys.any { it.startsWith(NOT_CONVERTED) }
         if (outcome.call.name == ToolSchemas.COMPARE_PERIODS && !leftOut) return null
         return keys.takeIf { it.isNotEmpty() }?.joinToString(" and ")
@@ -198,7 +203,9 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
             ToolSchemas.GET_UPCOMING_DUES to listOf("open_total", NOT_CONVERTED),
             // With categories named in words, the model would list them and skip the total (#171).
             // What a total left out for want of a rate is said beside it, never dropped (#243 QA-06).
-            ToolSchemas.GET_TOTAL_SPEND to listOf("total", "total_in_currency", NOT_CONVERTED),
+            // Refunds of earlier purchases are said too: they can take a total below zero (#243 QA-07).
+            ToolSchemas.GET_TOTAL_SPEND to
+                listOf(TOTAL, "total_in_currency", NOT_CONVERTED, EARLIER_REFUNDS),
             ToolSchemas.COMPARE_PERIODS to listOf("change", "not_converted_a", "not_converted_b"),
             // The cost type the question named, not every cost's total (#234).
             ToolSchemas.GET_AVOIDABLE_COSTS to listOf("asked_total"),
@@ -208,6 +215,11 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
 
         /** The results' key for amounts with no exchange rate (`:domain:tools` ToolExecutor). */
         private const val NOT_CONVERTED = "not_converted"
+
+        private const val TOTAL = "total"
+
+        /** Refunds in a spend total whose purchases came before its range (`:domain:tools` SpendTools). */
+        private const val EARLIER_REFUNDS = "refunds_of_earlier_purchases"
 
         private val RULES = listOf(
             """For a money question, reply with one tool call: {"tool": name, "args": {...}}. Then answer """ +

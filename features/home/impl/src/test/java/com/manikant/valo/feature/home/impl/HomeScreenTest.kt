@@ -17,6 +17,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.manikant.valo.core.common.feedback.NumberProblem
 import com.manikant.valo.core.common.feedback.ReportSubject
+import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.home.SafeToSpend
 import com.manikant.valo.core.datastore.ThemePreference
 import com.manikant.valo.core.designsystem.component.LocalPrivacyMode
@@ -260,6 +262,25 @@ class HomeScreenTest {
 
         compose.onAllNodesWithTag(NO_RATE_BANNER_TAG).assertCountEquals(0)
         compose.onAllNodesWithTag(NOT_COUNTED_TAG).assertCountEquals(0)
+    }
+
+    @Test
+    fun refundsOfEarlierPurchasesAreSaidBesideSpent() {
+        // #243 QA-07: a refund of last month's purchase can take Spent below zero; Home says why.
+        val refund = Money.ofMajor(375, Currency.INR)
+        val snapshot = HomePreviewData.snapshot.let {
+            it.copy(spent = it.spent.copy(total = -refund, earlierRefunds = refund))
+        }
+        show(HomeUiState.Ready(snapshot, HomePreviewData.safeToSpendAvailable))
+
+        compose.onNodeWithTag(EARLIER_REFUNDS_TAG).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Includes refunds of earlier purchases").assertIsDisplayed()
+    }
+
+    @Test
+    fun noEarlierRefundsLineWithoutThem() {
+        show(HomeUiState.Ready(HomePreviewData.snapshot, HomePreviewData.safeToSpendAvailable))
+        compose.onAllNodesWithTag(EARLIER_REFUNDS_TAG).assertCountEquals(0)
     }
 
     @Test

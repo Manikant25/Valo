@@ -10,6 +10,7 @@ import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.core.model.TxnKind
+import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.time.Instant
@@ -37,6 +38,7 @@ class StatementCurrencyTest {
         links = emptyList(),
         cycles = emptyList(),
         homeCurrency = Currency.EUR,
+        zone = TimeZone.UTC,
     )
 
     @Test

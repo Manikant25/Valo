@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.data.home.SpentSummary
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.ui.money.AmountText
 
@@ -62,12 +63,13 @@ internal fun NotCountedRow(
     amounts: List<Money>,
     modifier: Modifier = Modifier,
     label: String = stringResource(R.string.home_not_counted),
+    tag: String = NOT_COUNTED_TAG,
 ) {
     if (amounts.isEmpty()) return
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .testTag(NOT_COUNTED_TAG)
+            .testTag(tag)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.Top,
     ) {
@@ -81,4 +83,16 @@ internal fun NotCountedRow(
     }
 }
 
+/** Refunds of earlier purchases can take Spent below zero: said, never a bare negative (#243 QA-07). */
+@Composable
+internal fun EarlierRefundsRow(spent: SpentSummary) {
+    NotCountedRow(
+        listOfNotNull(spent.earlierRefunds),
+        Modifier.padding(top = ValoTheme.spacing.sm),
+        label = stringResource(R.string.home_spent_earlier_refunds),
+        tag = EARLIER_REFUNDS_TAG,
+    )
+}
+
 internal const val NOT_COUNTED_TAG = "home-not-counted"
+internal const val EARLIER_REFUNDS_TAG = "home-spent-earlier-refunds"
