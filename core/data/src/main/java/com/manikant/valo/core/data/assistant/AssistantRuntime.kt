@@ -12,6 +12,7 @@ import com.manikant.valo.ai.assistant.TermSource
 import com.manikant.valo.ai.assistant.ToolLedgerSource
 import com.manikant.valo.ai.llm.LlmEngine
 import com.manikant.valo.core.common.money.NumberingStyle
+import com.manikant.valo.core.data.home.SetAsideSource
 import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.LiteReason
 import com.manikant.valo.core.data.llm.ModelStatus
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -105,6 +107,8 @@ internal class OnDeviceAssistantRuntime(
     private val safety: SafetySource = SafetySource.CORE,
     /** The goals set up in Plan, which `get_goal_status` and the money snapshot read. */
     private val goals: GoalSource = GoalSource.NONE,
+    /** The goals' savings and the safety buffer `get_safe_to_spend` keeps back (#243 QA-16). */
+    private val setAsides: SetAsideSource = SetAsideSource.NONE,
 ) : AssistantRuntime {
 
     override val status: Flow<AssistantStatus> = host.status.map { it.toAssistantStatus() }.distinctUntilChanged()
@@ -203,6 +207,7 @@ internal class OnDeviceAssistantRuntime(
             owedAnchors = state.owedAnchors,
             goals = goals.goals(),
             merchantAliases = state.ledger.merchantAliases,
+            setAsides = setAsides.setAsides().first(),
         )
     }
 }

@@ -6,6 +6,7 @@ import com.manikant.valo.domain.engines.BalanceAnchor
 import com.manikant.valo.domain.engines.LedgerSnapshot
 import com.manikant.valo.domain.engines.Payday
 import com.manikant.valo.domain.engines.PaydayDetector
+import com.manikant.valo.domain.engines.SetAsides
 import kotlinx.datetime.LocalDate
 
 /**
@@ -29,4 +30,6 @@ data class ToolLedger(
     val names: Map<String, String> = emptyMap(),
     /** Former merchant ids → the id now ([AssistantLedger.Resolved.merchantAliases]). */
     val merchantAliases: Map<String, String> = emptyMap(),
+    /** The goals' savings and the safety buffer safe-to-spend keeps back (#243 QA-16). */
+    val setAsides: SetAsides = SetAsides.NONE,
 )

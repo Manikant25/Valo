@@ -32,6 +32,7 @@ import com.manikant.valo.core.ui.share.SHARE_CHART_NAMES_TAG
 import com.manikant.valo.feature.home.impl.coverage.COVERAGE_SCREEN_TAG
 import com.manikant.valo.feature.home.impl.coverage.CoverageScreen
 import com.manikant.valo.feature.home.impl.coverage.CoverageUiState
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -281,6 +282,31 @@ class HomeScreenTest {
     fun noEarlierRefundsLineWithoutThem() {
         show(HomeUiState.Ready(HomePreviewData.snapshot, HomePreviewData.safeToSpendAvailable))
         compose.onAllNodesWithTag(EARLIER_REFUNDS_TAG).assertCountEquals(0)
+    }
+
+    @Test
+    fun safeToSpendSaysWhatItKeptBack() {
+        // #243 QA-16: the goals' savings and the safety buffer are named beside the number.
+        val kept = SafeToSpend.Available(
+            today = Money.ofMajor(1_200, Currency.INR),
+            payday = LocalDate(2026, 12, 31),
+            goalSavings = Money.ofMajor(10_000, Currency.INR),
+            buffer = Money.ofMajor(20_000, Currency.INR),
+        )
+        show(HomeUiState.Ready(HomePreviewData.snapshot, kept))
+
+        // The safe-to-spend section reads as one node; its rows are inside it.
+        compose.onNodeWithTag(SAFE_GOAL_SAVINGS_TAG, useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(SAFE_BUFFER_TAG, useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Kept for goals", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Safety buffer", substring = true).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun safeToSpendWithoutSetAsidesShowsNoSuchRows() {
+        show(HomeUiState.Ready(HomePreviewData.snapshot, HomePreviewData.safeToSpendAvailable))
+        compose.onAllNodesWithTag(SAFE_GOAL_SAVINGS_TAG, useUnmergedTree = true).assertCountEquals(0)
+        compose.onAllNodesWithTag(SAFE_BUFFER_TAG, useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test

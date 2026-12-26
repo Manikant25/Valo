@@ -4,9 +4,12 @@ import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.home.EngineSafeToSpendSource
 import com.manikant.valo.core.data.home.SafeToSpend
+import com.manikant.valo.core.data.home.SetAsideSource
 import com.manikant.valo.core.data.pipeline.DefaultPipelineRepository
+import com.manikant.valo.domain.engines.SetAsides
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -66,6 +69,22 @@ class SafeToSpendSourceTest {
             SafeToSpend.Available(today = Money.ofMajor(36_123, Currency.INR), payday = LocalDate(2026, 12, 31)),
             source(pipeline).safeToSpend.first(),
         )
+    }
+
+    @Test
+    fun `Home keeps back the safety buffer and says so (QA-16)`() = runTest {
+        val pipeline = pipeline()
+        pipeline.loadPersona("salaried")
+        runCurrent()
+        val buffer = Money.ofMajor(20_000, Currency.INR)
+        val kept = SetAsideSource { flowOf(SetAsides(buffer = buffer)) }
+
+        val safe = EngineSafeToSpendSource(pipeline, clock, StandardTestDispatcher(testScheduler), kept)
+            .safeToSpend.first() as SafeToSpend.Available
+        // ₹20,000 over the 20 days to payday is ₹1,000 a day less.
+        assertEquals(Money.ofMajor(35_123, Currency.INR), safe.today)
+        assertEquals(buffer, safe.buffer)
+        assertEquals(null, safe.goalSavings)
     }
 
     @Test
