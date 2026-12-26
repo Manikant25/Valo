@@ -109,6 +109,9 @@ internal sealed interface ResultCard {
         val otherBills: Shown,
         val shortfall: Shown?,
         val someBalancesUnknown: Boolean,
+        /** Kept back for the goals this pay period, and the safety buffer (#243 QA-16); `null` when none. */
+        val goalSavings: Shown? = null,
+        val buffer: Shown? = null,
     ) : ResultCard
 
     /**

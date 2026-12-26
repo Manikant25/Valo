@@ -142,7 +142,8 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
         put("not_converted", text.notConverted(leftOut))
     }
 
-    private fun safe(): SafeToSpend = SafeToSpendEngine(snapshot).today(today, ledger.payday, ledger.balanceAnchors)
+    private fun safe(): SafeToSpend =
+        SafeToSpendEngine(snapshot).today(today, ledger.payday, ledger.balanceAnchors, ledger.setAsides)
 
     private fun safeUnavailable(result: SafeToSpend.Unavailable): JsonObject = when (result.reason) {
         SafeToSpend.Reason.NO_PAYDAY -> unavailable("no_payday", "No regular payday has been found yet.")
@@ -157,6 +158,9 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
         put("held", text.money(result.held))
         put("card_bills", text.money(result.cardBillsTotal))
         put("other_bills", text.money(result.billsTotal))
+        // What the user keeps back: their goals' savings this pay period and the safety buffer (#243 QA-16).
+        if (!result.goalSavings.isZero) put("goal_savings", text.money(result.goalSavings))
+        if (!result.buffer.isZero) put("safety_buffer", text.money(result.buffer))
         result.shortfall?.let { put("shortfall", text.money(it)) }
         if (!result.complete) put("some_balances_unknown", true)
         // Balances with no rate: left out, so the number is low, never high.

@@ -83,6 +83,8 @@ internal object MoneyCards {
             otherBills = Shown(json.cardText("other_bills").orEmpty(), currency),
             shortfall = json.cardText("shortfall")?.let { Shown(it, currency) },
             someBalancesUnknown = json.cardFlag("some_balances_unknown"),
+            goalSavings = json.cardText("goal_savings")?.let { Shown(it, currency) },
+            buffer = json.cardText("safety_buffer")?.let { Shown(it, currency) },
         )
     }
 

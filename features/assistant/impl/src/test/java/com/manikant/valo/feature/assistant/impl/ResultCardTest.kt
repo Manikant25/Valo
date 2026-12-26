@@ -73,6 +73,22 @@ class ResultCardTest {
     }
 
     @Test
+    fun `safe to spend names what it kept back for goals and the buffer (#243 QA-16)`() {
+        val kept = done(
+            "get_safe_to_spend",
+            """{"currency": "INR", "per_day": "₹1,200", "available_until_payday": "₹24,000", "days_left": 20,
+               "payday": "31 Dec 2026", "held": "₹60,000", "card_bills": "₹4,000", "other_bills": "₹2,000",
+               "goal_savings": "₹10,000", "safety_buffer": "₹20,000"}""",
+        )
+        val card = ResultCard.of(listOf(kept)) as ResultCard.SafeToSpend
+        assertEquals("₹10,000", card.goalSavings?.text)
+        assertEquals("₹20,000", card.buffer?.text)
+        val plain = ResultCard.of(listOf(CardFixtures.safe)) as ResultCard.SafeToSpend
+        assertNull(plain.goalSavings)
+        assertNull(plain.buffer)
+    }
+
+    @Test
     fun `channels get the money map's channels, and a filtered total says so`() {
         val run = done(
             "get_total_spend",
