@@ -83,7 +83,7 @@ class InstrumentRegistry(
                 !notCash.containsMatchIn(MessageHints.instrumentText(message.body, extraction.merchant)) ->
                 provided(InstrumentType.CASH, InstrumentNames.CASH)
 
-            last4 != null -> numbered(
+            last4 != null -> NumberedKeys.namedAmong(last4, instruments, message, extraction, regions) ?: numbered(
                 last4,
                 InstrumentNames.numberedType(cue),
                 regions.senderCode(message.sender),
@@ -111,27 +111,42 @@ class InstrumentRegistry(
      * The account or card ending in [last4], discovered as [type] if new. Also used for card
      * statements, whose cycles name the card by its last-4 digits.
      *
+     * The same last 4 digits at two banks, or on an account and a credit card, are two instruments
+     * (#243 QA-14, [NumberedKeys]): the first keeps the plain id (`i-1234`), so ids stored before
+     * stay valid; another gets the issuer, then the kind, added to it (`i-1234-zenbnk`).
+     *
      * A message that names no type ([typeStated] false) discovers an account, but only as a guess:
      * the first message that calls it a card makes it one, whichever comes first. So the type
      * doesn't depend on which alert is read first (a template's or the model's), and a credit
      * card's first alert without a type cue can't turn it into an account whose "balance" is the
-     * card's available limit. A confirmed instrument keeps the type the user gave it.
+     * card's available limit. A confirmed instrument keeps the type the user gave it. One first
+     * seen without a sender code (an app's notification) takes its issuer from the bank's SMS.
      */
     fun numbered(last4: String, type: InstrumentType, issuer: String? = null, typeStated: Boolean = true): Instrument {
-        val known = byId.values.firstOrNull { it.last4 == last4 }
+        val named = InstrumentNames.numbered(last4, type, issuer, issuer?.let(regions::bankName))
+        val merged = choices.all.filter { it.mergedInto != null }.map { it.instrument }
+        val sameDigits = NumberedKeys.withDigits(last4, byId.values + merged)
+        val known = NumberedKeys.pick(sameDigits, issuer, named.issuer, type, typeStated) { it in guessed }
+        val refined = known?.takeIf { it.id in byId }?.let {
+            NumberedKeys.refined(it, type, issuer, typeStated, it.id in guessed, guessed[it.id], regions)
+        }
+        val freeId = NumberedKeys.freeId(last4, issuer, type, taken = byId.keys + sameDigits.map { it.id })
         return when {
-            known == null -> add(InstrumentNames.numbered(last4, type, issuer, issuer?.let(regions::bankName))).also {
+            known == null -> add(named.copy(id = freeId)).also {
                 if (!typeStated && !it.confirmedByUser) guessed[it.id] = issuer
             }
 
-            typeStated && type in CARD_TYPES && known.id in guessed -> {
-                val code = issuer ?: guessed[known.id]
-                guessed.remove(known.id)
-                val named = InstrumentNames.numbered(last4, type, code, code?.let(regions::bankName))
-                known.copy(type = named.type, issuer = named.issuer, label = named.label).also { byId[known.id] = it }
-            }
+            // Merged away: its id stands for the instrument it was merged into.
+            known.id !in byId -> add(known)
 
-            else -> known
+            else -> (refined ?: known).also {
+                byId[it.id] = it
+                when {
+                    it.id !in guessed || refined == null -> Unit
+                    it.type != known.type -> guessed.remove(it.id)
+                    issuer != null -> guessed[it.id] = issuer
+                }
+            }
         }
     }
 
@@ -204,8 +219,6 @@ class InstrumentRegistry(
 /** The numbered types a message can name; any other cue (or none) leaves a last-4 a guessed account. */
 private val STATED_NUMBERED_TYPES =
     setOf(InstrumentType.BANK_ACCOUNT, InstrumentType.CREDIT_CARD, InstrumentType.DEBIT_CARD)
-
-private val CARD_TYPES = setOf(InstrumentType.CREDIT_CARD, InstrumentType.DEBIT_CARD)
 
 /** Words in a quick-add that say it wasn't paid in cash, in any region; the packs add their rails' names. */
 private val NOT_CASH_WORDS = listOf("card", "cc", "dc", "bnpl", "paylater", "bank", "online", "transfer", "wallet")

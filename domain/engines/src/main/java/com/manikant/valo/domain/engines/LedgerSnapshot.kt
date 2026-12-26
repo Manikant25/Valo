@@ -3,10 +3,12 @@ package com.manikant.valo.domain.engines
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.model.CardCycle
+import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.LinkType
 import com.manikant.valo.core.model.Transaction
+import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.core.model.TxnLink
 import com.manikant.valo.core.model.fx.FxConverter
 import com.manikant.valo.core.model.fx.FxRateSource
@@ -55,6 +57,23 @@ data class LedgerSnapshot(
     /** Transfer leg → the other leg. */
     internal val otherLeg: Map<String, String> = links.filter { it.linkType == LinkType.TRANSFER_PAIR }
         .flatMap { listOf(it.fromId to it.toId, it.toId to it.fromId) }.toMap()
+
+    /**
+     * An account's bill payment whose card-side credit was never captured → the card or BNPL
+     * account it paid: the one whose statement cycle the ledger matched it to (#243 QA-13). A
+     * paired payment isn't here; its card-side credit already says it.
+     */
+    internal val paidFromAccount: Map<String, String> = run {
+        val cycleCards = cycles.associate { "cycle:${it.instrumentId}:${it.statementDate}" to it.instrumentId }
+        links.filter { it.linkType == LinkType.BILL_PAYMENT_FOR_CYCLE && it.fromId !in paired }
+            .mapNotNull { link ->
+                val card = cycleCards[link.toId] ?: return@mapNotNull null
+                val payment = transactionsById[link.fromId] ?: return@mapNotNull null
+                val fromAccount = payment.direction == Direction.DEBIT && !isLiability(payment.instrumentId)
+                if (fromAccount && payment.kind == TxnKind.CARD_BILL_PAYMENT) payment.id to card else null
+            }
+            .toMap()
+    }
 
     fun instrument(id: String): Instrument? = instrumentsById[id]
 
