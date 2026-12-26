@@ -42,6 +42,13 @@ data class QuestionPeriod(
     val isEmpty: Boolean get() = periods.isEmpty()
 
     /**
+     * Whether the prompt should say the period: one the range names can't say, or one carried
+     * from an earlier question. The model writes a named range itself, and the tools apply it
+     * either way; an extra line on those questions only changed how answers were worded.
+     */
+    val needsLine: Boolean get() = carried || periods.any { it.spec !is RangeSpec.Named }
+
+    /**
      * [call] with its range from the question. A tool that looks back over a range takes the
      * period; `compare_periods` takes two. A compare call for a question with one period and no
      * comparison becomes a total over that period (the phone's "how much in the last 6 months"

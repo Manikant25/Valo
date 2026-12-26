@@ -93,6 +93,13 @@ class PromptBuilderTest {
                 ),
         )
         assertFalse(builder.question("what do I owe?", TurnContext(today)).contains("Resolved period"))
+        val named = parser.parse("what did I spend last month")
+        assertFalse(
+            builder.question(
+                "what did I spend last month",
+                TurnContext(today, period = named),
+            ).contains("Resolved period"),
+        )
     }
 
     @Test

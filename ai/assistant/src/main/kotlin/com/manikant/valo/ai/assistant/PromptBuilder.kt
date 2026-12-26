@@ -160,8 +160,9 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
             appendLine("Resolved terms:")
             context.terms.terms.forEach { appendLine("- ${it.phrase.lowercase()} = ${it.filterJson()}") }
         }
-        if (!context.period.isEmpty) {
-            // One line, only when the question names a period: the tools use it whatever range is written.
+        if (context.period.needsLine) {
+            // One line, only for a period the range names can't say or one carried from earlier:
+            // the tools use it whatever range is written. A named range ("last month") needs none.
             val from = if (context.period.carried) ", from earlier in this chat" else ""
             appendLine(
                 "Resolved period (the tools use it$from): ${context.period.periods.joinToString(" vs ") {
