@@ -1,6 +1,7 @@
 package com.manikant.valo.core.data.pipeline
 
 import com.manikant.valo.core.data.fixture.FixtureFiles
+import com.manikant.valo.core.data.fixture.PersonaCut
 import com.manikant.valo.core.data.fixture.PersonaFixtureReader
 import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.ModelRunOutcome
@@ -45,6 +46,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -99,6 +102,11 @@ internal class DefaultPipelineRepository(
      * a fixed one in tests. Generator personas keep India's.
      */
     private val zones: TimeZoneSource = TimeZoneSource.UTC,
+    /**
+     * The device's clock: a generator persona is loaded up to now, the device's today (QA-42).
+     * `null` loads every persona's whole year, as the tests that check it against its truth do.
+     */
+    private val clock: Clock? = null,
 ) : PipelineRepository {
 
     private val fixtures = PersonaFixtureReader(fixtureFiles, fixtureRegions)
@@ -302,7 +310,7 @@ internal class DefaultPipelineRepository(
         change(ActivityKind.LOADING_PERSONA) {
             // Real messages waiting for the model are gone with the real session.
             modelWorkScheduler.cancel()
-            val fixture = fixtures.read(persona)
+            val fixture = fixtures.read(persona, personaCut())
             store.clearAll()
             store.saveLedgerInputs(listOf(LedgerInputJson.fixtureMarker))
             restoredFixture = false
@@ -536,6 +544,11 @@ internal class DefaultPipelineRepository(
             // What the stored ledger holds that the inputs no longer reproduce stays (#191).
             session.carry(store.loadLedger())
         }
+    }
+
+    /** Now and today on the device, where a persona load stops; `null` without a [clock]. */
+    private fun personaCut(): PersonaCut? = clock?.now()?.let { now ->
+        PersonaCut(now, now.toLocalDateTime(zones.zone()).date)
     }
 
     private companion object {
