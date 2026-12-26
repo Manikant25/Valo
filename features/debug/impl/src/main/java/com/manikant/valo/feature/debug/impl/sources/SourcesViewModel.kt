@@ -25,7 +25,10 @@ internal data class CountCheck(val ours: Int, val truth: Int) {
 internal data class PersonaComparison(
     val persona: String,
     val messages: CountCheck,
+    /** Against what a message or an imported statement reported: what the app could capture. */
     val transactions: CountCheck,
+    /** Cash, UPI Lite and wallet spends nothing reported: in the truth only, never a mismatch (QA-69). */
+    val unreported: Int,
     val instruments: CountCheck,
     val cycles: CountCheck,
     val statements: CountCheck,
@@ -120,10 +123,12 @@ private fun PipelineState.toUiState(
 
 private fun PipelineState.comparison(): PersonaComparison? {
     val truth = fixture ?: return null
+    val withStatements = statements.isNotEmpty()
     return PersonaComparison(
         persona = truth.persona,
         messages = CountCheck(messages.size, truth.messageCount),
-        transactions = CountCheck(ledger.transactions.size, truth.transactionCount),
+        transactions = CountCheck(ledger.transactions.size, truth.reportedTransactions(withStatements)),
+        unreported = truth.unreportedTransactions(withStatements),
         instruments = CountCheck(ledger.instruments.size, truth.instruments.size),
         cycles = CountCheck(ledger.cycles.size, truth.cycleCount),
         statements = CountCheck(statements.size, truth.statementCount),
