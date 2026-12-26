@@ -163,6 +163,16 @@ class PipelineRepositoryTest {
     }
 
     @Test
+    fun `a persona replaces the ledger only, never everything (QA-43)`() = runTest {
+        val repository = repository()
+
+        repository.loadPersona("student", withStatements = false)
+
+        assertEquals(1, store.ledgerClears)
+        assertEquals(0, store.clears)
+    }
+
+    @Test
     fun `a new load replaces the last one`() = runTest {
         val repository = repository()
         repository.loadPersona("salaried")

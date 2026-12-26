@@ -311,7 +311,8 @@ internal class DefaultPipelineRepository(
             // Real messages waiting for the model are gone with the real session.
             modelWorkScheduler.cancel()
             val fixture = fixtures.read(persona, personaCut())
-            store.clearAll()
+            // The ledger only: the user's goals, budgets, chats and profile stay (QA-43).
+            store.clearLedger()
             store.saveLedgerInputs(listOf(LedgerInputJson.fixtureMarker))
             restoredFixture = false
             val rules = if (withMerchantCorrections) fixture.merchantRules else emptyList()
@@ -525,7 +526,7 @@ internal class DefaultPipelineRepository(
         if (session.kind == SessionKind.REAL) return
         val leavingFixture = session.kind == SessionKind.FIXTURE || restoredFixture
         if (leavingFixture) {
-            store.clearAll()
+            store.clearLedger()
             holder.usePersonaRates(null)
         }
         restoredFixture = false
