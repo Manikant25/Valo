@@ -1,5 +1,6 @@
 package com.manikant.valo.domain.tools
 
+import com.manikant.valo.domain.ledger.merchant.Categories
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -197,7 +198,9 @@ data class QuestionTerms(
         val active = terms.filter { it.includedCategories.isNotEmpty() || it.includedMerchants.isNotEmpty() }
         // A filter that isn't an object is the validator's to report.
         val filter = filterArg?.let { call.args[it.name] ?: JsonObject(emptyMap()) } as? JsonObject
-        if (filter == null || except || active.isEmpty()) return call
+        // With no terms, only a filter the model wrote is checked against the question's words.
+        val nothingToCheck = active.isEmpty() && (question.isBlank() || filterArg?.name !in call.args)
+        if (filter == null || except || nothingToCheck) return call
         val fixed = filter.toMutableMap()
         fixed.setOrRemove(
             FilterKey.CATEGORIES.wire,
@@ -207,16 +210,40 @@ data class QuestionTerms(
             FilterKey.MERCHANTS.wire,
             active.flatMap { it.includedMerchants } + kept(filter, FilterKey.MERCHANTS),
         )
-        return call.copy(args = JsonObject(call.args + (checkNotNull(filterArg).name to JsonObject(fixed))))
+        val name = checkNotNull(filterArg).name
+        return when {
+            fixed.isNotEmpty() || filterArg.required -> call.copy(
+                args = JsonObject(call.args + (name to JsonObject(fixed))),
+            )
+
+            else -> call.copy(args = JsonObject(call.args - name))
+        }
     }
 
-    /** Values of [key] the model wrote that no term covers and the question names itself. */
+    /**
+     * Values of [key] the model wrote that no term covers and the question names itself. With no
+     * terms at all, a value one of whose words the question uses ("metro" for City Metro Rail,
+     * "bills" for bills_utilities): the model wrote rent, groceries and fuel for "from 1 to 15
+     * november how much did i spend" (#270), a filter the question never asked for.
+     */
     private fun kept(filter: JsonObject, key: FilterKey): List<String> {
         val covered = terms.flatMap { it.values + it.phrase }.map(::squash).toSet()
         val asked = squash(question)
-        return (filter[key.wire] as? JsonArray).orEmpty()
+        val values = (filter[key.wire] as? JsonArray).orEmpty()
             .mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
-            .filter { squash(it) !in covered && squash(it).isNotEmpty() && squash(it) in asked }
+        val anyActive = terms.any { it.includedCategories.isNotEmpty() || it.includedMerchants.isNotEmpty() }
+        return if (!anyActive) {
+            values.filter(::named)
+        } else {
+            values.filter { squash(it) !in covered && squash(it).isNotEmpty() && squash(it) in asked }
+        }
+    }
+
+    /** Whether the question uses a word of [value] or of its category's name, of 3 letters or more. */
+    private fun named(value: String): Boolean {
+        val text = question.lowercase()
+        val words = (value + " " + Categories.name(value)).lowercase().split(NOT_LETTERS)
+        return words.any { it.length >= MIN_WORD && it in text }
     }
 
     private fun MutableMap<String, JsonElement>.setOrRemove(key: String, values: List<String>) {
@@ -226,6 +253,9 @@ data class QuestionTerms(
 
     companion object {
         val NONE = QuestionTerms("", emptyList())
+
+        private val NOT_LETTERS = Regex("[^\\p{L}\\p{N}]+")
+        private const val MIN_WORD = 3
 
         /** Lower case, letters and digits only: "Dining out" and "dining_out" both give "diningout". */
         private fun squash(text: String): String = text.lowercase().filter { it.isLetterOrDigit() }
