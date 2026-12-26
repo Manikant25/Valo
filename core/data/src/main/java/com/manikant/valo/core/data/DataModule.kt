@@ -237,6 +237,7 @@ val dataModule = module {
             unlocks = unlockEvents(androidContext()),
             referenceRates = get<DailyRates>().rates,
             zones = get(),
+            clock = Clock.System,
         )
     }
     single<HomeRepository> {

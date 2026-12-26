@@ -20,6 +20,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonArray
@@ -40,10 +41,33 @@ internal object LedgerInputJson {
     const val NOTIFICATION = "notification"
     const val STATEMENT = "statement"
 
-    /** Marks a stored ledger that came from a generator persona: a restart leaves it as it is. */
+    /**
+     * Marks a stored ledger that came from a generator persona, with which persona and options
+     * ([PersonaChoice]), so a restart can read it again. An older marker without them (`{}`)
+     * leaves the stored ledger as it is.
+     */
     const val FIXTURE = "fixture"
 
-    val fixtureMarker = StoredInput("fixture", FIXTURE, "{}")
+    fun fixtureMarker(choice: PersonaChoice) = StoredInput(
+        "fixture",
+        FIXTURE,
+        JsonObject(
+            mapOf(
+                "persona" to JsonPrimitive(choice.persona),
+                "statements" to JsonPrimitive(choice.withStatements),
+                "corrections" to JsonPrimitive(choice.withMerchantCorrections),
+            ),
+        ).toString(),
+    )
+
+    /** The persona a [FIXTURE] marker names, or `null` for an older marker or one that can't be read. */
+    fun persona(marker: StoredInput): PersonaChoice? = read(marker) { obj ->
+        PersonaChoice(
+            persona = obj.getValue("persona").jsonPrimitive.content,
+            withStatements = obj.getValue("statements").jsonPrimitive.boolean,
+            withMerchantCorrections = obj.getValue("corrections").jsonPrimitive.boolean,
+        )
+    }
 
     private val json = Json
 
@@ -207,3 +231,10 @@ internal object LedgerInputJson {
 
     private fun JsonObject.text(key: String): String? = (get(key) as? JsonPrimitive)?.contentOrNull
 }
+
+/** A generator persona and the options it was loaded with. */
+internal data class PersonaChoice(
+    val persona: String,
+    val withStatements: Boolean,
+    val withMerchantCorrections: Boolean,
+)

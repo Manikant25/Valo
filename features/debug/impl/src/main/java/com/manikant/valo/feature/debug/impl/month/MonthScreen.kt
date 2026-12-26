@@ -61,6 +61,10 @@ private fun MonthPicker(state: MonthUiState, onPrevious: () -> Unit, onNext: () 
 @Composable
 private fun TruthSummary(state: MonthUiState, persona: String) {
     Section(stringResource(R.string.debug_month_truth, persona)) {
+        if (state.report?.truthPending == true) {
+            Note(stringResource(R.string.debug_month_truth_pending))
+            return@Section
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.debug_month_matching, state.matching, state.checked),
