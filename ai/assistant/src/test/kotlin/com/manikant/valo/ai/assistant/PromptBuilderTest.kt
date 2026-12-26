@@ -121,11 +121,37 @@ class PromptBuilderTest {
         assertTrue(message.endsWith("Question: $question"))
     }
 
+    private fun done() = ToolOutcome.Done(ToolCall("get_total_spend"), buildJsonObject { put("total", "₹4,120") })
+
     @Test
-    fun `answers are kept short, since the result card carries the other figures`() {
+    fun `answer length follows the question, with no word cap (#274)`() {
         val system = builder.systemPrompt()
-        assertTrue(system.contains("under 40 words"))
-        assertTrue(system.contains("a card shows figures"))
+        assertFalse(system.contains("40 words"))
+        assertFalse(system.contains("plain text"))
+        assertTrue(builder.toolResult(done(), 2, "Spent?").contains("finish every sentence."))
+    }
+
+    @Test
+    fun `the tone is warm and human, never a bot's`() {
+        val system = builder.systemPrompt()
+        assertTrue(system.contains("warm, thoughtful friend in the user's language"))
+        assertTrue(system.contains("no bot phrases or emoji"))
+    }
+
+    @Test
+    fun `each result tells the model how long this answer should be`() {
+        val owed = ToolOutcome.Done(ToolCall("get_owed"), buildJsonObject { put("total_owed", "₹17,559") })
+        assertTrue(builder.toolResult(owed, 2, "What do I owe?").contains("Length: one sentence with the figure"))
+        val why = builder.toolResult(owed, 2, "Why do I owe so much?")
+        assertTrue(why.contains("Length: a short paragraph"))
+        assertTrue(builder.toolResult(owed, 0, "What do I owe?").contains("Length: "))
+        // Which Markdown fits rides along: a table only for a breakdown.
+        assertTrue(builder.toolResult(owed, 2, "What do I owe?").contains("in **bold**"))
+        assertFalse(builder.toolResult(owed, 2, "What do I owe?").contains("table"))
+        val compared = ToolOutcome.Done(ToolCall("compare_periods"), buildJsonObject { put("change", "₹400") })
+        assertTrue(builder.toolResult(compared, 2, "This month vs last?").contains("a table only to compare"))
+        val rejected = ToolOutcome.Rejected(ToolCall("get_owed"), InvalidCall("get_owed", emptyList()))
+        assertFalse(builder.toolResult(rejected, 2, "What do I owe?").contains("Length: "))
     }
 
     @Test
@@ -236,7 +262,7 @@ class PromptBuilderTest {
         }
         val unavailable = builder.toolResult(ToolOutcome.Done(ToolCall("check_affordability"), noPayday), 2)
         val plain = "Answer the question from this result, or call one more tool if you need it."
-        assertTrue(unavailable.endsWith("\n$plain"))
+        assertTrue(unavailable.contains("\n$plain Length: one sentence"))
 
         val spend = ToolOutcome.Done(ToolCall("get_total_spend"), buildJsonObject { put("total", "₹4,120") })
         assertTrue(builder.toolResult(spend, callsLeft = 2).contains("giving total in words"))

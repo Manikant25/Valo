@@ -1,0 +1,95 @@
+package com.manikant.valo.ai.assistant
+
+import com.manikant.valo.domain.tools.ToolOutcome
+import com.manikant.valo.domain.tools.ToolSchemas
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+
+/**
+ * How long an answer should be (#274): set per turn from the tool that ran, the size of its result
+ * and the question, never a fixed word cap. One figure gets a sentence; a breakdown or comparison
+ * gets its main points; an explanation (a balance change, affordability, a goal, "why") gets a
+ * short paragraph that actually explains. A long list stays in the card under the answer.
+ *
+ * The token ceiling ([LocalModelEngine.MAX_OUTPUT_TOKENS]) is only a safety net well above any of
+ * these; an answer that still reaches it is cut back to its last whole sentence.
+ *
+ * The Markdown each length may use rides along (bold for the key figure; a list or a table only
+ * for a breakdown), in the result's message rather than the fixed system prompt, which has to
+ * leave room for the snapshot, examples and history (PromptBuilder's budget).
+ */
+enum class AnswerLength(private val guide: String) {
+    FIGURE("one sentence with the figure in **bold**, two if something about it matters"),
+    POINTS(
+        "the main points, the key figure in **bold**; a list for three or more, a table only to compare " +
+            "several items across two or more values",
+    ),
+    EXPLAIN("a short paragraph, three to five sentences, that explains it, the key figure in **bold**"),
+    ;
+
+    /** The line the result message gives the model, with a hint about a long result's rows. */
+    fun line(rows: Int): String = buildString {
+        append("Length: ").append(guide).append("; finish every sentence.")
+        if (rows >= LONG_RESULT) append(" The card lists all the rows; name only the two or three that matter.")
+    }
+
+    companion object {
+        /** A result with this many rows in one list is a long one: the card shows it, the words pick. */
+        const val LONG_RESULT = 4
+
+        /** The results' key for a question they can't answer (`:domain:tools` MoneyTools). */
+        private const val UNAVAILABLE = "unavailable"
+
+        /** The length for an answer to [question] from [outcome]. */
+        fun of(question: String, outcome: ToolOutcome.Done): AnswerLength {
+            // An "unavailable" result's message is the answer: said as it is, not padded out.
+            if (UNAVAILABLE in outcome.json) return FIGURE
+            val byTool = BY_TOOL[outcome.call.name] ?: POINTS
+            val asked = question.lowercase()
+            val byQuestion = when {
+                EXPLAIN_WORDS.containsMatchIn(asked) -> EXPLAIN
+                POINTS_WORDS.containsMatchIn(asked) -> POINTS
+                else -> FIGURE
+            }
+            return maxOf(byTool, byQuestion)
+        }
+
+        /** The longest list in a result: how many rows the card would show. */
+        fun rows(result: JsonObject): Int = result.values.maxOfOrNull(::rows) ?: 0
+
+        private fun rows(element: JsonElement): Int = when (element) {
+            is JsonArray -> maxOf(element.size, element.maxOfOrNull(::rows) ?: 0)
+            is JsonObject -> element.values.maxOfOrNull(::rows) ?: 0
+            else -> 0
+        }
+
+        private val BY_TOOL = mapOf(
+            ToolSchemas.GET_TOTAL_SPEND to FIGURE,
+            ToolSchemas.GET_OWED to FIGURE,
+            ToolSchemas.GET_SAFE_TO_SPEND to FIGURE,
+            ToolSchemas.GET_UPCOMING_DUES to FIGURE,
+            ToolSchemas.GET_PENDING_REFUNDS to FIGURE,
+            ToolSchemas.COMPARE_PERIODS to POINTS,
+            ToolSchemas.LIST_TRANSACTIONS to POINTS,
+            ToolSchemas.GET_RECURRING to POINTS,
+            ToolSchemas.GET_AVOIDABLE_COSTS to POINTS,
+            ToolSchemas.GET_UNEXPLAINED_OUTFLOWS to POINTS,
+            ToolSchemas.EXPLAIN_BALANCE_CHANGE to EXPLAIN,
+            ToolSchemas.CHECK_AFFORDABILITY to EXPLAIN,
+            ToolSchemas.GET_GOAL_STATUS to EXPLAIN,
+            ToolSchemas.SIMULATE_CUT to EXPLAIN,
+        )
+
+        /** Questions that want a reason or a judgement, in English and Hinglish. */
+        private val EXPLAIN_WORDS = Regex(
+            """\b(why|how come|explain|afford|should i|plan|goal|reach|what if|kyun|kyu)\b""",
+        )
+
+        /** Questions that want a comparison or a breakdown. */
+        private val POINTS_WORDS = Regex(
+            """\b(compare|compared|vs|versus|difference|breakdown|break down|where did|which|top|biggest|""" +
+                """list|each)\b""",
+        )
+    }
+}
