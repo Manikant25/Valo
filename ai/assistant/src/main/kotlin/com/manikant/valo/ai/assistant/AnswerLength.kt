@@ -20,23 +20,28 @@ import kotlinx.serialization.json.JsonObject
  * leave room for the snapshot, examples and history (PromptBuilder's budget).
  */
 enum class AnswerLength(private val guide: String) {
-    FIGURE("one sentence with the figure in **bold**, two if something about it matters"),
+    FIGURE("one short sentence, the figure in **bold**"),
     POINTS(
-        "the main points, the key figure in **bold**; a list for three or more, a table only to compare " +
-            "several items across two or more values",
+        "two or three sentences or a short list on what stands out, the key figure in **bold**; a table only " +
+            "to compare several items across two or more values",
     ),
-    EXPLAIN("a short paragraph, three to five sentences, that explains it, the key figure in **bold**"),
+    EXPLAIN("two to four sentences on why or what it means, the key figure in **bold**"),
     ;
 
     /** The line the result message gives the model, with a hint about a long result's rows. */
     fun line(rows: Int): String = buildString {
-        append("Length: ").append(guide).append("; finish every sentence.")
+        append("Length: ").append(guide).append(". ").append(STYLE)
         if (rows >= LONG_RESULT) append(" The card lists all the rows; name only the two or three that matter.")
     }
 
     companion object {
         /** A result with this many rows in one list is a long one: the card shows it, the words pick. */
         const val LONG_RESULT = 4
+
+        /** How every answer reads (#274): straight to the point, like a person, never a bot. */
+        private const val STYLE =
+            "Start with the answer; no greeting, praise, filler or sign-off; don't list what the card shows; " +
+                "finish every sentence."
 
         /** The results' key for a question they can't answer (`:domain:tools` MoneyTools). */
         private const val UNAVAILABLE = "unavailable"

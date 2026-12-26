@@ -264,7 +264,8 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
             "No investment, tax, insurance or loan advice, no product picks.",
             // #274: no word cap. Each result's message says how long this answer should be and which
             // Markdown fits (AnswerLength); the card under the answer (K-01) shows the figures.
-            "Talk like a warm, thoughtful friend in the user's language; kind, never shaming, no bot phrases or emoji.",
+            "Talk like a warm, plain-spoken friend in the user's language; kind, never shaming, no bot phrases " +
+                "or emoji.",
         )
     }
 }

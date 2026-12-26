@@ -134,16 +134,18 @@ class PromptBuilderTest {
     @Test
     fun `the tone is warm and human, never a bot's`() {
         val system = builder.systemPrompt()
-        assertTrue(system.contains("warm, thoughtful friend in the user's language"))
+        assertTrue(system.contains("warm, plain-spoken friend in the user's language"))
         assertTrue(system.contains("no bot phrases or emoji"))
     }
 
     @Test
     fun `each result tells the model how long this answer should be`() {
         val owed = ToolOutcome.Done(ToolCall("get_owed"), buildJsonObject { put("total_owed", "₹17,559") })
-        assertTrue(builder.toolResult(owed, 2, "What do I owe?").contains("Length: one sentence with the figure"))
+        val figure = builder.toolResult(owed, 2, "What do I owe?")
+        assertTrue(figure.contains("Length: one short sentence, the figure in **bold**"))
         val why = builder.toolResult(owed, 2, "Why do I owe so much?")
-        assertTrue(why.contains("Length: a short paragraph"))
+        assertTrue(why.contains("Length: two to four sentences on why"))
+        assertTrue(why.contains("no greeting, praise, filler or sign-off"))
         assertTrue(builder.toolResult(owed, 0, "What do I owe?").contains("Length: "))
         // Which Markdown fits rides along: a table only for a breakdown.
         assertTrue(builder.toolResult(owed, 2, "What do I owe?").contains("in **bold**"))
@@ -262,7 +264,7 @@ class PromptBuilderTest {
         }
         val unavailable = builder.toolResult(ToolOutcome.Done(ToolCall("check_affordability"), noPayday), 2)
         val plain = "Answer the question from this result, or call one more tool if you need it."
-        assertTrue(unavailable.contains("\n$plain Length: one sentence"))
+        assertTrue(unavailable.contains("\n$plain Length: one short sentence"))
 
         val spend = ToolOutcome.Done(ToolCall("get_total_spend"), buildJsonObject { put("total", "₹4,120") })
         assertTrue(builder.toolResult(spend, callsLeft = 2).contains("giving total in words"))
