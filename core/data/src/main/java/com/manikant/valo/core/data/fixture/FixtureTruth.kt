@@ -2,6 +2,7 @@ package com.manikant.valo.core.data.fixture
 
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.model.InstrumentType
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 
 /**
@@ -19,6 +20,11 @@ data class FixtureTruth(
     val cycleCount: Int,
     val statementCount: Int,
     val months: List<TruthMonth>,
+    /**
+     * The day the persona was cut at (the device's today when it was loaded, QA-42): nothing after
+     * it was loaded. `null` when the whole persona was.
+     */
+    val today: LocalDate? = null,
 )
 
 data class TruthInstrument(val id: String, val type: InstrumentType, val last4: String?, val issuer: String?)
@@ -36,4 +42,9 @@ data class TruthMonth(
     val unexplained: Money,
     /** Instrument → its balance at the start and at the end of the month (owed, for cards and BNPL). */
     val balances: Map<String, Pair<Money, Money>>,
+    /**
+     * `false` while the month isn't over at [FixtureTruth.today], or a statement covering part of
+     * it isn't out yet: its totals then can't match, so they aren't checked.
+     */
+    val complete: Boolean = true,
 )
