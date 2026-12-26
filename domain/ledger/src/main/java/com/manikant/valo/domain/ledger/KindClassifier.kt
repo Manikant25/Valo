@@ -32,13 +32,15 @@ import kotlinx.datetime.toLocalDateTime
  *
  * Failed debits, reversals, fees, interest, EMIs and refunds are taken from the parser, which
  * reads them from the words ("FAILED", "UPI-REV", "refund"); structure only adds their links.
+ * A "card bill payment" the parser read on a debit that can't be one is a purchase first
+ * ([checkedHint]).
  */
 class KindClassifier(private val registry: InstrumentRegistry, private val config: LedgerConfig = LedgerConfig()) {
 
     /** [cycles] are the card and BNPL bills known so far, with the user's instrument ids. */
     fun classify(candidates: List<TxnCandidate>, cycles: List<CardCycle> = emptyList()): Classification {
         require(candidates.map { it.id }.toSet().size == candidates.size) { "candidate ids must be unique" }
-        val ordered = candidates.sortedWith(CANDIDATE_ORDER)
+        val ordered = candidates.map(::checkedHint).sortedWith(CANDIDATE_ORDER)
         val kinds = LinkedHashMap<String, TxnKind>()
         val pairs = TransferMatcher(registry, config).match(ordered)
         pairs.forEach { pair ->
@@ -52,6 +54,25 @@ class KindClassifier(private val registry: InstrumentRegistry, private val confi
             matcher.reversals(ordered, kinds) +
             matcher.refunds(ordered, kinds)
         return Classification(kinds = ordered.associate { it.id to kinds.getValue(it.id) }, links = links)
+    }
+
+    /**
+     * A "card bill payment" hint on a debit that can't be one becomes a purchase (#243 QA-07):
+     * - a debit on a card or BNPL account itself: paying the bill credits the card, so the card's
+     *   own debit is a charge, whatever the parser called it;
+     * - the model's hint on a debit with a payee that names no card bill, bill-pay app or own
+     *   instrument: "spent on your card at Corner Cafe" is a purchase at Corner Cafe. Without a
+     *   payee the hint stays: an account's "paid towards your card" often prints none.
+     */
+    private fun checkedHint(candidate: TxnCandidate): TxnCandidate {
+        if (candidate.direction != Direction.DEBIT || candidate.kindHint != TxnKind.CARD_BILL_PAYMENT) return candidate
+        val onCard = typeOf(candidate.instrumentId) in TransferMatcher.LIABILITIES
+        val payees = candidate.counterparties
+        val shopPayee = candidate.hintByModel && payees.isNotEmpty() && payees.none { payee ->
+            KindCues.isCardBill(payee) || KindCues.isBillPayApp(payee, registry.regions) ||
+                registry.ownParties.instrumentFor(payee) != null || registry.ownParties.isOwner(payee)
+        }
+        return if (onCard || shopPayee) candidate.copy(kindHint = TxnKind.PURCHASE) else candidate
     }
 
     private fun learn(pair: TransferPair) {
