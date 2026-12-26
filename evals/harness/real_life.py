@@ -35,6 +35,7 @@ from datetime import date
 from pathlib import Path
 
 from evals.generator.io import read_jsonl
+from evals.harness import answer_shape
 from evals.harness import real_life_scoring as S
 from evals.harness.run_evals import git_commit, served_model_file
 from evals.harness.scoring import percentile
@@ -126,6 +127,8 @@ def run_item(cli: ToolsCli, item: dict, i: int, n: int) -> dict:
         "runs": [{"status": r.get("status"), "call": r["call"]} for r in asked.get("runs", [])],
         "outcome_reason": asked.get("reason"), "ask_outcome": asked.get("outcome"),
         "expected": [v["label"] for v in item["expected"]["variants"]][:3] or [item["expected"]["note"]],
+        # Length, time to first word, tone and Markdown of the last answer (#274).
+        "shape": answer_shape.shape(asked),
     }
     print(f"  [{i}/{n}] {item['id']} {row['outcome']}: {row['why']}", file=sys.stderr)
     return row
