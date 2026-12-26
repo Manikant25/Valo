@@ -55,6 +55,9 @@
 
     <string name="home_cash">Cash</string>
 
+    <!-- Refunds counted this month for purchases made before it: they can take "Spent" below zero (#243 QA-07). -->
+    <string name="home_spent_earlier_refunds" tools:ignore="MissingTranslation">Includes refunds of earlier purchases</string>
+
     <!-- Amounts with no exchange rate to the home currency (H-01 "Not counted: … without a rate"). -->
     <string name="home_not_counted" tools:ignore="MissingTranslation">Not counted, no exchange rate</string>
     <!-- %1$s is the home currency's code, e.g. "EUR". Under a figure shown in its own currency. -->

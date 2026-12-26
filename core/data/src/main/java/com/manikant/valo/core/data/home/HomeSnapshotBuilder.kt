@@ -63,6 +63,7 @@ private fun SpentView.toSummary() = SpentSummary(
     transactionCount = transactionCount,
     notCounted = notConverted,
     notCountedCount = unconverted.size,
+    earlierRefunds = earlierRefunds,
 )
 
 private fun PipelineState.owedSummary(snapshot: LedgerSnapshot, period: DateRange, refs: InstrumentRefs): OwedSummary {
