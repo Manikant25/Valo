@@ -114,7 +114,8 @@ sealed interface SafeToSpend {
  *    mandates, subscriptions and bills paid from money held. Recurring charges to a card are not
  *    subtracted: they reach the money held through a later card bill. Spending not yet billed
  *    isn't either; it is in *Owed*.
- * 4. **Set-asides:** the goal savings and the safety buffer the caller passes (default zero).
+ * 4. **Set-asides:** the goal savings and the safety buffer: the caller passes them, or the
+ *    user's [SetAsides] (what the goals still need this pay period, and the O-11 buffer).
  * 5. **Per day:** what is left ÷ days to payday (today included), rounded down to whole rupees so
  *    it never overstates; zero when nothing is left.
  *
@@ -139,6 +140,21 @@ class SafeToSpendEngine(private val snapshot: LedgerSnapshot) {
             noBalance -> SafeToSpend.Unavailable(today, SafeToSpend.Reason.NO_BALANCE)
             else -> available(today, payday, balances, goalSavings, buffer)
         }
+    }
+
+    /**
+     * Today's safe-to-spend with the user's [setAsides]: the goals' savings still to put aside
+     * this pay period and the safety buffer (#243 QA-16).
+     */
+    fun today(today: LocalDate, payday: Payday?, anchors: List<BalanceAnchor>, setAsides: SetAsides): SafeToSpend {
+        val periodStart = payday?.lastOnOrBefore(today) ?: LocalDate(today.year, today.month, 1)
+        return today(
+            today = today,
+            payday = payday,
+            anchors = anchors,
+            goalSavings = setAsides.goalSavings(snapshot, today, periodStart, anchors),
+            buffer = setAsides.buffer(snapshot, today),
+        )
     }
 
     private fun available(
