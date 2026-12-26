@@ -234,6 +234,6 @@ class AssistantScreenTest {
     @Test
     fun `a failed answer explains itself in Valo's words`() {
         show(AssistantPreviewData.failed)
-        rule.onNodeWithText("I couldn't work that out. Try asking another way.").assertExists()
+        rule.onNodeWithText("I couldn't work that one out. Could you ask it another way?").assertExists()
     }
 }
