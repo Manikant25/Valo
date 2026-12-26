@@ -2,6 +2,7 @@ package com.manikant.valo.toolscli
 
 import com.manikant.valo.ai.assistant.AssistantEvent
 import com.manikant.valo.ai.assistant.AssistantRequest
+import com.manikant.valo.ai.assistant.ChatTurn
 import com.manikant.valo.ai.assistant.ExampleSelector
 import com.manikant.valo.ai.assistant.GateVerdict
 import com.manikant.valo.ai.assistant.LocalModelEngine
@@ -30,13 +31,14 @@ internal class Ask(private val llm: LlamaServerEngine, private val region: Regio
         ledger: ToolLedger,
         examples: ExampleSelector,
         withSnapshot: Boolean,
+        history: List<ChatTurn> = emptyList(),
     ): JsonObject {
         val stopped = when (val verdict = region.gate.check(question)) {
             GateVerdict.Pass -> null
             is GateVerdict.Scam -> guarded("scam", verdict.rule)
             is GateVerdict.OutOfScope -> guarded("out_of_scope", verdict.topic.id)
         }
-        return stopped ?: answer(question, ledger, examples, withSnapshot)
+        return stopped ?: answer(question, ledger, examples, withSnapshot, history)
     }
 
     private suspend fun answer(
@@ -44,6 +46,7 @@ internal class Ask(private val llm: LlamaServerEngine, private val region: Regio
         ledger: ToolLedger,
         examples: ExampleSelector,
         withSnapshot: Boolean,
+        history: List<ChatTurn>,
     ): JsonObject {
         val terms = region.terms
         val base = SnapshotContextSource(examples, TermSource { terms })
@@ -53,7 +56,7 @@ internal class Ask(private val llm: LlamaServerEngine, private val region: Regio
         val engine = LocalModelEngine(llm, ToolLedgerSource { ledger }, contexts, unloadOnRelease = false)
         llm.turns.clear()
         val started = System.nanoTime()
-        val events = engine.ask(AssistantRequest(question)).toList()
+        val events = engine.ask(AssistantRequest(question, history)).toList()
         val wallMs = (System.nanoTime() - started) / NANOS_PER_MS
         engine.release()
         return buildJsonObject {

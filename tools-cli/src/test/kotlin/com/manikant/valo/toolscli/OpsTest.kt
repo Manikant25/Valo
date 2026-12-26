@@ -61,6 +61,24 @@ class OpsTest {
     }
 
     @Test
+    fun `ledger rows add up to the tools' Spent total, with every named range resolved`() {
+        val ledger = ask("""{"op": "ledger", "persona": "salaried", "today": "2026-12-26"}""")
+        assertEquals("2026-12-26", ledger.text("today"))
+        val month = ledger.getValue("ranges").jsonObject.getValue("this_month").jsonObject
+        assertEquals("2026-12-01", month.text("start"))
+        assertEquals("2026-12-26", month.text("end"))
+        val spentMinor = ledger.getValue("rows").jsonArray.map { it.jsonObject }
+            .filter { it.text("date") in "2026-12-01".."2026-12-26" }
+            .sumOf { (it.getValue("spent_minor") as? JsonPrimitive)?.content?.toLongOrNull() ?: 0L }
+        val total = ask(
+            """{"op": "call", "persona": "salaried", "today": "2026-12-26", "tool": "get_total_spend",""" +
+                """ "args": {"range": "this_month", "view": "spent"}}""",
+        ).getValue("result").jsonObject.text("total")
+        // "₹60,968.97": the digits are the total in paise.
+        assertEquals(total.filter { it.isDigit() }.toLong(), spentMinor)
+    }
+
+    @Test
     fun `instruments map the generator's ids to the ledger's`() {
         val instruments = ask("""{"op": "instruments", "persona": "family"}""").getValue("instruments").jsonArray
             .map { it.jsonObject }

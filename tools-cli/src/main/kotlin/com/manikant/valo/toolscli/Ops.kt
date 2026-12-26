@@ -87,19 +87,20 @@ class Ops(
         "scam" -> scam(request)
         "extract" -> extract(request)
         "ask" -> ask(request)
+        "ledger" -> LedgerRows.of(ledger(request))
         else -> throw BadRequest("unknown op $op")
     }
 
     /**
      * A question answered as the app answers it, on the model behind [llmUrl]: the safety gate,
      * then the app's tool loop with its prompt, retries, grounding check and template fallback.
-     * `examples` and `snapshot` work as in [context].
+     * `examples`, `snapshot` and `history` (the chat so far, oldest first) work as in [context].
      */
     private suspend fun ask(request: JsonObject): JsonObject {
         val ledger = ledger(request)
         val examples = selector(request.optString("examples") ?: "retrieved")
         val withSnapshot = request["snapshot"]?.jsonPrimitive?.boolean ?: true
-        return asker.ask(request.string("question"), ledger, examples, withSnapshot)
+        return asker.ask(request.string("question"), ledger, examples, withSnapshot, history(request))
     }
 
     /** A tool call on the persona's ledger, after the question's terms set its filter, as the app runs it. */
@@ -285,10 +286,12 @@ class Ops(
         val withSnapshot = request["snapshot"]?.jsonPrimitive?.boolean ?: true
         return found.copy(
             snapshot = found.snapshot.takeIf { withSnapshot },
-            history = request["history"]?.jsonArray.orEmpty().map {
-                ChatTurn(it.jsonObject.string("question"), it.jsonObject.string("answer"))
-            },
+            history = history(request),
         )
+    }
+
+    private fun history(request: JsonObject): List<ChatTurn> = request["history"]?.jsonArray.orEmpty().map {
+        ChatTurn(it.jsonObject.string("question"), it.jsonObject.string("answer"))
     }
 
     private fun selector(mode: String): ExampleSelector = when (mode) {
