@@ -53,6 +53,9 @@ internal class Draft(val id: String, first: Observation) {
 
     val refNo: String? get() = observations.firstNotNullOfOrNull { it.refNo }
 
+    /** The balances its sources printed after it. */
+    val balances: List<Money> get() = observations.mapNotNull { it.balance }
+
     val counterparties: List<String> get() = observations.flatMap { it.counterparties }.distinct()
 
     /** The most specific hint any source gave: "bill payment" beats "purchase". */
