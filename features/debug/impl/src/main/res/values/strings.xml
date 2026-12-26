@@ -169,6 +169,7 @@
     <string name="debug_month_next">Next ›</string>
     <string name="debug_month_truth">%1$s: totals.json</string>
     <string name="debug_month_matching">%1$d of %2$d numbers match the truth to the paisa</string>
+    <string name="debug_month_truth_pending">This month isn\'t over yet on this phone, or a statement for it isn\'t out: its totals aren\'t checked against the truth.</string>
     <string name="debug_month_truth_note">✗ shows the expected amount next to ours.</string>
     <string name="debug_month_spent">Spent</string>
     <string name="debug_month_total">Total</string>
