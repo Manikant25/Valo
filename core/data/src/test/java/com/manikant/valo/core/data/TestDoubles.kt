@@ -39,6 +39,7 @@ class FakeLedgerStore : LedgerStore {
     val choices = sortedMapOf<String, InstrumentChoice>()
     val inputs = sortedMapOf<String, StoredInput>()
     var clears = 0
+    var ledgerClears = 0
     var replaces = 0
     var openFailures = 0
     private var isOpen = true
@@ -116,6 +117,16 @@ class FakeLedgerStore : LedgerStore {
         choices.putAll(other.choices)
         inputs.clear()
         inputs.putAll(other.inputs)
+    }
+
+    override suspend fun clearLedger() {
+        checkOpen()
+        ledgerClears++
+        ledger = StoredLedger.EMPTY
+        templates.clear()
+        storedRules = emptyList()
+        choices.clear()
+        inputs.clear()
     }
 
     override suspend fun clearAll() {
