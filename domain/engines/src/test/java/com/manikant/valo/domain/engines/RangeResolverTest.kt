@@ -23,6 +23,8 @@ class RangeResolverTest {
 
     private fun range(start: String, end: String) = DateRange(date(start), date(end))
 
+    private fun at(local: String) = RangeResolver(FixedClock(LocalDateTime.parse(local).toInstant(IST)), IST)
+
     @Test
     fun `ranges are read with the device clock in the user's time zone`() {
         assertEquals(date("2026-06-10"), resolver.today())
@@ -60,6 +62,63 @@ class RangeResolverTest {
             range("2026-04-03", "2026-04-09"),
             resolver.resolve(RangeSpec.Custom(date("2026-04-03"), date("2026-04-09"))),
         )
+    }
+
+    @Test
+    fun `the last N days, weeks, months and years roll back from today`() {
+        assertEquals(range("2026-06-10", "2026-06-10"), resolver.resolve(RangeSpec.Last(1, PeriodUnit.DAY)))
+        assertEquals(range("2026-05-28", "2026-06-10"), resolver.resolve(RangeSpec.Last(2, PeriodUnit.WEEK)))
+        assertEquals(range("2025-12-11", "2026-06-10"), resolver.resolve(RangeSpec.Last(6, PeriodUnit.MONTH)))
+        assertEquals(range("2025-06-11", "2026-06-10"), resolver.resolve(RangeSpec.Last(1, PeriodUnit.YEAR)))
+    }
+
+    @Test
+    fun `rolling months and years across month ends and leap days`() {
+        // 31 March: a month back is 28 February in a common year, so the month starts on 1 March.
+        val march31 = at("2027-03-31T12:00:00")
+        assertEquals(range("2027-03-01", "2027-03-31"), march31.resolve(RangeSpec.Last(1, PeriodUnit.MONTH)))
+        // 29 February 2028 (leap): a year back has no 29 February, so the year starts on 1 March 2027.
+        val leap = at("2028-02-29T09:00:00")
+        assertEquals(range("2027-03-01", "2028-02-29"), leap.resolve(RangeSpec.Last(1, PeriodUnit.YEAR)))
+        assertEquals(range("2027-09-30", "2028-02-29"), leap.resolve(RangeSpec.Last(5, PeriodUnit.MONTH)))
+        // Across new year.
+        val january = at("2027-01-05T09:00:00")
+        assertEquals(range("2026-10-06", "2027-01-05"), january.resolve(RangeSpec.Last(3, PeriodUnit.MONTH)))
+        assertEquals(range("2026-12-30", "2027-01-05"), january.resolve(RangeSpec.Last(7, PeriodUnit.DAY)))
+    }
+
+    @Test
+    fun `quarters and years are whole calendar periods`() {
+        assertEquals(range("2026-04-01", "2026-06-30"), resolver.resolve(RangeSpec.Quarter(2026, 2)))
+        assertEquals(range("2026-10-01", "2026-12-31"), resolver.resolve(RangeSpec.Quarter(2026, 4)))
+        assertEquals(range("2028-01-01", "2028-12-31"), resolver.resolve(RangeSpec.Year(2028)))
+    }
+
+    @Test
+    fun `the financial year starts in the region's month`() {
+        val india = RangeResolver(FixedClock(now), IST, financialYearStart = Month.APRIL)
+        assertEquals(2026, india.currentFinancialYear())
+        assertEquals(range("2026-04-01", "2027-03-31"), india.resolve(RangeSpec.FinancialYear(2026)))
+        // Australia: July to June. On 10 June 2026 the year that started in July 2025 is still running.
+        val australia = RangeResolver(FixedClock(now), TimeZone.of("Australia/Sydney"), Month.JULY)
+        assertEquals(2025, australia.currentFinancialYear())
+        assertEquals(range("2025-07-01", "2026-06-30"), australia.resolve(RangeSpec.FinancialYear(2025)))
+        // No region: the calendar year.
+        assertEquals(
+            range("2026-01-01", "2026-12-31"),
+            resolver.resolve(RangeSpec.FinancialYear(resolver.currentFinancialYear())),
+        )
+    }
+
+    @Test
+    fun `the financial year turns over at midnight in the user's zone`() {
+        // 31 March 2027 20:00 UTC: still March in London, already 1 April in India.
+        val instant = Instant.parse("2027-03-31T20:00:00Z")
+        assertEquals(
+            2026,
+            RangeResolver(FixedClock(instant), TimeZone.of("Europe/London"), Month.APRIL).currentFinancialYear(),
+        )
+        assertEquals(2027, RangeResolver(FixedClock(instant), IST, Month.APRIL).currentFinancialYear())
     }
 
     @Test

@@ -18,6 +18,7 @@ import com.manikant.valo.domain.regions.SenderScheme
 import com.manikant.valo.domain.regions.StatementRules
 import com.manikant.valo.domain.regions.StoredValueRail
 import com.manikant.valo.domain.regions.formats.MessageFormat
+import kotlinx.datetime.Month
 
 /**
  * India (PLAN SG3): DLT sender headers, the UPI / UPI Lite / IMPS / NEFT / RTGS / NACH rails, the
@@ -35,6 +36,8 @@ object IndiaPack : RegionPack {
         currencyCode = "INR",
         dateOrder = DateOrder.DAY_MONTH_YEAR,
         languages = listOf("en-IN", "hi-IN"),
+        // April to March.
+        financialYearStart = Month.APRIL,
     )
 
     override val senders = DltSenders

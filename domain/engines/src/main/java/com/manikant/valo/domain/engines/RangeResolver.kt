@@ -45,12 +45,58 @@ sealed interface RangeSpec {
         }
     }
 
-    data class Custom(val start: LocalDate, val endInclusive: LocalDate) : RangeSpec
+    data class Custom(val start: LocalDate, val endInclusive: LocalDate) : RangeSpec {
+        init {
+            require(start <= endInclusive) { "range ends before it starts: $start..$endInclusive" }
+        }
+    }
+
+    /**
+     * The last [count] [unit]s up to and including today, rolling: "the last 6 months" on 26 December
+     * starts on 27 June. A week is 7 days.
+     */
+    data class Last(val count: Int, val unit: PeriodUnit) : RangeSpec {
+        init {
+            require(count > 0) { "count must be positive, was $count" }
+        }
+    }
+
+    /** A calendar quarter, 1 to 4: Q1 is January to March. */
+    data class Quarter(val year: Int, val quarter: Int) : RangeSpec {
+        init {
+            require(quarter in 1..QUARTERS) { "quarter must be 1 to 4, was $quarter" }
+        }
+    }
+
+    data class Year(val year: Int) : RangeSpec
+
+    /** The financial year that starts in [startYear], on the region's first month of it ([RangeResolver]). */
+    data class FinancialYear(val startYear: Int) : RangeSpec
+
+    private companion object {
+        const val QUARTERS = 4
+    }
+}
+
+/** The unit of a [RangeSpec.Last]. */
+enum class PeriodUnit(val wire: String) {
+    DAY("day"),
+    WEEK("week"),
+    MONTH("month"),
+    YEAR("year"),
+    ;
+
+    companion object {
+        fun fromWire(wire: String): PeriodUnit? = entries.firstOrNull { it.wire == wire }
+    }
 }
 
 /**
  * Turns ranges into dates with the device clock and time zone; the model never writes dates.
- * Weeks start on Monday. A range that runs to "now" ends today.
+ * Weeks start on Monday. A range that runs to "now" ends today. Calendar months, quarters and
+ * years are whole: a caller that reads the past cuts them at today. A financial year starts on
+ * the first of [financialYearStart], which comes from the region (April in India, January where
+ * the financial year is the calendar year), never from a default the core assumes.
  *
  * - `since_payday`: from the payday that started the current pay period ([Payday.lastOnOrBefore])
  *   to today; `null` without a detected payday.
@@ -63,6 +109,7 @@ sealed interface RangeSpec {
 class RangeResolver(
     private val clock: Clock = Clock.System,
     private val zone: TimeZone = TimeZone.of("Asia/Kolkata"),
+    private val financialYearStart: Month = Month.JANUARY,
 ) {
     fun today(): LocalDate = clock.todayIn(zone)
 
@@ -76,10 +123,41 @@ class RangeResolver(
         val today = today()
         return when (spec) {
             is RangeSpec.CalendarMonth -> DateRange.month(spec.year, spec.month)
+
             is RangeSpec.LastDays -> DateRange(today.minus(spec.days - 1, DateTimeUnit.DAY), today)
+
             is RangeSpec.Custom -> DateRange(spec.start, spec.endInclusive)
+
             is RangeSpec.Named -> named(spec.range, today, payday, cards, cycles, card)
+
+            is RangeSpec.Last -> DateRange(last(today, spec), today)
+
+            is RangeSpec.Quarter -> quarter(spec)
+
+            is RangeSpec.Year -> LocalDate(spec.year, Month.JANUARY, 1).let { DateRange(it, yearAfter(it)) }
+
+            is RangeSpec.FinancialYear -> LocalDate(spec.startYear, financialYearStart, 1).let {
+                DateRange(it, yearAfter(it))
+            }
         }
+    }
+
+    /** The financial year today is in: the one that started on or before today. */
+    fun currentFinancialYear(): Int = today().let { if (it.month >= financialYearStart) it.year else it.year - 1 }
+
+    private fun quarter(spec: RangeSpec.Quarter): DateRange {
+        val first = LocalDate(spec.year, Month.entries[(spec.quarter - 1) * MONTHS_IN_QUARTER], 1)
+        return DateRange(first, first.plus(MONTHS_IN_QUARTER, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY))
+    }
+
+    private fun yearAfter(first: LocalDate): LocalDate = first.plus(1, DateTimeUnit.YEAR).minus(1, DateTimeUnit.DAY)
+
+    /** The first day of the last [RangeSpec.Last.count] units: the same day that many units back, plus one. */
+    private fun last(today: LocalDate, spec: RangeSpec.Last): LocalDate = when (spec.unit) {
+        PeriodUnit.DAY -> today.minus(spec.count - 1, DateTimeUnit.DAY)
+        PeriodUnit.WEEK -> today.minus(spec.count * DAYS_IN_WEEK - 1, DateTimeUnit.DAY)
+        PeriodUnit.MONTH -> today.minus(spec.count, DateTimeUnit.MONTH).plus(1, DateTimeUnit.DAY)
+        PeriodUnit.YEAR -> today.minus(spec.count, DateTimeUnit.YEAR).plus(1, DateTimeUnit.DAY)
     }
 
     private fun named(
@@ -153,6 +231,7 @@ class RangeResolver(
 
     private companion object {
         const val DAYS_IN_WEEK = 7
+        const val MONTHS_IN_QUARTER = 3
         const val LAST_30 = 30
         const val LAST_90 = 90
     }
