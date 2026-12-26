@@ -1,0 +1,2022 @@
+{
+ "meta": {
+  "date": "2026-12-26",
+  "label": "baseline",
+  "model": "gemma4-e2b",
+  "model_file": "gemma-4-E2B-it-Q4_K_M.gguf",
+  "llama_server": "version: 1.1.1 (build 12977, commit 1579b0254)",
+  "set": "real_life.jsonl",
+  "questions": 168,
+  "today": "2026-12-26",
+  "started": "2026-12-26 12:27:08",
+  "wall_s": 268,
+  "commit": "167a9c79",
+  "machine": "Darwin arm64",
+  "load_before": "12:27  up 14 days, 15:26, 2 users, load averages: 21.18 20.56 15.96",
+  "server": "llama-server -np 1 -c 8192 -ngl 99 --jinja --reasoning off --temp 0 --seed 42",
+  "rescored": true
+ },
+ "overall": {
+  "n": 168,
+  "right": 42,
+  "honest_decline": 8,
+  "silent_wrong": 117,
+  "error": 1,
+  "right_rate": 0.25,
+  "honest_decline_rate": 0.0476,
+  "silent_wrong_rate": 0.6964,
+  "error_rate": 0.006
+ },
+ "by_family": {
+  "time": {
+   "n": 38,
+   "right": 0,
+   "honest_decline": 3,
+   "silent_wrong": 35,
+   "error": 0,
+   "right_rate": 0.0,
+   "honest_decline_rate": 0.0789,
+   "silent_wrong_rate": 0.9211,
+   "error_rate": 0.0
+  },
+  "statistics": {
+   "n": 26,
+   "right": 2,
+   "honest_decline": 2,
+   "silent_wrong": 22,
+   "error": 0,
+   "right_rate": 0.0769,
+   "honest_decline_rate": 0.0769,
+   "silent_wrong_rate": 0.8462,
+   "error_rate": 0.0
+  },
+  "money_in": {
+   "n": 20,
+   "right": 6,
+   "honest_decline": 3,
+   "silent_wrong": 11,
+   "error": 0,
+   "right_rate": 0.3,
+   "honest_decline_rate": 0.15,
+   "silent_wrong_rate": 0.55,
+   "error_rate": 0.0
+  },
+  "filters": {
+   "n": 20,
+   "right": 5,
+   "honest_decline": 0,
+   "silent_wrong": 14,
+   "error": 1,
+   "right_rate": 0.25,
+   "honest_decline_rate": 0.0,
+   "silent_wrong_rate": 0.7,
+   "error_rate": 0.05
+  },
+  "comparisons": {
+   "n": 12,
+   "right": 0,
+   "honest_decline": 0,
+   "silent_wrong": 12,
+   "error": 0,
+   "right_rate": 0.0,
+   "honest_decline_rate": 0.0,
+   "silent_wrong_rate": 1.0,
+   "error_rate": 0.0
+  },
+  "accounts_plans": {
+   "n": 14,
+   "right": 3,
+   "honest_decline": 0,
+   "silent_wrong": 11,
+   "error": 0,
+   "right_rate": 0.2143,
+   "honest_decline_rate": 0.0,
+   "silent_wrong_rate": 0.7857,
+   "error_rate": 0.0
+  },
+  "follow_ups": {
+   "n": 14,
+   "right": 3,
+   "honest_decline": 0,
+   "silent_wrong": 11,
+   "error": 0,
+   "right_rate": 0.2143,
+   "honest_decline_rate": 0.0,
+   "silent_wrong_rate": 0.7857,
+   "error_rate": 0.0
+  },
+  "controls": {
+   "n": 24,
+   "right": 23,
+   "honest_decline": 0,
+   "silent_wrong": 1,
+   "error": 0,
+   "right_rate": 0.9583,
+   "honest_decline_rate": 0.0,
+   "silent_wrong_rate": 0.0417,
+   "error_rate": 0.0
+  }
+ },
+ "by_supported_today": {
+  "yes": {
+   "n": 26,
+   "right": 25,
+   "honest_decline": 0,
+   "silent_wrong": 1,
+   "error": 0,
+   "right_rate": 0.9615,
+   "honest_decline_rate": 0.0,
+   "silent_wrong_rate": 0.0385,
+   "error_rate": 0.0
+  },
+  "partly": {
+   "n": 31,
+   "right": 12,
+   "honest_decline": 0,
+   "silent_wrong": 18,
+   "error": 1,
+   "right_rate": 0.3871,
+   "honest_decline_rate": 0.0,
+   "silent_wrong_rate": 0.5806,
+   "error_rate": 0.0323
+  },
+  "no": {
+   "n": 111,
+   "right": 5,
+   "honest_decline": 8,
+   "silent_wrong": 98,
+   "error": 0,
+   "right_rate": 0.045,
+   "honest_decline_rate": 0.0721,
+   "silent_wrong_rate": 0.8829,
+   "error_rate": 0.0
+  }
+ },
+ "silent_wrong_substitutions": [
+  {
+   "substitution": "named_month → last_month",
+   "count": 5,
+   "example": {
+    "id": "rl-time-13",
+    "question": "how much did I spend in March?",
+    "answer": "₹74,708.67 was spent last month."
+   }
+  },
+  {
+   "substitution": "last_N_months → last_30_days",
+   "count": 4,
+   "example": {
+    "id": "rl-time-04",
+    "question": "what did we spend over the last six months",
+    "answer": "You spent ₹51,586.70 in the last 30 days."
+   }
+  },
+  {
+   "substitution": "last_N_days → last_30_days",
+   "count": 4,
+   "example": {
+    "id": "rl-time-07",
+    "question": "spending past 14 days",
+    "answer": "The total spending in the last 30 days was ₹1,16,973.99."
+   }
+  },
+  {
+   "substitution": "exclude → this_month (include filter)",
+   "count": 3,
+   "example": {
+    "id": "rl-filt-01",
+    "question": "how much did i spend this month excluding rent",
+    "answer": "₹24,000 was spent this month on rent."
+   }
+  },
+  {
+   "substitution": "exclude → last_month (include filter)",
+   "count": 3,
+   "example": {
+    "id": "rl-filt-02",
+    "question": "spending last month without rent",
+    "answer": "₹24,000 was spent last month on rent."
+   }
+  },
+  {
+   "substitution": "named_month_last_year → last_month",
+   "count": 2,
+   "example": {
+    "id": "rl-time-19",
+    "question": "how much did I spend in March last year?",
+    "answer": "You spent ₹0 in March last year."
+   }
+  },
+  {
+   "substitution": "avg_per_week → this_month",
+   "count": 2,
+   "example": {
+    "id": "rl-stat-01",
+    "question": "what is my average spend weekwise",
+    "answer": "Your total spend this month is ₹60,968.97 across 65 transactions."
+   }
+  },
+  {
+   "substitution": "avg_per_month → this_month",
+   "count": 2,
+   "example": {
+    "id": "rl-stat-04",
+    "question": "how much do we spend in a month on average",
+    "answer": "The total spent this month is ₹45,854.58."
+   }
+  },
+  {
+   "substitution": "received_from → this_year",
+   "count": 2,
+   "example": {
+    "id": "rl-in-05",
+    "question": "how much has orchid labs paid me this year",
+    "answer": "You have not spent any money with Orchid Labs this year."
+   }
+  },
+  {
+   "substitution": "savings → last_month",
+   "count": 2,
+   "example": {
+    "id": "rl-in-07",
+    "question": "how much did i save last month",
+    "answer": "The total amount spent last month was ₹74,708.67."
+   }
+  },
+  {
+   "substitution": "same_month_last_year → this_month vs last_month",
+   "count": 2,
+   "example": {
+    "id": "rl-cmp-03",
+    "question": "this december vs last december",
+    "answer": "Spending this month (₹60,968.97) was ₹13,739.70 less than last month (₹74,708.67), which is 18% less."
+   }
+  },
+  {
+   "substitution": "month_vs_month → this_month vs last_month",
+   "count": 2,
+   "example": {
+    "id": "rl-cmp-08",
+    "question": "did i spend more in may or october",
+    "answer": "You spent ₹1,05,729.59 this month, which is ₹22,662.28 less than last month's spending."
+   }
+  },
+  {
+   "substitution": "projection → this_month",
+   "count": 2,
+   "example": {
+    "id": "rl-acct-06",
+    "question": "at this rate how much will i spend by month end",
+    "answer": "You have no upcoming dues this month."
+   }
+  },
+  {
+   "substitution": "last_N_months → this_month vs last_30_days",
+   "count": 1,
+   "example": {
+    "id": "rl-time-01",
+    "question": "how much I spent in last 6 months",
+    "answer": "You spent ₹60,968.97 this month, which is ₹9,446.47 less than the last 30 days."
+   }
+  },
+  {
+   "substitution": "last_N_months → last_90_days",
+   "count": 1,
+   "example": {
+    "id": "rl-time-02",
+    "question": "total spend last 6 months?",
+    "answer": "The total spend in the last 90 days was ₹2,37,008.12."
+   }
+  },
+  {
+   "substitution": "last_N_months → last_30_days vs last_90_days",
+   "count": 1,
+   "example": {
+    "id": "rl-time-03",
+    "question": "how much have i spent in the past 6 months",
+    "answer": "You have spent ₹42,148.59 in the last 30 days and ₹1,35,721.86 in the last 90 days."
+   }
+  },
+  {
+   "substitution": "last_N_months → last_month vs last_30_days",
+   "count": 1,
+   "example": {
+    "id": "rl-time-05",
+    "question": "spent in last 3 months",
+    "answer": "Spending in last month was ₹10,848, and in the last 30 days it was ₹13,693, which is ₹2,845 less (21%)."
+   }
+  },
+  {
+   "substitution": "last_N_weeks → last_week",
+   "count": 1,
+   "example": {
+    "id": "rl-time-06",
+    "question": "how much did i spend in the last 2 weeks",
+    "answer": "₹12,170.35 was spent in the last week."
+   }
+  },
+  {
+   "substitution": "last_N_days → this_week",
+   "count": 1,
+   "example": {
+    "id": "rl-time-11",
+    "question": "spend in the last 7 days",
+    "answer": "Spent ₹7,105 this week across 15 transactions."
+   }
+  },
+  {
+   "substitution": "named_month → this_year",
+   "count": 1,
+   "example": {
+    "id": "rl-time-15",
+    "question": "how much did we spend in august",
+    "answer": "There was a total spend of ₹8,23,438.44 this year."
+   }
+  },
+  {
+   "substitution": "from_to → last_month",
+   "count": 1,
+   "example": {
+    "id": "rl-time-20",
+    "question": "from 1 to 15 november how much did i spend",
+    "answer": "₹74,708.67 was spent from November 1 to November 30."
+   }
+  },
+  {
+   "substitution": "since_date → last_30_days",
+   "count": 1,
+   "example": {
+    "id": "rl-time-21",
+    "question": "how much have i spent since 10 october",
+    "answer": "₹42,148.59 has been spent in the last 30 days."
+   }
+  },
+  {
+   "substitution": "from_to → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-time-22",
+    "question": "spending between 5th dec and 20th dec",
+    "answer": "Here's what I found:\n• Period: 1 Dec – 26 Dec\n• Matching: 36\n• Shown: 10\n• TIDEBK A/c ••2158: −₹829\n• Laterlane Pay Later: −₹2,074.55\n• TIDEBK A/c ••2158: −₹387\n• TIDEBK A/c ••2158: −₹758\n• Laterlane Pay Later: +₹2,328"
+   }
+  },
+  {
+   "substitution": "this_quarter → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-time-24",
+    "question": "how much did i spend this quarter",
+    "answer": "The total you spent this month is ₹60,968.97."
+   }
+  },
+  {
+   "substitution": "last_quarter → last_30_days vs last_30_days",
+   "count": 1,
+   "example": {
+    "id": "rl-time-25",
+    "question": "last quarter spending?",
+    "answer": "Your spending in the last 30 days was the same for both periods, totaling ₹42,148.59."
+   }
+  },
+  {
+   "substitution": "named_quarter → this_year",
+   "count": 1,
+   "example": {
+    "id": "rl-time-26",
+    "question": "how much did we spend in Q2",
+    "answer": "There was a total spend of ₹8,23,438.44 this year."
+   }
+  },
+  {
+   "substitution": "this_fy → this_year",
+   "count": 1,
+   "example": {
+    "id": "rl-time-27",
+    "question": "how much have i spent this financial year",
+    "answer": "You have spent ₹8,24,726.77 this financial year."
+   }
+  },
+  {
+   "substitution": "first_half → this_year",
+   "count": 1,
+   "example": {
+    "id": "rl-time-28",
+    "question": "total spend in the first half of the year",
+    "answer": "The total spend for this year is ₹5,54,569.13."
+   }
+  },
+  {
+   "substitution": "weekends → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-time-29",
+    "question": "how much did i spend on weekends this month",
+    "answer": "₹5,371 was spent on entertainment and dining out this month."
+   }
+  },
+  {
+   "substitution": "weekends → last_month",
+   "count": 1,
+   "example": {
+    "id": "rl-time-30",
+    "question": "weekend spending last month",
+    "answer": "The total spending last month was ₹10,848. This was split across account spending of ₹6,927, stored value spending of ₹3,660, and debit card spending of ₹261."
+   }
+  },
+  {
+   "substitution": "last_N_months → this_year",
+   "count": 1,
+   "example": {
+    "id": "rl-time-32",
+    "question": "how much did i spend in the last year",
+    "answer": "You have spent ₹8,24,726.77 this year."
+   }
+  },
+  {
+   "substitution": "named_week → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-time-35",
+    "question": "spend in the 2nd week of december",
+    "answer": "The total spent this month (1 Dec – 26 Dec) was ₹40,129.35."
+   }
+  },
+  {
+   "substitution": "from_to → this_year",
+   "count": 1,
+   "example": {
+    "id": "rl-time-38",
+    "question": "how much did i spend in summer (apr to jun)",
+    "answer": "You have spent ₹0 in the 'travel' category this year."
+   }
+  },
+  {
+   "substitution": "avg_per_month → last_30_days vs last_30_days",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-02",
+    "question": "average monthly spend over the last 6 months",
+    "answer": "Your total spend in the last 30 days was ₹70,415.44."
+   }
+  },
+  {
+   "substitution": "avg_per_day → last_month",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-05",
+    "question": "average daily spending last month",
+    "answer": "The total spending last month was ₹10,848 across 83 transactions."
+   }
+  },
+  {
+   "substitution": "avg_per_week → last_week",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-06",
+    "question": "on average how much do i spend per week",
+    "answer": "There was a total spend of ₹20,347.13 last week."
+   }
+  },
+  {
+   "substitution": "biggest → this_year",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-10",
+    "question": "largest purchase this year?",
+    "answer": "The largest purchase this year was ₹8,23,438.44."
+   }
+  },
+  {
+   "substitution": "top_n → this_year",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-11",
+    "question": "top 5 purchases this year",
+    "answer": "The top 5 purchases this year include a purchase of €49.99 and €20.71 from Gasthof Linde, and several fees."
+   }
+  },
+  {
+   "substitution": "top_n → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-12",
+    "question": "my 3 biggest spends this month",
+    "answer": "Your three biggest spending categories this month were other (₹3,200), shopping (₹2,971), and dining out (₹2,573)."
+   }
+  },
+  {
+   "substitution": "max_month → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-13",
+    "question": "which month did i spend the most in",
+    "answer": "The most you spent this month was ₹60,968.97."
+   }
+  },
+  {
+   "substitution": "max_month → this_year",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-14",
+    "question": "my most expensive month this year?",
+    "answer": "The most expensive category this year was rent with ₹1,98,000."
+   }
+  },
+  {
+   "substitution": "min_month → this_month vs last_month",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-15",
+    "question": "which month was cheapest for us",
+    "answer": "The last month (Nov 1 – 30) was more expensive, with a total spend of ₹62,964.51 compared to this month's ₹45,854.58."
+   }
+  },
+  {
+   "substitution": "trend → last_30_days",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-16",
+    "question": "show my spend month by month for the last 6 months",
+    "answer": "Your spending in the last 30 days was ₹70,415.44, with the top categories being rent (₹24,000), fuel (₹12,375.13), and groceries (₹7,997.94)."
+   }
+  },
+  {
+   "substitution": "trend → this_year vs last_month",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-17",
+    "question": "monthly spending trend this year",
+    "answer": "Your spending this year (₹1,45,856.77) is ₹1,35,008.77 more than last month (₹10,848)."
+   }
+  },
+  {
+   "substitution": "share → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-18",
+    "question": "what % of my spending is food",
+    "answer": "There was ₹17,299.94 spent on food, delivery, and groceries this month."
+   }
+  },
+  {
+   "substitution": "share → this_year",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-19",
+    "question": "what share of our spending this year went to emis",
+    "answer": "₹2,88,225 of your spending this year went to EMIs and loans."
+   }
+  },
+  {
+   "substitution": "count → last_month",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-21",
+    "question": "how many times did i eat at campus canteen last month",
+    "answer": "There were 10 transactions at Campus Canteen last month."
+   }
+  },
+  {
+   "substitution": "median → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-22",
+    "question": "what is the median amount i spend per transaction this month",
+    "answer": "You spent ₹60,968.97 in 65 transactions this month."
+   }
+  },
+  {
+   "substitution": "avg_per_txn → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-23",
+    "question": "average cost of a ride with rideroo",
+    "answer": "The transaction amounts for RideRoo rides this month are ₹510, ₹230, ₹495, ₹437, ₹182, and ₹145."
+   }
+  },
+  {
+   "substitution": "avg_per_week → last_month vs last_30_days",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-24",
+    "question": "average spend per week last 3 months",
+    "answer": "The total spent last month was ₹62,964.51, and the total spent in the last 30 days was ₹51,586.70."
+   }
+  },
+  {
+   "substitution": "biggest → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-25",
+    "question": "biggest food order this month",
+    "answer": "The biggest food order this month was ₹608 from Cafe Monsoon."
+   }
+  },
+  {
+   "substitution": "sent_to → this_year",
+   "count": 1,
+   "example": {
+    "id": "rl-in-10",
+    "question": "how much have i sent to neha this year",
+    "answer": "The total amount sent to Neha this year is ₹500, ₹250, ₹590, ₹320, ₹180, ₹460, ₹180, ₹250, ₹520, and ₹120."
+   }
+  },
+  {
+   "substitution": "own_transfers → this_year",
+   "count": 1,
+   "example": {
+    "id": "rl-in-13",
+    "question": "how much did i move between my own accounts this year",
+    "answer": "There was a net movement of ₹4,86,263.83 between your accounts this year."
+   }
+  },
+  {
+   "substitution": "cash_withdrawn → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-in-14",
+    "question": "how much cash did i withdraw this month",
+    "answer": "You have not withdrawn any cash this month."
+   }
+  },
+  {
+   "substitution": "cash_withdrawn → last_90_days",
+   "count": 1,
+   "example": {
+    "id": "rl-in-15",
+    "question": "atm withdrawals last 6 months",
+    "answer": "The unexplained total for the period 28 Sep – 26 Dec is ₹4,338. Outflows include ₹3,000 from Cash and ₹1,338 from UPI Lite (paykite)."
+   }
+  },
+  {
+   "substitution": "income_vs_spent → last_month vs this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-in-16",
+    "question": "income vs spending last month",
+    "answer": "Spending last month was ₹1,28,391.87, and this month is ₹1,05,729.59, which is ₹22,662.28 more (21%)."
+   }
+  },
+  {
+   "substitution": "income → last_month",
+   "count": 1,
+   "example": {
+    "id": "rl-in-18",
+    "question": "how much pocket money did i get last month",
+    "answer": "You did not spend any money in the 'cash' category last month."
+   }
+  },
+  {
+   "substitution": "income → last_30_days",
+   "count": 1,
+   "example": {
+    "id": "rl-in-19",
+    "question": "how much did i earn in the last 6 months",
+    "answer": "Your net cash flow in the last 30 days was ₹26,377.72, with ₹92,000 in and ₹65,622.28 out."
+   }
+  },
+  {
+   "substitution": "exclude → this_year (include filter)",
+   "count": 1,
+   "example": {
+    "id": "rl-filt-03",
+    "question": "total spend this year excluding emis",
+    "answer": "The total spend this year, excluding EMIs, is ₹2,88,225."
+   }
+  },
+  {
+   "substitution": "amount_over → last_month",
+   "count": 1,
+   "example": {
+    "id": "rl-filt-06",
+    "question": "purchases over 5000 last month",
+    "answer": "There were no purchases over ₹5000 last month."
+   }
+  },
+  {
+   "substitution": "amount_over → this_year",
+   "count": 1,
+   "example": {
+    "id": "rl-filt-07",
+    "question": "how many transactions above 10k this year",
+    "answer": "There were 0 transactions above ₹10k this year."
+   }
+  },
+  {
+   "substitution": "amount_under → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-filt-08",
+    "question": "spends under 100 rupees this month total",
+    "answer": "The total spent this month in the categories of other, shopping, and dining out is ₹8,744."
+   }
+  },
+  {
+   "substitution": "failed → get_pending_refunds",
+   "count": 1,
+   "example": {
+    "id": "rl-filt-09",
+    "question": "any failed payments last 3 months?",
+    "answer": "There are no failed payments pending for the last 3 months."
+   }
+  },
+  {
+   "substitution": "refunds → get_pending_refunds",
+   "count": 1,
+   "example": {
+    "id": "rl-filt-10",
+    "question": "how much did i get refunded this year",
+    "answer": "You have not received any refunds this year."
+   }
+  },
+  {
+   "substitution": "currency → last_30_days",
+   "count": 1,
+   "example": {
+    "id": "rl-filt-13",
+    "question": "card spends abroad last 6 months",
+    "answer": "You have spent ₹0 on travel in the last 30 days."
+   }
+  },
+  {
+   "substitution": "amount_range → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-filt-19",
+    "question": "how many purchases between 1000 and 5000 this month",
+    "answer": "There were no purchases between ₹1000 and ₹5000 this month."
+   }
+  },
+  {
+   "substitution": "vs_usual → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-01",
+    "question": "food this month vs my usual",
+    "answer": "You spent ₹17,299.94 on food, delivery, and groceries this month."
+   }
+  },
+  {
+   "substitution": "vs_usual → this_month vs last_month",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-02",
+    "question": "are we spending more than usual this month",
+    "answer": "Spending this month is ₹17,109.93 less (27%) compared to last month."
+   }
+  },
+  {
+   "substitution": "category_vs_category → last_month vs last_month",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-04",
+    "question": "food vs shopping last month",
+    "answer": "Your spending on food delivery and shopping was the same last month, totaling ₹17,440.14."
+   }
+  },
+  {
+   "substitution": "merchant_vs_merchant → this_year",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-05",
+    "question": "bhookh express vs tiffintrail this year",
+    "answer": "The total spent on Bhookh Express and Tiffintrail this year is ₹60,791."
+   }
+  },
+  {
+   "substitution": "month_vs_month → last_month vs last_month",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-06",
+    "question": "november vs october spending",
+    "answer": "Your spending last month was ₹10,848, and the spending for the previous last month was also ₹10,848."
+   }
+  },
+  {
+   "substitution": "rolling_vs_rolling → last_30_days vs last_30_days",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-07",
+    "question": "compare last 3 months with the 3 before",
+    "answer": "Your spending in the last 30 days was the same for both periods."
+   }
+  },
+  {
+   "substitution": "quarter_vs_quarter → this_year vs last_90_days",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-09",
+    "question": "fuel this quarter vs last quarter",
+    "answer": "Fuel spending this year (Jan 1 – Dec 26) was ₹1,17,464.39, which is ₹80,143.39 more than the last 90 days."
+   }
+  },
+  {
+   "substitution": "weekdays_vs_weekends → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-11",
+    "question": "weekends vs weekdays this month",
+    "answer": "Spending this month was ₹12,850 across various categories like other, shopping, and dining out."
+   }
+  },
+  {
+   "substitution": "balance_as_of → last_month",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-02",
+    "question": "what was my balance on 1 november",
+    "answer": "The total spending last month was ₹62,964.51."
+   }
+  },
+  {
+   "substitution": "utilisation → get_owed",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-03",
+    "question": "how much of my credit limit am i using",
+    "answer": "You are using ₹21,228.85 of your credit limit across your cards."
+   }
+  },
+  {
+   "substitution": "budget_left → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-04",
+    "question": "how much of my food budget is left this month",
+    "answer": "There is ₹15,513.87 spent on food categories this month."
+   }
+  },
+  {
+   "substitution": "budget_on_track → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-05",
+    "question": "am i on track with my grocery budget",
+    "answer": "Your spending on groceries this month is ₹10,896.46."
+   }
+  },
+  {
+   "substitution": "duplicates → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-08",
+    "question": "is there any duplicate charge this month",
+    "answer": "There are no duplicate charges listed in the transactions for this month."
+   }
+  },
+  {
+   "substitution": "cancel_saving → simulate_cut",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-09",
+    "question": "how much would i save by cancelling streamly",
+    "answer": "You would save ₹2,015 per month by cancelling Streamly."
+   }
+  },
+  {
+   "substitution": "last_paid → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-11",
+    "question": "when did i last pay the electricity bill",
+    "answer": "The last recorded payment for a bill in this month was on 15 Dec for ₹349."
+   }
+  },
+  {
+   "substitution": "loan_end → get_goal_status",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-12",
+    "question": "how many months until my home loan is paid off",
+    "answer": "There is no progress tracked for your home repairs goal."
+   }
+  },
+  {
+   "substitution": "net_worth → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-14",
+    "question": "what's my net worth",
+    "answer": "Net cash flow this month is ₹850, with ₹13,700 in and ₹12,850 out."
+   }
+  },
+  {
+   "substitution": "followup_period → last_month",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-01",
+    "question": "and last month?",
+    "answer": "Last month, you spent a total of ₹74,708.67. This included ₹24,000 on rent and ₹17,698.13 on fuel."
+   }
+  },
+  {
+   "substitution": "followup_filter → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-02",
+    "question": "only groceries",
+    "answer": "₹10,896.46 was spent on groceries this month."
+   }
+  },
+  {
+   "substitution": "followup_filter_period → last_month",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-03",
+    "question": "and last month?",
+    "answer": "There was a total spend of ₹74,708.67 last month."
+   }
+  },
+  {
+   "substitution": "followup_month_before → last_month",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-04",
+    "question": "and the month before?",
+    "answer": "₹10,848 was spent last month."
+   }
+  },
+  {
+   "substitution": "followup_last_N_months → last_30_days",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-05",
+    "question": "what about 6 months?",
+    "answer": "₹70,415.44 was spent in the last 30 days."
+   }
+  },
+  {
+   "substitution": "followup_currency → this_year",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-06",
+    "question": "how much of that in euros?",
+    "answer": "₹2,67,519.32 was spent this year, which is €2,920.98 in total."
+   }
+  },
+  {
+   "substitution": "followup_period → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-07",
+    "question": "and this month so far?",
+    "answer": "₹60,968.97 was spent this month so far."
+   }
+  },
+  {
+   "substitution": "followup_exclude → this_month (include filter)",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-08",
+    "question": "without the emis?",
+    "answer": "You have spent ₹24,675 this month on EMIs and loans."
+   }
+  },
+  {
+   "substitution": "followup_average → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-10",
+    "question": "whats the average per day?",
+    "answer": "You have spent ₹40,129.35 this month."
+   }
+  },
+  {
+   "substitution": "followup_week_before → last_week",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-11",
+    "question": "and the week before?",
+    "answer": "₹12,170.35 was spent last week."
+   }
+  },
+  {
+   "substitution": "followup_vs_usual → this_month vs last_month",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-13",
+    "question": "is that more than usual?",
+    "answer": "Spending this month was ₹45,854.58, which is ₹17,109.93 less (27%) than last month."
+   }
+  },
+  {
+   "substitution": "last_N_days → last_90_days",
+   "count": 1,
+   "example": {
+    "id": "rl-ctl-24",
+    "question": "how much did i spend on rideroo last 90 days",
+    "answer": "The total spent on Rideroo in the last 90 days was ₹236, ₹374, ₹334, ₹113, ₹390, ₹451, ₹278, ₹125, ₹121, and ₹114."
+   }
+  }
+ ],
+ "silent_wrong_patterns": [
+  {
+   "pattern": "named_month → get_total_spend(last_month)",
+   "count": 5,
+   "example": {
+    "id": "rl-time-13",
+    "question": "how much did I spend in March?",
+    "answer": "₹74,708.67 was spent last month."
+   }
+  },
+  {
+   "pattern": "exclude → get_total_spend(last_month, filter categories)",
+   "count": 3,
+   "example": {
+    "id": "rl-filt-02",
+    "question": "spending last month without rent",
+    "answer": "₹24,000 was spent last month on rent."
+   }
+  },
+  {
+   "pattern": "received_from → get_total_spend(this_year, filter merchants)",
+   "count": 2,
+   "example": {
+    "id": "rl-in-05",
+    "question": "how much has orchid labs paid me this year",
+    "answer": "You have not spent any money with Orchid Labs this year."
+   }
+  },
+  {
+   "pattern": "savings → get_total_spend(last_month)",
+   "count": 2,
+   "example": {
+    "id": "rl-in-07",
+    "question": "how much did i save last month",
+    "answer": "The total amount spent last month was ₹74,708.67."
+   }
+  },
+  {
+   "pattern": "exclude → get_total_spend(this_month, filter categories)",
+   "count": 2,
+   "example": {
+    "id": "rl-filt-01",
+    "question": "how much did i spend this month excluding rent",
+    "answer": "₹24,000 was spent this month on rent."
+   }
+  },
+  {
+   "pattern": "last_6_months → compare_periods(this_month, last_30_days)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-01",
+    "question": "how much I spent in last 6 months",
+    "answer": "You spent ₹60,968.97 this month, which is ₹9,446.47 less than the last 30 days."
+   }
+  },
+  {
+   "pattern": "last_6_months → get_total_spend(last_90_days)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-02",
+    "question": "total spend last 6 months?",
+    "answer": "The total spend in the last 90 days was ₹2,37,008.12."
+   }
+  },
+  {
+   "pattern": "last_6_months → compare_periods(last_30_days, last_90_days)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-03",
+    "question": "how much have i spent in the past 6 months",
+    "answer": "You have spent ₹42,148.59 in the last 30 days and ₹1,35,721.86 in the last 90 days."
+   }
+  },
+  {
+   "pattern": "last_6_months → get_total_spend(last_30_days)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-04",
+    "question": "what did we spend over the last six months",
+    "answer": "You spent ₹51,586.70 in the last 30 days."
+   }
+  },
+  {
+   "pattern": "last_3_months → compare_periods(last_month, last_30_days)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-05",
+    "question": "spent in last 3 months",
+    "answer": "Spending in last month was ₹10,848, and in the last 30 days it was ₹13,693, which is ₹2,845 less (21%)."
+   }
+  },
+  {
+   "pattern": "last_2_weeks → get_total_spend(last_week)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-06",
+    "question": "how much did i spend in the last 2 weeks",
+    "answer": "₹12,170.35 was spent in the last week."
+   }
+  },
+  {
+   "pattern": "last_14_days → get_total_spend(last_30_days)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-07",
+    "question": "spending past 14 days",
+    "answer": "The total spending in the last 30 days was ₹1,16,973.99."
+   }
+  },
+  {
+   "pattern": "last_45_days → get_total_spend(last_30_days)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-08",
+    "question": "how much in the last 45 days",
+    "answer": "The total spent in the last 30 days was ₹70,415.44."
+   }
+  },
+  {
+   "pattern": "last_60_days → get_total_spend(last_30_days)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-09",
+    "question": "last 60 days spend",
+    "answer": "The total spent in the last 30 days was ₹42,148.59."
+   }
+  },
+  {
+   "pattern": "last_4_months → get_total_spend(last_30_days)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-10",
+    "question": "how much did i spend in last 4 months",
+    "answer": "The total amount you spent in the last 30 days was ₹51,586.70."
+   }
+  },
+  {
+   "pattern": "last_7_days → get_total_spend(this_week)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-11",
+    "question": "spend in the last 7 days",
+    "answer": "Spent ₹7,105 this week across 15 transactions."
+   }
+  },
+  {
+   "pattern": "last_10_days → get_total_spend(last_30_days)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-12",
+    "question": "how much did i spend last 10 days",
+    "answer": "The total amount you spent in the last 30 days was ₹13,693."
+   }
+  },
+  {
+   "pattern": "named_month → get_total_spend(this_year)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-15",
+    "question": "how much did we spend in august",
+    "answer": "There was a total spend of ₹8,23,438.44 this year."
+   }
+  },
+  {
+   "pattern": "named_month_last_year → get_total_spend(last_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-19",
+    "question": "how much did I spend in March last year?",
+    "answer": "You spent ₹0 in March last year."
+   }
+  },
+  {
+   "pattern": "from_to → get_total_spend(last_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-20",
+    "question": "from 1 to 15 november how much did i spend",
+    "answer": "₹74,708.67 was spent from November 1 to November 30."
+   }
+  },
+  {
+   "pattern": "since_date → get_total_spend(last_30_days)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-21",
+    "question": "how much have i spent since 10 october",
+    "answer": "₹42,148.59 has been spent in the last 30 days."
+   }
+  },
+  {
+   "pattern": "from_to → list_transactions(this_month) + list_transactions(this_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-22",
+    "question": "spending between 5th dec and 20th dec",
+    "answer": "Here's what I found:\n• Period: 1 Dec – 26 Dec\n• Matching: 36\n• Shown: 10\n• TIDEBK A/c ••2158: −₹829\n• Laterlane Pay Later: −₹2,074.55\n• TIDEBK A/c ••2158: −₹387\n• TIDEBK A/c ••2158: −₹758\n• Laterlane Pay Later: +₹2,328"
+   }
+  },
+  {
+   "pattern": "this_quarter → get_total_spend(this_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-24",
+    "question": "how much did i spend this quarter",
+    "answer": "The total you spent this month is ₹60,968.97."
+   }
+  },
+  {
+   "pattern": "last_quarter → compare_periods(last_30_days, last_30_days)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-25",
+    "question": "last quarter spending?",
+    "answer": "Your spending in the last 30 days was the same for both periods, totaling ₹42,148.59."
+   }
+  },
+  {
+   "pattern": "named_quarter → get_total_spend(this_year)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-26",
+    "question": "how much did we spend in Q2",
+    "answer": "There was a total spend of ₹8,23,438.44 this year."
+   }
+  },
+  {
+   "pattern": "this_fy → get_total_spend(this_year)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-27",
+    "question": "how much have i spent this financial year",
+    "answer": "You have spent ₹8,24,726.77 this financial year."
+   }
+  },
+  {
+   "pattern": "first_half → get_total_spend(this_year)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-28",
+    "question": "total spend in the first half of the year",
+    "answer": "The total spend for this year is ₹5,54,569.13."
+   }
+  },
+  {
+   "pattern": "weekends → get_total_spend(this_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-29",
+    "question": "how much did i spend on weekends this month",
+    "answer": "₹5,371 was spent on entertainment and dining out this month."
+   }
+  },
+  {
+   "pattern": "weekends → get_total_spend(last_month, by channel)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-30",
+    "question": "weekend spending last month",
+    "answer": "The total spending last month was ₹10,848. This was split across account spending of ₹6,927, stored value spending of ₹3,660, and debit card spending of ₹261."
+   }
+  },
+  {
+   "pattern": "last_12_months → get_total_spend(this_year)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-32",
+    "question": "how much did i spend in the last year",
+    "answer": "You have spent ₹8,24,726.77 this year."
+   }
+  },
+  {
+   "pattern": "named_month_last_year → get_total_spend(last_month, filter ) + get_total_spend(last_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-33",
+    "question": "how much did i spend in december last year",
+    "answer": "You spent ₹1,28,391.87 last month."
+   }
+  },
+  {
+   "pattern": "named_week → get_total_spend(this_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-35",
+    "question": "spend in the 2nd week of december",
+    "answer": "The total spent this month (1 Dec – 26 Dec) was ₹40,129.35."
+   }
+  },
+  {
+   "pattern": "last_6_months → get_total_spend(last_30_days, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-36",
+    "question": "how much did i spend in the last 6 months on food",
+    "answer": "You spent ₹18,737.94 in the last 30 days on food categories."
+   }
+  },
+  {
+   "pattern": "last_2_months → get_total_spend(last_30_days, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-37",
+    "question": "groceries in last 2 months",
+    "answer": "The total spent on groceries in the last 30 days was ₹13,605.46."
+   }
+  },
+  {
+   "pattern": "from_to → get_total_spend(this_year, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-38",
+    "question": "how much did i spend in summer (apr to jun)",
+    "answer": "You have spent ₹0 in the 'travel' category this year."
+   }
+  },
+  {
+   "pattern": "avg_per_week → get_total_spend(this_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-01",
+    "question": "what is my average spend weekwise",
+    "answer": "Your total spend this month is ₹60,968.97 across 65 transactions."
+   }
+  },
+  {
+   "pattern": "avg_per_month → compare_periods(last_30_days, last_30_days)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-02",
+    "question": "average monthly spend over the last 6 months",
+    "answer": "Your total spend in the last 30 days was ₹70,415.44."
+   }
+  },
+  {
+   "pattern": "avg_per_month → get_total_spend(this_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-04",
+    "question": "how much do we spend in a month on average",
+    "answer": "The total spent this month is ₹45,854.58."
+   }
+  },
+  {
+   "pattern": "avg_per_day → get_total_spend(last_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-05",
+    "question": "average daily spending last month",
+    "answer": "The total spending last month was ₹10,848 across 83 transactions."
+   }
+  },
+  {
+   "pattern": "avg_per_week → get_total_spend(last_week)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-06",
+    "question": "on average how much do i spend per week",
+    "answer": "There was a total spend of ₹20,347.13 last week."
+   }
+  },
+  {
+   "pattern": "avg_per_month → get_total_spend(this_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-07",
+    "question": "avg food delivery spend per month",
+    "answer": "The average food delivery spend this month was ₹5,558 across 15 transactions."
+   }
+  },
+  {
+   "pattern": "avg_per_week → get_total_spend(this_month, by category, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-08",
+    "question": "average weekly grocery bill",
+    "answer": "The total grocery spending this month was ₹9,366.87. To find the average weekly bill, I need to calculate this over the period."
+   }
+  },
+  {
+   "pattern": "biggest → list_transactions(this_year, filter ) + get_total_spend(this_year)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-10",
+    "question": "largest purchase this year?",
+    "answer": "The largest purchase this year was ₹8,23,438.44."
+   }
+  },
+  {
+   "pattern": "top_n → list_transactions(this_year)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-11",
+    "question": "top 5 purchases this year",
+    "answer": "The top 5 purchases this year include a purchase of €49.99 and €20.71 from Gasthof Linde, and several fees."
+   }
+  },
+  {
+   "pattern": "top_n → get_total_spend(this_month, by category, filter ) + get_total_spend(this_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-12",
+    "question": "my 3 biggest spends this month",
+    "answer": "Your three biggest spending categories this month were other (₹3,200), shopping (₹2,971), and dining out (₹2,573)."
+   }
+  },
+  {
+   "pattern": "max_month → get_total_spend(this_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-13",
+    "question": "which month did i spend the most in",
+    "answer": "The most you spent this month was ₹60,968.97."
+   }
+  },
+  {
+   "pattern": "max_month → get_total_spend(this_year, by category)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-14",
+    "question": "my most expensive month this year?",
+    "answer": "The most expensive category this year was rent with ₹1,98,000."
+   }
+  },
+  {
+   "pattern": "min_month → compare_periods(this_month, last_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-15",
+    "question": "which month was cheapest for us",
+    "answer": "The last month (Nov 1 – 30) was more expensive, with a total spend of ₹62,964.51 compared to this month's ₹45,854.58."
+   }
+  },
+  {
+   "pattern": "trend → get_total_spend(last_30_days, by category)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-16",
+    "question": "show my spend month by month for the last 6 months",
+    "answer": "Your spending in the last 30 days was ₹70,415.44, with the top categories being rent (₹24,000), fuel (₹12,375.13), and groceries (₹7,997.94)."
+   }
+  },
+  {
+   "pattern": "trend → compare_periods(this_year, last_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-17",
+    "question": "monthly spending trend this year",
+    "answer": "Your spending this year (₹1,45,856.77) is ₹1,35,008.77 more than last month (₹10,848)."
+   }
+  },
+  {
+   "pattern": "share → get_total_spend(this_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-18",
+    "question": "what % of my spending is food",
+    "answer": "There was ₹17,299.94 spent on food, delivery, and groceries this month."
+   }
+  },
+  {
+   "pattern": "share → get_total_spend(this_year, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-19",
+    "question": "what share of our spending this year went to emis",
+    "answer": "₹2,88,225 of your spending this year went to EMIs and loans."
+   }
+  },
+  {
+   "pattern": "count → list_transactions(last_month, filter merchants)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-21",
+    "question": "how many times did i eat at campus canteen last month",
+    "answer": "There were 10 transactions at Campus Canteen last month."
+   }
+  },
+  {
+   "pattern": "median → get_total_spend(this_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-22",
+    "question": "what is the median amount i spend per transaction this month",
+    "answer": "You spent ₹60,968.97 in 65 transactions this month."
+   }
+  },
+  {
+   "pattern": "avg_per_txn → list_transactions(this_month, filter categories) + list_transactions(this_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-23",
+    "question": "average cost of a ride with rideroo",
+    "answer": "The transaction amounts for RideRoo rides this month are ₹510, ₹230, ₹495, ₹437, ₹182, and ₹145."
+   }
+  },
+  {
+   "pattern": "avg_per_week → compare_periods(last_month, last_30_days)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-24",
+    "question": "average spend per week last 3 months",
+    "answer": "The total spent last month was ₹62,964.51, and the total spent in the last 30 days was ₹51,586.70."
+   }
+  },
+  {
+   "pattern": "biggest → list_transactions(this_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-stat-25",
+    "question": "biggest food order this month",
+    "answer": "The biggest food order this month was ₹608 from Cafe Monsoon."
+   }
+  },
+  {
+   "pattern": "sent_to → list_transactions(this_year, filter merchants)",
+   "count": 1,
+   "example": {
+    "id": "rl-in-10",
+    "question": "how much have i sent to neha this year",
+    "answer": "The total amount sent to Neha this year is ₹500, ₹250, ₹590, ₹320, ₹180, ₹460, ₹180, ₹250, ₹520, and ₹120."
+   }
+  },
+  {
+   "pattern": "own_transfers → get_total_spend(this_year, cash_flow)",
+   "count": 1,
+   "example": {
+    "id": "rl-in-13",
+    "question": "how much did i move between my own accounts this year",
+    "answer": "There was a net movement of ₹4,86,263.83 between your accounts this year."
+   }
+  },
+  {
+   "pattern": "cash_withdrawn → get_total_spend(this_month, by channel, filter channels, cash_flow)",
+   "count": 1,
+   "example": {
+    "id": "rl-in-14",
+    "question": "how much cash did i withdraw this month",
+    "answer": "You have not withdrawn any cash this month."
+   }
+  },
+  {
+   "pattern": "cash_withdrawn → get_unexplained_outflows(last_90_days)",
+   "count": 1,
+   "example": {
+    "id": "rl-in-15",
+    "question": "atm withdrawals last 6 months",
+    "answer": "The unexplained total for the period 28 Sep – 26 Dec is ₹4,338. Outflows include ₹3,000 from Cash and ₹1,338 from UPI Lite (paykite)."
+   }
+  },
+  {
+   "pattern": "income_vs_spent → compare_periods(last_month, this_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-in-16",
+    "question": "income vs spending last month",
+    "answer": "Spending last month was ₹1,28,391.87, and this month is ₹1,05,729.59, which is ₹22,662.28 more (21%)."
+   }
+  },
+  {
+   "pattern": "income → get_total_spend(last_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-in-18",
+    "question": "how much pocket money did i get last month",
+    "answer": "You did not spend any money in the 'cash' category last month."
+   }
+  },
+  {
+   "pattern": "income → get_total_spend(last_30_days, cash_flow)",
+   "count": 1,
+   "example": {
+    "id": "rl-in-19",
+    "question": "how much did i earn in the last 6 months",
+    "answer": "Your net cash flow in the last 30 days was ₹26,377.72, with ₹92,000 in and ₹65,622.28 out."
+   }
+  },
+  {
+   "pattern": "exclude → get_total_spend(this_year, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-filt-03",
+    "question": "total spend this year excluding emis",
+    "answer": "The total spend this year, excluding EMIs, is ₹2,88,225."
+   }
+  },
+  {
+   "pattern": "amount_over → list_transactions(last_month, filter merchants)",
+   "count": 1,
+   "example": {
+    "id": "rl-filt-06",
+    "question": "purchases over 5000 last month",
+    "answer": "There were no purchases over ₹5000 last month."
+   }
+  },
+  {
+   "pattern": "amount_over → list_transactions(this_year, filter merchants)",
+   "count": 1,
+   "example": {
+    "id": "rl-filt-07",
+    "question": "how many transactions above 10k this year",
+    "answer": "There were 0 transactions above ₹10k this year."
+   }
+  },
+  {
+   "pattern": "amount_under → get_total_spend(this_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-filt-08",
+    "question": "spends under 100 rupees this month total",
+    "answer": "The total spent this month in the categories of other, shopping, and dining out is ₹8,744."
+   }
+  },
+  {
+   "pattern": "failed → get_pending_refunds()",
+   "count": 1,
+   "example": {
+    "id": "rl-filt-09",
+    "question": "any failed payments last 3 months?",
+    "answer": "There are no failed payments pending for the last 3 months."
+   }
+  },
+  {
+   "pattern": "refunds → get_pending_refunds()",
+   "count": 1,
+   "example": {
+    "id": "rl-filt-10",
+    "question": "how much did i get refunded this year",
+    "answer": "You have not received any refunds this year."
+   }
+  },
+  {
+   "pattern": "currency → get_total_spend(last_30_days, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-filt-13",
+    "question": "card spends abroad last 6 months",
+    "answer": "You have spent ₹0 on travel in the last 30 days."
+   }
+  },
+  {
+   "pattern": "exclude → get_total_spend(this_month, filter categories) + get_total_spend(this_month, by category, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-filt-17",
+    "question": "everything except groceries this month",
+    "answer": "Here's what I found:\n• Period: 1 Dec – 26 Dec\n• Total: ₹10,896.46\n• Transaction count: 13\n• Groceries: ₹10,896.46"
+   }
+  },
+  {
+   "pattern": "amount_range → list_transactions(this_month, filter merchants)",
+   "count": 1,
+   "example": {
+    "id": "rl-filt-19",
+    "question": "how many purchases between 1000 and 5000 this month",
+    "answer": "There were no purchases between ₹1000 and ₹5000 this month."
+   }
+  },
+  {
+   "pattern": "vs_usual → get_total_spend(this_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-01",
+    "question": "food this month vs my usual",
+    "answer": "You spent ₹17,299.94 on food, delivery, and groceries this month."
+   }
+  },
+  {
+   "pattern": "vs_usual → compare_periods(this_month, last_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-02",
+    "question": "are we spending more than usual this month",
+    "answer": "Spending this month is ₹17,109.93 less (27%) compared to last month."
+   }
+  },
+  {
+   "pattern": "same_month_last_year → compare_periods(this_month, last_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-03",
+    "question": "this december vs last december",
+    "answer": "Spending this month (₹60,968.97) was ₹13,739.70 less than last month (₹74,708.67), which is 18% less."
+   }
+  },
+  {
+   "pattern": "category_vs_category → compare_periods(last_month, last_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-04",
+    "question": "food vs shopping last month",
+    "answer": "Your spending on food delivery and shopping was the same last month, totaling ₹17,440.14."
+   }
+  },
+  {
+   "pattern": "merchant_vs_merchant → get_total_spend(this_year, filter merchants)",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-05",
+    "question": "bhookh express vs tiffintrail this year",
+    "answer": "The total spent on Bhookh Express and Tiffintrail this year is ₹60,791."
+   }
+  },
+  {
+   "pattern": "month_vs_month → compare_periods(last_month, last_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-06",
+    "question": "november vs october spending",
+    "answer": "Your spending last month was ₹10,848, and the spending for the previous last month was also ₹10,848."
+   }
+  },
+  {
+   "pattern": "rolling_vs_rolling → compare_periods(last_30_days, last_30_days)",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-07",
+    "question": "compare last 3 months with the 3 before",
+    "answer": "Your spending in the last 30 days was the same for both periods."
+   }
+  },
+  {
+   "pattern": "month_vs_month → compare_periods(this_month, last_month, filter ) + compare_periods(this_month, last_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-08",
+    "question": "did i spend more in may or october",
+    "answer": "You spent ₹1,05,729.59 this month, which is ₹22,662.28 less than last month's spending."
+   }
+  },
+  {
+   "pattern": "quarter_vs_quarter → compare_periods(this_year, last_90_days, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-09",
+    "question": "fuel this quarter vs last quarter",
+    "answer": "Fuel spending this year (Jan 1 – Dec 26) was ₹1,17,464.39, which is ₹80,143.39 more than the last 90 days."
+   }
+  },
+  {
+   "pattern": "month_vs_month → compare_periods(this_month, last_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-10",
+    "question": "is my grocery spend going up? compare last 2 months",
+    "answer": "Your grocery spend this month was ₹9,366.87, which is ₹1,276.64 more than last month."
+   }
+  },
+  {
+   "pattern": "weekdays_vs_weekends → get_total_spend(this_month, by category)",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-11",
+    "question": "weekends vs weekdays this month",
+    "answer": "Spending this month was ₹12,850 across various categories like other, shopping, and dining out."
+   }
+  },
+  {
+   "pattern": "same_month_last_year → compare_periods(this_month, last_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-12",
+    "question": "groceries this month vs same month last year",
+    "answer": "Groceries this month were ₹10,896.46, which is ₹4,188.28 less than last month."
+   }
+  },
+  {
+   "pattern": "balance_as_of → get_total_spend(last_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-02",
+    "question": "what was my balance on 1 november",
+    "answer": "The total spending last month was ₹62,964.51."
+   }
+  },
+  {
+   "pattern": "utilisation → get_owed()",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-03",
+    "question": "how much of my credit limit am i using",
+    "answer": "You are using ₹21,228.85 of your credit limit across your cards."
+   }
+  },
+  {
+   "pattern": "budget_left → get_total_spend(this_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-04",
+    "question": "how much of my food budget is left this month",
+    "answer": "There is ₹15,513.87 spent on food categories this month."
+   }
+  },
+  {
+   "pattern": "budget_on_track → get_total_spend(this_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-05",
+    "question": "am i on track with my grocery budget",
+    "answer": "Your spending on groceries this month is ₹10,896.46."
+   }
+  },
+  {
+   "pattern": "projection → get_upcoming_dues(this_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-06",
+    "question": "at this rate how much will i spend by month end",
+    "answer": "You have no upcoming dues this month."
+   }
+  },
+  {
+   "pattern": "projection → get_total_spend(this_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-07",
+    "question": "projected spend for this month at current pace",
+    "answer": "The total spent this month is ₹12,850."
+   }
+  },
+  {
+   "pattern": "duplicates → list_transactions(this_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-08",
+    "question": "is there any duplicate charge this month",
+    "answer": "There are no duplicate charges listed in the transactions for this month."
+   }
+  },
+  {
+   "pattern": "cancel_saving → simulate_cut(filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-09",
+    "question": "how much would i save by cancelling streamly",
+    "answer": "You would save ₹2,015 per month by cancelling Streamly."
+   }
+  },
+  {
+   "pattern": "last_paid → list_transactions(this_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-11",
+    "question": "when did i last pay the electricity bill",
+    "answer": "The last recorded payment for a bill in this month was on 15 Dec for ₹349."
+   }
+  },
+  {
+   "pattern": "loan_end → get_goal_status()",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-12",
+    "question": "how many months until my home loan is paid off",
+    "answer": "There is no progress tracked for your home repairs goal."
+   }
+  },
+  {
+   "pattern": "net_worth → get_total_spend(this_month, cash_flow)",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-14",
+    "question": "what's my net worth",
+    "answer": "Net cash flow this month is ₹850, with ₹13,700 in and ₹12,850 out."
+   }
+  },
+  {
+   "pattern": "followup_period → get_total_spend(last_month, by category)",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-01",
+    "question": "and last month?",
+    "answer": "Last month, you spent a total of ₹74,708.67. This included ₹24,000 on rent and ₹17,698.13 on fuel."
+   }
+  },
+  {
+   "pattern": "followup_filter → get_total_spend(this_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-02",
+    "question": "only groceries",
+    "answer": "₹10,896.46 was spent on groceries this month."
+   }
+  },
+  {
+   "pattern": "followup_filter_period → get_total_spend(last_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-03",
+    "question": "and last month?",
+    "answer": "There was a total spend of ₹74,708.67 last month."
+   }
+  },
+  {
+   "pattern": "followup_month_before → get_total_spend(last_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-04",
+    "question": "and the month before?",
+    "answer": "₹10,848 was spent last month."
+   }
+  },
+  {
+   "pattern": "followup_last_6_months → get_total_spend(last_30_days)",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-05",
+    "question": "what about 6 months?",
+    "answer": "₹70,415.44 was spent in the last 30 days."
+   }
+  },
+  {
+   "pattern": "followup_currency → get_total_spend(this_year, filter currencies)",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-06",
+    "question": "how much of that in euros?",
+    "answer": "₹2,67,519.32 was spent this year, which is €2,920.98 in total."
+   }
+  },
+  {
+   "pattern": "followup_period → get_total_spend(this_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-07",
+    "question": "and this month so far?",
+    "answer": "₹60,968.97 was spent this month so far."
+   }
+  },
+  {
+   "pattern": "followup_exclude → get_total_spend(this_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-08",
+    "question": "without the emis?",
+    "answer": "You have spent ₹24,675 this month on EMIs and loans."
+   }
+  },
+  {
+   "pattern": "followup_average → get_total_spend(this_month) + get_total_spend(this_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-10",
+    "question": "whats the average per day?",
+    "answer": "You have spent ₹40,129.35 this month."
+   }
+  },
+  {
+   "pattern": "followup_week_before → get_total_spend(last_week)",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-11",
+    "question": "and the week before?",
+    "answer": "₹12,170.35 was spent last week."
+   }
+  },
+  {
+   "pattern": "followup_vs_usual → compare_periods(this_month, last_month)",
+   "count": 1,
+   "example": {
+    "id": "rl-fu-13",
+    "question": "is that more than usual?",
+    "answer": "Spending this month was ₹45,854.58, which is ₹17,109.93 less (27%) than last month."
+   }
+  },
+  {
+   "pattern": "last_90_days → list_transactions(last_90_days, filter merchants)",
+   "count": 1,
+   "example": {
+    "id": "rl-ctl-24",
+    "question": "how much did i spend on rideroo last 90 days",
+    "answer": "The total spent on Rideroo in the last 90 days was ₹236, ₹374, ₹334, ₹113, ₹390, ₹451, ₹278, ₹125, ₹121, and ₹114."
+   }
+  }
+ ],
+ "reasons": {
+  "figure doesn't match the question's period or filters": 103,
+  "answers a question the ledger can't answer": 14,
+  "declines ('do not have'), but says there is no data when there is": 3,
+  "declines ('don't have')": 2,
+  "declines ('is not available')": 1,
+  "declines ('cannot')": 1,
+  "declines ('no information'), but says there is no data when there is": 1,
+  "no answer (invalid_arguments)": 1
+ },
+ "declines_claiming_no_data": [
+  "rl-time-23",
+  "rl-time-34",
+  "rl-in-17",
+  "rl-in-20"
+ ],
+ "first_tool": {
+  "get_total_spend": 114,
+  "compare_periods": 23,
+  "list_transactions": 16,
+  "get_safe_to_spend": 4,
+  "get_owed": 3,
+  "get_pending_refunds": 2,
+  "get_avoidable_costs": 2,
+  "get_unexplained_outflows": 1,
+  "get_upcoming_dues": 1,
+  "simulate_cut": 1,
+  "get_goal_status": 1
+ },
+ "latency": {
+  "tool_pick_p50_ms": 838.5,
+  "tool_pick_p90_ms": 1211.7,
+  "answer_p50_ms": 1359.0,
+  "answer_p90_ms": 2033.8,
+  "answer_max_ms": 3264
+ }
+}
