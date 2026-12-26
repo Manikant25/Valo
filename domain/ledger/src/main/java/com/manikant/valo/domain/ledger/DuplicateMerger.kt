@@ -11,11 +11,15 @@ import com.manikant.valo.core.model.TxnKind
  * instrument (or, for a notification that prints no number, on the instrument type), neither is
  * a failed debit unless both are, and either
  * - both print a reference and it is the same, within [LedgerConfig.sameReferenceWindow]; or
- * - at least one prints none, they come from different source types (a channel never repeats
- *   itself for one payment) and they arrive within [LedgerConfig.duplicateWindow].
+ * - at least one prints none, they arrive within [LedgerConfig.duplicateWindow], and
+ *   - both print the balance after it and it is the same: the same alert posted twice, even on
+ *     one channel (#243 QA-68); a second charge would have moved the balance; or
+ *   - at most one prints a balance and they come from different source types (a channel never
+ *     repeats itself for one payment, unless it repeats the alert word for word).
  *
- * Different references never merge. Among several fits, a shared reference wins, then the
- * closest in time.
+ * Different references never merge, and neither do different balances (#243 §4.7: a real double
+ * charge told once by SMS and once by an app notification stays two). Among several fits, a shared
+ * reference wins, then the closest in time.
  */
 internal class DuplicateMerger(private val config: LedgerConfig) {
 
@@ -49,8 +53,18 @@ internal class DuplicateMerger(private val config: LedgerConfig) {
         return if (bothReferenced) {
             sameReference(draft.refNo, observation.refNo) && gap <= config.sameReferenceWindow
         } else {
-            observation.sourceType !in draft.sourceTypes && gap <= config.duplicateWindow
+            val balances = balancesAgree(draft, observation)
+            val otherChannel = observation.sourceType !in draft.sourceTypes
+            gap <= config.duplicateWindow && (balances == true || (balances == null && otherChannel))
         }
+    }
+
+    /**
+     * Whether the balances printed after the movement agree: `null` unless both [draft] and
+     * [observation] print one in the same currency.
+     */
+    private fun balancesAgree(draft: Draft, observation: Observation): Boolean? = observation.balance?.let { theirs ->
+        draft.balances.filter { it.currency == theirs.currency }.takeIf { it.isNotEmpty() }?.let { theirs in it }
     }
 
     /**

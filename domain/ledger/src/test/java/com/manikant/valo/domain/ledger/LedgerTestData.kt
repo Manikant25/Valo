@@ -35,6 +35,8 @@ data class Msg(
     val source: SourceType = SourceType.SMS,
     val sender: String = "VM-ZENBNK-T",
     val body: String = "Rs debited from Zenora Bank A/c XX8744",
+    /** The balance printed after it, in paise; `null` when none is. */
+    val balance: Long? = null,
 ) {
     fun captured() = CapturedTransaction(
         RawMessage(id = id, sourceType = source, sender = sender, body = body, receivedAt = ist(at)),
@@ -46,7 +48,7 @@ data class Msg(
             accountLast4 = last4,
             merchant = merchant,
             refNo = ref,
-            balance = null,
+            balance = balance?.let(::inr),
             date = date,
             parsedBy = ParsedBy.TEMPLATE,
             confidence = 1f,
