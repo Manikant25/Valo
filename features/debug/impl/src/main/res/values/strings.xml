@@ -81,7 +81,8 @@
     <string name="debug_sources_count_value">%1$d (truth %2$d)</string>
     <string name="debug_sources_lines">Statement lines</string>
     <string name="debug_sources_lines_value">%1$d matched a message, %2$d new</string>
-    <string name="debug_sources_truth_note">The truth also counts cash, UPI Lite and wallet spends that nothing reported, and cash as an instrument. Monthly totals are in the month view.</string>
+    <string name="debug_sources_unreported">Unreported spends (truth only)</string>
+    <string name="debug_sources_truth_note">Transactions are checked against what a message or an imported statement reported. Cash, UPI Lite and wallet spends that nothing reported are only in the truth, so they are counted apart, not as a mismatch. Monthly totals are in the month view.</string>
     <string name="debug_sources_notifications">Notification access</string>
     <string name="debug_sources_notifications_body">Bank and UPI app notifications are read as they arrive while the app runs. Android keeps no history of them.</string>
     <string name="debug_sources_open_settings">Open notification access settings</string>

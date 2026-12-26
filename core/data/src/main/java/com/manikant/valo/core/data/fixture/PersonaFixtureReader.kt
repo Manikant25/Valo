@@ -92,6 +92,9 @@ internal class PersonaFixtureReader(private val files: FixtureFiles, regions: Ac
         val statementIndex = allStatements.filter { cut == null || it.date("period_end") < cut.today }
         val transactions = ledger.array("transactions")
             .filter { cut == null || Instant.parse(it.string("at")!!) <= cut.now }
+        val ids = transactions.map { it.string("id")!! }.toSet()
+        val byMessages = messageRows.flatMap { it.ids("ledger_ids") }.toSet() intersect ids
+        val byStatements = statementIndex.flatMap { it.ids("ledger_ids") }.toSet() intersect ids
         val truth = FixtureTruth(
             persona = persona,
             messageCount = messageRows.size,
@@ -112,6 +115,8 @@ internal class PersonaFixtureReader(private val files: FixtureFiles, regions: Ac
                     }
                 },
             today = cut?.today,
+            reportedByMessages = byMessages.size,
+            onStatementsOnly = (byStatements - byMessages).size,
         )
         return PersonaFixture(
             truth = truth,

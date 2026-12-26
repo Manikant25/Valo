@@ -132,9 +132,12 @@ class PipelineRepositoryTest {
         )
         assertEquals(70, state.reviewQueue.size)
         assertTrue(state.messages.all { it.origin == MessageOrigin.FIXTURE })
-        // 979 truth transactions; the rest are cash, UPI Lite and wallet spends nothing reported.
+        // 979 truth transactions; the rest are cash, UPI Lite and wallet spends nothing reported,
+        // which the truth counts apart (#243 QA-69).
         assertEquals(979, truth.transactionCount)
         assertEquals(892, state.ledger.transactions.size)
+        assertEquals(892, truth.reportedTransactions(withStatements = true))
+        assertEquals(87, truth.unreportedTransactions(withStatements = true))
         assertEquals(24, state.ledger.cycles.size)
         assertEquals(48, state.statements.size)
         assertEquals(662, state.statements.sumOf { it.matched })
@@ -158,6 +161,8 @@ class PipelineRepositoryTest {
 
         val state = repository.state.value
         assertEquals(826, state.ledger.transactions.size)
+        // Messages reported 884; the rest wait in the review queue, which the statements filled in.
+        assertEquals(884, state.fixture!!.reportedTransactions(withStatements = false))
         assertTrue(state.statements.isEmpty())
         assertTrue(state.owedAnchors.isEmpty())
     }
