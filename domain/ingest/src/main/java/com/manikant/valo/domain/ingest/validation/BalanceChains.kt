@@ -7,6 +7,8 @@ import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.domain.ingest.text.Senders
 import com.manikant.valo.domain.regions.ActiveRegions
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /** How a reading's running balance fits the accepted messages around it for the same account. */
@@ -22,6 +24,13 @@ enum class BalanceCheck {
 
     /** Neither neighbour agrees. A message in between may be missing, or a value was misread. */
     BROKEN,
+
+    /**
+     * A neighbour within [BalanceChains.repeatWindow] has the same amount, direction and balance:
+     * the same alert posted again (#243 QA-68), which can't have moved the balance. Nothing is
+     * wrong with the reading; the ledger merges the two.
+     */
+    REPEAT,
 }
 
 /**
@@ -31,7 +40,11 @@ enum class BalanceCheck {
  * moves the same way. Neighbours are found by arrival time, so readings can be added in any order
  * (a backfill reads newest first).
  */
-class BalanceChains(private val regions: ActiveRegions = ActiveRegions.NONE) {
+class BalanceChains(
+    private val regions: ActiveRegions = ActiveRegions.NONE,
+    /** How close a reading with the same amount and balance must be to count as [BalanceCheck.REPEAT]. */
+    private val repeatWindow: Duration = 15.minutes,
+) {
 
     private data class Entry(
         val at: Instant,
@@ -50,6 +63,8 @@ class BalanceChains(private val regions: ActiveRegions = ActiveRegions.NONE) {
         val next = chain.firstOrNull { entry.before(it) }
         return when {
             previous == null && next == null -> BalanceCheck.UNCHECKED
+            previous != null && repeats(previous, entry) -> BalanceCheck.REPEAT
+            next != null && repeats(entry, next) -> BalanceCheck.REPEAT
             previous != null && follows(previous, entry) -> BalanceCheck.CONFIRMED
             next != null && follows(entry, next) -> BalanceCheck.BALANCE_ONLY
             else -> BalanceCheck.BROKEN
@@ -66,6 +81,11 @@ class BalanceChains(private val regions: ActiveRegions = ActiveRegions.NONE) {
     }
 
     private fun Entry.before(other: Entry): Boolean = at < other.at || (at == other.at && id < other.id)
+
+    /** The same movement told twice: same amount, direction and balance, close together. */
+    private fun repeats(earlier: Entry, later: Entry): Boolean =
+        earlier.amount == later.amount && earlier.direction == later.direction &&
+            earlier.balance == later.balance && later.at - earlier.at <= repeatWindow
 
     private fun follows(previous: Entry, entry: Entry): Boolean = when (entry.direction) {
         Direction.DEBIT -> previous.balance - entry.amount == entry.balance
