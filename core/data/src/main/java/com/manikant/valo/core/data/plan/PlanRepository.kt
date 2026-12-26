@@ -25,6 +25,7 @@ import com.manikant.valo.domain.engines.GoalProgress
 import com.manikant.valo.domain.engines.PaydayDetector
 import com.manikant.valo.domain.engines.RecurringEngine
 import com.manikant.valo.domain.engines.SafeToSpendEngine
+import com.manikant.valo.domain.engines.SetAsides
 import com.manikant.valo.domain.engines.SpendEngine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -90,6 +91,8 @@ internal class DefaultPlanRepository(
     workDispatcher: CoroutineDispatcher,
     /** The user's money month (calendar or payday to payday) decides how budgets run. */
     moneyMonth: Flow<MoneyMonth> = flowOf(MoneyMonth.CALENDAR),
+    /** The O-11 safety buffer, kept back from safe-to-spend with the goals' savings (#243 QA-16). */
+    safetyBuffer: Flow<Money?> = flowOf(null),
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) : PlanRepository {
 
@@ -97,7 +100,8 @@ internal class DefaultPlanRepository(
         pipeline.state.map(::Inputs).distinctUntilChanged(),
         store.inputs,
         moneyMonth.distinctUntilChanged(),
-    ) { ledger, inputs, month -> ledger.toPlanState(inputs, month) }
+        safetyBuffer.distinctUntilChanged(),
+    ) { ledger, inputs, month, buffer -> ledger.toPlanState(inputs, month, buffer) }
         .flowOn(workDispatcher)
         .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), PlanState.Loading)
 
@@ -133,7 +137,7 @@ internal class DefaultPlanRepository(
 
     override suspend fun deleteWish(id: String) = store.deleteCoolingOff(id)
 
-    private fun Inputs.toPlanState(inputs: PlanInputs, moneyMonth: MoneyMonth): PlanState {
+    private fun Inputs.toPlanState(inputs: PlanInputs, moneyMonth: MoneyMonth, buffer: Money?): PlanState {
         if (restoring) return PlanState.Loading
         val ledger = state.ledger
         val snapshot = ledger.snapshot
@@ -165,7 +169,8 @@ internal class DefaultPlanRepository(
                 suggestions = budgetEngine.suggestions(today).filter { it.categoryId !in budgeted },
                 nextDues = dues.open.filter { it.date >= today || it.overdue }.take(PlanSnapshot.NEXT_DUES),
                 recurring = RecurringEngine(snapshot).recurring(today).active,
-                safeToSpend = SafeToSpendEngine(snapshot).today(today, payday, anchors),
+                safeToSpend = SafeToSpendEngine(snapshot)
+                    .today(today, payday, anchors, SetAsides(inputs.goals, inputs.contributions, buffer)),
                 coolingOff = inputs.coolingOff.sortedByDescending { it.addedAt },
                 savingsAccounts = ledger.instruments.filter { it.type == InstrumentType.BANK_ACCOUNT },
                 cards = ledger.instruments.filter { it.type == InstrumentType.CREDIT_CARD },
