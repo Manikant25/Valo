@@ -69,13 +69,15 @@ class ToolExecutor(
      * the first record has nothing to add up: its result is `unavailable` instead of a zero.
      */
     fun execute(call: ToolCall): ToolOutcome {
-        val fixed = period.apply(terms.apply(normalizer.normalize(call)))
+        val normalized = normalizer.normalize(call)
+        val fixed = period.apply(terms.apply(normalized))
         return when (val validation = validator.validate(fixed)) {
             is Validation.Invalid -> ToolOutcome.Rejected(fixed, validation.error)
 
             is Validation.Valid -> {
                 val ranges = ranges(validation.call)
-                val result = beforeRecords(ranges) ?: annotated(validation.call, ranges, run(validation.call))
+                val changed = fixed != normalized
+                val result = beforeRecords(ranges) ?: annotated(validation.call, ranges, changed, run(validation.call))
                 ToolOutcome.Done(fixed, withCurrency(result))
             }
         }
@@ -97,14 +99,21 @@ class ToolExecutor(
         }
     }
 
-    private fun annotated(call: ValidCall, ranges: List<DateRange>, result: JsonObject): JsonObject {
+    /**
+     * [result] with what it answers when Kotlin changed the model's call ([changed]: the question's
+     * period or terms), so the model reads the period and filter that really ran; a call that ran
+     * as written gets its result as it always did. Where the records start, when the range starts
+     * before that month.
+     */
+    private fun annotated(call: ValidCall, ranges: List<DateRange>, changed: Boolean, result: JsonObject): JsonObject {
         if (ranges.isEmpty() || "unavailable" in result) return result
         val first = scope.recordsFrom
         val partly = first != null && ranges.any { it.start < LocalDate(first.year, first.month, 1) }
+        val asked = period.periods.takeIf { changed && it.isNotEmpty() }?.joinToString(" vs ") { it.phrase }
         return buildJsonObject {
             result.forEach { (key, value) -> put(key, value) }
-            if (!period.isEmpty) put("asked", period.periods.joinToString(" vs ") { it.phrase })
-            if (!period.isEmpty) call.call.args["filter"]?.let { if ("filter" !in result) put("filter", it) }
+            asked?.let { put("asked", it) }
+            if (changed) call.call.args["filter"]?.takeIf { "filter" !in result }?.let { put("filter", it) }
             if (partly) put("records_from", text.date(checkNotNull(first)))
         }
     }

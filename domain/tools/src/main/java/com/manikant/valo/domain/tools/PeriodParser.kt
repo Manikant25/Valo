@@ -11,8 +11,10 @@ import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -47,8 +49,34 @@ data class QuestionPeriod(
      * periods becomes a comparison. Tools without a range, and dues (which look ahead), are left
      * as they are.
      */
-    fun apply(call: ToolCall): ToolCall {
-        if (isEmpty) return call
+    fun apply(call: ToolCall): ToolCall = if (isEmpty) call else withRange(withoutPeriodWords(call))
+
+    /**
+     * [call] without filter values that are the question's period words: "christmas day" came back
+     * as a merchant. A filter left empty is dropped.
+     */
+    private fun withoutPeriodWords(call: ToolCall): ToolCall {
+        val filter = call.args["filter"] as? JsonObject ?: return call
+        val words = periods.map { squash(it.phrase) }.toSet()
+        val kept = filter.mapValues { (_, values) ->
+            (values as? JsonArray)?.let { list ->
+                JsonArray(
+                    list.filterNot {
+                        squash((it as? JsonPrimitive)?.content.orEmpty()) in
+                            words
+                    },
+                )
+            }
+                ?: values
+        }.filterValues { it !is JsonArray || it.isNotEmpty() }
+        return when {
+            kept == filter -> call
+            kept.isEmpty() -> call.copy(args = JsonObject(call.args - "filter"))
+            else -> call.copy(args = JsonObject(call.args + ("filter" to JsonObject(kept))))
+        }
+    }
+
+    private fun withRange(call: ToolCall): ToolCall {
         val first = RangeWire.encode(periods[0].spec)
         val second = periods.getOrNull(1)?.let { RangeWire.encode(it.spec) }
         val args = call.args
@@ -89,6 +117,8 @@ data class QuestionPeriod(
             ToolSchemas.GET_AVOIDABLE_COSTS,
             ToolSchemas.GET_UNEXPLAINED_OUTFLOWS,
         )
+
+        private fun squash(text: String): String = text.lowercase().filter { it.isLetterOrDigit() }
 
         /** What a total and a comparison share besides their ranges. */
         private val COMPARE_KEYS = setOf("view", "filter")

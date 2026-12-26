@@ -76,6 +76,23 @@ class ToolCallNormalizerTest {
     }
 
     @Test
+    fun `an empty filter on a call that doesn't need one is dropped`() {
+        // Seen in the real-life benchmark (#271): "filter": {} was rejected twice.
+        assertEquals(
+            expected("""{"range": "last_month", "view": "spent"}"""),
+            fixed("""{"range": "last_month", "view": "spent", "filter": {}}"""),
+        )
+        val cut = normalizer.normalize(
+            ToolCall("simulate_cut", Json.parseToJsonElement("""{"filter": {}, "percent": 10}""").jsonObject),
+        )
+        assertEquals(
+            "a required filter stays, for the validator",
+            expected("""{"filter": {}, "percent": 10}"""),
+            cut.args,
+        )
+    }
+
+    @Test
     fun `what can't be fixed is left for the validator`() {
         val args = fixed("""{"range": "december", "view": "spent", "filter": {"shops": ["x"]}}""")
         assertEquals(expected("""{"range": "december", "view": "spent", "filter": {"shops": ["x"]}}"""), args)

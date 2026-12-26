@@ -127,6 +127,26 @@ class QuestionPeriodTest {
         assertEquals("""{"categories":["groceries"]}""", result.getValue("filter").toString())
     }
 
+    @Test
+    fun `a call that ran as the model wrote it gets its result as before`() {
+        val result = ask(
+            "what did I spend last month",
+            """{"tool": "get_total_spend", "args": {"range": "last_month", "view": "spent"}}""",
+        ).result()
+        assertFalse("asked" in result)
+        assertFalse("filter" in result)
+    }
+
+    @Test
+    fun `the period's words are never a merchant`() {
+        val outcome = ask(
+            "what did i spend on christmas day",
+            """{"tool": "list_transactions", "args": """ +
+                """{"range": "yesterday", "filter": {"merchants": ["Christmas Day"]}}}""",
+        )
+        assertFalse("filter" in outcome.call.args)
+    }
+
     // --- The check before an answer is shown. ---
 
     @Test

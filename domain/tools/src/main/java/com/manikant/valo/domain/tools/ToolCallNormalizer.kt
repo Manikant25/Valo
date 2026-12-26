@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * - enum values with spaces, capitals or punctuation (`"Dining out"` → `dining_out`,
  *   `"this month"` → `this_month`);
  * - a category id under `instruments` that is no instrument's id, moved to `categories`;
+ * - an empty filter object on a call that doesn't need a filter, dropped;
  * - currency codes in lower case (`"usd"` → `USD`), in a `currencies` filter or a `currency` argument.
  *
  * Anything else is left as it was, for the validator to report.
@@ -30,7 +31,11 @@ class ToolCallNormalizer(private val instruments: Set<String>) {
                 else -> value
             }
         }
-        return call.copy(args = JsonObject(args))
+        // An empty filter on a call that doesn't need one means no filter (seen: "filter": {}).
+        val empty = args.filter { (name, value) ->
+            spec.arg(name)?.let { it.type == ArgType.FILTER && !it.required } == true && value == JsonObject(emptyMap())
+        }.keys
+        return call.copy(args = JsonObject(args - empty))
     }
 
     private fun enumValue(value: JsonElement, enum: ToolEnum): JsonElement {
