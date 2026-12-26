@@ -68,6 +68,7 @@ class LockedCaptureTest {
     private suspend fun TestScope.storedLedgerThenLocked() {
         repository(FakeSource(SourceType.NOTIFICATION)).loadPersona("freelancer", withStatements = false)
         runCurrent()
+        store.keepPersonaAsStored()
         store.lock()
     }
 

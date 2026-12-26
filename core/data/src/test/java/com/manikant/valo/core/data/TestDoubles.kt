@@ -107,6 +107,15 @@ class FakeLedgerStore : LedgerStore {
 
     private fun checkOpen() = check(isOpen) { "The database isn't open" }
 
+    /**
+     * Makes a stored persona look as an older build stored it, naming no persona: a restart then
+     * shows it as stored instead of reading the persona again (P-1). For tests that use a persona
+     * as a stored ledger to test the restore itself.
+     */
+    fun keepPersonaAsStored() {
+        inputs["fixture"]?.let { inputs["fixture"] = it.copy(body = "{}") }
+    }
+
     /** Replaces everything with what [other] holds, as restoring its backup does. */
     fun restoreFrom(other: FakeLedgerStore) {
         ledger = other.ledger

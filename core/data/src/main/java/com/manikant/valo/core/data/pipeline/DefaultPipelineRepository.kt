@@ -2,6 +2,7 @@ package com.manikant.valo.core.data.pipeline
 
 import com.manikant.valo.core.data.fixture.FixtureFiles
 import com.manikant.valo.core.data.fixture.PersonaCut
+import com.manikant.valo.core.data.fixture.PersonaFixture
 import com.manikant.valo.core.data.fixture.PersonaFixtureReader
 import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.ModelRunOutcome
@@ -22,6 +23,7 @@ import com.manikant.valo.core.database.ModelAnswerStore
 import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.RawMessage
+import com.manikant.valo.core.model.Rule
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TransactionSource
 import com.manikant.valo.core.model.fx.FxRateSource
@@ -65,7 +67,7 @@ import kotlin.time.Duration.Companion.seconds
  *   and the ledger is rebuilt, so what arrived meanwhile is in it and every new message updates
  *   it. The stored ledger is an input of that rebuild and every later one ([CarriedLedger]): what
  *   this phone can't read again (a restore from another phone, a deleted SMS) is kept, never
- *   dropped. A stored generator persona stays as it is.
+ *   dropped. A stored generator persona is read again from its fixtures, up to the new today.
  * - **Live capture** starts with the repository: notifications (and SMS in the full build) are
  *   collected from the start and processed, after the catch-up, as they arrive, unless a
  *   generator persona is loaded.
@@ -125,6 +127,9 @@ internal class DefaultPipelineRepository(
 
     /** Whether the restored ledger is a generator persona's, which a restart leaves alone. */
     private var restoredFixture = false
+
+    /** The persona the restored ledger came from, read again by [catchUp]; `null` if unknown or gone. */
+    private var restoredPersona: PersonaChoice? = null
 
     private val statements =
         StatementImports(statementReader, store, holder, { session }, ::startRealSession, homeCurrency::homeCurrency)
@@ -230,7 +235,9 @@ internal class DefaultPipelineRepository(
                     val stored = store.loadLedger()
                     val kind = if (stored.transactions.isEmpty()) SessionKind.EMPTY else SessionKind.RESTORED
                     val choices = store.instrumentChoices()
-                    restoredFixture = store.ledgerInputs().any { it.kind == LedgerInputJson.FIXTURE }
+                    val marker = store.ledgerInputs().firstOrNull { it.kind == LedgerInputJson.FIXTURE }
+                    restoredFixture = marker != null
+                    restoredPersona = marker?.let(LedgerInputJson::persona)?.takeIf { it.persona in personas }
                     val home = homeCurrency.homeCurrency()
                     session = PipelineSession(
                         kind,
@@ -278,15 +285,20 @@ internal class DefaultPipelineRepository(
     /**
      * Brings a restored ledger up to date: reads the SMS inbox again where there is access (which
      * adds the stored inputs and rebuilds), else rebuilds from the stored inputs alone; the stored
-     * ledger is an input of both, so neither drops what it held. With neither, or for a generator
-     * persona, the stored ledger stays as it is. A failure leaves the stored ledger shown and live
-     * capture running.
+     * ledger is an input of both, so neither drops what it held. With neither the stored ledger
+     * stays as it is. A generator persona is read again from its fixtures ([reloadPersona]), or,
+     * when they don't have it any more, stays as stored. A failure leaves the stored ledger shown
+     * and live capture running.
      */
-    @Suppress("TooGenericExceptionCaught") // Whatever fails, live messages must still be processed.
     private suspend fun catchUp() {
+        val persona = lock.withLock { restoredPersona.takeIf { session.kind == SessionKind.RESTORED } }
+        if (persona != null) {
+            catching { reloadPersona(persona) }
+            return
+        }
         val restored = lock.withLock { session.kind == SessionKind.RESTORED && !restoredFixture }
         if (!restored) return
-        try {
+        catching {
             if (sources.any { it.sourceType == SourceType.SMS && it.hasAccess() }) {
                 backfill(SourceType.SMS, limit = null)
             } else if (store.ledgerInputs().isNotEmpty()) {
@@ -295,10 +307,18 @@ internal class DefaultPipelineRepository(
                     holder.rebuild(session)
                 }
             }
+        }
+    }
+
+    /** Runs [block]; a failure leaves the stored ledger shown, and the next restart, backfill or import tries again. */
+    @Suppress("TooGenericExceptionCaught") // Whatever fails, live messages must still be processed.
+    private suspend fun catching(block: suspend () -> Unit) {
+        try {
+            block()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            // The stored ledger stays shown; the next restart, backfill or import tries again.
+            // The stored ledger stays shown.
         }
     }
 
@@ -310,34 +330,55 @@ internal class DefaultPipelineRepository(
         change(ActivityKind.LOADING_PERSONA) {
             // Real messages waiting for the model are gone with the real session.
             modelWorkScheduler.cancel()
+            val choice = PersonaChoice(persona, withStatements, withMerchantCorrections)
             val fixture = fixtures.read(persona, personaCut())
             // The ledger only: the user's goals, budgets, chats and profile stay (QA-43).
             store.clearLedger()
-            store.saveLedgerInputs(listOf(LedgerInputJson.fixtureMarker))
-            restoredFixture = false
+            store.saveLedgerInputs(listOf(LedgerInputJson.fixtureMarker(choice)))
             val rules = if (withMerchantCorrections) fixture.merchantRules else emptyList()
             store.replaceRules(rules)
-            holder.usePersonaRates(fixture.rates.takeIf { it.isNotEmpty() }?.let(::FxRateTable))
-            session = PipelineSession(
-                SessionKind.FIXTURE,
-                emptyList(),
-                rules,
-                fixtureRegions,
-                PersonaFixtureReader.CURRENCY,
-                PERSONA_ZONE,
-                fixture.truth,
-            )
-            fixture.messages.sortedBy { it.receivedAt }.forEachIndexed { index, message ->
-                session.process(message, MessageOrigin.FIXTURE)
-                if (index % PROGRESS_STEP == 0) holder.progress(ActivityKind.LOADING_PERSONA, index)
-            }
-            if (withStatements) {
-                fixture.statements.forEach {
-                    session.addStatement(PendingStatement(it.name, it.statement, it.target))
-                }
-            }
-            holder.rebuild(session)
+            replay(fixture, choice, rules, choices = emptyList())
         }
+
+    /**
+     * After a restart, the persona the stored ledger came from is read again, up to the new today
+     * (P-1): its truth, statements and card anchors were never stored, so without this Owed and
+     * safe-to-spend changed after a restart. The rules and instrument choices stored since stay.
+     */
+    private suspend fun reloadPersona(choice: PersonaChoice) = change(ActivityKind.LOADING_PERSONA) {
+        replay(fixtures.read(choice.persona, personaCut()), choice, store.rules(), store.instrumentChoices())
+    }
+
+    private suspend fun replay(
+        fixture: PersonaFixture,
+        choice: PersonaChoice,
+        rules: List<Rule>,
+        choices: List<InstrumentChoice>,
+    ) {
+        restoredFixture = false
+        restoredPersona = null
+        holder.usePersonaRates(fixture.rates.takeIf { it.isNotEmpty() }?.let(::FxRateTable))
+        session = PipelineSession(
+            SessionKind.FIXTURE,
+            emptyList(),
+            rules,
+            fixtureRegions,
+            PersonaFixtureReader.CURRENCY,
+            PERSONA_ZONE,
+            fixture.truth,
+            choices = choices,
+        )
+        fixture.messages.sortedBy { it.receivedAt }.forEachIndexed { index, message ->
+            session.process(message, MessageOrigin.FIXTURE)
+            if (index % PROGRESS_STEP == 0) holder.progress(ActivityKind.LOADING_PERSONA, index)
+        }
+        if (choice.withStatements) {
+            fixture.statements.forEach {
+                session.addStatement(PendingStatement(it.name, it.statement, it.target))
+            }
+        }
+        holder.rebuild(session)
+    }
 
     override suspend fun backfill(sourceType: SourceType, limit: Int?): Int {
         val read = readInbox(sourceType, limit)
@@ -450,6 +491,7 @@ internal class DefaultPipelineRepository(
         val home = homeCurrency.homeCurrency()
         session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), regions.activeRegions(), home, zones)
         restoredFixture = false
+        restoredPersona = null
         statements.discard()
         holder.usePersonaRates(null)
         holder.reset(PipelineState(ledger = LedgerView.empty(home, zones.zone())))
@@ -530,6 +572,7 @@ internal class DefaultPipelineRepository(
             holder.usePersonaRates(null)
         }
         restoredFixture = false
+        restoredPersona = null
         session = PipelineSession(
             SessionKind.REAL,
             store.learnedTemplates(),

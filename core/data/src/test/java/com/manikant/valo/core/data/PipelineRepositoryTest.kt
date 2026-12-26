@@ -362,6 +362,7 @@ class PipelineRepositoryTest {
     @Test
     fun `after a restart the stored ledger is shown, and a live message doesn't overwrite it`() = runTest {
         repository().apply { loadPersona("freelancer", withStatements = false) }
+        store.keepPersonaAsStored()
         val stored = store.ledger
         val notifications = FakeSource(SourceType.NOTIFICATION)
 
@@ -383,6 +384,7 @@ class PipelineRepositoryTest {
     fun `a repository created before the database is unlocked still restores the stored ledger`() = runTest {
         // #90: the notification listener started the process, so no splash unlocked the database.
         repository().apply { loadPersona("freelancer", withStatements = false) }
+        store.keepPersonaAsStored()
         val stored = store.ledger
         store.lock()
 
@@ -402,6 +404,7 @@ class PipelineRepositoryTest {
     @Test
     fun `a database that can't be opened yet is retried, never shown or stored as empty`() = runTest {
         repository().apply { loadPersona("freelancer", withStatements = false) }
+        store.keepPersonaAsStored()
         val stored = store.ledger
         val replaces = store.replaces
         store.lock()
@@ -429,6 +432,7 @@ class PipelineRepositoryTest {
     @Test
     fun `a live message that arrives during the restore is kept and doesn't overwrite the stored ledger`() = runTest {
         repository().apply { loadPersona("freelancer", withStatements = false) }
+        store.keepPersonaAsStored()
         val stored = store.ledger
         store.lock()
         val notifications = FakeSource(SourceType.NOTIFICATION)
