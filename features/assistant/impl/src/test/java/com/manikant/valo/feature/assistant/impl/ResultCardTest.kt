@@ -61,6 +61,18 @@ class ResultCardTest {
     }
 
     @Test
+    fun `refunds of earlier purchases are on the spend card beside a total they made negative (#243 QA-07)`() {
+        val spend = done(
+            "get_total_spend",
+            """{"currency": "INR", "view": "spent", "period": "1 Feb – 3 Feb", "total": "-₹375",
+               "refunds_of_earlier_purchases": "₹375"}""",
+        )
+        val card = ResultCard.of(listOf(spend)) as ResultCard.Spend
+        assertEquals("₹375", card.earlierRefunds?.text)
+        assertNull((ResultCard.of(listOf(byCategory)) as ResultCard.Spend).earlierRefunds)
+    }
+
+    @Test
     fun `channels get the money map's channels, and a filtered total says so`() {
         val run = done(
             "get_total_spend",
