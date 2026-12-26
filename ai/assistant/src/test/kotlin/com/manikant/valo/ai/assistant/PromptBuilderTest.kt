@@ -220,6 +220,14 @@ class PromptBuilderTest {
         }
         val next = builder.toolResult(ToolOutcome.Done(ToolCall("get_total_spend"), spend), callsLeft = 2)
         assertTrue(next.contains("giving total and refunds_of_earlier_purchases in words"))
+
+        // Above zero they're on the card; the words give the total as before.
+        val positive = buildJsonObject {
+            put("total", "₹1,125")
+            put("refunds_of_earlier_purchases", "₹375")
+        }
+        val plain = builder.toolResult(ToolOutcome.Done(ToolCall("get_total_spend"), positive), callsLeft = 2)
+        assertTrue(plain.contains("giving total in words"))
     }
 
     @Test
