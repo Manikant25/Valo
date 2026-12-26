@@ -24,6 +24,7 @@ import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TransactionSource
 import com.manikant.valo.core.model.fx.FxRateSource
+import com.manikant.valo.core.model.fx.FxRateTable
 import com.manikant.valo.domain.ledger.CapturedTransaction
 import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.coroutines.CancellationException
@@ -307,6 +308,7 @@ internal class DefaultPipelineRepository(
             restoredFixture = false
             val rules = if (withMerchantCorrections) fixture.merchantRules else emptyList()
             store.replaceRules(rules)
+            holder.usePersonaRates(fixture.rates.takeIf { it.isNotEmpty() }?.let(::FxRateTable))
             session = PipelineSession(
                 SessionKind.FIXTURE,
                 emptyList(),
@@ -440,6 +442,7 @@ internal class DefaultPipelineRepository(
         session = PipelineSession(SessionKind.EMPTY, emptyList(), emptyList(), regions.activeRegions(), home, zones)
         restoredFixture = false
         statements.discard()
+        holder.usePersonaRates(null)
         holder.reset(PipelineState(ledger = LedgerView.empty(home, zones.zone())))
     }
 
@@ -513,7 +516,10 @@ internal class DefaultPipelineRepository(
     private suspend fun startRealSession() {
         if (session.kind == SessionKind.REAL) return
         val leavingFixture = session.kind == SessionKind.FIXTURE || restoredFixture
-        if (leavingFixture) store.clearAll()
+        if (leavingFixture) {
+            store.clearAll()
+            holder.usePersonaRates(null)
+        }
         restoredFixture = false
         session = PipelineSession(
             SessionKind.REAL,

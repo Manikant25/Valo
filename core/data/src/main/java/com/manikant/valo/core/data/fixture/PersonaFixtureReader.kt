@@ -15,6 +15,7 @@ import com.manikant.valo.core.model.Rule
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.Statement
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.core.model.fx.FxRate
 import com.manikant.valo.domain.ledger.merchant.MerchantAliases
 import com.manikant.valo.domain.ledger.merchant.MerchantResolver
 import com.manikant.valo.domain.regions.ActiveRegions
@@ -39,6 +40,11 @@ internal class PersonaFixture(
     val merchantRules: List<Rule>,
     /** The goals the persona set up (`ledger.json`'s `profile.goals`). */
     val goals: List<Goal> = emptyList(),
+    /**
+     * The daily reference rates its foreign spends were billed at (`ledger.json`'s `fx_rates`; the
+     * traveller's): they stand in for the rates a user would download. Empty for the others.
+     */
+    val rates: List<FxRate> = emptyList(),
 )
 
 internal class FixtureStatement(val name: String, val statement: Statement, val target: StatementTarget)
@@ -55,7 +61,14 @@ internal class PersonaFixtureReader(private val files: FixtureFiles, regions: Ac
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun available(): List<String> = PERSONAS.filter { files.exists("$it/messages.jsonl") }
+    /**
+     * The personas this build packages, in the generator's order (`manifest.json`), so a persona
+     * the generator adds can be loaded without a change here; [PERSONAS] when there is no manifest.
+     */
+    fun available(): List<String> {
+        val listed = files.read(MANIFEST)?.let { json.parseToJsonElement(it).jsonObject["personas"]?.jsonObject?.keys }
+        return (listed?.toList() ?: PERSONAS).filter { files.exists("$it/messages.jsonl") }
+    }
 
     fun read(persona: String): PersonaFixture {
         val messageRows = text("$persona/messages.jsonl").lineSequence().filter { it.isNotBlank() }
@@ -80,8 +93,17 @@ internal class PersonaFixtureReader(private val files: FixtureFiles, regions: Ac
             statements = statementIndex.mapNotNull { statement(persona, it) },
             merchantRules = merchantRules(ledger.array("transactions")),
             goals = ledger["profile"]?.jsonObject?.get("goals")?.jsonArray.orEmpty().map { goal(it.jsonObject) },
+            rates = rates(ledger),
         )
     }
+
+    /** `fx_rates`: currency → day → rate into the persona's currency, as a decimal string. */
+    private fun rates(ledger: JsonObject): List<FxRate> =
+        ledger["fx_rates"]?.jsonObject.orEmpty().flatMap { (code, days) ->
+            days.jsonObject.map { (day, rate) ->
+                FxRate.parse(Currency.of(code), CURRENCY, LocalDate.parse(day), rate.jsonPrimitive.content)
+            }
+        }
 
     private fun goal(o: JsonObject) = Goal(
         id = o.string("id")!!,
@@ -172,7 +194,10 @@ internal class PersonaFixtureReader(private val files: FixtureFiles, regions: Ac
         }
 
     companion object {
-        val PERSONAS = listOf("salaried", "freelancer", "student", "family")
+        /** Generator v1's personas, for a build whose fixtures have no manifest. */
+        val PERSONAS = listOf("salaried", "freelancer", "student", "family", "traveller")
+
+        private const val MANIFEST = "manifest.json"
 
         /** The generator's personas are Indian: their amounts, and their ledger's home currency, are rupees. */
         val CURRENCY: Currency = Currency.INR

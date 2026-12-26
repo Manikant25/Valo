@@ -36,6 +36,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toLocalDateTime
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -73,7 +74,42 @@ class PipelineRepositoryTest {
 
     @Test
     fun `the packaged personas are listed`() = runTest {
-        assertEquals(listOf("salaried", "freelancer", "student", "family"), repository().personas)
+        assertEquals(listOf("salaried", "freelancer", "student", "family", "traveller"), repository().personas)
+    }
+
+    /**
+     * #243 QA-41: the traveller, who spends euros and dollars on a rupee card, loads like the
+     * others, and every foreign spend converts at the persona's own rates (the rates its truth was
+     * billed at), with no downloaded rates on the phone.
+     */
+    @Test
+    fun `the traveller loads, and every foreign spend converts at its own rates`() = runTest {
+        val repository = repository()
+
+        repository.loadPersona("traveller")
+
+        val state = repository.state.value
+        assertEquals("traveller", state.fixture!!.persona)
+        assertEquals(state.fixture!!.messageCount, state.messages.size)
+        assertEquals(state.fixture!!.statementCount, state.statements.size)
+        assertFalse(state.statements.any { it.rejected })
+        val ledger = state.ledger
+        val foreign = ledger.transactions.filter { it.amount.currency != Currency.INR }
+        assertEquals(setOf(Currency.EUR, Currency.USD), foreign.map { it.amount.currency }.toSet())
+        val unconverted = foreign.filter {
+            ledger.rates.rate(it.amount.currency, Currency.INR, it.occurredAt.toLocalDateTime(ledger.zone).date) == null
+        }
+        assertEquals(emptyList<Any>(), unconverted)
+    }
+
+    @Test
+    fun `leaving the traveller for real capture drops its rates`() = runTest {
+        val repository = repository()
+        repository.loadPersona("traveller", withStatements = false)
+
+        repository.clearAll()
+
+        assertNull(repository.state.value.ledger.rates.rate(Currency.USD, Currency.INR, LocalDate(2026, 3, 2)))
     }
 
     @Test

@@ -24,14 +24,29 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
     @Volatile
     private var reference: FxRateSource = FxRateSource.NONE
 
+    /** A loaded persona's own rates (the traveller's), used in place of [reference] while it is loaded. */
+    @Volatile
+    private var personaRates: FxRateSource? = null
+
     /** New reference rates: the ledger on show converts with them from now on. */
     fun useReference(rates: FxRateSource) {
         reference = rates
         mutableState.update { it.copy(ledger = it.ledger.referenced()) }
     }
 
-    private fun LedgerView.referenced(): LedgerView =
-        if (referenceRates === reference) this else copy(referenceRates = reference)
+    /**
+     * A generator persona's rates, which its truth was billed at: the ledger converts with them
+     * instead of the downloaded ones until [rates] is `null` again (the persona is left).
+     */
+    fun usePersonaRates(rates: FxRateSource?) {
+        personaRates = rates
+        mutableState.update { it.copy(ledger = it.ledger.referenced()) }
+    }
+
+    private fun LedgerView.referenced(): LedgerView {
+        val rates = personaRates ?: reference
+        return if (referenceRates === rates) this else copy(referenceRates = rates)
+    }
 
     /**
      * The ledger on show, its days and months read in [zone] from now on: after the device's zone
