@@ -390,7 +390,7 @@ ITEMS: list[Item] = [
       spent_in(lambda L: [T.quarter(L.today, "q2")])),
     Q("rl-time-27", "salaried", "time", "no", "how much have i spent this financial year", "this_fy",
       spent_in(lambda L: [T.financial_year(L.today)]), note="India: April to March"),
-    Q("rl-time-28", "freelancer", "time", "no", "total spend in the first half of the year", "h1",
+    Q("rl-time-28", "freelancer", "time", "no", "total spend in the first half of the year", "first_half",
       spent_in(fixed("2026-01-01", "2026-06-30", "Jan-Jun"))),
     Q("rl-time-29", "salaried", "time", "no", "how much did i spend on weekends this month", "weekends",
       spent_in(named("this_month"), WEEKENDS)),

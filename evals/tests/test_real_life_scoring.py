@@ -150,6 +150,17 @@ def test_pattern_names_what_was_asked_and_what_ran():
     assert S.pattern(SIX_MONTHS, r) == "last_6_months → get_total_spend(last_30_days, filter categories)"
 
 
+def test_substitution_groups_by_kind_of_question_and_range_used():
+    row = {"asked": "last_6_months", "runs": [
+        {"status": "rejected", "call": {"tool": "get_total_spend", "args": {"range": "last_90_days"}}},
+        {"status": "done", "call": {"tool": "get_total_spend", "args": {"range": "last_30_days"}}}]}
+    assert S.substitution(row) == "last_N_months → last_30_days"
+    row = {"asked": "exclude", "runs": [{"status": "done", "call": {"tool": "get_total_spend", "args": {
+        "range": "this_month", "filter": {"categories": ["rent"]}}}}]}
+    assert S.substitution(row) == "exclude → this_month (include filter)"
+    assert S.substitution({"asked": "owed", "runs": []}) == "owed → no call ran"
+
+
 def test_outcomes_are_plain_names():
     assert S.OUTCOMES == ("right", "honest_decline", "silent_wrong", "error")
 

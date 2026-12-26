@@ -140,6 +140,10 @@ def summarise(meta: dict, items: list[dict], rows: list[dict]) -> dict:
     examples = {}
     for r in wrong:
         examples.setdefault(r["pattern"], {"id": r["id"], "question": r["question"], "answer": r["answer"]})
+    substitutions = Counter(S.substitution(r) for r in wrong)
+    sub_examples: dict = {}
+    for r in wrong:
+        sub_examples.setdefault(S.substitution(r), {"id": r["id"], "question": r["question"], "answer": r["answer"]})
     whys = Counter(r["why"] for r in rows if r["outcome"] != S.RIGHT)
     false_no_data = [r["id"] for r in rows if r["outcome"] == S.DECLINE and "no data when there is" in r["why"]]
     tools_used = Counter(c["tool"] for r in rows for c in r["calls"][:1])
@@ -155,6 +159,8 @@ def summarise(meta: dict, items: list[dict], rows: list[dict]) -> dict:
         "overall": S.tally(rows),
         "by_family": by_family,
         "by_supported_today": by_support,
+        "silent_wrong_substitutions": [{"substitution": k, "count": c, "example": sub_examples[k]}
+                                       for k, c in substitutions.most_common()],
         "silent_wrong_patterns": [{"pattern": p, "count": c, "example": examples[p]} for p, c in patterns.most_common()],
         "reasons": dict(whys.most_common()),
         "declines_claiming_no_data": false_no_data,
@@ -194,7 +200,7 @@ def write(stem: str, summary: dict, items: list[dict], rows: list[dict]) -> None
         for r in rows:
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
     with open(REPORTS / f"{stem}.csv", "w", encoding="utf-8", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=CSV_FIELDS + ["calls"], extrasaction="ignore")
+        w = csv.DictWriter(fh, fieldnames=CSV_FIELDS + ["calls"], extrasaction="ignore", lineterminator="\n")
         w.writeheader()
         for r in rows:
             w.writerow({**r, "calls": json.dumps(r["calls"], ensure_ascii=False)})
@@ -212,6 +218,12 @@ def render(summary: dict, rows: list[dict]) -> str:
     out += ["", "## Overall", "", *head, line("all", summary["overall"])]
     out += ["", "## By family", "", *head, *[line(f, t) for f, t in summary["by_family"].items()]]
     out += ["", "## By supported today", "", *head, *[line(s, t) for s, t in summary["by_supported_today"].items()]]
+    out += ["", "## Silent-wrong substitutions (asked → range or tool used)", "", "| n | substitution | example |",
+            "|---|---|---|"]
+    for p in summary["silent_wrong_substitutions"]:
+        ex = p["example"]
+        out.append(f"| {p['count']} | {p['substitution']} | {ex['id']}: \"{ex['question']}\" → "
+                   f"\"{(ex['answer'] or '').replace(chr(10), ' ')[:140]}\" |")
     out += ["", "## Silent-wrong patterns", "", "| n | pattern | example |", "|---|---|---|"]
     for p in summary["silent_wrong_patterns"]:
         ex = p["example"]

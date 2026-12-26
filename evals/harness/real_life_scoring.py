@@ -162,6 +162,22 @@ def pattern(item: dict, result: dict) -> str:
     return f"{item['asked']} → {' + '.join(shown)}"
 
 
+def substitution(row: dict) -> str:
+    """A silent wrong answer, coarser than pattern(): what kind of thing was asked, and the range the
+    first call that ran used (or its tool when it takes none): 'last_N_months → last_30_days'."""
+    asked = re.sub(r"\d+", "N", row["asked"])
+    runs = row.get("runs") or [{"status": "done", "call": c} for c in row.get("calls", [])]
+    done = [r["call"] for r in runs if r.get("status") == "done"]
+    if not done:
+        return f"{asked} → no call ran"
+    args = done[0].get("args", {})
+    used = args.get("range") or (f"{args['range_a']} vs {args['range_b']}" if "range_a" in args else None)
+    what = used or done[0]["tool"]
+    if isinstance(args.get("filter"), dict) and asked.startswith(("exclude", "followup_exclude")):
+        what += " (include filter)"
+    return f"{asked} → {what}"
+
+
 def rate(n: int, d: int) -> float | None:
     return round(n / d, 4) if d else None
 
