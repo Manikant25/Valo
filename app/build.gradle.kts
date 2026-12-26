@@ -1,3 +1,4 @@
+import com.android.build.api.variant.ResValue
 import com.manikant.valo.buildlogic.releasecheck.configureReleaseContentCheck
 
 plugins {
@@ -19,6 +20,11 @@ android {
         applicationId = "com.manikant.valo"
         versionCode = 1
         versionName = "0.1.0"
+    }
+
+    buildFeatures {
+        // launcher_label, set per variant below.
+        resValues = true
     }
 
     packaging {
@@ -140,6 +146,22 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("debug")
     variant.sources.assets?.addGeneratedSourceDirectory(
         packagePlaygroundAssets,
         PackagePlaygroundAssets::outputDirectory,
+    )
+}
+
+// The launcher, recents and the widget picker name each build, so the debug, full and benchmark
+// builds installed next to each other can be told apart (#243 QA-61). Release builds are "Valo".
+androidComponents.onVariants { variant ->
+    val buildType = variant.buildType.orEmpty()
+    val label = when {
+        buildType == "debug" && variant.flavorName == "full" -> "Valo full debug"
+        buildType == "debug" -> "Valo debug"
+        buildType.startsWith("benchmark") || buildType.startsWith("nonMinified") -> "Valo bench"
+        else -> "Valo"
+    }
+    variant.resValues.put(
+        variant.makeResValueKey("string", "launcher_label"),
+        ResValue(label, "The app's name in the launcher, recents and the widget picker"),
     )
 }
 
