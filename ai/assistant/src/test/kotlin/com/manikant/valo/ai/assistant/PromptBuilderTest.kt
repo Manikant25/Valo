@@ -213,6 +213,16 @@ class PromptBuilderTest {
     }
 
     @Test
+    fun `refunds of earlier purchases are asked for beside the total (#243 QA-07)`() {
+        val spend = buildJsonObject {
+            put("total", "-₹375")
+            put("refunds_of_earlier_purchases", "₹375")
+        }
+        val next = builder.toolResult(ToolOutcome.Done(ToolCall("get_total_spend"), spend), callsLeft = 2)
+        assertTrue(next.contains("giving total and refunds_of_earlier_purchases in words"))
+    }
+
+    @Test
     fun `amounts with no exchange rate are asked for beside the total (#243)`() {
         val spend = buildJsonObject {
             put("total", "€1,240")

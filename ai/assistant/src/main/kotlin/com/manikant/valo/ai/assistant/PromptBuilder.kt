@@ -198,7 +198,9 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
             ToolSchemas.GET_UPCOMING_DUES to listOf("open_total", NOT_CONVERTED),
             // With categories named in words, the model would list them and skip the total (#171).
             // What a total left out for want of a rate is said beside it, never dropped (#243 QA-06).
-            ToolSchemas.GET_TOTAL_SPEND to listOf("total", "total_in_currency", NOT_CONVERTED),
+            // Refunds of earlier purchases are said too: they can take a total below zero (#243 QA-07).
+            ToolSchemas.GET_TOTAL_SPEND to
+                listOf("total", "total_in_currency", NOT_CONVERTED, "refunds_of_earlier_purchases"),
             ToolSchemas.COMPARE_PERIODS to listOf("change", "not_converted_a", "not_converted_b"),
             // The cost type the question named, not every cost's total (#234).
             ToolSchemas.GET_AVOIDABLE_COSTS to listOf("asked_total"),
