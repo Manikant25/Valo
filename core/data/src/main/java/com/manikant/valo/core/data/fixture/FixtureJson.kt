@@ -23,3 +23,7 @@ internal fun JsonObject.amounts(key: String): Map<String, Money> =
     obj(key).mapValues { Money(it.value.jsonPrimitive.long, PersonaFixtureReader.CURRENCY) }
 
 internal fun JsonObject.date(key: String): LocalDate = LocalDate.parse(string(key)!!)
+
+/** A JSON array of strings (`ledger_ids`); empty when absent. */
+internal fun JsonObject.ids(key: String): List<String> =
+    get(key)?.takeUnless { it is JsonNull }?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()

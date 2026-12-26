@@ -15,6 +15,7 @@ data class FixtureTruth(
     val messageCount: Int,
     /** Generator message class (`transaction`, `otp`, `promo`, `scam`…) → count. */
     val messagesByClass: Map<String, Int>,
+    /** Every transaction in its ledger, reported or not. */
     val transactionCount: Int,
     val instruments: List<TruthInstrument>,
     val cycleCount: Int,
@@ -25,7 +26,21 @@ data class FixtureTruth(
      * it was loaded. `null` when the whole persona was.
      */
     val today: LocalDate? = null,
-)
+    /** Transactions an SMS or notification reported. */
+    val reportedByMessages: Int = transactionCount,
+    /** Transactions only an imported statement shows (bank, card and BNPL entries no message reported). */
+    val onStatementsOnly: Int = 0,
+) {
+    /** What the app could have captured: what messages reported, and with [withStatements] what statements added. */
+    fun reportedTransactions(withStatements: Boolean): Int =
+        reportedByMessages + if (withStatements) onStatementsOnly else 0
+
+    /**
+     * Cash, UPI Lite and wallet spends nothing reported (with [withStatements], else also what only
+     * a statement shows): in the truth, never in a ledger built from messages and statements.
+     */
+    fun unreportedTransactions(withStatements: Boolean): Int = transactionCount - reportedTransactions(withStatements)
+}
 
 data class TruthInstrument(val id: String, val type: InstrumentType, val last4: String?, val issuer: String?)
 
