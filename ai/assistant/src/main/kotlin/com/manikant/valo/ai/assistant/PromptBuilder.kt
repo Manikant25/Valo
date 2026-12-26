@@ -1,5 +1,7 @@
 package com.manikant.valo.ai.assistant
 
+import com.manikant.valo.domain.tools.PeriodVerdict
+import com.manikant.valo.domain.tools.QuestionPeriod
 import com.manikant.valo.domain.tools.QuestionTerms
 import com.manikant.valo.domain.tools.ToolOutcome
 import com.manikant.valo.domain.tools.ToolSchemas
@@ -26,6 +28,11 @@ data class TurnContext(
      * edits. The tools apply them too, so they hold whatever the model writes.
      */
     val terms: QuestionTerms = QuestionTerms.NONE,
+    /**
+     * The periods the question asked for, read from its words ([com.manikant.valo.domain.tools.PeriodParser]).
+     * The tools apply them too, so they hold whatever range the model writes (#270).
+     */
+    val period: QuestionPeriod = QuestionPeriod.NONE,
     val examples: List<FewShotExample> = emptyList(),
     /** The user's own notes ("8,000 to Ramesh is rent"). */
     val notes: List<String> = emptyList(),
@@ -121,6 +128,23 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
             "Answer again in plain text, copying every amount, date and percentage exactly as the results write " +
             "them. Never add, convert or estimate."
 
+    /**
+     * After an answer whose results don't cover the period the question asked, or that names
+     * another period than its results cover (#270).
+     */
+    fun periodMismatch(verdict: PeriodVerdict): String = when (verdict) {
+        is PeriodVerdict.NotCovered ->
+            "No result covers ${verdict.asked}, the period the question asks about. Call a tool for that period, " +
+                "or say plainly which period you can look at instead."
+
+        is PeriodVerdict.Mislabelled ->
+            "Your answer says ${verdict.named.distinct().joinToString(", ")}, " +
+                "but the results are for ${verdict.asked}. " +
+                "Answer again in plain text for ${verdict.asked}."
+
+        PeriodVerdict.Fine -> error("no mismatch")
+    }
+
     /** After a reply that looked like a tool call but wasn't valid JSON. */
     fun malformedReply(): String =
         """That wasn't a valid tool call. Reply with exactly one JSON object {"tool": name, "args": {...}}, """ +
@@ -135,6 +159,15 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
         if (context.terms.terms.isNotEmpty()) {
             appendLine("Resolved terms:")
             context.terms.terms.forEach { appendLine("- ${it.phrase.lowercase()} = ${it.filterJson()}") }
+        }
+        if (!context.period.isEmpty) {
+            // One line, only when the question names a period: the tools use it whatever range is written.
+            val from = if (context.period.carried) ", from earlier in this chat" else ""
+            appendLine(
+                "Resolved period (the tools use it$from): ${context.period.periods.joinToString(" vs ") {
+                    it.text
+                }}",
+            )
         }
         if (context.notes.isNotEmpty()) {
             appendLine("The user's notes:")

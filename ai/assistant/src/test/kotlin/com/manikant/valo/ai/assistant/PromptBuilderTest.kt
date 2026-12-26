@@ -1,6 +1,7 @@
 package com.manikant.valo.ai.assistant
 
 import com.manikant.valo.domain.tools.InvalidCall
+import com.manikant.valo.domain.tools.PeriodParser
 import com.manikant.valo.domain.tools.QuestionTerms
 import com.manikant.valo.domain.tools.ResolvedTerm
 import com.manikant.valo.domain.tools.ToolCall
@@ -66,6 +67,33 @@ class PromptBuilderTest {
         notes = listOf("₹8,000 to Ramesh every month is rent", "The Amberline card is my wife's"),
         history = history,
     )
+
+    @Test
+    fun `a question's period is one line, only when it names one`() {
+        val parser = PeriodParser(today)
+        val sixMonths = builder.question(
+            "how much I spent in last 6 months",
+            TurnContext(today, period = parser.parse("how much I spent in last 6 months")),
+        )
+        assertTrue(sixMonths.contains("Resolved period (the tools use it): last 6 months (20 Jun – 19 Dec)\n"))
+        val compare = builder.question(
+            "november vs october",
+            TurnContext(today, period = parser.parse("november vs october")),
+        )
+        assertTrue(
+            compare.contains(
+                "Resolved period (the tools use it): november (1 Nov – 30 Nov) vs october (1 Oct – 31 Oct)\n",
+            ),
+        )
+        val carried = parser.parse("only groceries", listOf("spent last month"))
+        assertTrue(
+            builder.question("only groceries", TurnContext(today, period = carried))
+                .contains(
+                    "Resolved period (the tools use it, from earlier in this chat): last month (1 Nov – 30 Nov)\n",
+                ),
+        )
+        assertFalse(builder.question("what do I owe?", TurnContext(today)).contains("Resolved period"))
+    }
 
     @Test
     fun `the estimate counts at least what Gemma counted for the S1 tools prompt`() {

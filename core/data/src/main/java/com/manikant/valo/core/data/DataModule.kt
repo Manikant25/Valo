@@ -288,6 +288,7 @@ val dataModule = module {
             noteCommands = PackNoteCommands(regions = get()),
             safety = get(),
             goals = GoalSource.of(get()),
+            regions = get(),
         )
     }
     single<MonthlyReviewRepository> {

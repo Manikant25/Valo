@@ -17,6 +17,7 @@ import com.manikant.valo.core.data.llm.LiteReason
 import com.manikant.valo.core.data.llm.ModelStatus
 import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.data.pipeline.fixtureGapAnchors
+import com.manikant.valo.core.data.regions.RegionPackSource
 import com.manikant.valo.domain.tools.AssistantLedger
 import com.manikant.valo.domain.tools.ToolLedger
 import kotlinx.coroutines.CancellationException
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.Month
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
@@ -105,6 +107,8 @@ internal class OnDeviceAssistantRuntime(
     private val safety: SafetySource = SafetySource.CORE,
     /** The goals set up in Plan, which `get_goal_status` and the money snapshot read. */
     private val goals: GoalSource = GoalSource.NONE,
+    /** The active packs, for the region's financial year; null reads it as the calendar year. */
+    private val regions: RegionPackSource? = null,
 ) : AssistantRuntime {
 
     override val status: Flow<AssistantStatus> = host.status.map { it.toAssistantStatus() }.distinctUntilChanged()
@@ -203,6 +207,7 @@ internal class OnDeviceAssistantRuntime(
             owedAnchors = state.owedAnchors,
             goals = goals.goals(),
             merchantAliases = state.ledger.merchantAliases,
+            financialYearStart = regions?.activeRegions()?.financialYearStart ?: Month.JANUARY,
         )
     }
 }

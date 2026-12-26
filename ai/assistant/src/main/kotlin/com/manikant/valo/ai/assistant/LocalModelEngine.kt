@@ -4,6 +4,9 @@ import com.manikant.valo.ai.llm.GenerationOptions
 import com.manikant.valo.ai.llm.LlmEngine
 import com.manikant.valo.ai.llm.LlmSession
 import com.manikant.valo.ai.llm.SessionOptions
+import com.manikant.valo.domain.tools.PeriodCheck
+import com.manikant.valo.domain.tools.PeriodParser
+import com.manikant.valo.domain.tools.PeriodVerdict
 import com.manikant.valo.domain.tools.ToolExecutor
 import com.manikant.valo.domain.tools.ToolLedger
 import com.manikant.valo.domain.tools.ToolOutcome
@@ -112,7 +115,13 @@ class LocalModelEngine(
     private suspend fun FlowCollector<AssistantEvent>.answer(request: AssistantRequest) {
         val ledger = ledgers.current()
         val found = contexts.contextFor(request.question, ledger)
-        val context = found.copy(history = request.history, terms = found.terms.edited(request.termEdits))
+        val period = PeriodParser(ledger.today, ledger.financialYearStart)
+            .parse(request.question, request.history.map { it.question })
+        val context = found.copy(
+            history = request.history,
+            terms = found.terms.edited(request.termEdits),
+            period = period,
+        )
         try {
             session().use { session -> Loop(session, ledger, context, this).run(request.question) }
         } finally {
@@ -179,7 +188,9 @@ class LocalModelEngine(
         private val events: FlowCollector<AssistantEvent>,
     ) {
         private val runs = mutableListOf<ToolOutcome>()
-        private val executor by lazy { ToolExecutor(ledger, context.terms) }
+        private val executor by lazy { ToolExecutor(ledger, context.terms, context.period) }
+        private val periodCheck by lazy { PeriodCheck(ledger) }
+        private var retriedPeriod = false
         private var calls = 0
         private var retriedInvalid = false
         private var retriedMalformed = false
@@ -237,12 +248,33 @@ class LocalModelEngine(
             if (text.isBlank()) return fail(FailureReason.EMPTY_ANSWER)
             val check = GroundingChecker.check(text, GroundingChecker.sources(question, context, runs))
             return if (check.grounded) {
-                if (!streamed) events.emit(AssistantEvent.AnswerDelta(text))
-                answered(text, if (retriedUngrounded) Grounding.RETRIED else Grounding.FIRST_TRY)
+                checkPeriod(text, streamed)
             } else {
                 if (streamed) events.emit(AssistantEvent.AnswerRetracted)
                 ungrounded(check)
             }
+        }
+
+        /**
+         * The no-silent-substitution check (#270) on a grounded answer: results that don't cover the
+         * asked period get one corrected call; an answer naming another period is asked once more.
+         * After that, the answer says plainly what it covers, never a figure under the asked period's name.
+         * An answer over a range that starts before the first record says so.
+         */
+        private suspend fun checkPeriod(text: String, streamed: Boolean): String? {
+            val verdict = periodCheck.check(context.period, runs, text)
+            val retry = verdict != PeriodVerdict.Fine && !retriedPeriod
+            retriedPeriod = retriedPeriod || retry
+            // A corrected call needs a call left; a relabelled answer is only asked for again.
+            val corrected = retry && (verdict !is PeriodVerdict.NotCovered || calls < maxToolCalls)
+            if (corrected) choosing = verdict is PeriodVerdict.NotCovered
+            val final = periodAnswer(text, verdict, periodCheck.recordsFrom(runs))
+            // What the user saw so far makes way for anything else.
+            val stale = streamed && (retry || final != text.trim())
+            if (stale) events.emit(AssistantEvent.AnswerRetracted)
+            if (corrected) return prompts.periodMismatch(verdict)
+            if (!streamed || stale) events.emit(AssistantEvent.AnswerDelta(final))
+            return answered(final, if (retriedUngrounded) Grounding.RETRIED else Grounding.FIRST_TRY)
         }
 
         /** Asks once more with the stray numbers named; after that, the template or a failure. */
@@ -334,3 +366,29 @@ class LocalModelEngine(
         const val MAX_OUTPUT_TOKENS = 400
     }
 }
+
+/**
+ * [text] as shown after the period check (#270): what the results really cover said first when
+ * they don't cover the asked period, and the first record's day ([recordsFrom]) when the range
+ * starts earlier and the answer doesn't say so.
+ */
+internal fun periodAnswer(text: String, verdict: PeriodVerdict, recordsFrom: String?): String {
+    val lead = when (verdict) {
+        is PeriodVerdict.NotCovered -> if (verdict.used.isEmpty()) {
+            "I couldn't look at ${verdict.asked} for this."
+        } else {
+            "I can only look at ${verdict.used.joinToString(" and ")} here, not ${verdict.asked}."
+        }
+
+        is PeriodVerdict.Mislabelled -> "These figures are for ${verdict.asked}."
+
+        PeriodVerdict.Fine -> null
+    }
+    val records = recordsFrom?.takeIf { !RECORDS.containsMatchIn(text) }?.let {
+        "Your records start on $it, so this covers only part of that period."
+    }
+    return listOfNotNull(lead, text.trim(), records).joinToString(" ")
+}
+
+/** An answer that already says where the records start. */
+private val RECORDS = Regex("""(?i)\brecords?\b""")
