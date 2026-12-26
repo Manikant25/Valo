@@ -119,7 +119,7 @@ class LocalModelEngine(
             .parse(request.question, request.history.map { it.question })
         val context = found.copy(
             history = request.history,
-            terms = found.terms.edited(request.termEdits),
+            terms = found.terms.edited(request.termEdits).copy(earlier = request.history.map { it.question }),
             period = period,
         )
         try {

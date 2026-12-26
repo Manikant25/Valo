@@ -163,6 +163,11 @@ data class QuestionTerms(
     val except: Boolean = false,
     /** The goal the question names, if any; the model is told its id. */
     val goal: GoalMention? = null,
+    /**
+     * The chat's earlier questions: a follow-up ("and both together?") may name its filter there,
+     * so a filter the model carries from them is kept.
+     */
+    val earlier: List<String> = emptyList(),
 ) {
 
     /** The terms with the values the user took out: concept → excluded values. */
@@ -212,9 +217,10 @@ data class QuestionTerms(
         )
         val name = checkNotNull(filterArg).name
         return when {
-            fixed.isNotEmpty() || filterArg.required -> call.copy(
-                args = JsonObject(call.args + (name to JsonObject(fixed))),
-            )
+            fixed.isNotEmpty() -> call.copy(args = JsonObject(call.args + (name to JsonObject(fixed))))
+
+            // A tool that needs a filter keeps the model's rather than fail ("cancelling streamly" → subscriptions).
+            filterArg.required -> call
 
             else -> call.copy(args = JsonObject(call.args - name))
         }
@@ -239,9 +245,9 @@ data class QuestionTerms(
         }
     }
 
-    /** Whether the question uses a word of [value] or of its category's name, of 3 letters or more. */
+    /** Whether the question, or an earlier one, uses a word of [value] or of its category's name (3+ letters). */
     private fun named(value: String): Boolean {
-        val text = question.lowercase()
+        val text = (earlier + question).joinToString(" ").lowercase()
         val words = (value + " " + Categories.name(value)).lowercase().split(NOT_LETTERS)
         return words.any { it.length >= MIN_WORD && it in text }
     }

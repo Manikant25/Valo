@@ -199,11 +199,19 @@ class TermResolverTest {
             ),
         )
         assertEquals(listOf("NetNova Broadband"), broadband.filterValues("merchants"))
-        // A cut needs its filter: what's left stays for the validator to report.
-        val cut = resolve("If I cut it by 20%, what do I save?").apply(
-            call("""{"tool": "simulate_cut", "args": {"filter": {"categories": ["shopping"]}, "percent": 20}}"""),
+        // A cut needs its filter: the model's stays rather than none.
+        val cut =
+            call("""{"tool": "simulate_cut", "args": {"filter": {"categories": ["subscriptions"]}, "percent": 100}}""")
+        assertEquals(cut, resolve("how much would i save by cancelling it").apply(cut))
+        // A follow-up's filter named in an earlier question stays.
+        val both = call(
+            """{"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent",
+               "filter": {"categories": ["dining_out", "groceries"]}}}""",
         )
-        assertEquals(JsonObject(emptyMap()), cut.args["filter"])
+        val followUp = resolve(
+            "and both together?",
+        ).copy(earlier = listOf("dining out this month", "same for groceries"))
+        assertEquals(both, followUp.apply(both))
     }
 
     @Test
