@@ -8,6 +8,7 @@ import com.manikant.valo.core.model.Statement
 import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.domain.engines.BalanceAnchor
 import com.manikant.valo.domain.engines.LedgerSnapshot
+import com.manikant.valo.domain.engines.SetAsides
 import com.manikant.valo.domain.ledger.ReconciledLedger
 import com.manikant.valo.domain.ledger.merchant.MerchantDictionary
 import com.manikant.valo.domain.ledger.merchant.MerchantResolver
@@ -113,6 +114,7 @@ object AssistantLedger {
         owedAnchors: List<BalanceAnchor> = emptyList(),
         goals: List<Goal> = emptyList(),
         merchantAliases: Map<String, String> = emptyMap(),
+        setAsides: SetAsides = SetAsides.NONE,
     ): ToolLedger = ToolLedger(
         snapshot = snapshot,
         today = today,
@@ -122,5 +124,6 @@ object AssistantLedger {
         goals = goals,
         names = payeeNames,
         merchantAliases = merchantAliases,
+        setAsides = setAsides,
     )
 }

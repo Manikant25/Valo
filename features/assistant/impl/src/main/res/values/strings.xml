@@ -68,6 +68,9 @@
     <string name="assistant_card_not_converted">Not counted, no exchange rate</string>
     <!-- Refunds in a spend total whose purchases came before the period (#243 QA-07). -->
     <string name="assistant_card_earlier_refunds">Includes refunds of earlier purchases</string>
+    <!-- Safe to spend keeps these back (#243 QA-16): what the goals still need this pay period, and the user's safety buffer. -->
+    <string name="assistant_card_goal_savings">Kept for goals</string>
+    <string name="assistant_card_safety_buffer">Safety buffer</string>
     <string name="assistant_card_bill_unpaid">Bill %1$s unpaid</string>
     <string name="assistant_card_bill_paid">Last bill paid</string>
     <string name="assistant_card_due_on">Due %1$s</string>

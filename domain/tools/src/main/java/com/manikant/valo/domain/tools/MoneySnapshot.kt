@@ -100,22 +100,26 @@ class MoneySnapshot(private val ledger: ToolLedger) {
         return "${due.label.take(MAX_NAME)} ${text.money(due.amount)} on ${text.date(due.date)}$overdue"
     }
 
-    private fun safeLine(): String =
-        when (val safe = SafeToSpendEngine(snapshot).today(today, ledger.payday, ledger.balanceAnchors)) {
-            is SafeToSpend.Unavailable -> when (safe.reason) {
-                SafeToSpend.Reason.NO_PAYDAY -> "Safe to spend: unknown, no regular payday found yet"
-                SafeToSpend.Reason.NO_BALANCE -> "Safe to spend: unknown, no bank balance seen yet"
-            }
-
-            // A bill or every balance has no exchange rate: any number would be wrong (#243 QA-06).
-            is SafeToSpend.Available if safe.incomplete ->
-                "Safe to spend: unknown, some balances or bills have no exchange rate"
-
-            is SafeToSpend.Available -> "Safe to spend: ${text.money(safe.perDay)} a day, " +
-                "${text.money(safe.available)} until payday ${text.date(safe.payday)} (${safe.daysLeft} days)" +
-                (if (safe.complete) "" else ", some balances unknown") +
-                if (safe.notConvertedBalances.isEmpty()) "" else "; ${text.noRate(safe.notConvertedBalances)}"
+    private fun safeLine(): String = when (
+        val safe = SafeToSpendEngine(
+            snapshot,
+        ).today(today, ledger.payday, ledger.balanceAnchors, ledger.setAsides)
+    ) {
+        is SafeToSpend.Unavailable -> when (safe.reason) {
+            SafeToSpend.Reason.NO_PAYDAY -> "Safe to spend: unknown, no regular payday found yet"
+            SafeToSpend.Reason.NO_BALANCE -> "Safe to spend: unknown, no bank balance seen yet"
         }
+
+        // A bill or every balance has no exchange rate: any number would be wrong (#243 QA-06).
+        is SafeToSpend.Available if safe.incomplete ->
+            "Safe to spend: unknown, some balances or bills have no exchange rate"
+
+        is SafeToSpend.Available -> "Safe to spend: ${text.money(safe.perDay)} a day, " +
+            "${text.money(safe.available)} until payday ${text.date(safe.payday)} (${safe.daysLeft} days)" +
+            text.setAsides(safe) +
+            (if (safe.complete) "" else ", some balances unknown") +
+            if (safe.notConvertedBalances.isEmpty()) "" else "; ${text.noRate(safe.notConvertedBalances)}"
+    }
 
     private fun coverageLine(): String {
         // Spending with no rate lowers the percentage; the Spent line already says how much it is.
@@ -160,4 +164,13 @@ class MoneySnapshot(private val ledger: ToolLedger) {
         /** An account label's masked number at its end: " ••8148". */
         val DIGITS_SUFFIX = Regex("""\s*•+\d+$""")
     }
+}
+
+/** What safe-to-spend kept back for goals and the buffer, when anything (#243 QA-16). */
+private fun ResultText.setAsides(safe: SafeToSpend.Available): String {
+    val parts = listOfNotNull(
+        safe.goalSavings.takeUnless { it.isZero }?.let { "${money(it)} for goals" },
+        safe.buffer.takeUnless { it.isZero }?.let { "${money(it)} safety buffer" },
+    )
+    return if (parts.isEmpty()) "" else ", after ${parts.joinToString(" and ")}"
 }
