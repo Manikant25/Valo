@@ -12,7 +12,8 @@ import kotlinx.serialization.json.JsonPrimitive
  * - a filter value given as one string instead of a list;
  * - enum values with spaces, capitals or punctuation (`"Dining out"` → `dining_out`,
  *   `"this month"` → `this_month`);
- * - a category id under `instruments` that is no instrument's id, moved to `categories`.
+ * - a category id under `instruments` that is no instrument's id, moved to `categories`;
+ * - currency codes in lower case (`"usd"` → `USD`), in a `currencies` filter or a `currency` argument.
  *
  * Anything else is left as it was, for the validator to report.
  */
@@ -25,6 +26,7 @@ class ToolCallNormalizer(private val instruments: Set<String>) {
             when {
                 arg?.type == ArgType.ENUM -> enumValue(value, checkNotNull(arg.enum))
                 arg?.type == ArgType.FILTER && value is JsonObject -> filter(value)
+                arg?.type == ArgType.CURRENCY -> currency(value)
                 else -> value
             }
         }
@@ -48,9 +50,16 @@ class ToolCallNormalizer(private val instruments: Set<String>) {
         return JsonObject(lists.mapValues { (_, items) -> JsonArray(items.distinct()) })
     }
 
-    private fun listValue(key: String, item: JsonElement): JsonElement {
-        val enum = FilterKey.fromWire(key)?.enum ?: return item
-        return enumValue(item, enum)
+    private fun currency(value: JsonElement): JsonElement {
+        val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return value
+        val code = text.trim().uppercase()
+        return if (CURRENCY_CODE.matches(code)) JsonPrimitive(code) else value
+    }
+
+    private fun listValue(key: String, item: JsonElement): JsonElement = if (key == FilterKey.CURRENCIES.wire) {
+        currency(item)
+    } else {
+        FilterKey.fromWire(key)?.enum?.let { enumValue(item, it) } ?: item
     }
 
     private fun moveCategoriesOutOfInstruments(lists: MutableMap<String, MutableList<JsonElement>>) {
@@ -76,6 +85,7 @@ class ToolCallNormalizer(private val instruments: Set<String>) {
             "currency" to FilterKey.CURRENCIES.wire,
         )
         private val NOT_WORD = Regex("[^a-z0-9]+")
+        private val CURRENCY_CODE = Regex("[A-Z]{3}")
 
         /** "Dining out" → "dining_out", "EMI/Loans" → "emi_loans". */
         fun wireName(text: String): String = text.lowercase().replace(NOT_WORD, "_").trim('_')

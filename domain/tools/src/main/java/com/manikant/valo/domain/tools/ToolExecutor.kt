@@ -1,6 +1,7 @@
 package com.manikant.valo.domain.tools
 
 import com.manikant.valo.domain.engines.NamedRange
+import com.manikant.valo.domain.engines.RangeSpec
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -96,11 +97,12 @@ internal fun unavailable(reason: String, message: String): JsonObject = buildJso
     put("message", message)
 }
 
-/** Why a named range has no dates yet. */
-internal fun rangeUnavailable(range: NamedRange): JsonObject = when (range) {
+/** Why a range has no dates: no payday or card cycle yet, or a period that hasn't started. */
+internal fun rangeUnavailable(spec: RangeSpec): JsonObject = when ((spec as? RangeSpec.Named)?.range) {
     NamedRange.SINCE_PAYDAY -> unavailable("no_payday", "No regular payday has been found yet.")
     NamedRange.THIS_CARD_CYCLE -> unavailable("no_card_cycle", "No card has a known statement date yet.")
-    else -> error("$range always resolves")
+    null -> unavailable("not_started", "That period hasn't started yet.")
+    else -> error("$spec always resolves")
 }
 
 /** Lists in results stop at this many items, so a result stays short in the prompt. */

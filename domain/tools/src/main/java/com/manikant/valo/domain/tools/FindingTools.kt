@@ -78,8 +78,8 @@ internal class FindingTools(
      * about markup with the total of all costs (#234).
      */
     fun avoidableCosts(call: ValidCall, asked: CostType? = null): JsonObject {
-        val named = call.range()
-        val range = scope.resolve(named) ?: return rangeUnavailable(named)
+        val spec = call.range()
+        val range = scope.resolve(spec) ?: return rangeUnavailable(spec)
         val view = MoneyWaitingEngine(snapshot).avoidableCosts(range)
         return buildJsonObject {
             put("period", text.period(range))
@@ -112,8 +112,8 @@ internal class FindingTools(
 
     /** Cash, wallet and stored-value money spent on nobody knows what, and how much of the range is covered. */
     fun unexplainedOutflows(call: ValidCall): JsonObject {
-        val named = call.range()
-        val range = scope.resolve(named) ?: return rangeUnavailable(named)
+        val spec = call.range()
+        val range = scope.resolve(spec) ?: return rangeUnavailable(spec)
         val report = CoverageEngine(snapshot).coverage(range, ledger.balanceAnchors)
         val gaps = report.outflows.filter { !it.unexplained.isZero }.sortedByDescending { it.unexplained }
         return buildJsonObject {

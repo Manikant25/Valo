@@ -8,6 +8,7 @@ import com.manikant.valo.domain.engines.Due
 import com.manikant.valo.domain.engines.DuesEngine
 import com.manikant.valo.domain.engines.NamedRange
 import com.manikant.valo.domain.engines.OwedEngine
+import com.manikant.valo.domain.engines.RangeSpec
 import com.manikant.valo.domain.engines.SafeToSpend
 import com.manikant.valo.domain.engines.SafeToSpendEngine
 import com.manikant.valo.domain.engines.SpendEngine
@@ -86,7 +87,7 @@ class MoneySnapshot(private val ledger: ToolLedger) {
 
     /** Open dues to the end of this month, as `get_upcoming_dues` for `this_month` lists them. */
     private fun duesLine(): String {
-        val range = checkNotNull(scope.resolveAhead(NamedRange.THIS_MONTH))
+        val range = checkNotNull(scope.resolveAhead(RangeSpec.Named(NamedRange.THIS_MONTH)))
         val view = DuesEngine(snapshot).upcoming(range, asOf = today)
         val open = view.open
         if (open.isEmpty()) return "Dues still open this_month: none"

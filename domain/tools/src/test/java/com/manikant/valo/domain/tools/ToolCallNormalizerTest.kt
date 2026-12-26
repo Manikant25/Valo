@@ -51,6 +51,31 @@ class ToolCallNormalizerTest {
     }
 
     @Test
+    fun `currency codes in lower case are upper-cased before validation`() {
+        // Seen in the real-life benchmark (#271): {"currencies": ["usd"]} was rejected.
+        assertEquals(
+            expected("""{"range": "this_year", "view": "spent", "filter": {"currencies": ["USD", "EUR"]}}"""),
+            fixed("""{"range": "this_year", "view": "spent", "filter": {"currencies": ["usd", " Eur"]}}"""),
+        )
+        assertEquals(
+            expected("""{"range": "this_year", "view": "spent", "filter": {"currencies": ["USD"]}}"""),
+            fixed("""{"range": "this_year", "view": "spent", "filter": {"currency": "usd"}}"""),
+        )
+        val affordability = normalizer.normalize(
+            ToolCall(
+                "check_affordability",
+                Json.parseToJsonElement("""{"amount": 50, "currency": "eur"}""").jsonObject,
+            ),
+        )
+        assertEquals(expected("""{"amount": 50, "currency": "EUR"}"""), affordability.args)
+        // Not a code: left for the validator to report.
+        assertEquals(
+            expected("""{"range": "this_year", "view": "spent", "filter": {"currencies": ["dollars"]}}"""),
+            fixed("""{"range": "this_year", "view": "spent", "filter": {"currencies": ["dollars"]}}"""),
+        )
+    }
+
+    @Test
     fun `what can't be fixed is left for the validator`() {
         val args = fixed("""{"range": "december", "view": "spent", "filter": {"shops": ["x"]}}""")
         assertEquals(expected("""{"range": "december", "view": "spent", "filter": {"shops": ["x"]}}"""), args)

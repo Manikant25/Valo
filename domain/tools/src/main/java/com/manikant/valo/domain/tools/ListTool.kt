@@ -14,8 +14,8 @@ import kotlinx.serialization.json.putJsonArray
 internal class ListTool(private val ledger: ToolLedger, private val scope: ToolScope, private val text: ResultText) {
 
     fun listTransactions(call: ValidCall): JsonObject {
-        val named = call.range()
-        val range = scope.resolve(named) ?: return rangeUnavailable(named)
+        val spec = call.range()
+        val range = scope.resolve(spec) ?: return rangeUnavailable(spec)
         val limit = (call.long("limit") ?: DEFAULT_LIMIT).toInt()
         val filter = call.filter()
         val rows = ledger.snapshot.within(range)

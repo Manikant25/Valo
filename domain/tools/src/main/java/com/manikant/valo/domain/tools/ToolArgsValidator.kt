@@ -1,7 +1,7 @@
 package com.manikant.valo.domain.tools
 
 import com.manikant.valo.core.common.money.Currency
-import com.manikant.valo.domain.engines.NamedRange
+import com.manikant.valo.domain.engines.RangeSpec
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -62,7 +62,8 @@ class ValidCall internal constructor(val spec: ToolSpec, val call: ToolCall) {
 
     fun has(arg: String): Boolean = arg in call.args
 
-    fun range(arg: String = "range"): NamedRange = checkNotNull(NamedRange.fromWire(string(arg)))
+    /** The range [arg] names: a [RangeSpec.Named] for a name from the list, else the object's period ([RangeWire]). */
+    fun range(arg: String = "range"): RangeSpec = checkNotNull(RangeWire.parse(call.args[arg])) { "$arg was validated" }
 
     fun view(): ToolView = checkNotNull(ToolView.fromWire(string("view")))
 
@@ -131,11 +132,20 @@ class ToolArgsValidator(private val instruments: Set<String>, private val goals:
     }
 
     private fun check(arg: ArgSpec, value: JsonElement): List<ArgProblem> = when (arg.type) {
-        ArgType.ENUM -> enumValue(arg.name, value, checkNotNull(arg.enum))
+        ArgType.ENUM -> if (arg.enum == ToolEnum.RANGE && value is JsonObject) {
+            rangeObject(arg.name, value)
+        } else {
+            enumValue(arg.name, value, checkNotNull(arg.enum))
+        }
+
         ArgType.INTEGER -> integer(arg, value)
+
         ArgType.INSTRUMENT -> id(arg.name, value, instruments, "unknown_instrument")
+
         ArgType.GOAL -> id(arg.name, value, goals, "unknown_goal")
+
         ArgType.CURRENCY -> currency(arg.name, value)
+
         ArgType.FILTER -> filter(arg.name, value)
     }
 
@@ -143,6 +153,10 @@ class ToolArgsValidator(private val instruments: Set<String>, private val goals:
         val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content
         return if (text in enum.values) emptyList() else listOf(ArgProblem(name, "not_allowed", enum.values))
     }
+
+    /** A range written as an object (#270): one of [RangeWire.SHAPES], with values in range. */
+    private fun rangeObject(name: String, value: JsonObject): List<ArgProblem> =
+        if (RangeWire.parse(value) != null) emptyList() else listOf(ArgProblem(name, "not_a_range", RangeWire.SHAPES))
 
     private fun integer(arg: ArgSpec, value: JsonElement): List<ArgProblem> {
         val number = (value as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull

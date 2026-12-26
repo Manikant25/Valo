@@ -28,8 +28,8 @@ internal class BalanceChangeTool(
     private val home = snapshot.homeCurrency
 
     fun explainBalanceChange(call: ValidCall): JsonObject {
-        val named = call.range()
-        val range = scope.resolve(named) ?: return rangeUnavailable(named)
+        val spec = call.range()
+        val range = scope.resolve(spec) ?: return rangeUnavailable(spec)
         val instrument = call.stringOrNull("instrument")
         val moved = snapshot.within(range).filter {
             if (instrument != null) it.instrumentId == instrument else snapshot.holdsMoney(it.instrumentId)

@@ -25,12 +25,12 @@ internal class SpendTools(private val ledger: ToolLedger, private val scope: Too
     private val home = ledger.snapshot.homeCurrency
 
     fun totalSpend(call: ValidCall): JsonObject {
-        val named = call.range()
-        val range = scope.resolve(named) ?: return rangeUnavailable(named)
+        val spec = call.range()
+        val range = scope.resolve(spec) ?: return rangeUnavailable(spec)
         val filter = call.filter()
         val filtered = scope.filtered(filter)
         return buildJsonObject {
-            put("range", named.wire)
+            put("range", RangeWire.encode(spec))
             put("period", text.period(range))
             when (call.view()) {
                 ToolView.SPENT -> {
@@ -133,10 +133,10 @@ internal class SpendTools(private val ledger: ToolLedger, private val scope: Too
         val change = a - b
         return buildJsonObject {
             put("view", view.wire)
-            put("range_a", namedA.wire)
+            put("range_a", RangeWire.encode(namedA))
             put("period_a", text.period(rangeA))
             put("total_a", text.money(a))
-            put("range_b", namedB.wire)
+            put("range_b", RangeWire.encode(namedB))
             put("period_b", text.period(rangeB))
             put("total_b", text.money(b))
             put("change", changeText(change, text.percent(change, b)))
