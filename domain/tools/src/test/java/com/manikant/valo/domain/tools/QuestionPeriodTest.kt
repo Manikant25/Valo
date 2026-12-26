@@ -79,6 +79,23 @@ class QuestionPeriodTest {
     }
 
     @Test
+    fun `a comparison of the asked period with another is kept, and one of a period with itself is a total`() {
+        // Comparison words this parser doesn't read ("se zyada"): the model's comparison stands.
+        val kept = ask(
+            "kya is month last month se zyada kharch hua",
+            """{"tool": "compare_periods", "args": """ +
+                """{"range_a": "this_month", "range_b": "last_month", "view": "spent"}}""",
+        )
+        assertEquals(ToolSchemas.COMPARE_PERIODS, kept.call.name)
+        val itself = ask(
+            "how much on transport last month",
+            """{"tool": "compare_periods", "args": """ +
+                """{"range_a": "last_month", "range_b": "last_month", "view": "spent"}}""",
+        )
+        assertEquals(ToolSchemas.GET_TOTAL_SPEND, itself.call.name)
+    }
+
+    @Test
     fun `a total for a question comparing two periods becomes a comparison`() {
         val outcome = ask(
             "november vs october groceries",

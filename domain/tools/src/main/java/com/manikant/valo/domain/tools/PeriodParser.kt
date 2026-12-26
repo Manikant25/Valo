@@ -51,8 +51,10 @@ data class QuestionPeriod(
     /**
      * [call] with its range from the question. A tool that looks back over a range takes the
      * period; `compare_periods` takes two. A compare call for a question with one period and no
-     * comparison becomes a total over that period (the phone's "how much in the last 6 months"
-     * came back as this month vs the last 30 days), and a total for a question comparing two
+     * comparison words becomes a total over that period when it compares other periods (the
+     * phone's "how much in the last 6 months" came back as this month vs the last 30 days) or a
+     * period with itself; one that compares the asked period with another is kept, since the
+     * question may compare in words this parser doesn't read. A total for a question comparing two
      * periods becomes a comparison. Tools without a range, and dues (which look ahead), are left
      * as they are.
      */
@@ -88,12 +90,7 @@ data class QuestionPeriod(
         val second = periods.getOrNull(1)?.let { RangeWire.encode(it.spec) }
         val args = call.args
         return when {
-            call.name == ToolSchemas.COMPARE_PERIODS -> when {
-                second != null -> call.with("range_a" to first, "range_b" to second)
-                !compare -> ToolCall(ToolSchemas.GET_TOTAL_SPEND, total(args, first))
-                args["range_a"] != first && args["range_b"] != first -> call.with("range_a" to first)
-                else -> call
-            }
+            call.name == ToolSchemas.COMPARE_PERIODS -> compared(call, first, second)
 
             call.name == ToolSchemas.GET_TOTAL_SPEND && second != null && compare -> ToolCall(
                 ToolSchemas.COMPARE_PERIODS,
@@ -104,6 +101,18 @@ data class QuestionPeriod(
 
             call.name in LOOK_BACK -> call.with("range" to first)
 
+            else -> call
+        }
+    }
+
+    /** A comparison with the question's periods, or a total when it asks about one period only. */
+    private fun compared(call: ToolCall, first: JsonElement, second: JsonElement?): ToolCall {
+        val ranges = listOf(call.args["range_a"], call.args["range_b"])
+        val itself = ranges[0] == ranges[1]
+        return when {
+            second != null -> call.with("range_a" to first, "range_b" to second)
+            !compare && (itself || first !in ranges) -> ToolCall(ToolSchemas.GET_TOTAL_SPEND, total(call.args, first))
+            first !in ranges -> call.with("range_a" to first)
             else -> call
         }
     }
@@ -195,8 +204,11 @@ class PeriodParser(private val today: LocalDate, private val financialYearStart:
     private fun canonical(spec: RangeSpec): RangeSpec = if (spec is RangeSpec.Named) {
         spec
     } else {
+        // Rolling periods become rolling names, calendar ones calendar names: on 30 July "the last 30
+        // days" and "this month" are the same days, and the name should be the one the user said.
+        val names = if (spec is RangeSpec.Last || spec is RangeSpec.LastDays) ROLLING else CALENDAR
         looked(spec)?.let { days ->
-            CANONICAL.firstOrNull { resolver.resolve(RangeSpec.Named(it)) == days }?.let(RangeSpec::Named)
+            names.firstOrNull { resolver.resolve(RangeSpec.Named(it)) == days }?.let(RangeSpec::Named)
         } ?: spec
     }
 
@@ -536,9 +548,15 @@ class PeriodParser(private val today: LocalDate, private val financialYearStart:
                 """\b(?:that|those|it|them)\b""",
         )
 
-        val CANONICAL = listOf(
-            NamedRange.TODAY, NamedRange.YESTERDAY, NamedRange.THIS_WEEK, NamedRange.LAST_WEEK, NamedRange.THIS_MONTH,
-            NamedRange.LAST_MONTH, NamedRange.LAST_30_DAYS, NamedRange.LAST_90_DAYS, NamedRange.THIS_YEAR,
+        val ROLLING = listOf(NamedRange.TODAY, NamedRange.LAST_30_DAYS, NamedRange.LAST_90_DAYS)
+        val CALENDAR = listOf(
+            NamedRange.TODAY,
+            NamedRange.YESTERDAY,
+            NamedRange.THIS_WEEK,
+            NamedRange.LAST_WEEK,
+            NamedRange.THIS_MONTH,
+            NamedRange.LAST_MONTH,
+            NamedRange.THIS_YEAR,
         )
 
         val NAMED: Map<Regex, NamedRange> = mapOf(

@@ -52,6 +52,17 @@ class PeriodParserTest {
     }
 
     @Test
+    fun `a rolling period keeps a rolling name when a calendar one has the same days`() {
+        // On 30 July this month is 30 days long.
+        val july30 = PeriodParser(LocalDate(2026, 7, 30))
+        assertEquals(
+            named(NamedRange.LAST_30_DAYS),
+            july30.parse("why so low? last 30 days please").periods.single().spec,
+        )
+        assertEquals(named(NamedRange.THIS_MONTH), july30.parse("spent in july").periods.single().spec)
+    }
+
+    @Test
     fun `named months are the latest that has started`() {
         assertEquals(RangeSpec.CalendarMonth(2026, Month.MARCH), spec("how much did I spend in March?"))
         assertEquals(RangeSpec.CalendarMonth(2026, Month.SEPTEMBER), spec("how much did i spend in sept"))
