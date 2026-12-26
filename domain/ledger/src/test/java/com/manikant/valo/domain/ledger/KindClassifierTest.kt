@@ -502,4 +502,41 @@ class KindClassifierTest {
         assertEquals(TxnKind.PURCHASE, result.kinds["d"])
         assertTrue(result.links.isEmpty())
     }
+
+    @Test
+    fun `a card's own debit is never its bill payment, whoever read it (QA-07)`() {
+        val spend = txn("s", "2026-03-12 13:05:00", 375_00, "i-8148").paying("Corner Cafe")
+            .hinted(TxnKind.CARD_BILL_PAYMENT)
+        val noPayee = txn("n", "2026-03-12 13:07:00", 375_00, "i-8148").hinted(TxnKind.CARD_BILL_PAYMENT)
+
+        val result = classifier.classify(listOf(spend, noPayee))
+
+        assertEquals(TxnKind.PURCHASE, result.kinds["s"])
+        assertEquals(TxnKind.PURCHASE, result.kinds["n"])
+    }
+
+    @Test
+    fun `the model's bill payment with a shop as payee is a purchase there (QA-07)`() {
+        // A card the text doesn't type ("Kestrel card XX4417") is a guessed account: the payee decides.
+        val spend = txn("s", "2026-03-12 13:05:00", 375_00).paying("Corner Cafe")
+            .hinted(TxnKind.CARD_BILL_PAYMENT).copy(hintByModel = true)
+
+        assertEquals(TxnKind.PURCHASE, classifier.classify(listOf(spend)).kinds["s"])
+    }
+
+    @Test
+    fun `a bill payment hint stays when the payee is a card bill, or none is printed, or a template read it`() {
+        val toCardBill = txn("b", "2026-03-14 09:00:00", 4_200_00).paying("KESTREL CREDIT CARD")
+            .hinted(TxnKind.CARD_BILL_PAYMENT).copy(hintByModel = true)
+        val noPayee = txn("n", "2026-03-15 09:00:00", 3_100_00).hinted(TxnKind.CARD_BILL_PAYMENT)
+            .copy(hintByModel = true)
+        val template = txn("t", "2026-03-16 09:00:00", 2_900_00).paying("KSTRBK CARDS")
+            .hinted(TxnKind.CARD_BILL_PAYMENT)
+
+        val result = classifier.classify(listOf(toCardBill, noPayee, template))
+
+        assertEquals(TxnKind.CARD_BILL_PAYMENT, result.kinds["b"])
+        assertEquals(TxnKind.CARD_BILL_PAYMENT, result.kinds["n"])
+        assertEquals(TxnKind.CARD_BILL_PAYMENT, result.kinds["t"])
+    }
 }
