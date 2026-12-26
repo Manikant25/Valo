@@ -12,6 +12,7 @@ import com.manikant.valo.core.database.dao.InstrumentChoiceDao
 import com.manikant.valo.core.database.dao.InstrumentDao
 import com.manikant.valo.core.database.dao.LearnedTemplateDao
 import com.manikant.valo.core.database.dao.LedgerInputDao
+import com.manikant.valo.core.database.dao.LedgerResetDao
 import com.manikant.valo.core.database.dao.MerchantDao
 import com.manikant.valo.core.database.dao.ModelAnswerDao
 import com.manikant.valo.core.database.dao.RuleDao
@@ -103,6 +104,8 @@ abstract class ValoDatabase : RoomDatabase() {
     abstract fun ledgerInputDao(): LedgerInputDao
 
     abstract fun fxRateDao(): FxRateDao
+
+    abstract fun ledgerResetDao(): LedgerResetDao
 
     companion object {
         const val VERSION = 10

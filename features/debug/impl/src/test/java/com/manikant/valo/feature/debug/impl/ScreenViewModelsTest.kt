@@ -91,9 +91,12 @@ class ScreenViewModelsTest {
         assertEquals(listOf(Triple("student", false, true)), repository.loads)
         val comparison = state.value.comparison!!
         assertTrue(comparison.messages.matches)
+        // #243 QA-69: the one transaction the ledger lacks is a cash spend nothing reported, so it
+        // is counted apart, not as a mismatch.
         assertEquals(4, comparison.transactions.ours)
-        assertEquals(5, comparison.transactions.truth)
-        assertFalse(comparison.transactions.matches)
+        assertEquals(4, comparison.transactions.truth)
+        assertTrue(comparison.transactions.matches)
+        assertEquals(1, comparison.unreported)
         assertEquals(2, state.value.outcomes[MessageOutcome.ACCEPTED])
     }
 

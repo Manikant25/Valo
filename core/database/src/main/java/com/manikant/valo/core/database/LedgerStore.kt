@@ -77,6 +77,13 @@ interface LedgerStore {
     suspend fun saveLedgerInputs(inputs: List<StoredInput>)
 
     /**
+     * Deletes the ledger and everything it is built from: its stored inputs, learned templates,
+     * rules, instrument choices and stored model answers. What the user set up stays: goals,
+     * budgets, cooling-off items, notes, the profile, chats and downloaded rates.
+     */
+    suspend fun clearLedger()
+
+    /**
      * Deletes everything in the database: the ledger and its stored inputs, learned templates,
      * rules, instrument choices, goals, budgets and notes.
      */
@@ -175,6 +182,8 @@ class RoomLedgerStore(private val database: () -> ValoDatabase, private val ioDi
             database().ledgerInputDao().upsertAll(inputs.map { LedgerInputEntity(it.id, it.kind, it.body) })
         }
     }
+
+    override suspend fun clearLedger() = withContext(ioDispatcher) { database().ledgerResetDao().clearLedger() }
 
     override suspend fun clearAll() = withContext(ioDispatcher) { database().clearAllTables() }
 }

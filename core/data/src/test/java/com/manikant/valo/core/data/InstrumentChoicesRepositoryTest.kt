@@ -100,6 +100,7 @@ class InstrumentChoicesRepositoryTest {
     @Test
     fun `a restored ledger takes a decision at once, and keeps it after a restart`() = runTest {
         repository().apply { loadPersona("freelancer", withStatements = false) }
+        store.keepPersonaAsStored()
         val restarted = repository()
         runCurrent()
         assertTrue(restarted.state.value.restored)

@@ -33,6 +33,11 @@ data class MonthReport(
      * month's start and end, standing in for the cash count and balance messages the user would give.
      */
     val usesFixtureBalances: Boolean,
+    /**
+     * `true` for a persona's month that isn't over yet where it was cut (the device's today), or
+     * whose statements aren't all out: its totals aren't checked ([TruthMonth.complete]).
+     */
+    val truthPending: Boolean = false,
 )
 
 enum class TotalKind { SPENT, SPENT_BY_CATEGORY, CASH_IN, CASH_OUT, CASH_NET, OWED, OWED_BY_INSTRUMENT, UNEXPLAINED }
@@ -60,17 +65,30 @@ fun PipelineState.monthReport(month: YearMonth): MonthReport {
     val truth = fixture
     val truthMonth = truth?.months?.firstOrNull { it.month == month }
     val ids = truth?.let { InstrumentMap(it.instruments, snapshot) }
-    val gapAnchors = if (truthMonth != null && ids != null) gapAnchors(truthMonth, range, ids) else emptyList()
+    val gapAnchors = if (truthMonth != null && ids != null) {
+        gapAnchors(truthMonth, range, ids).filter { truth.today == null || it.date <= truth.today }
+    } else {
+        emptyList()
+    }
     val spent = SpendEngine(snapshot).spent(range)
     val cashFlow = SpendEngine(snapshot).cashFlow(range)
     val owed = OwedEngine(snapshot).owed(range, owedAnchors)
     val coverage = CoverageEngine(snapshot).coverage(range, gapAnchors)
-    val checks = if (truthMonth != null && ids != null) {
+    val checks = if (truthMonth != null && truthMonth.complete && ids != null) {
         checks(truthMonth, spent, cashFlow, owed, coverage, ids)
     } else {
         emptyList()
     }
-    return MonthReport(month, spent, cashFlow, owed, coverage, checks, usesFixtureBalances = gapAnchors.isNotEmpty())
+    return MonthReport(
+        month,
+        spent,
+        cashFlow,
+        owed,
+        coverage,
+        checks,
+        usesFixtureBalances = gapAnchors.isNotEmpty(),
+        truthPending = truthMonth?.complete == false,
+    )
 }
 
 private val GAP_TYPES = LedgerSnapshot.GAP_TYPES
@@ -88,6 +106,7 @@ internal fun fixtureGapAnchors(truth: FixtureTruth, snapshot: LedgerSnapshot): L
     return truth.months.flatMap { month ->
         gapAnchors(month, DateRange(month.month.firstDay, month.month.lastDay), ids)
     }
+        .filter { truth.today == null || it.date <= truth.today }
         .distinct()
 }
 

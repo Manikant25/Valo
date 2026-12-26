@@ -3,9 +3,16 @@ package com.manikant.valo.core.database
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.database.entity.FxRateEntity
 import com.manikant.valo.core.database.fixtures.Fixtures
 import com.manikant.valo.core.database.fixtures.inMemoryDatabase
+import com.manikant.valo.core.database.mapper.toEntity
+import com.manikant.valo.core.database.mapper.toModel
+import com.manikant.valo.core.model.Budget
 import com.manikant.valo.core.model.CardCycle
+import com.manikant.valo.core.model.ChatRecord
+import com.manikant.valo.core.model.Goal
+import com.manikant.valo.core.model.GoalTracking
 import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.LearnedTemplate
@@ -16,13 +23,16 @@ import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.core.model.TxnLink
 import com.manikant.valo.core.model.TxnSource
+import com.manikant.valo.core.model.fx.FxRate
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.time.Instant
 
 @RunWith(AndroidJUnit4::class)
 class LedgerStoreTest {
@@ -149,5 +159,48 @@ class LedgerStoreTest {
 
         store.clearAll()
         assertEquals(emptyList<StoredInput>(), store.ledgerInputs())
+    }
+
+    /**
+     * #243 QA-43: "Load persona" replaces the ledger and what it is built from, never what the
+     * user set up: goals, budgets, the profile, chats, notes and downloaded rates stay.
+     */
+    @Test
+    fun clearLedgerKeepsWhatTheUserSetUp() = runTest {
+        val plan = RoomPlanStore({ db }, Dispatchers.IO)
+        val profile = RoomProfileStore({ db }, Dispatchers.IO)
+        val chat = RoomChatStore({ db }, Dispatchers.IO)
+        val goal =
+            Goal("g1", "Bike", Money(80_000_00L, Currency.INR), LocalDate(2027, 3, 31), GoalTracking.VIRTUAL_ENVELOPE)
+        val budget = Budget("dining_out", Money(4_000_00L, Currency.INR))
+        val reference = FxRate.parse(Currency.EUR, Currency.INR, LocalDate(2026, 3, 2), "90.12")
+        val billed = FxRate.parse(Currency.USD, Currency.INR, LocalDate(2026, 3, 2), "84.50")
+        store.replaceLedger(ledger.copy(billedRates = listOf(billed)))
+        store.saveLearnedTemplate(
+            LearnedTemplate("lt1", "KSTRBK", "^Spent (?<amount>[0-9.]+)$", mapOf("amount" to "amount"), 1),
+        )
+        store.replaceRules(listOf(Rule("r1", "Udupi Tiffin House", "dining_out", null)))
+        store.saveInstrumentChoice(InstrumentChoice(Fixtures.savings.copy(confirmedByUser = true)))
+        store.saveLedgerInputs(listOf(StoredInput("m1", "notification", "{}")))
+        plan.saveGoal(goal)
+        plan.saveBudget(budget)
+        profile.save("""{"name":"Asha"}""")
+        val conversation = chat.create("Rent", Instant.fromEpochMilliseconds(1_766_000_000_000))
+        chat.save(conversation.id, ChatRecord(0, "q", "Rent?"), conversation.createdAt, keepMessages = 100)
+        db.fxRateDao().upsertAll(listOf(reference.toEntity(FxRateEntity.REFERENCE)))
+
+        store.clearLedger()
+
+        assertEquals(StoredLedger.EMPTY, store.loadLedger())
+        assertEquals(emptyList<LearnedTemplate>(), store.learnedTemplates())
+        assertEquals(emptyList<Rule>(), store.rules())
+        assertEquals(emptyList<InstrumentChoice>(), store.instrumentChoices())
+        assertEquals(emptyList<StoredInput>(), store.ledgerInputs())
+        val kept = plan.inputs.first()
+        assertEquals(listOf(goal), kept.goals)
+        assertEquals(listOf(budget), kept.budgets)
+        assertEquals("""{"name":"Asha"}""", profile.get())
+        assertEquals(listOf("Rent"), chat.conversations().map { it.conversation.title })
+        assertEquals(listOf(reference), db.fxRateDao().byOrigin(FxRateEntity.REFERENCE).map { it.toModel() })
     }
 }

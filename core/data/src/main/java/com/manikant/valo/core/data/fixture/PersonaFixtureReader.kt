@@ -15,6 +15,7 @@ import com.manikant.valo.core.model.Rule
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.Statement
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.core.model.fx.FxRate
 import com.manikant.valo.domain.ledger.merchant.MerchantAliases
 import com.manikant.valo.domain.ledger.merchant.MerchantResolver
 import com.manikant.valo.domain.regions.ActiveRegions
@@ -39,7 +40,18 @@ internal class PersonaFixture(
     val merchantRules: List<Rule>,
     /** The goals the persona set up (`ledger.json`'s `profile.goals`). */
     val goals: List<Goal> = emptyList(),
+    /**
+     * The daily reference rates its foreign spends were billed at (`ledger.json`'s `fx_rates`; the
+     * traveller's): they stand in for the rates a user would download. Empty for the others.
+     */
+    val rates: List<FxRate> = emptyList(),
 )
+
+/**
+ * Where a persona load stops: the device's [now] for messages and transactions, and its [today]
+ * for statements (one counts once its period has ended before today) and card cycles.
+ */
+internal data class PersonaCut(val now: Instant, val today: LocalDate)
 
 internal class FixtureStatement(val name: String, val statement: Statement, val target: StatementTarget)
 
@@ -55,24 +67,56 @@ internal class PersonaFixtureReader(private val files: FixtureFiles, regions: Ac
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun available(): List<String> = PERSONAS.filter { files.exists("$it/messages.jsonl") }
+    /**
+     * The personas this build packages, in the generator's order (`manifest.json`), so a persona
+     * the generator adds can be loaded without a change here; [PERSONAS] when there is no manifest.
+     */
+    fun available(): List<String> {
+        val listed = files.read(MANIFEST)?.let { json.parseToJsonElement(it).jsonObject["personas"]?.jsonObject?.keys }
+        return (listed?.toList() ?: PERSONAS).filter { files.exists("$it/messages.jsonl") }
+    }
 
-    fun read(persona: String): PersonaFixture {
-        val messageRows = text("$persona/messages.jsonl").lineSequence().filter { it.isNotBlank() }
+    /**
+     * [persona] as the app would have it at [cut]: only the messages received by then and the
+     * statements whose period ended before its day, with the truth cut to match (QA-42). `null`
+     * reads the whole persona.
+     */
+    fun read(persona: String, cut: PersonaCut? = null): PersonaFixture {
+        val allRows = text("$persona/messages.jsonl").lineSequence().filter { it.isNotBlank() }
             .map { json.parseToJsonElement(it).jsonObject }.toList()
         val ledger = json.parseToJsonElement(text("$persona/ledger.json")).jsonObject
-        val statementIndex = files.read("$persona/statements.json")
+        val allStatements = files.read("$persona/statements.json")
             ?.let { json.parseToJsonElement(it).jsonObject.array("statements") }.orEmpty()
         val totals = files.read("$persona/totals.json")?.let { json.parseToJsonElement(it).jsonObject }
+        val messageRows = allRows.filter { cut == null || Instant.parse(it.string("received_at")!!) <= cut.now }
+        val statementIndex = allStatements.filter { cut == null || it.date("period_end") < cut.today }
+        val transactions = ledger.array("transactions")
+            .filter { cut == null || Instant.parse(it.string("at")!!) <= cut.now }
+        val ids = transactions.map { it.string("id")!! }.toSet()
+        val byMessages = messageRows.flatMap { it.ids("ledger_ids") }.toSet() intersect ids
+        val byStatements = statementIndex.flatMap { it.ids("ledger_ids") }.toSet() intersect ids
         val truth = FixtureTruth(
             persona = persona,
             messageCount = messageRows.size,
             messagesByClass = messageRows.groupingBy { it.string("class").orEmpty() }.eachCount(),
-            transactionCount = ledger.array("transactions").size,
+            transactionCount = transactions.size,
             instruments = ledger.array("instruments").map(::instrument),
-            cycleCount = ledger.array("cycles").size,
+            cycleCount = ledger.array("cycles").count { cut == null || it.date("statement_date") <= cut.today },
             statementCount = statementIndex.size,
-            months = totals?.array("months")?.map(::month).orEmpty(),
+            months = totals?.array("months")?.map(::month).orEmpty()
+                .filter { cut == null || it.month.firstDay <= cut.today }
+                .map { month ->
+                    if (cut ==
+                        null
+                    ) {
+                        month
+                    } else {
+                        month.copy(complete = complete(month.month, allStatements, cut))
+                    }
+                },
+            today = cut?.today,
+            reportedByMessages = byMessages.size,
+            onStatementsOnly = (byStatements - byMessages).size,
         )
         return PersonaFixture(
             truth = truth,
@@ -80,8 +124,27 @@ internal class PersonaFixtureReader(private val files: FixtureFiles, regions: Ac
             statements = statementIndex.mapNotNull { statement(persona, it) },
             merchantRules = merchantRules(ledger.array("transactions")),
             goals = ledger["profile"]?.jsonObject?.get("goals")?.jsonArray.orEmpty().map { goal(it.jsonObject) },
+            rates = rates(ledger),
         )
     }
+
+    /**
+     * Whether [month]'s totals can be checked at [cut]: it is over, and so is every statement
+     * period that covers part of it (what only a statement shows is in the ledger once it is out).
+     */
+    private fun complete(month: YearMonth, statements: List<JsonObject>, cut: PersonaCut): Boolean =
+        month.lastDay < cut.today && statements.none { statement ->
+            statement.date("period_start") <= month.lastDay && statement.date("period_end") >= month.firstDay &&
+                statement.date("period_end") >= cut.today
+        }
+
+    /** `fx_rates`: currency → day → rate into the persona's currency, as a decimal string. */
+    private fun rates(ledger: JsonObject): List<FxRate> =
+        ledger["fx_rates"]?.jsonObject.orEmpty().flatMap { (code, days) ->
+            days.jsonObject.map { (day, rate) ->
+                FxRate.parse(Currency.of(code), CURRENCY, LocalDate.parse(day), rate.jsonPrimitive.content)
+            }
+        }
 
     private fun goal(o: JsonObject) = Goal(
         id = o.string("id")!!,
@@ -172,7 +235,10 @@ internal class PersonaFixtureReader(private val files: FixtureFiles, regions: Ac
         }
 
     companion object {
-        val PERSONAS = listOf("salaried", "freelancer", "student", "family")
+        /** Generator v1's personas, for a build whose fixtures have no manifest. */
+        val PERSONAS = listOf("salaried", "freelancer", "student", "family", "traveller")
+
+        private const val MANIFEST = "manifest.json"
 
         /** The generator's personas are Indian: their amounts, and their ledger's home currency, are rupees. */
         val CURRENCY: Currency = Currency.INR

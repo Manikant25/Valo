@@ -1,6 +1,7 @@
 package com.manikant.valo.core.data.fixture
 
 import com.manikant.valo.core.common.money.Money
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -20,3 +21,9 @@ internal fun JsonObject.money(key: String) = Money(getValue(key).jsonPrimitive.l
 
 internal fun JsonObject.amounts(key: String): Map<String, Money> =
     obj(key).mapValues { Money(it.value.jsonPrimitive.long, PersonaFixtureReader.CURRENCY) }
+
+internal fun JsonObject.date(key: String): LocalDate = LocalDate.parse(string(key)!!)
+
+/** A JSON array of strings (`ledger_ids`); empty when absent. */
+internal fun JsonObject.ids(key: String): List<String> =
+    get(key)?.takeUnless { it is JsonNull }?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
