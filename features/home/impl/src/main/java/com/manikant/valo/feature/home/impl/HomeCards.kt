@@ -221,6 +221,7 @@ internal fun SpentCard(snapshot: HomeSnapshot, onOpenCoverage: () -> Unit, modif
                 Modifier.padding(top = ValoTheme.spacing.xs),
             )
             NotCountedRow(spent.notCounted, Modifier.padding(top = ValoTheme.spacing.sm))
+            EarlierRefundsRow(spent)
         }
         if (spent.byChannel.isNotEmpty()) {
             MoneyBar(
