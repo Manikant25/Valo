@@ -73,8 +73,8 @@ class ValidCall internal constructor(val spec: ToolSpec, val call: ToolCall) {
 
     fun stringOrNull(arg: String): String? = (call.args[arg] as? JsonPrimitive)?.contentOrNull
 
-    fun filter(): ToolFilter? {
-        val filter = call.args["filter"] as? JsonObject ?: return null
+    fun filter(arg: String = "filter"): ToolFilter? {
+        val filter = call.args[arg] as? JsonObject ?: return null
         fun list(key: FilterKey) = (filter[key.wire] as? JsonArray).orEmpty().map { (it as JsonPrimitive).content }
         return ToolFilter(
             categories = list(FilterKey.CATEGORIES),

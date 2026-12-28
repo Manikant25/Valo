@@ -21,6 +21,13 @@ enum class ToolEnum(val wire: String, val values: List<String>) {
     GROUP_BY("group_by", GroupBy.entries.map { it.wire }),
     CATEGORY("category", Categories.ALL),
     CHANNEL("channel", ToolChannel.entries.map { it.wire }),
+    DIRECTION("direction", QueryDirection.entries.map { it.wire }),
+    METRIC("metric", QueryMetric.entries.map { it.wire }),
+    PER("per", QueryPer.entries.map { it.wire }),
+    QUERY_GROUP("query_group", QueryGroup.entries.map { it.wire }),
+    KIND("kind", QueryKind.entries.map { it.wire }),
+    SORT("sort", QuerySort.entries.map { it.wire }),
+    VS("vs", QueryVs.entries.map { it.wire }),
 }
 
 /** `view`: what a total counts (PROJECT §6). */
@@ -99,6 +106,12 @@ data class ArgSpec(
     val maximum: Long? = null,
     /** What an [ArgType.INTEGER] counts, for the model and the evals. */
     val unit: String? = null,
+    /**
+     * Written by Kotlin from the question's words ([QuestionIntent]), never by the model: left
+     * out of the prompt's tool list and the grammar, so the floor model reads no more, and
+     * checked like any other argument.
+     */
+    val hidden: Boolean = false,
 ) {
     init {
         require((type == ArgType.ENUM) == (enum != null)) { "$name: an enum argument needs its values, others none" }
@@ -115,6 +128,12 @@ data class ToolSpec(
     val returns: String,
     val args: List<ArgSpec> = emptyList(),
     val hint: String? = null,
+    /**
+     * Called by Kotlin, never picked by the model: out of the prompt's tool list and the grammar.
+     * `query_money` is one (#270): the question's words ([QuestionIntent]) turn the model's spend
+     * call into it, which costs the floor model no prompt tokens and no arguments to fill.
+     */
+    val hidden: Boolean = false,
 ) {
     fun arg(name: String): ArgSpec? = args.firstOrNull { it.name == name }
 }
@@ -167,6 +186,13 @@ object ToolSchemas {
     const val GET_AVOIDABLE_COSTS = "get_avoidable_costs"
     const val GET_UNEXPLAINED_OUTFLOWS = "get_unexplained_outflows"
     const val LIST_TRANSACTIONS = "list_transactions"
+    const val QUERY_MONEY = "query_money"
+
+    /**
+     * Which questions `query_money` answers (#270): the ones the single-purpose tools can't say.
+     * Short, since every question reads it.
+     */
+    private const val QUERY_HINT = "averages, biggest, counts, money in, savings, excluding"
 
     /**
      * "Why is my balance low", "where did the money go": the model read these as spend questions
@@ -177,6 +203,8 @@ object ToolSchemas {
      * account (#141). PromptBuilder's rules were trimmed to pay for it.
      */
     private const val BALANCE_HINT = "why balance fell, where money went (instrument = account id)"
+
+    private const val WHOLE_UNITS = "whole units of the currency, as the user said them; Kotlin converts to minor units"
 
     /** `list_transactions` returns at most this many rows. */
     const val MAX_LIST_LIMIT = 20L
@@ -241,6 +269,27 @@ object ToolSchemas {
             hint = "untracked",
         ),
         ToolSpec(
+            QUERY_MONEY,
+            "The figure asked for, with the period, filters and metric used; rows or groups when asked",
+            listOf(
+                range,
+                ArgSpec("metric", ArgType.ENUM, enum = ToolEnum.METRIC),
+                ArgSpec("per", ArgType.ENUM, enum = ToolEnum.PER),
+                ArgSpec("direction", ArgType.ENUM, enum = ToolEnum.DIRECTION),
+                filter,
+                ArgSpec("exclude", ArgType.FILTER),
+                ArgSpec("group_by", ArgType.ENUM, enum = ToolEnum.QUERY_GROUP, hidden = true),
+                ArgSpec("amount_min", ArgType.INTEGER, minimum = 0, unit = WHOLE_UNITS, hidden = true),
+                ArgSpec("amount_max", ArgType.INTEGER, minimum = 0, unit = WHOLE_UNITS, hidden = true),
+                ArgSpec("kind", ArgType.ENUM, enum = ToolEnum.KIND, hidden = true),
+                ArgSpec("sort", ArgType.ENUM, enum = ToolEnum.SORT, hidden = true),
+                ArgSpec("limit", ArgType.INTEGER, minimum = 1, maximum = MAX_LIST_LIMIT, hidden = true),
+                ArgSpec("vs", ArgType.ENUM, enum = ToolEnum.VS, hidden = true),
+            ),
+            hint = QUERY_HINT,
+            hidden = true,
+        ),
+        ToolSpec(
             LIST_TRANSACTIONS,
             "Rows for 'show me' requests (display only, never for adding up)",
             listOf(range, filter, ArgSpec("limit", ArgType.INTEGER, minimum = 1, maximum = MAX_LIST_LIMIT)),
@@ -257,12 +306,17 @@ object ToolSchemas {
      */
     fun promptList(): String = buildString {
         appendLine("Tools:")
-        tools.forEach { tool ->
-            val args = tool.args.joinToString(", ") { if (it.required) it.name else "${it.name}?" }
+        val visible = tools.filterNot { it.hidden }
+        visible.forEach { tool ->
+            val args = tool.args.filterNot {
+                it.hidden
+            }.joinToString(", ") { if (it.required) it.name else "${it.name}?" }
             appendLine("- ${tool.name}($args)" + tool.hint?.let { ": $it" }.orEmpty())
         }
         appendLine("Values:")
-        ToolEnum.entries.forEach { appendLine("- ${it.wire}: ${it.values.joinToString("|")}") }
+        val shown = visible.flatMap { it.args }.filterNot { it.hidden }.mapNotNull { it.enum }.toSet() +
+            FilterKey.entries.mapNotNull { it.enum }
+        ToolEnum.entries.filter { it in shown }.forEach { appendLine("- ${it.wire}: ${it.values.joinToString("|")}") }
         append("""- filter: {"categories": ["emi_loans"]}; keys """)
         append(FilterKey.entries.joinToString(", ") { it.wire })
     }
@@ -274,7 +328,7 @@ object ToolSchemas {
      */
     fun jsonSchema(): JsonObject = buildJsonObject {
         putJsonArray("anyOf") {
-            tools.forEach { tool ->
+            tools.filterNot { it.hidden }.forEach { tool ->
                 addJsonObject {
                     put("type", "object")
                     putJsonObject("properties") {
@@ -293,7 +347,7 @@ object ToolSchemas {
 
     private fun argsSchema(tool: ToolSpec): JsonObject = buildJsonObject {
         put("type", "object")
-        putJsonObject("properties") { tool.args.forEach { put(it.name, argSchema(it)) } }
+        putJsonObject("properties") { tool.args.filterNot { it.hidden }.forEach { put(it.name, argSchema(it)) } }
         putJsonArray("required") { tool.args.filter { it.required }.forEach { add(it.name) } }
         put("additionalProperties", false)
     }
@@ -374,6 +428,7 @@ object ToolSchemas {
                         put("name", tool.name)
                         put("returns", tool.returns)
                         tool.hint?.let { put("hint", it) }
+                        if (tool.hidden) put("hidden", true)
                         putJsonObject("args") { tool.args.forEach { put(it.name, seedArg(it)) } }
                     }
                 }
@@ -388,5 +443,6 @@ object ToolSchemas {
         arg.maximum?.let { put("maximum", it) }
         if (arg.required) put("required", true)
         arg.unit?.let { put("unit", it) }
+        if (arg.hidden) put("hidden", true)
     }
 }

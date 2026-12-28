@@ -9,6 +9,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,9 +18,10 @@ import java.io.File
 class ToolSchemasTest {
 
     @Test
-    fun `the fourteen tools of PROJECT section 7, each named once`() {
+    fun `the fourteen tools of PROJECT section 7 and the Kotlin-only query, each named once`() {
         val names = ToolSchemas.tools.map { it.name }
-        assertEquals(14, names.size)
+        assertEquals(15, names.size)
+        assertEquals(listOf(ToolSchemas.QUERY_MONEY), ToolSchemas.tools.filter { it.hidden }.map { it.name })
         assertEquals(names.toSet().size, names.size)
         assertNotNull(ToolSchemas.tool("get_total_spend"))
     }
@@ -33,7 +35,9 @@ class ToolSchemasTest {
     @Test
     fun `the prompt list names every tool with its optional arguments marked`() {
         val list = ToolSchemas.promptList()
-        ToolSchemas.tools.forEach { assertTrue(it.name, list.contains("- ${it.name}(")) }
+        ToolSchemas.tools.forEach { assertEquals(it.name, !it.hidden, list.contains("- ${it.name}(")) }
+        // The query's own values aren't read by the model either.
+        assertFalse(list.contains("metric:"))
         assertTrue(list.contains("- get_total_spend(range, view, group_by?, filter?)"))
         assertTrue(list.contains("- get_owed()"))
         assertTrue(list.contains("- range: today|yesterday|"))
@@ -48,7 +52,7 @@ class ToolSchemasTest {
                     "(instrument = account id)",
             ),
         )
-        val hinted = ToolSchemas.tools.filter { it.hint != null }.map { it.name }
+        val hinted = ToolSchemas.tools.filter { it.hint != null && !it.hidden }.map { it.name }
         assertEquals(listOf(ToolSchemas.EXPLAIN_BALANCE_CHANGE, ToolSchemas.GET_UNEXPLAINED_OUTFLOWS), hinted)
         assertTrue(list.contains("- get_unexplained_outflows(range): untracked"))
         assertTrue(list.contains("""- filter: {"categories": ["emi_loans"]}; keys categories, merchants,"""))
@@ -57,7 +61,7 @@ class ToolSchemasTest {
     @Test
     fun `the grammar has one alternative per tool, with required args and nothing extra`() {
         val alternatives = ToolSchemas.jsonSchema().getValue("anyOf").jsonArray.map { it.jsonObject }
-        assertEquals(ToolSchemas.tools.size, alternatives.size)
+        assertEquals(ToolSchemas.tools.count { !it.hidden }, alternatives.size)
         val spend = alternatives.first {
             it.at("properties", "tool").getValue("enum").jsonArray.single().jsonPrimitive.content == "get_total_spend"
         }
