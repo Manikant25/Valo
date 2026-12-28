@@ -3,6 +3,7 @@ package com.manikant.valo.core.data
 import android.app.ActivityManager
 import com.manikant.valo.ai.assistant.FileExampleVectorStore
 import com.manikant.valo.ai.assistant.review.MonthlyReviewWriter
+import com.manikant.valo.core.data.assistant.AssistantMemoryTrim
 import com.manikant.valo.core.data.assistant.AssistantRuntime
 import com.manikant.valo.core.data.assistant.ChatFailureLog
 import com.manikant.valo.core.data.assistant.ChatHistory
@@ -291,7 +292,7 @@ val dataModule = module {
             goals = GoalSource.of(get()),
             regions = get(),
             log = ChatFailureLog.LOGCAT,
-        )
+        ).also { runtime -> androidContext().registerComponentCallbacks(AssistantMemoryTrim(runtime)) }
     }
     single<MonthlyReviewRepository> {
         val host = get<ExtractionModelHost>()

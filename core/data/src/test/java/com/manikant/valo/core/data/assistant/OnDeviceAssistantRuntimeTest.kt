@@ -23,6 +23,7 @@ import com.manikant.valo.core.model.Goal
 import com.manikant.valo.core.model.GoalPriority
 import com.manikant.valo.core.model.GoalTracking
 import com.manikant.valo.domain.tools.ToolOutcome
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -222,6 +223,40 @@ class OnDeviceAssistantRuntimeTest {
         assertEquals(AssistantEvent.RestartingModel, events.first())
         assertTrue(AssistantEvent.PreparingModel !in events)
         assertTrue(events.last() is AssistantEvent.Answered)
+    }
+
+    @Test
+    fun `a memory trim frees the idle model, unless extraction is using it`() = runTest {
+        val model = FakeExtractionModel()
+        model.engine.reply = { listOf("Hello.") }
+        val (runtime, host) = runtime(model)
+        runtime.events("Hi?")
+
+        pipeline.value = PipelineState(modelQueue = ModelQueue(running = true))
+        runtime.trimMemory()
+        assertTrue("extraction keeps its model", host.loadedEngine != null)
+        assertTrue("the prepared session is closed", model.engine.opened.all { !it.isUsable })
+
+        pipeline.value = PipelineState()
+        runtime.trimMemory()
+        assertEquals(null, host.loadedEngine)
+    }
+
+    @Test
+    fun `a memory trim never drops the model mid-question`() = runTest {
+        val model = FakeExtractionModel()
+        model.engine.reply = { listOf("Hel", "lo.") }
+        model.engine.chunkDelayMillis = 1_000
+        val (runtime, host) = runtime(model)
+
+        val question = async { runtime.events("Hi?") }
+        testScheduler.advanceTimeBy(500)
+        testScheduler.runCurrent()
+        runtime.trimMemory()
+
+        assertTrue(host.loadedEngine != null)
+        assertTrue(question.await().last() is AssistantEvent.Answered)
+        assertEquals(0, model.engine.unloads)
     }
 
     @Test

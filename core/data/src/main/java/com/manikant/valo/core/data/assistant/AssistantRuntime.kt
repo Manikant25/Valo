@@ -33,6 +33,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.Month
 import kotlinx.datetime.todayIn
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Clock
 
 /** Whether Valo can answer open questions right now. */
@@ -82,6 +83,14 @@ interface AssistantRuntime {
      * the embedding model, and free the model unless extraction is using it right now.
      */
     suspend fun onBackground()
+
+    /**
+     * The system asked for memory back (`onTrimMemory`) or the app's UI is hidden: free what is
+     * idle (the next question's prepared session, the embedding model, and the model unless
+     * extraction is using it). Never while a question runs: then it does nothing, and the model
+     * stays for the answer (#287).
+     */
+    suspend fun trimMemory() = Unit
 }
 
 /**
@@ -123,6 +132,9 @@ internal class OnDeviceAssistantRuntime(
     @Volatile
     private var numbering: NumberingStyle = NumberingStyle.International
 
+    /** Questions on the model right now; [trimMemory] leaves everything alone while one runs. */
+    private val asking = AtomicInteger()
+
     private val ledgers = ToolLedgerSource { pipelineLedger() }
 
     /**
@@ -163,7 +175,12 @@ internal class OnDeviceAssistantRuntime(
             // A model killed while idle comes back with "getting ready again", not "waking up".
             emit(if (host.modelLost) AssistantEvent.RestartingModel else AssistantEvent.PreparingModel)
         }
-        answer(request, mayRetry = true)
+        asking.incrementAndGet()
+        try {
+            answer(request, mayRetry = true)
+        } finally {
+            asking.decrementAndGet()
+        }
     }
 
     /**
@@ -207,6 +224,16 @@ internal class OnDeviceAssistantRuntime(
         }
         examples?.release()
         if (!pipeline.value.modelQueue.running) host.unload()
+    }
+
+    override suspend fun trimMemory() {
+        lock.withLock {
+            if (asking.get() > 0) return
+            current?.second?.release()
+            current = null
+        }
+        examples?.release()
+        if (asking.get() == 0 && !pipeline.value.modelQueue.running) host.unload()
     }
 
     /** The engine over the host's loaded model, made again when the host loaded a new one. */
