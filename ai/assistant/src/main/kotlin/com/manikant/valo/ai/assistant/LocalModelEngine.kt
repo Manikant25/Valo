@@ -490,8 +490,20 @@ internal fun periodAnswer(text: String, verdict: PeriodVerdict, recordsNote: Str
         PeriodVerdict.Fine -> null
     }
     val records = recordsNote?.takeIf { !RECORDS.containsMatchIn(text) }
-    return listOfNotNull(lead, text.trim(), records).joinToString(" ")
+    return listOfNotNull(lead, inFirstPerson(text.trim()), records).joinToString(" ")
 }
+
+/**
+ * [text] with "the tool could not find…" said as Valo would: "I couldn't find…". The user never
+ * sees a tool; a decline should sound like the friend the prompt asks for (#274).
+ */
+internal fun inFirstPerson(text: String): String = TOOL_SAYS.replace(text, "I couldn't find")
+
+private val TOOL_SAYS = Regex(
+    """(?i)\b(?:the|this|my) (?:tools?|search|lookup|query) """ +
+        """(?:could not|couldn't|did not|didn't|does not|doesn't|cannot|can't|was unable to) """ +
+        """(?:find|return|show|provide|see)""",
+)
 
 /** An answer that already says where the records start. */
 private val RECORDS = Regex("""(?i)\brecords?\b""")

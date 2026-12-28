@@ -630,4 +630,17 @@ class LocalModelEngineTest {
             const val CHUNK = 6
         }
     }
+
+    @Test
+    fun `a decline says I, never the tool`() {
+        assertEquals(
+            "I couldn't find any refunds this year.",
+            inFirstPerson("The tool could not find any refunds this year."),
+        )
+        assertEquals(
+            "Sorry, I couldn't find that payment.",
+            inFirstPerson("Sorry, the search didn't find that payment."),
+        )
+        assertEquals("You spent ₹500.", inFirstPerson("You spent ₹500."))
+    }
 }
