@@ -290,7 +290,7 @@ class LocalModelEngine(
             val outcome = withContext(toolDispatcher) { executor.execute(parsed.call) }
             runs += outcome
             events.emit(AssistantEvent.ToolFinished(outcome))
-            val next = prompts.toolResult(outcome, callsLeft = maxToolCalls - calls, question = question)
+            val next = prompts.toolResult(outcome, maxToolCalls - calls, question, context.intent)
             // After a result the model answers in free text (streamed); after an error it picks again.
             choosing = outcome is ToolOutcome.Rejected
             return if (outcome is ToolOutcome.Rejected) {

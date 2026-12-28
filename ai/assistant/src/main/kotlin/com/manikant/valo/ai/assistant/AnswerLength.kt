@@ -20,7 +20,7 @@ import kotlinx.serialization.json.JsonObject
  * leave room for the snapshot, examples and history (PromptBuilder's budget).
  */
 enum class AnswerLength(private val guide: String) {
-    FIGURE("one short sentence, the figure in **bold**, plus one more only to say what this result can't answer"),
+    FIGURE("one short, warm sentence with the figure in **bold**, and nothing about what you can't tell"),
     POINTS(
         "two or three sentences or a short list on what stands out, the key figure in **bold**; a table only " +
             "to compare several items across two or more values",
@@ -28,10 +28,14 @@ enum class AnswerLength(private val guide: String) {
     EXPLAIN("two to four sentences on why or what it means, the key figure in **bold**"),
     ;
 
-    /** The line the result message gives the model, with a hint about a long result's rows. */
-    fun line(rows: Int): String = buildString {
+    /**
+     * The line the result message gives the model, with a hint about a long result's rows. A
+     * caveat is allowed only for what the question asked and the result lacks ([Caveat]).
+     */
+    fun line(rows: Int, missing: String? = null): String = buildString {
         append("Length: ").append(guide).append(". ").append(STYLE)
         if (rows >= LONG_RESULT) append(" The card lists all the rows; name only the two or three that matter.")
+        if (missing != null) append(' ').append(Caveat.line(missing))
     }
 
     companion object {
@@ -40,10 +44,9 @@ enum class AnswerLength(private val guide: String) {
 
         /** How every answer reads (#274): straight to the point, like a person, never a bot. */
         private const val STYLE =
-            "Talk to the user as \"you\", starting with the answer; no greeting, praise, filler, sign-off or " +
-                "closing line that restates the answer; " +
-                "don't list what the card shows; finish every sentence. If the result isn't for exactly what was " +
-                "asked (another period, filter or measure), say so kindly rather than give it as the answer."
+            """Talk to the user as "you" with contractions (you've, can't), starting with the answer; never """ +
+                """"a total of", "this result" or "cannot"; no greeting, praise, filler, sign-off or closing """ +
+                "line that restates the answer; don't list what the card shows; finish every sentence."
 
         /** The results' key for a question they can't answer (`:domain:tools` MoneyTools). */
         private const val UNAVAILABLE = "unavailable"

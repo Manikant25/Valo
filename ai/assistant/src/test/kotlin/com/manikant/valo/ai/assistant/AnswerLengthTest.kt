@@ -52,6 +52,6 @@ class AnswerLengthTest {
         assertEquals(5, AnswerLength.rows(result))
         assertTrue(AnswerLength.POINTS.line(AnswerLength.rows(result)).contains("The card lists all the rows"))
         assertFalse(AnswerLength.FIGURE.line(2).contains("lists all the rows"))
-        assertTrue(AnswerLength.FIGURE.line(0).startsWith("Length: one short sentence"))
+        assertTrue(AnswerLength.FIGURE.line(0).startsWith("Length: one short, warm sentence"))
     }
 }
