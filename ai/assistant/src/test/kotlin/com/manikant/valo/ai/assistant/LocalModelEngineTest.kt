@@ -249,9 +249,80 @@ class LocalModelEngineTest {
     }
 
     @Test
+    fun `the asked period goes in the prompt and in the call, whatever range the model wrote`() = runTest {
+        // The phone's "last 6 months" ran compare_periods(this_month, last_30_days) (#270).
+        val compare = """{"tool": "compare_periods", "args": """ +
+            """{"range_a": "this_month", "range_b": "last_30_days", "view": "spent"}}"""
+        val llm = ScriptedLlm(compare, "You spent ₹2,500 in the last 15 days.")
+        val events = engine(llm).events("how much did I spend in the last 15 days")
+
+        assertTrue(llm.prompts[0].contains("Resolved period (the tools use it): last 15 days (5 Dec – 19 Dec)"))
+        val run = events.filterIsInstance<AssistantEvent.ToolFinished>().single().outcome
+        assertEquals("get_total_spend", run.call.name)
+        assertEquals("""{"last":15,"unit":"day"}""", run.call.args.getValue("range").toString())
+        assertEquals("You spent ₹2,500 in the last 15 days.", (events.last() as AssistantEvent.Answered).answer.text)
+    }
+
+    @Test
+    fun `an answer naming another period is asked once more`() = runTest {
+        val llm = ScriptedLlm(spendCall, "You spent ₹2,500 this month.", "You spent ₹2,500 in the last 15 days.")
+        val events = engine(llm).events("how much did I spend in the last 15 days")
+
+        assertTrue(llm.prompts[2].startsWith("Your answer says this month, but the results are for last 15 days"))
+        assertTrue(AssistantEvent.AnswerRetracted in events)
+        assertEquals("You spent ₹2,500 in the last 15 days.", (events.last() as AssistantEvent.Answered).answer.text)
+    }
+
+    @Test
+    fun `a second answer naming another period says what the figures are for`() = runTest {
+        val llm = ScriptedLlm(spendCall, "You spent ₹2,500 this month.", "You spent ₹2,500 this month.")
+        val events = engine(llm).events("how much did I spend in the last 15 days")
+
+        val answer = (events.last() as AssistantEvent.Answered).answer.text
+        assertEquals("These figures are for last 15 days (5 Dec – 19 Dec). You spent ₹2,500 this month.", answer)
+        val shown = events.drop(events.lastIndexOf(AssistantEvent.AnswerRetracted) + 1)
+        assertEquals(answer, shown.filterIsInstance<AssistantEvent.AnswerDelta>().joinToString("") { it.text })
+    }
+
+    @Test
+    fun `an answer with no result for the asked period gets one corrected call`() = runTest {
+        val llm = ScriptedLlm("""{"answer": "You spent a little."}""", spendCall, "₹2,500 in the last 15 days.")
+        val events = engine(llm).events("how much did I spend in the last 15 days")
+
+        assertTrue(llm.prompts[1].startsWith("No result covers last 15 days (5 Dec – 19 Dec)"))
+        val run = events.filterIsInstance<AssistantEvent.ToolFinished>().single().outcome
+        assertEquals("""{"last":15,"unit":"day"}""", run.call.args.getValue("range").toString())
+        assertEquals("₹2,500 in the last 15 days.", (events.last() as AssistantEvent.Answered).answer.text)
+    }
+
+    @Test
+    fun `without a result for the asked period the answer says so plainly`() = runTest {
+        val llm = ScriptedLlm("""{"answer": "You spent a little."}""", """{"answer": "You spent a little."}""")
+        val events = engine(llm).events("how much did I spend in the last 15 days")
+
+        assertEquals(
+            "I couldn't look at last 15 days (5 Dec – 19 Dec) for this. You spent a little.",
+            (events.last() as AssistantEvent.Answered).answer.text,
+        )
+    }
+
+    @Test
+    fun `a period starting before the first record says where the records start`() = runTest {
+        val llm = ScriptedLlm(spendCall, "You spent ₹2,500 in the last 6 months.")
+        val events = engine(llm).events("how much did I spend in the last 6 months")
+
+        assertEquals(
+            "You spent ₹2,500 in the last 6 months. " +
+                "Your records start on 5 Dec, so this covers only part of that period.",
+            (events.last() as AssistantEvent.Answered).answer.text,
+        )
+    }
+
+    @Test
     fun `invalid arguments go back to the model once`() = runTest {
+        // A question with no period: one with a period would have its range set from the words (#270).
         val llm = ScriptedLlm(badCall, spendCall, "₹2,500.")
-        val events = engine(llm).events("Spent in December?")
+        val events = engine(llm).events("How much did I spend?")
 
         val outcomes = events.filterIsInstance<AssistantEvent.ToolFinished>().map { it.outcome }
         assertTrue(outcomes[0] is ToolOutcome.Rejected)
@@ -262,7 +333,7 @@ class LocalModelEngineTest {
 
     @Test
     fun `invalid arguments twice fail the question`() = runTest {
-        val events = engine(ScriptedLlm(badCall, badCall)).events("Spent in December?")
+        val events = engine(ScriptedLlm(badCall, badCall)).events("How much did I spend?")
         val failed = events.last() as AssistantEvent.Failed
         assertEquals(FailureReason.INVALID_ARGUMENTS, failed.reason)
         assertEquals(2, failed.toolRuns.size)

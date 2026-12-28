@@ -174,6 +174,47 @@ class TermResolverTest {
     }
 
     @Test
+    fun `with no terms, a filter the question never asked for is taken out`() {
+        // Seen in the real-life benchmark (#270): rent, groceries and fuel for a plain total.
+        val invented = resolve("from 1 to 15 november how much did i spend").apply(
+            call(
+                """{"tool": "get_total_spend", "args": {"range": "last_month", "view": "spent",
+                   "filter": {"categories": ["rent", "groceries", "fuel"]}}}""",
+            ),
+        )
+        assertFalse("filter" in invented.args)
+        // A value with a word the question uses stays: the model knows the user's merchants.
+        val metro = resolve("Metro rides: this month compared to last month?").apply(
+            call(
+                """{"tool": "compare_periods", "args": {"range_a": "this_month", "range_b": "last_month",
+                   "view": "spent", "filter": {"merchants": ["City Metro Rail"], "channels": ["account"]}}}""",
+            ),
+        )
+        assertEquals(listOf("City Metro Rail"), metro.filterValues("merchants"))
+        assertEquals(listOf("account"), metro.filterValues("channels"))
+        val broadband = resolve("Did I pay the broadband this month?").apply(
+            call(
+                """{"tool": "list_transactions", "args": {"range": "this_month", """ +
+                    """"filter": {"merchants": ["NetNova Broadband"]}}}""",
+            ),
+        )
+        assertEquals(listOf("NetNova Broadband"), broadband.filterValues("merchants"))
+        // A cut needs its filter: the model's stays rather than none.
+        val cut =
+            call("""{"tool": "simulate_cut", "args": {"filter": {"categories": ["subscriptions"]}, "percent": 100}}""")
+        assertEquals(cut, resolve("how much would i save by cancelling it").apply(cut))
+        // A follow-up's filter named in an earlier question stays.
+        val both = call(
+            """{"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent",
+               "filter": {"categories": ["dining_out", "groceries"]}}}""",
+        )
+        val followUp = resolve(
+            "and both together?",
+        ).copy(earlier = listOf("dining out this month", "same for groceries"))
+        assertEquals(both, followUp.apply(both))
+    }
+
+    @Test
     fun `the user's edits take values out of the filter`() {
         val terms = resolve("How much did I spend on food?").edited(mapOf("food" to setOf("groceries", "unknown")))
         val term = terms.terms.single()

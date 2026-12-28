@@ -1,6 +1,9 @@
 package com.manikant.valo.domain.tools
 
+import com.manikant.valo.domain.engines.DateRange
 import com.manikant.valo.domain.engines.NamedRange
+import com.manikant.valo.domain.engines.RangeSpec
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -37,6 +40,8 @@ class ToolExecutor(
     private val ledger: ToolLedger,
     /** The question's fuzzy terms, which set the filter of a call that takes one. */
     private val terms: QuestionTerms = QuestionTerms.NONE,
+    /** The periods the question asked for, which set the range of a call that looks back (#270). */
+    private val period: QuestionPeriod = QuestionPeriod.NONE,
 ) {
 
     private val validator = ToolArgsValidator(
@@ -54,14 +59,62 @@ class ToolExecutor(
     private val normalizer = ToolCallNormalizer(ledger.snapshot.instruments.map { it.id }.toSet())
 
     /**
-     * Runs [call] after fixing the model's small slips ([ToolCallNormalizer]) and setting its
-     * filter from the question's terms ([QuestionTerms.apply]); the outcome holds the call as run.
+     * Runs [call] after fixing the model's small slips ([ToolCallNormalizer]), setting its filter
+     * from the question's terms ([QuestionTerms.apply]) and its range from the question's period
+     * ([QuestionPeriod.apply]); the outcome holds the call as run.
+     *
+     * Every result of a call over a range says the days it covered (`period`); with a question
+     * period it also says the words it answers (`asked`) and the filter it used, and a range that
+     * starts before the ledger's first record says so (`records_from`). A range that ends before
+     * the first record has nothing to add up: its result is `unavailable` instead of a zero.
      */
     fun execute(call: ToolCall): ToolOutcome {
-        val fixed = terms.apply(normalizer.normalize(call))
+        val normalized = normalizer.normalize(call)
+        val fixed = period.apply(terms.apply(normalized))
         return when (val validation = validator.validate(fixed)) {
             is Validation.Invalid -> ToolOutcome.Rejected(fixed, validation.error)
-            is Validation.Valid -> ToolOutcome.Done(fixed, withCurrency(run(validation.call)))
+
+            is Validation.Valid -> {
+                val ranges = ranges(validation.call)
+                val changed = fixed != normalized
+                val result = beforeRecords(ranges) ?: annotated(validation.call, ranges, changed, run(validation.call))
+                ToolOutcome.Done(fixed, withCurrency(result))
+            }
+        }
+    }
+
+    /** The days each range of a look-back call covers; empty for other tools. */
+    private fun ranges(call: ValidCall): List<DateRange> {
+        if (call.name !in LOOKS_BACK) return emptyList()
+        return RANGE_ARGS.filter { call.has(it) }.mapNotNull { scope.resolve(call.range(it)) }
+    }
+
+    private fun beforeRecords(ranges: List<DateRange>): JsonObject? {
+        val first = scope.recordsFrom ?: return null
+        return ranges.firstOrNull { it.endInclusive < first }?.let { empty ->
+            unavailable(
+                "before_records",
+                "Your records start on ${text.date(first)}, so there is nothing to look at for ${text.period(empty)}.",
+            )
+        }
+    }
+
+    /**
+     * [result] with what it answers when Kotlin changed the model's call ([changed]: the question's
+     * period or terms), so the model reads the period and filter that really ran; a call that ran
+     * as written gets its result as it always did. Where the records start, when the range starts
+     * before that month.
+     */
+    private fun annotated(call: ValidCall, ranges: List<DateRange>, changed: Boolean, result: JsonObject): JsonObject {
+        if (ranges.isEmpty() || "unavailable" in result) return result
+        val first = scope.recordsFrom
+        val partly = first != null && ranges.any { it.start < LocalDate(first.year, first.month, 1) }
+        val asked = period.periods.takeIf { changed && it.isNotEmpty() }?.joinToString(" vs ") { it.phrase }
+        return buildJsonObject {
+            result.forEach { (key, value) -> put(key, value) }
+            asked?.let { put("asked", it) }
+            if (changed) call.call.args["filter"]?.takeIf { "filter" !in result }?.let { put("filter", it) }
+            if (partly) put("records_from", text.date(checkNotNull(first)))
         }
     }
 
@@ -96,12 +149,19 @@ internal fun unavailable(reason: String, message: String): JsonObject = buildJso
     put("message", message)
 }
 
-/** Why a named range has no dates yet. */
-internal fun rangeUnavailable(range: NamedRange): JsonObject = when (range) {
+/** Why a range has no dates: no payday or card cycle yet, or a period that hasn't started. */
+internal fun rangeUnavailable(spec: RangeSpec): JsonObject = when ((spec as? RangeSpec.Named)?.range) {
     NamedRange.SINCE_PAYDAY -> unavailable("no_payday", "No regular payday has been found yet.")
     NamedRange.THIS_CARD_CYCLE -> unavailable("no_card_cycle", "No card has a known statement date yet.")
-    else -> error("$range always resolves")
+    null -> unavailable("not_started", "That period hasn't started yet.")
+    else -> error("$spec always resolves")
 }
+
+/** Tools whose ranges look back, so a period the question asked can be checked against them. */
+internal val LOOKS_BACK = QuestionPeriod.LOOK_BACK + ToolSchemas.COMPARE_PERIODS
+
+/** The arguments that hold a range. */
+internal val RANGE_ARGS = listOf("range", "range_a", "range_b")
 
 /** Lists in results stop at this many items, so a result stays short in the prompt. */
 internal const val MAX_ITEMS = 8

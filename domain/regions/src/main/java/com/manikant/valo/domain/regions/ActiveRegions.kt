@@ -1,6 +1,7 @@
 package com.manikant.valo.domain.regions
 
 import com.manikant.valo.core.model.Merchant
+import kotlinx.datetime.Month
 
 /**
  * The packs the user has on, as one view for the core. Several may be active at once (an expat
@@ -50,6 +51,13 @@ class ActiveRegions(packs: Collection<RegionPack>) {
     val namedNarrations: List<Regex> = this.packs.flatMap { it.statements.namedNarrations }
 
     val notificationApps: Set<String> = this.packs.flatMapTo(linkedSetOf()) { it.notificationApps }
+
+    /**
+     * The month the financial year starts in: the one pack's, or the packs' when they agree;
+     * January (the calendar year) with none, or with packs that differ.
+     */
+    val financialYearStart: Month
+        get() = packs.map { it.defaults.financialYearStart }.distinct().singleOrNull() ?: Month.JANUARY
 
     /** The scam text to show: the one pack's, or the generic text when none or several are active. */
     val scamHelp: ScamHelp get() = packs.singleOrNull()?.safety ?: ScamHelp.GENERIC

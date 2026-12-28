@@ -7,6 +7,7 @@ import com.manikant.valo.domain.engines.LedgerSnapshot
 import com.manikant.valo.domain.engines.Payday
 import com.manikant.valo.domain.engines.PaydayDetector
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
 
 /**
  * Everything the tools read for one question: the reconciled ledger, today in the user's time
@@ -29,4 +30,6 @@ data class ToolLedger(
     val names: Map<String, String> = emptyMap(),
     /** Former merchant ids → the id now ([AssistantLedger.Resolved.merchantAliases]). */
     val merchantAliases: Map<String, String> = emptyMap(),
+    /** The month the region's financial year starts in; January (the calendar year) without a region. */
+    val financialYearStart: Month = Month.JANUARY,
 )

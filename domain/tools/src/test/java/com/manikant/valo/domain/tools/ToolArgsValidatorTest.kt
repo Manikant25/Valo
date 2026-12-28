@@ -1,6 +1,10 @@
 package com.manikant.valo.domain.tools
 
 import com.manikant.valo.domain.engines.NamedRange
+import com.manikant.valo.domain.engines.PeriodUnit
+import com.manikant.valo.domain.engines.RangeSpec
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -38,13 +42,61 @@ class ToolArgsValidatorTest {
             """{"tool": "get_total_spend", "args": {"range": "last_week", "view": "spent", "group_by": "category",
                "filter": {"categories": ["groceries"], "channels": ["credit_card"], "currencies": ["EUR"]}}}""",
         )
-        assertEquals(NamedRange.LAST_WEEK, ok.range())
+        assertEquals(RangeSpec.Named(NamedRange.LAST_WEEK), ok.range())
         assertEquals(ToolView.SPENT, ok.view())
         assertEquals(GroupBy.CATEGORY, ok.groupBy())
         val filter = ok.filter()!!
         assertEquals(listOf("groceries"), filter.categories)
         assertEquals(listOf(ToolChannel.CREDIT_CARD), filter.channels)
         assertEquals(listOf("EUR"), filter.currencies)
+    }
+
+    @Test
+    fun `a range may be a structured period, checked shape by shape`() {
+        val cases = mapOf(
+            """{"last": 6, "unit": "month"}""" to RangeSpec.Last(6, PeriodUnit.MONTH),
+            """{"month": 3, "year": 2026}""" to RangeSpec.CalendarMonth(2026, Month.MARCH),
+            """{"quarter": 2, "year": 2026}""" to RangeSpec.Quarter(2026, 2),
+            """{"year": 2025}""" to RangeSpec.Year(2025),
+            """{"fy": 2026}""" to RangeSpec.FinancialYear(2026),
+            """{"from": "2026-11-01", "to": "2026-11-15"}""" to
+                RangeSpec.Custom(LocalDate(2026, 11, 1), LocalDate(2026, 11, 15)),
+        )
+        cases.forEach { (range, spec) ->
+            assertEquals(
+                spec,
+                valid("""{"tool": "get_total_spend", "args": {"range": $range, "view": "spent"}}""").range(),
+            )
+            // And back: what Kotlin writes reads back the same.
+            assertEquals(spec, RangeWire.parse(RangeWire.encode(spec)))
+        }
+        val both = valid(
+            """{"tool": "compare_periods", "args": """ +
+                """{"range_a": {"month": 11, "year": 2026}, "range_b": "last_month", "view": "spent"}}""",
+        )
+        assertEquals(RangeSpec.CalendarMonth(2026, Month.NOVEMBER), both.range("range_a"))
+        assertEquals(RangeSpec.Named(NamedRange.LAST_MONTH), both.range("range_b"))
+    }
+
+    @Test
+    fun `a malformed structured range is rejected with the shapes it may take`() {
+        listOf(
+            """{"last": 0, "unit": "month"}""",
+            """{"last": 6, "unit": "fortnight"}""",
+            """{"month": 13, "year": 2026}""",
+            """{"quarter": 5, "year": 2026}""",
+            """{"year": 20026}""",
+            """{"month": 3}""",
+            """{"from": "2026-11-15", "to": "2026-11-01"}""",
+            """{"from": "15 Nov", "to": "2026-11-20"}""",
+            """{"last": "6", "unit": "month"}""",
+        ).forEach { range ->
+            val problem = problems(
+                """{"tool": "get_total_spend", "args": {"range": $range, "view": "spent"}}""",
+            ).single()
+            assertEquals(range, "not_a_range", problem.problem)
+            assertEquals(RangeWire.SHAPES, problem.allowed)
+        }
     }
 
     @Test

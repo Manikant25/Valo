@@ -156,6 +156,8 @@ class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
             owedAnchors = owedAnchors,
             goals = loaded.goals,
             merchantAliases = resolved.merchantAliases,
+            // The personas' phone has the India pack: April to March.
+            financialYearStart = INDIA.financialYearStart,
         )
         return Built(tools, ours, full.instruments.map { it.id })
     }

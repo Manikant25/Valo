@@ -3,6 +3,7 @@ package com.manikant.valo.domain.regions
 import com.manikant.valo.core.model.Merchant
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.domain.regions.formats.MessageFormat
+import kotlinx.datetime.Month
 
 /**
  * Everything country-specific that ingest and the ledger need, behind one interface (PROJECT §4,
@@ -71,6 +72,11 @@ data class RegionDefaults(
     val dateOrder: DateOrder,
     /** BCP 47 language tags of the messages and examples the pack knows, most common first. */
     val languages: List<String>,
+    /**
+     * The month the region's financial year starts in, for "this financial year" in the chat
+     * (April in India, July in Australia). January, the calendar year, unless the pack says otherwise.
+     */
+    val financialYearStart: Month = Month.JANUARY,
 )
 
 enum class DateOrder { DAY_MONTH_YEAR, MONTH_DAY_YEAR, YEAR_MONTH_DAY }

@@ -95,8 +95,8 @@ internal class MoneyTools(private val ledger: ToolLedger, private val scope: Too
     }
 
     fun upcomingDues(call: ValidCall): JsonObject {
-        val named = call.range()
-        val range = scope.resolveAhead(named) ?: return rangeUnavailable(named)
+        val spec = call.range()
+        val range = scope.resolveAhead(spec) ?: return rangeUnavailable(spec)
         val view = DuesEngine(snapshot).upcoming(range, asOf = today)
         val open = view.open
         val leftOut = perCurrency(open.filter { it.homeAmount == null }.map { it.amount })

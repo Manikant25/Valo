@@ -13,6 +13,7 @@ import com.manikant.valo.domain.ledger.merchant.MerchantDictionary
 import com.manikant.valo.domain.ledger.merchant.MerchantResolver
 import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
 
 /**
@@ -113,6 +114,7 @@ object AssistantLedger {
         owedAnchors: List<BalanceAnchor> = emptyList(),
         goals: List<Goal> = emptyList(),
         merchantAliases: Map<String, String> = emptyMap(),
+        financialYearStart: Month = Month.JANUARY,
     ): ToolLedger = ToolLedger(
         snapshot = snapshot,
         today = today,
@@ -122,5 +124,6 @@ object AssistantLedger {
         goals = goals,
         names = payeeNames,
         merchantAliases = merchantAliases,
+        financialYearStart = financialYearStart,
     )
 }

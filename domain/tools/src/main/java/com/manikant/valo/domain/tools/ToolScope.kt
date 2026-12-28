@@ -22,26 +22,54 @@ import kotlin.time.Instant
  * Ranges and filters for one question: named ranges become dates with [ToolLedger.today] (the
  * model never writes a date), and a [ToolFilter] narrows the ledger the engines read.
  */
+@Suppress("TooManyFunctions") // Ranges, filters and names: what every tool reads.
 internal class ToolScope(private val ledger: ToolLedger) {
 
     private val snapshot = ledger.snapshot
-    private val resolver = RangeResolver(FixedClock(ledger.today.atStartOfDayIn(snapshot.zone)), snapshot.zone)
+    private val resolver = RangeResolver(
+        FixedClock(ledger.today.atStartOfDayIn(snapshot.zone)),
+        snapshot.zone,
+        ledger.financialYearStart,
+    )
 
     /** [range] as dates, or null when it can't be worked out (no payday yet, no card with a statement day). */
-    fun resolve(range: NamedRange): DateRange? = resolver.resolve(
-        RangeSpec.Named(range),
+    fun resolve(range: NamedRange): DateRange? = whole(RangeSpec.Named(range))
+
+    /**
+     * [spec] as dates for a look back: a calendar month, quarter or year still running ends today.
+     * Null when it can't be worked out, or when it starts after today.
+     */
+    fun resolve(spec: RangeSpec): DateRange? {
+        val whole = whole(spec) ?: return null
+        return when {
+            spec is RangeSpec.Named -> whole
+            whole.start > ledger.today -> null
+            else -> DateRange(whole.start, minOf(whole.endInclusive, ledger.today))
+        }
+    }
+
+    private fun whole(spec: RangeSpec): DateRange? = resolver.resolve(
+        spec,
         payday = ledger.payday,
         cards = snapshot.instruments.filter { snapshot.isLiability(it.id) },
         cycles = snapshot.cycles,
     )
 
+    /** The first day the ledger has a transaction on, or null for an empty ledger. */
+    val recordsFrom: LocalDate? by lazy { snapshot.transactions.minOfOrNull { snapshot.dateOf(it) } }
+
     /**
-     * [range] for dues: "this week", "this month" and "this year" run to the end of the period, not
-     * to today, because the question is what is still coming.
+     * [spec] for dues: "this week", "this month" and "this year" run to the end of the period, not
+     * to today, because the question is what is still coming; so do calendar periods.
      */
-    fun resolveAhead(range: NamedRange): DateRange? {
+    fun resolveAhead(spec: RangeSpec): DateRange? {
+        val range = (spec as? RangeSpec.Named)?.range
+        val resolved = if (range == null) whole(spec) else resolve(range)
+        return if (range == null || resolved == null) resolved else ahead(range, resolved)
+    }
+
+    private fun ahead(range: NamedRange, resolved: DateRange): DateRange {
         val today = ledger.today
-        val resolved = resolve(range) ?: return null
         val end = when (range) {
             NamedRange.THIS_WEEK -> today.plus(DAYS_IN_WEEK - 1 - today.dayOfWeek.ordinal, DateTimeUnit.DAY)
 
