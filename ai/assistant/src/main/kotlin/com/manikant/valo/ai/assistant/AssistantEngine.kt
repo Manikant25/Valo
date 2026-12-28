@@ -1,5 +1,6 @@
 package com.manikant.valo.ai.assistant
 
+import com.manikant.valo.domain.tools.QuestionTerms
 import com.manikant.valo.domain.tools.ToolCall
 import com.manikant.valo.domain.tools.ToolLedger
 import com.manikant.valo.domain.tools.ToolOutcome
@@ -119,6 +120,9 @@ fun interface ToolLedgerSource {
  */
 fun interface TurnContextSource {
     suspend fun contextFor(question: String, ledger: ToolLedger): TurnContext
+
+    /** [question]'s resolved terms alone: a follow-up that names none keeps an earlier question's. */
+    suspend fun termsFor(question: String, ledger: ToolLedger): QuestionTerms = contextFor(question, ledger).terms
 
     companion object {
         /**

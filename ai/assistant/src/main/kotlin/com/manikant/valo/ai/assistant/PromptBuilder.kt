@@ -1,6 +1,7 @@
 package com.manikant.valo.ai.assistant
 
 import com.manikant.valo.domain.tools.PeriodVerdict
+import com.manikant.valo.domain.tools.QuestionIntent
 import com.manikant.valo.domain.tools.QuestionPeriod
 import com.manikant.valo.domain.tools.QuestionTerms
 import com.manikant.valo.domain.tools.ToolOutcome
@@ -33,6 +34,8 @@ data class TurnContext(
      * The tools apply them too, so they hold whatever range the model writes (#270).
      */
     val period: QuestionPeriod = QuestionPeriod.NONE,
+    /** What the question asks for besides period and terms (an average, the biggest five…); the tools apply it. */
+    val intent: QuestionIntent = QuestionIntent.NONE,
     val examples: List<FewShotExample> = emptyList(),
     /** The user's own notes ("8,000 to Ramesh is rent"). */
     val notes: List<String> = emptyList(),
@@ -146,6 +149,10 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
                 "but the results are for ${verdict.asked}. " +
                 "Answer again in plain text for ${verdict.asked}."
 
+        is PeriodVerdict.MissingFigures ->
+            "Your answer leaves out ${verdict.missing.distinct().joinToString(", ")} from the result. " +
+                "Answer again in plain text, copying those figures exactly as the result writes them."
+
         PeriodVerdict.Fine -> error("no mismatch")
     }
 
@@ -242,6 +249,11 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
             ToolSchemas.GET_AVOIDABLE_COSTS to listOf("asked_total"),
             // Asked for in words, so the answer doesn't copy the key ("unexplained_total ₹0").
             ToolSchemas.GET_UNEXPLAINED_OUTFLOWS to listOf("unexplained_total", NOT_CONVERTED),
+            // The figure asked for, and what goes beside it (#270): an average must say it is one.
+            ToolSchemas.QUERY_MONEY to listOf(
+                "metric", "value", "usual_month", "previous_total", "money_in", "spent", "weekends", "weekdays",
+                "highest", "lowest", "top", "savings_rate", "rows", "by_month", "by_term", NOT_CONVERTED,
+            ),
         )
 
         /** The results' key for amounts with no exchange rate (`:domain:tools` ToolExecutor). */

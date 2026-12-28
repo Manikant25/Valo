@@ -7,6 +7,8 @@ import com.manikant.valo.ai.llm.SessionOptions
 import com.manikant.valo.domain.tools.PeriodCheck
 import com.manikant.valo.domain.tools.PeriodParser
 import com.manikant.valo.domain.tools.PeriodVerdict
+import com.manikant.valo.domain.tools.QuestionIntentParser
+import com.manikant.valo.domain.tools.QuestionTerms
 import com.manikant.valo.domain.tools.ToolExecutor
 import com.manikant.valo.domain.tools.ToolLedger
 import com.manikant.valo.domain.tools.ToolOutcome
@@ -114,14 +116,27 @@ class LocalModelEngine(
     }
 
     private suspend fun FlowCollector<AssistantEvent>.answer(request: AssistantRequest) {
+        OutOfReach.answer(request.question)?.let { text ->
+            // Something Valo can't work out yet: a fixed, kind answer, no model and no guess.
+            emit(AssistantEvent.AnswerDelta(text))
+            emit(
+                AssistantEvent.Answered(
+                    AssistantAnswer(text, emptyList(), TurnContext(today = ledgers.current().today)),
+                ),
+            )
+            return
+        }
         val ledger = ledgers.current()
         val found = contexts.contextFor(request.question, ledger)
-        val period = PeriodParser(ledger.today, ledger.financialYearStart)
-            .parse(request.question, request.history.map { it.question })
+        val earlier = request.history.map { it.question }
+        val parser = PeriodParser(ledger.today, ledger.financialYearStart)
+        val period = parser.parse(request.question, earlier)
+        val terms = carriedTerms(found.terms, request, ledger, parser).edited(request.termEdits).copy(earlier = earlier)
         val context = found.copy(
             history = request.history,
-            terms = found.terms.edited(request.termEdits).copy(earlier = request.history.map { it.question }),
+            terms = terms,
             period = period,
+            intent = QuestionIntentParser(ledger.snapshot.homeCurrency.code).parse(request.question, terms),
         )
         try {
             session().use { session -> Loop(session, ledger, context, this).run(request.question) }
@@ -129,6 +144,31 @@ class LocalModelEngine(
             // Also after a cancelled or failed question: the next one shouldn't wait either.
             prepareNext()
         }
+    }
+
+    /**
+     * [found], or for a follow-up that names no terms ("and last month?" after "food this month")
+     * the latest earlier question's terms, so the filter carries over as the period does.
+     */
+    private suspend fun carriedTerms(
+        found: QuestionTerms,
+        request: AssistantRequest,
+        ledger: ToolLedger,
+        parser: PeriodParser,
+    ): QuestionTerms {
+        if (found.terms.isNotEmpty() || request.history.isEmpty() || !parser.isFollowUp(request.question)) return found
+        val earlier = request.history.asReversed()
+            .map { turn -> contexts.termsFor(turn.question, ledger) }
+            .filter { it.terms.isNotEmpty() && !it.except }
+        // "and both together?": every earlier question's terms; otherwise the latest one's.
+        val carried = if (BOTH.containsMatchIn(request.question)) {
+            earlier.flatMap {
+                it.terms
+            }
+        } else {
+            earlier.firstOrNull()?.terms
+        }
+        return if (carried.isNullOrEmpty()) found else found.copy(terms = carried.distinctBy { it.concept })
     }
 
     /**
@@ -189,7 +229,7 @@ class LocalModelEngine(
         private val events: FlowCollector<AssistantEvent>,
     ) {
         private val runs = mutableListOf<ToolOutcome>()
-        private val executor by lazy { ToolExecutor(ledger, context.terms, context.period) }
+        private val executor by lazy { ToolExecutor(ledger, context.terms, context.period, context.intent) }
         private val periodCheck by lazy { PeriodCheck(ledger) }
         private var retriedPeriod = false
         private var calls = 0
@@ -299,7 +339,7 @@ class LocalModelEngine(
             // A corrected call needs a call left; a relabelled answer is only asked for again.
             val corrected = retry && (verdict !is PeriodVerdict.NotCovered || calls < maxToolCalls)
             if (corrected) choosing = verdict is PeriodVerdict.NotCovered
-            val final = periodAnswer(text, verdict, periodCheck.recordsFrom(runs))
+            val final = periodAnswer(text, verdict, periodCheck.recordsNote(runs))
             // What the user saw so far makes way for anything else.
             val stale = streamed && (retry || final != text.trim())
             if (stale) events.emit(AssistantEvent.AnswerRetracted)
@@ -415,6 +455,9 @@ class LocalModelEngine(
     private enum class Stream { HELD, TEXT, ANSWER_OBJECT }
 
     companion object {
+        /** A follow-up that puts the earlier questions' things together. */
+        private val BOTH = Regex("""(?i)\b(both|together|combined|all of them|all three)\b""")
+
         /** PROJECT §8: at most 3 tool calls per question. */
         const val MAX_TOOL_CALLS = 3
 
@@ -428,10 +471,10 @@ class LocalModelEngine(
 
 /**
  * [text] as shown after the period check (#270): what the results really cover said first when
- * they don't cover the asked period, and the first record's day ([recordsFrom]) when the range
- * starts earlier and the answer doesn't say so.
+ * they don't cover the asked period, and where the records start ([recordsNote]) when the range
+ * starts or ends before them and the answer doesn't say so.
  */
-internal fun periodAnswer(text: String, verdict: PeriodVerdict, recordsFrom: String?): String {
+internal fun periodAnswer(text: String, verdict: PeriodVerdict, recordsNote: String?): String {
     val lead = when (verdict) {
         is PeriodVerdict.NotCovered -> if (verdict.used.isEmpty()) {
             "I couldn't look at ${verdict.asked} for this."
@@ -441,11 +484,12 @@ internal fun periodAnswer(text: String, verdict: PeriodVerdict, recordsFrom: Str
 
         is PeriodVerdict.Mislabelled -> "These figures are for ${verdict.asked}."
 
+        // The model's words left the asked figure out or called it something else: say it plainly instead.
+        is PeriodVerdict.MissingFigures -> return listOfNotNull(verdict.sentence, recordsNote).joinToString(" ")
+
         PeriodVerdict.Fine -> null
     }
-    val records = recordsFrom?.takeIf { !RECORDS.containsMatchIn(text) }?.let {
-        "Your records start on $it, so this covers only part of that period."
-    }
+    val records = recordsNote?.takeIf { !RECORDS.containsMatchIn(text) }
     return listOfNotNull(lead, text.trim(), records).joinToString(" ")
 }
 

@@ -18,6 +18,13 @@ sealed interface PeriodVerdict {
 
     /** The results cover [asked], but the answer only names other periods ("in the last 30 days"). */
     data class Mislabelled(val asked: String, val named: List<String>) : PeriodVerdict
+
+    /**
+     * A `query_money` result's figures the answer leaves out or words differently ([missing], as
+     * the result names them), and [sentence], the figures said plainly for when asking again
+     * didn't help: an average answered with the total, the top five with one.
+     */
+    data class MissingFigures(val missing: List<String>, val sentence: String) : PeriodVerdict
 }
 
 /**
@@ -41,12 +48,13 @@ class PeriodCheck(ledger: ToolLedger) {
         val ranged = done.filter { it.call.name in LOOKS_BACK }
         val askedText = period.periods.joinToString(" and ") { it.text }
         val snapshotHasIt = period.periods.all { (it.spec as? RangeSpec.Named)?.range in SNAPSHOT_RANGES }
-        return when {
+        val periodVerdict = when {
             asked.isEmpty() || done.any { "unavailable" in it.json } -> PeriodVerdict.Fine
             ranged.isEmpty() && (done.isNotEmpty() || snapshotHasIt) -> PeriodVerdict.Fine
             ranged.isEmpty() -> PeriodVerdict.NotCovered(askedText, emptyList())
             else -> covered(ranged, asked, askedText, answer)
         }
+        return if (periodVerdict == PeriodVerdict.Fine) QueryFigures.check(done, answer) else periodVerdict
     }
 
     private fun covered(
@@ -90,9 +98,23 @@ class PeriodCheck(ledger: ToolLedger) {
     fun recordsFrom(runs: List<ToolOutcome>): String? = runs.filterIsInstance<ToolOutcome.Done>()
         .firstNotNullOfOrNull { (it.json["records_from"] as? JsonPrimitive)?.content }
 
+    /**
+     * What an answer must say about where the records start, when its results' range starts or
+     * ends before them: a range wholly before the records has the result's own message ("Your
+     * records start on 2 Jan, so there is nothing to look at for 1 Mar 2025 – 31 Mar 2025"); one
+     * that starts before them covers only part of the period.
+     */
+    fun recordsNote(runs: List<ToolOutcome>): String? {
+        val done = runs.filterIsInstance<ToolOutcome.Done>()
+        val before = done.firstOrNull { (it.json["unavailable"] as? JsonPrimitive)?.content == BEFORE_RECORDS }
+        return (before?.json?.get("message") as? JsonPrimitive)?.content
+            ?: recordsFrom(runs)?.let { "Your records start on $it, so this covers only part of that period." }
+    }
+
     private companion object {
         /** The snapshot's spend lines (MoneySnapshot). */
         val SNAPSHOT_RANGES = setOf(NamedRange.THIS_MONTH, NamedRange.LAST_MONTH)
+        const val BEFORE_RECORDS = "before_records"
         val PERIOD_KEYS = listOf("period", "period_a", "period_b")
     }
 }
