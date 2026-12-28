@@ -10,6 +10,17 @@ def test_robotic_phrases_and_emoji_are_found_whatever_the_case():
     assert shape.robotic("You spent ₹1,200 🎉") == ["emoji"]
 
 
+def test_a_closing_line_that_restates_the_answer_is_filler():
+    answer = "You have two recurring payments: Streamly ₹649 and TuneBox ₹119. These are the key figures for them."
+    assert shape.robotic(answer) == ["filler closer"]
+    assert shape.robotic("You spent ₹900 less. This shows a decrease in your spending.") == ["filler closer"]
+    # A caveat as the last sentence is not filler.
+    assert shape.robotic("You spent ₹900 this year. I can't work out your savings rate yet.") == []
+    assert shape.robotic("This shows nothing yet.") == []
+    # A closing line with a new figure adds something.
+    assert shape.robotic("You spent ₹900 less. This represents a 14% decrease.") == []
+
+
 def test_a_warm_plain_answer_is_not_robotic():
     assert shape.robotic("You've spent ₹1,200 on food this month, a bit more than last month.") == []
     assert shape.robotic(None) == []

@@ -20,7 +20,7 @@ import kotlinx.serialization.json.JsonObject
  * leave room for the snapshot, examples and history (PromptBuilder's budget).
  */
 enum class AnswerLength(private val guide: String) {
-    FIGURE("one short sentence, the figure in **bold**"),
+    FIGURE("one short sentence, the figure in **bold**, plus one more only to say what this result can't answer"),
     POINTS(
         "two or three sentences or a short list on what stands out, the key figure in **bold**; a table only " +
             "to compare several items across two or more values",
@@ -40,7 +40,8 @@ enum class AnswerLength(private val guide: String) {
 
         /** How every answer reads (#274): straight to the point, like a person, never a bot. */
         private const val STYLE =
-            "Talk to the user as \"you\", starting with the answer; no greeting, praise, filler or sign-off; " +
+            "Talk to the user as \"you\", starting with the answer; no greeting, praise, filler, sign-off or " +
+                "closing line that restates the answer; " +
                 "don't list what the card shows; finish every sentence. If the result isn't for exactly what was " +
                 "asked (another period, filter or measure), say so kindly rather than give it as the answer."
 

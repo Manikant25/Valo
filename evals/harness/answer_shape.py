@@ -50,6 +50,9 @@ ROBOTIC_PHRASES = (
     "certainly!",
     "i apologize for any inconvenience",
     "the tool returned",
+    "the tool could",
+    "the tool only",
+    "this tool",
     "the result shows",
     "the data shows",
 )
@@ -57,10 +60,21 @@ ROBOTIC_PHRASES = (
 _EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF]")
 
 
+# A last sentence that only restates the answer ("These are the key figures for your recurring
+# payments.", "This shows a decrease in your spending."): filler the owner doesn't want.
+_FILLER_CLOSER = re.compile(
+    r"^(?:these are the|this shows|this represents|this means that|this is a summary|overall,|in summary|"
+    r"in short,|to summari[sz]e)\b")
+
+
 def robotic(answer: str | None) -> list[str]:
-    """The stock bot phrases in an answer, and "emoji" when it has any."""
+    """The stock bot phrases in an answer, a filler closing sentence, and "emoji" when it has any."""
     text = (answer or "").lower().replace("’", "'")
     found = [p for p in ROBOTIC_PHRASES if p in text]
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", text.strip()) if s.strip()]
+    # Only when it adds nothing: "This represents a 14% decrease." gives a new figure, so it stays.
+    if len(sentences) > 1 and _FILLER_CLOSER.match(sentences[-1]) and not any(c.isdigit() for c in sentences[-1]):
+        found.append("filler closer")
     if _EMOJI.search(answer or ""):
         found.append("emoji")
     return found
