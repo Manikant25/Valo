@@ -11,7 +11,6 @@ import com.manikant.valo.ai.assistant.SnapshotContextSource
 import com.manikant.valo.ai.assistant.TermSource
 import com.manikant.valo.ai.assistant.ToolLedgerSource
 import com.manikant.valo.ai.llm.LlmEngine
-import com.manikant.valo.ai.llm.remote.LlmProcessDiedException
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.LiteReason
@@ -27,7 +26,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -136,7 +135,12 @@ internal class OnDeviceAssistantRuntime(
             ?: SnapshotContextSource(terms = terms, notes = noteTexts)
     }
 
-    /** A runtime failure ends the question (and puts the host in lite mode), never the app. */
+    /**
+     * A runtime failure ends the question (and puts the host in lite mode), never the app. When the
+     * model's process was killed instead (the phone needed memory), the model loads again and the
+     * question is asked once more ([AssistantEvent.RestartingModel], #287); a second death ends it
+     * with "ask me again", and the next question starts the model again.
+     */
     override fun ask(request: AssistantRequest, numbering: NumberingStyle): Flow<AssistantEvent> = flow {
         // A filter-chip edit works out again an answer that already passed the gate, and is never a note.
         val fresh = request.termEdits.isEmpty()
@@ -156,35 +160,45 @@ internal class OnDeviceAssistantRuntime(
         }
         this@OnDeviceAssistantRuntime.numbering = numbering
         if (host.loadedEngine == null && currentStatus !is AssistantStatus.Resting) {
-            emit(AssistantEvent.PreparingModel)
+            // A model killed while idle comes back with "getting ready again", not "waking up".
+            emit(if (host.modelLost) AssistantEvent.RestartingModel else AssistantEvent.PreparingModel)
         }
-        val engine = engine()
-        if (engine == null) {
-            emit(AssistantEvent.Failed(FailureReason.MODEL_UNAVAILABLE, emptyList()))
-            return@flow
-        }
-        emitAll(answer(engine, request, retry = true))
+        answer(request, mayRetry = true)
     }
 
     /**
-     * [request] on [engine]. The model's process can be stopped by Android while it answers (low
-     * memory on the phone): the question is then asked once more on a new process, after taking
-     * back what was shown, instead of ending in "something went wrong". Any other runtime failure
+     * [request] on the model. The model's process can be stopped by Android while it answers (low
+     * memory on the phone), or the model can go from under the question: it is then asked once more
+     * on a new process if [mayRetry], after taking back what was shown. Any other runtime failure
      * ends the question as before. Every failure is logged with its kind, never with the user's words.
      */
-    private fun answer(engine: LocalModelEngine, request: AssistantRequest, retry: Boolean): Flow<AssistantEvent> =
-        engine.ask(request).catch { error ->
-            if (error is CancellationException || error is Error) throw error
-            log.failure(error, retried = !retry)
-            host.failedWhileRunning(error)
-            val again = if (retry && error is LlmProcessDiedException) engine() else null
-            if (again == null) {
-                emit(AssistantEvent.Failed(FailureReason.MODEL_ERROR, emptyList()))
+    private suspend fun FlowCollector<AssistantEvent>.answer(request: AssistantRequest, mayRetry: Boolean) {
+        val engine = engine()
+        if (engine == null) {
+            // Resting means no model to ask; otherwise the model is only paused (killed too often).
+            val reason = if (currentStatus is AssistantStatus.Resting) {
+                FailureReason.MODEL_UNAVAILABLE
             } else {
-                emit(AssistantEvent.AnswerRetracted)
-                emitAll(answer(again, request, retry = false))
+                FailureReason.MODEL_ERROR
             }
+            emit(AssistantEvent.Failed(reason, emptyList()))
+            return
         }
+        var lost = false
+        engine.ask(request)
+            .catch { error ->
+                if (error is CancellationException || error is Error) throw error
+                log.failure(error, retried = !mayRetry)
+                lost = host.failedWhileRunning(error)
+                if (!lost || !mayRetry) emit(AssistantEvent.Failed(FailureReason.MODEL_ERROR, emptyList()))
+            }
+            .collect { emit(it) }
+        if (lost && mayRetry) {
+            emit(AssistantEvent.AnswerRetracted)
+            emit(AssistantEvent.RestartingModel)
+            answer(request, mayRetry = false)
+        }
+    }
 
     override suspend fun onBackground() {
         lock.withLock {

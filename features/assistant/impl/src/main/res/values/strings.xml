@@ -4,6 +4,7 @@
     <string name="assistant_intro">I run on this phone, not in the cloud. Try me in airplane mode.</string>
     <string name="assistant_status_idle">Ask me about your money</string>
     <string name="assistant_status_preparing">Waking up…</string>
+    <string name="assistant_status_restarting">Getting Valo ready again…</string>
     <string name="assistant_status_checking">Checking your data…</string>
     <string name="assistant_status_answering">Answering…</string>
     <string name="assistant_status_resting">Resting</string>
