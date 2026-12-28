@@ -23,6 +23,7 @@ import com.manikant.valo.core.model.Goal
 import com.manikant.valo.core.model.GoalPriority
 import com.manikant.valo.core.model.GoalTracking
 import com.manikant.valo.domain.tools.ToolOutcome
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -177,6 +178,85 @@ class OnDeviceAssistantRuntimeTest {
         val events = runtime.events("What do I owe?")
         assertEquals(FailureReason.MODEL_ERROR, (events.last() as AssistantEvent.Failed).reason)
         assertEquals(1, events.count { it is AssistantEvent.Failed })
+    }
+
+    @Test
+    fun `a model process killed mid-question loads again and the question is asked once more`() = runTest {
+        val model = FakeExtractionModel()
+        model.engine.reply = { listOf("Hello.") }
+        model.engine.deaths = 1
+        val (runtime, _) = runtime(model)
+
+        val events = runtime.events("Hi?")
+
+        assertTrue(AssistantEvent.RestartingModel in events)
+        assertEquals("Hello.", (events.last() as AssistantEvent.Answered).answer.text)
+        assertEquals(2, model.loads)
+        assertEquals(AssistantStatus.Ready, runtime.currentStatus)
+    }
+
+    @Test
+    fun `a second death ends the question with ask me again, and the next question starts the model`() = runTest {
+        val model = FakeExtractionModel()
+        model.engine.reply = { listOf("Hello.") }
+        model.engine.deaths = 2
+        val (runtime, _) = runtime(model)
+
+        val failed = runtime.events("Hi?").last() as AssistantEvent.Failed
+
+        assertEquals(FailureReason.MODEL_ERROR, failed.reason)
+        testScheduler.advanceUntilIdle()
+        assertFalse("never 'couldn't start'", runtime.currentStatus is AssistantStatus.Resting)
+        assertTrue(runtime.events("Again?").last() is AssistantEvent.Answered)
+    }
+
+    @Test
+    fun `a model process killed while idle comes back as getting ready again`() = runTest {
+        val model = FakeExtractionModel()
+        model.engine.reply = { listOf("Hello.") }
+        val (runtime, _) = runtime(model)
+        runtime.events("Hi?")
+
+        model.engine.die() // the system killed the process for memory
+
+        val events = runtime.events("Still there?")
+        assertEquals(AssistantEvent.RestartingModel, events.first())
+        assertTrue(AssistantEvent.PreparingModel !in events)
+        assertTrue(events.last() is AssistantEvent.Answered)
+    }
+
+    @Test
+    fun `a memory trim frees the idle model, unless extraction is using it`() = runTest {
+        val model = FakeExtractionModel()
+        model.engine.reply = { listOf("Hello.") }
+        val (runtime, host) = runtime(model)
+        runtime.events("Hi?")
+
+        pipeline.value = PipelineState(modelQueue = ModelQueue(running = true))
+        runtime.trimMemory()
+        assertTrue("extraction keeps its model", host.loadedEngine != null)
+        assertTrue("the prepared session is closed", model.engine.opened.all { !it.isUsable })
+
+        pipeline.value = PipelineState()
+        runtime.trimMemory()
+        assertEquals(null, host.loadedEngine)
+    }
+
+    @Test
+    fun `a memory trim never drops the model mid-question`() = runTest {
+        val model = FakeExtractionModel()
+        model.engine.reply = { listOf("Hel", "lo.") }
+        model.engine.chunkDelayMillis = 1_000
+        val (runtime, host) = runtime(model)
+
+        val question = async { runtime.events("Hi?") }
+        testScheduler.advanceTimeBy(500)
+        testScheduler.runCurrent()
+        runtime.trimMemory()
+
+        assertTrue(host.loadedEngine != null)
+        assertTrue(question.await().last() is AssistantEvent.Answered)
+        assertEquals(0, model.engine.unloads)
     }
 
     @Test

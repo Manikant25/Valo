@@ -251,6 +251,12 @@ internal class ChatViewModel(
         when (event) {
             AssistantEvent.PreparingModel -> setPhase(ChatPhase.Preparing)
 
+            AssistantEvent.RestartingModel -> {
+                // The question starts over on the new process: what came so far goes.
+                updateAnswer(id) { it.copy(text = "", toolRuns = emptyList()) }
+                setPhase(ChatPhase.Restarting)
+            }
+
             is AssistantEvent.CheckingData -> setPhase(ChatPhase.Checking(event.call.name))
 
             is AssistantEvent.ToolFinished -> updateAnswer(id) { it.copy(toolRuns = it.toolRuns + event.outcome) }

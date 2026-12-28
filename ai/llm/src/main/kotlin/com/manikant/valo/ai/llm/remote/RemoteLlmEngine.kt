@@ -40,6 +40,9 @@ import kotlin.time.Duration.Companion.seconds
  * - the next [load] starts the process again, after the [RestartPolicy]'s wait, and throws
  *   [LlmUnavailableException] once it has died too often. A process that dies while loading is
  *   started again within the same [load] (a backend that crashed in init is skipped next time).
+ *   The exception's `diedLoading` says whether the last deaths came while loading, twice or
+ *   more in a row: the model can't start here. Otherwise the process was
+ *   killed while in use (for memory, say), which passes once the deaths age out of the window.
  *
  * [unload] frees the model and disconnects, so the process can stop and give its memory back. A
  * death while it unloads doesn't count towards the [RestartPolicy]: the model was going anyway.
@@ -128,6 +131,10 @@ class RemoteLlmEngine(
     @Volatile
     private var diedLoaded = false
 
+    /** Deaths while connecting or loading since the model last loaded. */
+    @Volatile
+    private var loadingDeaths = 0
+
     override val isLoaded: Boolean get() = loaded != null
 
     /** The backend the model runs on (`GPU`, `CPU`) while loaded. */
@@ -146,6 +153,7 @@ class RemoteLlmEngine(
             val wait = restarts.delayBeforeStart() ?: throw LlmUnavailableException(
                 "The model's process stopped ${restarts.recentDeaths} times in ${restarts.window}; " +
                     "not starting it again",
+                diedLoading = loadingDeaths >= LOADING_DEATHS,
             )
             if (wait.isPositive()) delay(wait)
             // Null when the process died while connecting or loading: go round again.
@@ -155,6 +163,7 @@ class RemoteLlmEngine(
             if (link != null && backend != null) synchronized(this) { if (!link.dead) loaded = Loaded(link, backend) }
         }
         diedLoaded = false
+        loadingDeaths = 0
     }
 
     /** Connects; null if the process died while connecting (the death counts against the policy). */
@@ -241,6 +250,8 @@ class RemoteLlmEngine(
             if (loaded?.link === link) {
                 loaded = null
                 diedLoaded = true
+            } else if (!link.unloading) {
+                loadingDeaths++
             }
         }
         link.disconnect()
@@ -351,5 +362,8 @@ class RemoteLlmEngine(
 
     private companion object {
         val DEFAULT_UNLOAD_TIMEOUT = 15.seconds
+
+        /** Deaths in a row while loading that mean the model can't start, not that it was killed. */
+        const val LOADING_DEATHS = 2
     }
 }

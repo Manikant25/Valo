@@ -57,6 +57,13 @@ sealed interface AssistantEvent {
     /** The model is being loaded into memory (seconds, first question after launch or backgrounding). */
     data object PreparingModel : AssistantEvent
 
+    /**
+     * The model's process stopped (the phone needed its memory) and is being started again: the
+     * model loads anew and the question is asked again from the start. What arrived so far for
+     * this question (text, tool runs) is no longer it; the rest follows as for a new question.
+     */
+    data object RestartingModel : AssistantEvent
+
     /** A tool is about to run: "checking your data". */
     data class CheckingData(val call: ToolCall) : AssistantEvent
 

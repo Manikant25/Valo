@@ -480,8 +480,9 @@ internal class DefaultPipelineRepository(
         return try {
             modelRunner.run(maxMessages)
         } finally {
-            // The model takes gigabytes: free it when the queue is done or the work is stopped.
-            withContext(NonCancellable) { model.unload() }
+            // The model takes gigabytes: free it when the queue is done or the work is stopped,
+            // unless a chat question is running on it.
+            withContext(NonCancellable) { model.unloadIfUnused() }
         }
     }
 

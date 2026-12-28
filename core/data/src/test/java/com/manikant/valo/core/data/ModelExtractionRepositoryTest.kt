@@ -186,6 +186,21 @@ class ModelExtractionRepositoryTest {
     }
 
     @Test
+    fun `a model process killed mid-message is started again and the message read`() = runTest {
+        val engine = FakeLlmEngine(reply = ::reply, deaths = 1)
+        val model = FakeExtractionModel(engine)
+        val repository = repository(model, FakeSource(SourceType.SMS, history = inbox))
+        repository.backfill(SourceType.SMS)
+
+        assertEquals(ModelRunOutcome.Done, repository.runModelWork(ModelWorkRequest(SourceType.SMS)))
+
+        assertEquals(2, model.loads)
+        assertEquals(MessageOutcome.ACCEPTED, repository.trace(older).outcome)
+        assertEquals(0, repository.state.value.modelQueue.waiting)
+        assertFalse(repository.modelStatus.value.isLite)
+    }
+
+    @Test
     fun `unplugged work stops at its limit and leaves the rest waiting`() = runTest {
         val repository = repository(
             FakeExtractionModel(FakeLlmEngine(reply = ::reply)),

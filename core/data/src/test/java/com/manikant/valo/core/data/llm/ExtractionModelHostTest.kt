@@ -2,10 +2,14 @@ package com.manikant.valo.core.data.llm
 
 import com.manikant.valo.ai.llm.remote.LlmProcessDiedException
 import com.manikant.valo.ai.llm.remote.LlmUnavailableException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -122,8 +126,8 @@ class ExtractionModelHostTest {
     }
 
     @Test
-    fun `a process that died too often is lite mode until retry, which lets it start again`() = runTest {
-        val model = FakeExtractionModel(loadFailure = LlmUnavailableException("stopped 3 times"))
+    fun `a process that kept dying while loading is lite mode until retry, which lets it start again`() = runTest {
+        val model = FakeExtractionModel(loadFailure = LlmUnavailableException("stopped 3 times", diedLoading = true))
         val host = host(model)
 
         assertNull(host.extractor())
@@ -133,5 +137,83 @@ class ExtractionModelHostTest {
         host.retry()
         assertEquals(1, model.resets)
         assertNotNull(host.extractor())
+    }
+
+    @Test
+    fun `a process killed again and again while in use pauses the model, never lite mode`() = runTest {
+        val model = FakeExtractionModel(loadFailure = LlmUnavailableException("stopped 3 times"))
+        val host = host(model)
+
+        assertNull(host.engine())
+        assertEquals(ModelStatus.Unloaded, host.status.value)
+
+        model.loadFailure = null
+        assertNotNull("tried again on the next call, without a retry", host.engine())
+        assertEquals(0, model.resets)
+    }
+
+    @Test
+    fun `a failure after another caller saw the death and unloaded is no lasting failure`() = runTest {
+        val model = FakeExtractionModel()
+        val host = host(model)
+        assertNotNull(host.engine())
+        host.failedWhileRunning(LlmProcessDiedException()) // extraction saw the death first
+
+        // The chat's turn then failed with "not loaded", not with the death itself.
+        assertTrue(host.failedWhileRunning(IllegalStateException("Model not loaded")))
+
+        assertEquals(ModelStatus.Unloaded, host.status.value)
+        assertNotNull(host.engine())
+    }
+
+    @Test
+    fun `a death says the model was lost until it loads again`() = runTest {
+        val model = FakeExtractionModel()
+        val host = host(model)
+        assertNotNull(host.engine())
+        assertFalse(host.modelLost)
+
+        model.engine.die()
+        assertTrue(host.modelLost)
+        assertNotNull(host.engine())
+        assertFalse(host.modelLost)
+
+        assertTrue(host.failedWhileRunning(RuntimeException("wrapped", LlmProcessDiedException())))
+        assertTrue(host.modelLost)
+        assertNotNull(host.engine())
+        assertFalse(host.modelLost)
+
+        model.engine.die()
+        model.engine.load() // the chat's engine loaded it again by itself
+        assertFalse(host.modelLost)
+    }
+
+    @Test
+    fun `a runtime error with the model still loaded is a real failure`() = runTest {
+        val host = host(FakeExtractionModel())
+        assertNotNull(host.engine())
+
+        assertFalse(host.failedWhileRunning(IllegalStateException("GPU lost")))
+
+        assertTrue(host.status.value.isLite)
+    }
+
+    @Test
+    fun `extraction's end leaves the model to a chat question that is using it`() = runTest {
+        val model = FakeExtractionModel()
+        val host = host(model)
+        assertNotNull(host.engine())
+        val answered = CompletableDeferred<Unit>()
+        val question = async { host.inUse { answered.await() } }
+        runCurrent()
+
+        host.unloadIfUnused()
+        assertNotNull(host.loadedEngine)
+
+        answered.complete(Unit)
+        question.await()
+        host.unloadIfUnused()
+        assertNull(host.loadedEngine)
+        assertEquals(1, model.engine.unloads)
     }
 }

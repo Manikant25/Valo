@@ -195,6 +195,31 @@ class RemoteLlmEngineTest {
     }
 
     @Test
+    fun `a model that keeps dying while loading can't start`() = runTest {
+        val transport = LoopbackTransport(this).apply { crashingLoads = Int.MAX_VALUE }
+        val engine = engine(transport)
+
+        assertTrue(assertThrows<LlmUnavailableException> { engine.load() }.diedLoading)
+    }
+
+    @Test
+    fun `kills while the model is in use stop the restarts only for a while`() = runTest {
+        val transport = LoopbackTransport(this)
+        val engine = engine(transport)
+        repeat(3) {
+            engine.load()
+            transport.kill() // killed for memory while loaded
+        }
+
+        val error = assertThrows<LlmUnavailableException> { engine.load() }
+
+        assertFalse(error.diedLoading)
+        advanceTimeBy(11.minutes.inWholeMilliseconds)
+        engine.load()
+        assertTrue(engine.isLoaded)
+    }
+
+    @Test
     fun `deaths age out of the restart window`() = runTest {
         val transport = LoopbackTransport(this).apply { crashingLoads = Int.MAX_VALUE }
         val engine = engine(transport)

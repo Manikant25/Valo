@@ -9,6 +9,7 @@ import com.manikant.valo.ai.llm.SessionCancelledException
 import com.manikant.valo.ai.llm.SessionOptions
 import com.manikant.valo.ai.llm.SessionState
 import com.manikant.valo.ai.llm.Token
+import com.manikant.valo.ai.llm.remote.LlmProcessDiedException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +29,8 @@ class FakeLlmEngine(
     var failure: Exception? = null,
     /** Thrown by the next `generate` only, then cleared: a process that died once. */
     var failOnce: Exception? = null,
+    /** Turns that kill the model's process instead of replying: the engine unloads, the turn throws. */
+    var deaths: Int = 0,
 ) : LlmEngine {
 
     val opened = mutableListOf<FakeSession>()
@@ -78,6 +81,11 @@ class FakeLlmEngine(
             engine.failOnce?.let {
                 engine.failOnce = null
                 throw it
+            }
+            if (engine.deaths > 0) {
+                engine.deaths--
+                engine.die()
+                throw LlmProcessDiedException()
             }
             state = SessionState.Busy
             try {

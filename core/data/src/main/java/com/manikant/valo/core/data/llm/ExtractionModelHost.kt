@@ -2,6 +2,7 @@ package com.manikant.valo.core.data.llm
 
 import com.manikant.valo.ai.llm.LlmEngine
 import com.manikant.valo.ai.llm.remote.LlmProcessDiedException
+import com.manikant.valo.ai.llm.remote.LlmUnavailableException
 import com.manikant.valo.domain.ingest.llm.LlmExtractor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration
 
 /**
@@ -25,9 +27,14 @@ import kotlin.time.Duration
  * When the model runs in its own process and that process dies ([LlmProcessDiedException]: a
  * native crash, or the system killed it for memory), the call that was running fails and the
  * model is dropped, but that isn't a lasting failure: the next [extractor] or [engine] call loads
- * it again in a new process. The engine limits how often (`RestartPolicy`); past that its load
- * fails and the host stays in lite mode until [retry].
+ * it again in a new process, and [modelLost] says so until it has (the chat shows "getting ready
+ * again", not "waking up"). The same goes for a call that finds the model gone from under it (a
+ * death another caller already handled). The engine limits how often (`RestartPolicy`): past that,
+ * a process that kept dying while it loaded means the model can't start here (lite mode until
+ * [retry]), while one killed again and again while in use only pauses the model until those
+ * deaths age out, and the next call tries again (#287).
  */
+@Suppress("TooManyFunctions") // One function per thing the shared model's owner does.
 class ExtractionModelHost(
     private val model: ExtractionModel,
     prompts: ExtractionPromptSource,
@@ -45,6 +52,13 @@ class ExtractionModelHost(
     private var loaded: LoadedExtractionModel? = null
     private var extractor: OnDeviceLlmExtractor? = null
     private var failed: LiteReason? = null
+
+    /** Uses of the model running now ([inUse]). */
+    private val users = AtomicInteger()
+
+    /** The model's process died (or the model went away) since it last loaded. */
+    @Volatile
+    private var lost = false
 
     /** The answer cache's key part for this model and prompt. */
     val version: String get() = model.version + "/" + (texts?.version ?: "none")
@@ -75,6 +89,17 @@ class ExtractionModelHost(
     /** The model if it is loaded now; never loads it. */
     val loadedEngine: LlmEngine? get() = loaded?.engine?.takeIf { it.isLoaded }
 
+    /**
+     * The model was loaded but went away without being unloaded: its process died (killed for
+     * memory, say), idle or in use. The next [engine] or [extractor] call loads it again, or a
+     * caller holding the engine does (the chat's engine loads it itself); either ends this.
+     */
+    val modelLost: Boolean
+        get() {
+            val engine = loaded?.engine
+            return engine?.isLoaded != true && (lost || engine != null)
+        }
+
     /** The loaded model, loading it if it isn't; `null` in lite mode. Call under [lock]. */
     @Suppress("TooGenericExceptionCaught") // Any load error means lite mode, never a crash.
     private suspend fun loadLocked(): LoadedExtractionModel? {
@@ -83,6 +108,7 @@ class ExtractionModelHost(
             extractor?.let { withContext(ioDispatcher) { it.close() } }
             extractor = null
             loaded = null
+            lost = true
         }
         val current = loaded
         val reason = if (current != null) null else failed ?: withContext(ioDispatcher) { liteReason() }
@@ -98,11 +124,14 @@ class ExtractionModelHost(
                 mutableStatus.value = ModelStatus.Loading
                 withContext(ioDispatcher) { model.load() }.also {
                     loaded = it
+                    lost = false
                     mutableStatus.value = ModelStatus.Ready(it.backend)
                 }
             } catch (e: CancellationException) {
                 mutableStatus.value = ModelStatus.Unloaded
                 throw e
+            } catch (e: LlmUnavailableException) {
+                unavailable(e)
             } catch (e: ModelUnavailableException) {
                 fail(e.reason)
             } catch (e: Exception) {
@@ -115,18 +144,61 @@ class ExtractionModelHost(
     }
 
     /**
-     * The model failed while running: unload it and stay in lite mode until [retry]. If its process
-     * died, only unload it: the next call starts a new one (within the engine's restart limit).
+     * The model's process can't be started now. When it kept dying while loading, the model can't
+     * start here: lite mode until [retry]. When it was killed again and again while in use, or was
+     * slow to start, that's not this phone's fault: not remembered, so the next call tries again
+     * (the engine says when it may).
      */
-    suspend fun failedWhileRunning(error: Throwable) {
+    private fun unavailable(error: LlmUnavailableException): LoadedExtractionModel? {
+        if (error.diedLoading) return fail(LiteReason.LoadFailed(describe(error)))
+        mutableStatus.value = ModelStatus.Unloaded
+        return null
+    }
+
+    /**
+     * The model failed while running: unload it and stay in lite mode until [retry]. If its process
+     * died, or the model was already gone when the call failed (another caller saw the death and
+     * unloaded it), only unload it: the next call starts a new one (within the engine's restart
+     * limit). True in that case, when asking again on a new process may work.
+     */
+    suspend fun failedWhileRunning(error: Throwable): Boolean {
+        val gone = error.isProcessDeath() || lock.withLock { loaded?.engine?.isLoaded != true }
         unload()
-        if (error !is LlmProcessDiedException) lock.withLock { fail(LiteReason.LoadFailed(describe(error))) }
+        if (gone) {
+            lost = true
+        } else {
+            lock.withLock { fail(LiteReason.LoadFailed(describe(error))) }
+        }
+        return gone
     }
 
     /** Frees the model's memory; the next [extractor] call loads it again. */
+    suspend fun unload() = lock.withLock { unloadLocked() }
+
+    /**
+     * Runs [block], a use of the model (a chat question), so that [unloadIfUnused] leaves the model
+     * alone until it ends.
+     */
+    suspend fun <T> inUse(block: suspend () -> T): T {
+        users.incrementAndGet()
+        try {
+            return block()
+        } finally {
+            users.decrementAndGet()
+        }
+    }
+
+    /**
+     * Frees the model unless something is using it ([inUse]) right now: extraction's queue is done,
+     * but a chat question may be running on the same model, and freeing it would break that
+     * question's turn and load the model again for it (#287).
+     */
+    suspend fun unloadIfUnused() = lock.withLock { if (users.get() == 0) unloadLocked() }
+
     @Suppress("TooGenericExceptionCaught") // Unloading is best effort.
-    suspend fun unload() = lock.withLock {
-        val current = loaded ?: return@withLock
+    private suspend fun unloadLocked() {
+        lost = false
+        val current = loaded ?: return
         extractor?.let { withContext(ioDispatcher) { it.close() } }
         extractor = null
         loaded = null
@@ -173,6 +245,11 @@ class ExtractionModelHost(
     private fun initialStatus(): ModelStatus = liteReason()?.let { ModelStatus.Lite(it) } ?: ModelStatus.Unloaded
 
     private companion object {
+        fun Throwable.isProcessDeath(): Boolean =
+            generateSequence(this) { it.cause }.take(MAX_CAUSES).any { it is LlmProcessDiedException }
+
+        const val MAX_CAUSES = 8
+
         /** An error's type and message: runtime errors carry no message text. */
         fun describe(error: Throwable): String =
             listOfNotNull(error::class.simpleName, error.message).joinToString(": ")

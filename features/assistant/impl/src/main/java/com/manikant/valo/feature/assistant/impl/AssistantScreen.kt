@@ -248,6 +248,7 @@ private fun MenuItem(@StringRes label: Int, onClick: () -> Unit) {
 private fun statusText(state: ChatUiState): String = when {
     state.resting -> stringResource(R.string.assistant_status_resting)
     state.phase is ChatPhase.Preparing -> stringResource(R.string.assistant_status_preparing)
+    state.phase is ChatPhase.Restarting -> stringResource(R.string.assistant_status_restarting)
     state.phase is ChatPhase.Checking -> stringResource(R.string.assistant_status_checking)
     state.phase is ChatPhase.Answering -> stringResource(R.string.assistant_status_answering)
     else -> stringResource(R.string.assistant_status_idle)

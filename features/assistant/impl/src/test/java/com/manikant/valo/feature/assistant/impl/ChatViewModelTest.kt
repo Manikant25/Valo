@@ -17,6 +17,7 @@ import com.manikant.valo.core.data.assistant.AssistantStatus
 import com.manikant.valo.core.data.assistant.ChatHistory
 import com.manikant.valo.core.data.assistant.RestReason
 import com.manikant.valo.domain.tools.QuestionTerms
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -458,6 +459,39 @@ class ChatViewModelTest {
         assertEquals("Did rent go out?", history.conversations().single().conversation.title)
         assertEquals("Yes.", history.conversations().single().preview)
         assertEquals(listOf(old.id), history.search("rent").map { it.conversation.id })
+    }
+
+    @Test
+    fun `a restarted model shows getting ready again, and the question starts over`() = runTest(dispatcher) {
+        val run = AssistantPreviewData.spendRun
+        val restarted = CompletableDeferred<Unit>()
+        runtime.script = {
+            flow {
+                emit(AssistantEvent.ToolFinished(run))
+                emit(AssistantEvent.AnswerDelta("You've spent "))
+                emit(AssistantEvent.AnswerRetracted)
+                emit(AssistantEvent.RestartingModel)
+                restarted.await()
+                emit(AssistantEvent.ToolFinished(run))
+                emit(AssistantEvent.Answered(AssistantAnswer("You've spent ₹21,300.", listOf(run), TurnContext(TODAY))))
+            }
+        }
+        val vm = viewModel()
+        vm.onInputChange("How much did I spend?")
+        vm.send(NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(ChatPhase.Restarting, vm.state.value.phase)
+        val waiting = vm.state.value.messages.last() as ChatMessage.FromValo
+        assertEquals("", waiting.text)
+        assertEquals(emptyList<Any>(), waiting.toolRuns)
+
+        restarted.complete(Unit)
+        testScheduler.advanceUntilIdle()
+        val answer = vm.state.value.messages.last() as ChatMessage.FromValo
+        assertEquals(ChatPhase.Idle, vm.state.value.phase)
+        assertEquals(listOf(run), answer.toolRuns)
+        assertEquals("You've spent ₹21,300.", answer.text)
     }
 
     private class FakeRuntime : AssistantRuntime {

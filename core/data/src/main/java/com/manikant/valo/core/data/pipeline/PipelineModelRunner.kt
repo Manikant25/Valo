@@ -103,19 +103,40 @@ internal class PipelineModelRunner(
     /** The model's answer, which may be none (`Answer(null)`); `null` when the model can't be used. */
     private class Answer(val extraction: LlmExtraction?)
 
-    @Suppress("TooGenericExceptionCaught") // A runtime failure means lite mode, never a crash.
+    /**
+     * A runtime failure means lite mode, never a crash. When the model's process was killed
+     * mid-message, the message is asked once more on a new process (if this may load the model).
+     */
     private suspend fun ask(waiting: Waiting, fingerprint: String, loadModel: Boolean): Answer? {
-        val extractor = (if (loadModel) model.extractor() else model.loadedExtractor()) ?: return null
+        var attempt: Attempt = Attempt.Retry
+        var tries = if (loadModel) ATTEMPTS else 1
+        while (attempt == Attempt.Retry && tries-- > 0) attempt = attempt(waiting, fingerprint, loadModel)
+        return (attempt as? Attempt.Read)?.answer
+    }
+
+    private sealed interface Attempt {
+        class Read(val answer: Answer) : Attempt
+
+        /** The model's process died under it: a new one may read it. */
+        data object Retry : Attempt
+
+        /** The model can't be used. */
+        data object Failed : Attempt
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun attempt(waiting: Waiting, fingerprint: String, loadModel: Boolean): Attempt {
+        val extractor = (if (loadModel) model.extractor() else model.loadedExtractor()) ?: return Attempt.Failed
         val started = nanoTime()
-        val fresh = try {
-            Answer(extractor.extract(waiting.request))
+        return try {
+            val answer = Answer(extractor.extract(waiting.request))
+            record(waiting, fingerprint, answer.extraction, started)
+            Attempt.Read(answer)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            model.failedWhileRunning(e)
-            null
+            if (model.failedWhileRunning(e)) Attempt.Retry else Attempt.Failed
         }
-        return fresh?.also { record(waiting, fingerprint, it.extraction, started) }
     }
 
     private suspend fun record(waiting: Waiting, fingerprint: String, fresh: LlmExtraction?, started: Long) {
@@ -151,5 +172,8 @@ internal class PipelineModelRunner(
 
     private companion object {
         const val NANOS_PER_MILLI = 1_000_000L
+
+        /** Tries per message: one more after the model's process was killed under it (#287). */
+        const val ATTEMPTS = 2
     }
 }

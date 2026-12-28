@@ -1,5 +1,6 @@
 package com.manikant.valo.ai.llm.litertlm.process
 
+import android.app.Application
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -97,9 +98,12 @@ class LlmProcessService : Service() {
 internal class LiteRtEngineLoader(private val context: Context) : EngineLoader {
     override suspend fun load(params: Map<String, String>): LoadedEngine {
         val config = liteRtLlmConfig(params)
+        val backends = SharedPreferencesBackendStore(context)
+        // A process killed for memory in the middle of a backend's init didn't crash it (#287).
+        forgiveKilledInit(backends, config.modelVersion, lastExit(context, Application.getProcessName()))
         val engine = LiteRtLlmEngine(
             config,
-            SharedPreferencesBackendStore(context),
+            backends,
             Dispatchers.IO,
             SharedPreferencesVerifiedModelStore(context),
         )

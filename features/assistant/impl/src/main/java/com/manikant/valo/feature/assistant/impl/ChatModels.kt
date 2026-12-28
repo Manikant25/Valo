@@ -75,6 +75,9 @@ internal sealed interface ChatPhase {
     /** Loading the model into memory. */
     data object Preparing : ChatPhase
 
+    /** Loading the model again after its process stopped; the question is asked again. */
+    data object Restarting : ChatPhase
+
     /** A tool is running: "checking your data". */
     data class Checking(val tool: String) : ChatPhase
 
@@ -101,9 +104,14 @@ internal data class ChatUiState(
     val mood: ValoMood
         get() = when {
             resting -> ValoMood.Resting
-            phase is ChatPhase.Preparing || phase is ChatPhase.Checking -> ValoMood.Thinking
+
+            phase is ChatPhase.Preparing || phase is ChatPhase.Restarting || phase is ChatPhase.Checking ->
+                ValoMood.Thinking
+
             phase is ChatPhase.Answering -> ValoMood.Speaking
+
             input.isNotBlank() -> ValoMood.Listening
+
             else -> ValoMood.Idle
         }
 
