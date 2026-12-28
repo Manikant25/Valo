@@ -316,6 +316,8 @@ def assistant_metrics(rows: list[dict]) -> dict:
         "first_word_p90_ms": scoring.percentile([r["first_word_ms"] for r in answered if r.get("first_word_ms")], 0.9),
         "unfinished_answers": sum(bool(r.get("unfinished")) for r in answered),
         "robotic_answers": sum(bool(r.get("robotic")) for r in answered),
+        "unneeded_caveats": sum(bool(r.get("unneeded_caveat")) for r in answered),
+        "stiff_answers": sum(bool(r.get("stiff")) for r in answered),
         "formatted_answers": scoring.rate(sum(bool((r.get("formats") or {}).get("used")) for r in answered),
                                           len(answered)),
         "broken_format_answers": sum(bool((r.get("formats") or {}).get("broken")) for r in answered),

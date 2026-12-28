@@ -70,3 +70,21 @@ def test_shape_of_an_answered_reply():
     assert row["answer_words"] == 3
     assert row["formats"]["used"] == ["bold"]
     assert row["robotic"] == [] and not row["unfinished"]
+
+
+def test_a_caveat_on_a_plain_figure_question_is_unneeded():
+    asked = {"outcome": "answered", "turns": [],
+             "answer": "You spent a total of ₹4,120 in March, but I cannot tell you more about that specific spending."}
+    row = shape.shape(asked, "how much did I spend in March")
+    assert row["unneeded_caveat"] == ["cannot tell you more", "i cannot tell"]
+    assert row["stiff"] == ["a total of", "cannot"]
+    assert shape.shape({**asked, "answer": "You spent ₹4,120 in March."}, "how much did I spend in March")[
+        "unneeded_caveat"] == []
+
+
+def test_a_caveat_is_fair_when_the_question_asked_for_more():
+    asked = {"outcome": "answered", "turns": [],
+             "answer": "You spent ₹4,120 this month. I can't work out a weekly average yet."}
+    assert shape.shape(asked, "what is my average weekly spend")["unneeded_caveat"] == []
+    assert shape.shape(asked, "how much did I spend this month")["unneeded_caveat"] == ["can't work out"]
+    assert shape.asks_more("how much did I save") and not shape.asks_more("how much did I spend this quarter")

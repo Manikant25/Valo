@@ -123,7 +123,7 @@ def score_answer(question: dict, asked: dict, ids: dict[str, str]) -> dict:
         "model_turns": len(asked.get("turns") or []),
         "answer": asked.get("answer"),
         "raw_keys": raw_keys(asked.get("answer")) if answered else [],
-        **answer_shape.shape(asked),
+        **answer_shape.shape(asked, question["question"]),
     }
 
 
