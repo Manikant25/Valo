@@ -66,17 +66,14 @@ data class QuestionPeriod(
      */
     private fun withoutPeriodWords(call: ToolCall): ToolCall {
         val filter = call.args["filter"] as? JsonObject ?: return call
-        val words = periods.map { squash(it.phrase) }.toSet()
+        val words = periods.map { squash(it.phrase) }
+
+        // "christmas" for "christmas day" too: any value inside the period's words.
+        fun periodWord(value: String) = squash(value).let { v -> v.isNotEmpty() && words.any { v in it } }
         val kept = filter.mapValues { (_, values) ->
             (values as? JsonArray)?.let { list ->
-                JsonArray(
-                    list.filterNot {
-                        squash((it as? JsonPrimitive)?.content.orEmpty()) in
-                            words
-                    },
-                )
-            }
-                ?: values
+                JsonArray(list.filterNot { periodWord((it as? JsonPrimitive)?.content.orEmpty()) })
+            } ?: values
         }.filterValues { it !is JsonArray || it.isNotEmpty() }
         return when {
             kept == filter -> call

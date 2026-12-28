@@ -45,7 +45,7 @@ data class QuestionIntent(
     /** [call] as the `query_money` call the question needs; unchanged when it has no intent or isn't a spend call. */
     @Suppress("CyclomaticComplexMethod") // One argument per line: the question's value, else the model's.
     fun apply(call: ToolCall, periodNamed: Boolean): ToolCall {
-        if (!converts(call.name)) return call
+        if (!converts(call)) return call
         val args = call.args
         val range = if (!periodNamed && defaultRange != null) {
             JsonPrimitive(defaultRange)
@@ -76,8 +76,11 @@ data class QuestionIntent(
     }
 
     /** Whether a call to [tool] becomes `query_money` for this intent. */
-    private fun converts(tool: String): Boolean = when {
-        isEmpty -> howMuch && tool == ToolSchemas.LIST_TRANSACTIONS
+    private fun converts(call: ToolCall): Boolean = converts(call.name, "filter" in call.args)
+
+    private fun converts(tool: String, filtered: Boolean): Boolean = when {
+        // "How much have I sent to Neha" listed with no filter: a total of everything would be worse than the rows.
+        isEmpty -> howMuch && tool == ToolSchemas.LIST_TRANSACTIONS && filtered
 
         tool in CONVERTIBLE -> true
 
@@ -85,6 +88,7 @@ data class QuestionIntent(
         tool == ToolSchemas.GET_UNEXPLAINED_OUTFLOWS -> kind == QueryKind.CASH
 
         tool == ToolSchemas.GET_PENDING_REFUNDS -> kind == QueryKind.REFUND || kind == QueryKind.FAILED
+
         // "average spend per day" isn't what is safe to spend each day.
         tool == ToolSchemas.GET_SAFE_TO_SPEND -> metric == QueryMetric.AVG
 
