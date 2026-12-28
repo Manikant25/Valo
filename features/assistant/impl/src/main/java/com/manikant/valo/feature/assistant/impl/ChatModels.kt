@@ -104,10 +104,14 @@ internal data class ChatUiState(
     val mood: ValoMood
         get() = when {
             resting -> ValoMood.Resting
+
             phase is ChatPhase.Preparing || phase is ChatPhase.Restarting || phase is ChatPhase.Checking ->
                 ValoMood.Thinking
+
             phase is ChatPhase.Answering -> ValoMood.Speaking
+
             input.isNotBlank() -> ValoMood.Listening
+
             else -> ValoMood.Idle
         }
 

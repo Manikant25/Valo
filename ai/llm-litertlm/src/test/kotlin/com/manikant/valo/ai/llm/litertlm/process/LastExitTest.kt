@@ -11,7 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class KilledInitTest {
+class LastExitTest {
 
     private val store = InMemoryBackendStore()
     private val order = listOf(Candidate(Gpu, "model.litertlm"), Candidate(Cpu, "model.litertlm"))

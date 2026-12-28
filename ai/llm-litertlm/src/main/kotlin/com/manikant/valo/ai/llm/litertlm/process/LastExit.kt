@@ -50,13 +50,17 @@ internal fun lastExitOf(reason: Int, status: Int): LastExit = when (reason) {
 
 /** How the last process named [processName] of this app ended; [LastExit.CRASHED] if unknown. */
 internal fun lastExit(context: Context, processName: String): LastExit {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return LastExit.CRASHED
-    val manager = context.getSystemService(ActivityManager::class.java) ?: return LastExit.CRASHED
-    val last = runCatching { manager.getHistoricalProcessExitReasons(context.packageName, 0, MAX_EXITS) }
-        .getOrNull()
-        ?.firstOrNull { it.processName == processName }
-        ?: return LastExit.CRASHED
-    return lastExitOf(last.reason, last.status)
+    val read = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        runCatching {
+            context.getSystemService(ActivityManager::class.java)
+                ?.getHistoricalProcessExitReasons(context.packageName, 0, MAX_EXITS)
+                ?.firstOrNull { it.processName == processName }
+                ?.let { lastExitOf(it.reason, it.status) }
+        }.getOrNull()
+    } else {
+        null
+    }
+    return read ?: LastExit.CRASHED
 }
 
 private const val MAX_EXITS = 16

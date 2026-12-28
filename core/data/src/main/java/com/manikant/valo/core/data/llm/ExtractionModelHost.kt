@@ -34,6 +34,7 @@ import kotlin.time.Duration
  * [retry]), while one killed again and again while in use only pauses the model until those
  * deaths age out, and the next call tries again (#287).
  */
+@Suppress("TooManyFunctions") // One function per thing the shared model's owner does.
 class ExtractionModelHost(
     private val model: ExtractionModel,
     prompts: ExtractionPromptSource,
@@ -130,14 +131,7 @@ class ExtractionModelHost(
                 mutableStatus.value = ModelStatus.Unloaded
                 throw e
             } catch (e: LlmUnavailableException) {
-                if (e.diedLoading) {
-                    fail(LiteReason.LoadFailed(describe(e)))
-                } else {
-                    // Killed again and again while in use, or slow to start: not this phone's fault.
-                    // Not remembered, so the next call tries again (the engine says when it may).
-                    mutableStatus.value = ModelStatus.Unloaded
-                    null
-                }
+                unavailable(e)
             } catch (e: ModelUnavailableException) {
                 fail(e.reason)
             } catch (e: Exception) {
@@ -147,6 +141,18 @@ class ExtractionModelHost(
                 fail(LiteReason.LoadFailed(describe(e)))
             }
         }
+    }
+
+    /**
+     * The model's process can't be started now. When it kept dying while loading, the model can't
+     * start here: lite mode until [retry]. When it was killed again and again while in use, or was
+     * slow to start, that's not this phone's fault: not remembered, so the next call tries again
+     * (the engine says when it may).
+     */
+    private fun unavailable(error: LlmUnavailableException): LoadedExtractionModel? {
+        if (error.diedLoading) return fail(LiteReason.LoadFailed(describe(error)))
+        mutableStatus.value = ModelStatus.Unloaded
+        return null
     }
 
     /**
