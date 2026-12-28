@@ -90,9 +90,14 @@ class ExtractionModelHost(
 
     /**
      * The model was loaded but went away without being unloaded: its process died (killed for
-     * memory, say), idle or in use. The next [engine] or [extractor] call loads it again.
+     * memory, say), idle or in use. The next [engine] or [extractor] call loads it again, or a
+     * caller holding the engine does (the chat's engine loads it itself); either ends this.
      */
-    val modelLost: Boolean get() = lost || loaded?.engine?.isLoaded == false
+    val modelLost: Boolean
+        get() {
+            val engine = loaded?.engine
+            return engine?.isLoaded != true && (lost || engine != null)
+        }
 
     /** The loaded model, loading it if it isn't; `null` in lite mode. Call under [lock]. */
     @Suppress("TooGenericExceptionCaught") // Any load error means lite mode, never a crash.

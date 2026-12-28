@@ -182,6 +182,10 @@ class ExtractionModelHostTest {
         assertTrue(host.modelLost)
         assertNotNull(host.engine())
         assertFalse(host.modelLost)
+
+        model.engine.die()
+        model.engine.load() // the chat's engine loaded it again by itself
+        assertFalse(host.modelLost)
     }
 
     @Test

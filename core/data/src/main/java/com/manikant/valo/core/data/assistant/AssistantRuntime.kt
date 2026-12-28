@@ -204,6 +204,8 @@ internal class OnDeviceAssistantRuntime(
         }
         var lost = false
         engine.ask(request)
+            // The engine loads a model whose process died before the turn began: that's a restart too.
+            .map { if (it == AssistantEvent.PreparingModel && host.modelLost) AssistantEvent.RestartingModel else it }
             .catch { error ->
                 if (error is CancellationException || error is Error) throw error
                 log.failure(error, retried = !mayRetry)
