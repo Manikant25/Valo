@@ -152,7 +152,9 @@ class PromptBuilderTest {
         assertTrue(builder.toolResult(owed, 2, "What do I owe?").contains("in **bold**"))
         assertFalse(builder.toolResult(owed, 2, "What do I owe?").contains("table"))
         val compared = ToolOutcome.Done(ToolCall("compare_periods"), buildJsonObject { put("change", "₹400") })
-        assertTrue(builder.toolResult(compared, 2, "This month vs last?").contains("a table only to compare"))
+        assertTrue(builder.toolResult(compared, 2, "This month vs last?").contains("both totals and the change"))
+        val list = ToolOutcome.Done(ToolCall("list_transactions"), buildJsonObject { put("count", 3) })
+        assertTrue(builder.toolResult(list, 2, "Show my payments").contains("a table only to compare"))
         val rejected = ToolOutcome.Rejected(ToolCall("get_owed"), InvalidCall("get_owed", emptyList()))
         assertFalse(builder.toolResult(rejected, 2, "What do I owe?").contains("Length: "))
     }

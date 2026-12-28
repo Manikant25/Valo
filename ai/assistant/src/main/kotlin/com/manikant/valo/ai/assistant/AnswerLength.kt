@@ -25,6 +25,9 @@ enum class AnswerLength(private val guide: String) {
         "two or three sentences or a short list on what stands out, the key figure in **bold**; a table only " +
             "to compare several items across two or more values",
     ),
+
+    /** Two periods side by side: both totals are what the user compares, so both are said. */
+    COMPARE("one or two sentences with both totals and the change, the change in **bold**"),
     EXPLAIN("two to four sentences on why or what it means, the key figure in **bold**"),
     ;
 
@@ -80,7 +83,7 @@ enum class AnswerLength(private val guide: String) {
             ToolSchemas.GET_SAFE_TO_SPEND to FIGURE,
             ToolSchemas.GET_UPCOMING_DUES to FIGURE,
             ToolSchemas.GET_PENDING_REFUNDS to FIGURE,
-            ToolSchemas.COMPARE_PERIODS to POINTS,
+            ToolSchemas.COMPARE_PERIODS to COMPARE,
             ToolSchemas.LIST_TRANSACTIONS to POINTS,
             ToolSchemas.GET_RECURRING to POINTS,
             ToolSchemas.GET_AVOIDABLE_COSTS to POINTS,

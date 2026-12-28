@@ -20,7 +20,7 @@ class AnswerLengthTest {
     fun `one figure gets a sentence, a breakdown its main points, an explanation a paragraph`() {
         assertEquals(AnswerLength.FIGURE, AnswerLength.of("How much did I spend?", done("get_total_spend")))
         assertEquals(AnswerLength.FIGURE, AnswerLength.of("How much can I spend today?", done("get_safe_to_spend")))
-        assertEquals(AnswerLength.POINTS, AnswerLength.of("This month vs last?", done("compare_periods")))
+        assertEquals(AnswerLength.COMPARE, AnswerLength.of("This month vs last?", done("compare_periods")))
         assertEquals(AnswerLength.POINTS, AnswerLength.of("Show my payments", done("list_transactions")))
         assertEquals(AnswerLength.EXPLAIN, AnswerLength.of("Can I buy a phone?", done("check_affordability")))
         assertEquals(AnswerLength.EXPLAIN, AnswerLength.of("Where did my money go?", done("explain_balance_change")))

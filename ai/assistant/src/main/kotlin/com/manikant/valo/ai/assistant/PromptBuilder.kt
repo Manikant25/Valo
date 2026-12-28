@@ -109,7 +109,9 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
                     },
                 )
                 val length = AnswerLength.of(question, outcome)
-                append(' ').append(length.line(AnswerLength.rows(outcome.json), Caveat.missing(intent, outcome)))
+                append(
+                    ' ',
+                ).append(length.line(AnswerLength.rows(outcome.json), Caveat.missing(intent, outcome, question)))
             }
 
             is ToolOutcome.Rejected -> {
