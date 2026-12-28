@@ -103,19 +103,26 @@ internal class PipelineModelRunner(
     /** The model's answer, which may be none (`Answer(null)`); `null` when the model can't be used. */
     private class Answer(val extraction: LlmExtraction?)
 
-    @Suppress("TooGenericExceptionCaught") // A runtime failure means lite mode, never a crash.
+    /**
+     * A runtime failure means lite mode, never a crash. When the model's process was killed
+     * mid-message, the message is asked once more on a new process (if this may load the model).
+     */
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun ask(waiting: Waiting, fingerprint: String, loadModel: Boolean): Answer? {
-        val extractor = (if (loadModel) model.extractor() else model.loadedExtractor()) ?: return null
-        val started = nanoTime()
-        val fresh = try {
-            Answer(extractor.extract(waiting.request))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            model.failedWhileRunning(e)
-            null
+        repeat(if (loadModel) ATTEMPTS else 1) {
+            val extractor = (if (loadModel) model.extractor() else model.loadedExtractor()) ?: return null
+            val started = nanoTime()
+            try {
+                return Answer(extractor.extract(waiting.request)).also {
+                    record(waiting, fingerprint, it.extraction, started)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (!model.failedWhileRunning(e)) return null
+            }
         }
-        return fresh?.also { record(waiting, fingerprint, it.extraction, started) }
+        return null
     }
 
     private suspend fun record(waiting: Waiting, fingerprint: String, fresh: LlmExtraction?, started: Long) {
@@ -151,5 +158,8 @@ internal class PipelineModelRunner(
 
     private companion object {
         const val NANOS_PER_MILLI = 1_000_000L
+
+        /** Tries per message: one more after the model's process was killed under it (#287). */
+        const val ATTEMPTS = 2
     }
 }
