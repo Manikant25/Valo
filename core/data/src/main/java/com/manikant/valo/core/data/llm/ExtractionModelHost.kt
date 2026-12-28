@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration
 
 /**
@@ -50,6 +51,9 @@ class ExtractionModelHost(
     private var loaded: LoadedExtractionModel? = null
     private var extractor: OnDeviceLlmExtractor? = null
     private var failed: LiteReason? = null
+
+    /** Uses of the model running now ([inUse]). */
+    private val users = AtomicInteger()
 
     /** The model's process died (or the model went away) since it last loaded. */
     @Volatile
@@ -158,10 +162,32 @@ class ExtractionModelHost(
     }
 
     /** Frees the model's memory; the next [extractor] call loads it again. */
+    suspend fun unload() = lock.withLock { unloadLocked() }
+
+    /**
+     * Runs [block], a use of the model (a chat question), so that [unloadIfUnused] leaves the model
+     * alone until it ends.
+     */
+    suspend fun <T> inUse(block: suspend () -> T): T {
+        users.incrementAndGet()
+        try {
+            return block()
+        } finally {
+            users.decrementAndGet()
+        }
+    }
+
+    /**
+     * Frees the model unless something is using it ([inUse]) right now: extraction's queue is done,
+     * but a chat question may be running on the same model, and freeing it would break that
+     * question's turn and load the model again for it (#287).
+     */
+    suspend fun unloadIfUnused() = lock.withLock { if (users.get() == 0) unloadLocked() }
+
     @Suppress("TooGenericExceptionCaught") // Unloading is best effort.
-    suspend fun unload() = lock.withLock {
+    private suspend fun unloadLocked() {
         lost = false
-        val current = loaded ?: return@withLock
+        val current = loaded ?: return
         extractor?.let { withContext(ioDispatcher) { it.close() } }
         extractor = null
         loaded = null

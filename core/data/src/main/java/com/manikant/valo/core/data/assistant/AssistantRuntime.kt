@@ -177,7 +177,8 @@ internal class OnDeviceAssistantRuntime(
         }
         asking.incrementAndGet()
         try {
-            answer(request, mayRetry = true)
+            // Extraction finishing meanwhile leaves the model to this question.
+            host.inUse { answer(request, mayRetry = true) }
         } finally {
             asking.decrementAndGet()
         }

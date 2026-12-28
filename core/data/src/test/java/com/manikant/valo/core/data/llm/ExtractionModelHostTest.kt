@@ -2,7 +2,10 @@ package com.manikant.valo.core.data.llm
 
 import com.manikant.valo.ai.llm.remote.LlmProcessDiedException
 import com.manikant.valo.ai.llm.remote.LlmUnavailableException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -189,5 +192,24 @@ class ExtractionModelHostTest {
         assertFalse(host.failedWhileRunning(IllegalStateException("GPU lost")))
 
         assertTrue(host.status.value.isLite)
+    }
+
+    @Test
+    fun `extraction's end leaves the model to a chat question that is using it`() = runTest {
+        val model = FakeExtractionModel()
+        val host = host(model)
+        assertNotNull(host.engine())
+        val answered = CompletableDeferred<Unit>()
+        val question = async { host.inUse { answered.await() } }
+        runCurrent()
+
+        host.unloadIfUnused()
+        assertNotNull(host.loadedEngine)
+
+        answered.complete(Unit)
+        question.await()
+        host.unloadIfUnused()
+        assertNull(host.loadedEngine)
+        assertEquals(1, model.engine.unloads)
     }
 }
