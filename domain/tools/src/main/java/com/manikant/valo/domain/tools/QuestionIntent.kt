@@ -146,8 +146,7 @@ class QuestionIntentParser(private val homeCurrency: String) {
 
     @Suppress("CyclomaticComplexMethod", "LongMethod") // One rule per kind of words, read in order.
     fun parse(question: String, terms: QuestionTerms = QuestionTerms.NONE): QuestionIntent {
-        val q = " " + question.lowercase().replace('’', '\'').replace(Regex("""[^a-z0-9%₹' ]+"""), " ")
-            .replace(Regex("""\s+"""), " ") + " "
+        val q = normalize(question)
         val words = mutableListOf<String>()
         fun has(regex: Regex) = regex.find(q)?.also { words += it.value.trim() } != null
 
@@ -343,12 +342,17 @@ class QuestionIntentParser(private val homeCurrency: String) {
         ).takeIf { it.isNotEmpty() }
     }
 
+    /** [question] in lower case, words only, with a space at each end: " how much over 5000 ". */
+    private fun normalize(question: String): String {
+        val words = question.lowercase().replace('’', '\'').replace(DIGIT_COMMA, "").replace(NOT_WORD, " ")
+        return " " + words.replace(SPACES, " ").trim() + " "
+    }
+
     /** "5,000" or "10k" as whole units. */
     private fun amount(digits: String, scale: String): Long? {
         val n = digits.replace(",", "").toLongOrNull() ?: return null
         return when (scale) {
             "k" -> n * THOUSAND
-            "lakh", "l" -> n * LAKH
             else -> n
         }
     }
@@ -356,12 +360,13 @@ class QuestionIntentParser(private val homeCurrency: String) {
     private companion object {
         const val THIS_YEAR = "this_year"
         const val THOUSAND = 1_000L
-        const val LAKH = 100_000L
         const val LOOKUP_ROWS = 5
 
         val NUMBERS = mapOf("one" to 1, "two" to 2, "three" to 3, "four" to 4, "five" to 5, "ten" to 10)
 
-        private const val AMT = """₹? ?(\d[\d,]*)\s?(k|lakh|l)?\b(?: rupees| rs)?"""
+        // An amount as typed, in any currency: "5000", "5,000", "10k". Region words for large amounts
+        // belong to the packs.
+        private const val AMT = """(\d+)\s?(k)?\b"""
 
         val AVERAGE = Regex(""" (average|avg|mean|on average|weekwise|week wise|monthwise|month wise|daily average) """)
         val PER_TXN =
@@ -422,9 +427,12 @@ class QuestionIntentParser(private val homeCurrency: String) {
             )
         val CASH = Regex(""" (cash withdraw\w*|withdr[ae]w\w* cash|withdraw\w*|atm) """)
         val REFUND = Regex(""" (refunds|refunded|money back) """)
-        val FAILED = Regex(""" (failed|declined|bounced) (payments?|transactions?|debits?|upi) """)
+        val FAILED = Regex(""" (failed|declined|bounced) (payments?|transactions?|debits?) """)
         val OWN_TRANSFER =
             Regex(""" (between my own accounts|my own accounts|own account|self transfer|moved between) """)
+        val DIGIT_COMMA = Regex("""(?<=\d),(?=\d)""")
+        val NOT_WORD = Regex("""[^a-z0-9%' ]+""")
+        val SPACES = Regex("""\s+""")
         val VERSUS = Regex(""" (vs|versus|compared to|compared with|or) """)
         val HOW_MUCH = Regex(""" (how much|total|in total|sum of) """)
         val SHOW = Regex(""" (show|list|which|what were|what did i buy) """)

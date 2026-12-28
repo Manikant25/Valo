@@ -113,7 +113,8 @@ class QuestionIntentTest {
     @Test
     fun `a how-much question listed by the model becomes a total only when the list has a filter`() {
         val intent = intent("how much have i sent to neha this year")
-        val bare = ToolCall(ToolSchemas.LIST_TRANSACTIONS, Json.parseToJsonElement("""{"range": "this_year"}""").jsonObject)
+        val bare =
+            ToolCall(ToolSchemas.LIST_TRANSACTIONS, Json.parseToJsonElement("""{"range": "this_year"}""").jsonObject)
         assertEquals(bare, intent.apply(bare, periodNamed = true))
         val filtered = ToolCall(
             ToolSchemas.LIST_TRANSACTIONS,
