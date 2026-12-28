@@ -88,3 +88,4 @@ def test_a_caveat_is_fair_when_the_question_asked_for_more():
     assert shape.shape(asked, "what is my average weekly spend")["unneeded_caveat"] == []
     assert shape.shape(asked, "how much did I spend this month")["unneeded_caveat"] == ["can't work out"]
     assert shape.asks_more("how much did I save") and not shape.asks_more("how much did I spend this quarter")
+    assert shape.asks_more("food but not the hostel mess") and shape.asks_more("how much money do i have right now")

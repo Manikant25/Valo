@@ -30,7 +30,7 @@ object Caveat {
         val currency = IN_CURRENCY.find(asked)?.groupValues?.get(1)
         return when {
             BALANCE.containsMatchIn(asked) && BALANCE_KEYS.none { it in result } ->
-                "how much your accounts hold right now"
+                "your accounts' balances"
 
             outcome.call.name == ToolSchemas.QUERY_MONEY -> null
 

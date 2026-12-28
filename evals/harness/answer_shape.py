@@ -169,7 +169,8 @@ _ASKS_MORE = re.compile(
     r"\b(average|avg|median|mean|per (day|week|month)|daily|weekly|monthly|split|break ?down|by (category|card|"
     r"account|merchant|month|week)|each|which|top|most|least|biggest|largest|smallest|share|percent|%|rate|"
     r"save|saved|savings|income|earn|compare|vs|versus|than|why|how come|excluding|except|apart from|without|"
-    r"how many|count|convert|in (usd|eur|euros?|dollars?))\b")
+    r"how many|count|convert|in (usd|eur|euros?|dollars?)|but not|other than|right now|have right|balance|"
+    r"limit|net ?worth)\b")
 
 
 def caveats(answer: str | None) -> list[str]:
