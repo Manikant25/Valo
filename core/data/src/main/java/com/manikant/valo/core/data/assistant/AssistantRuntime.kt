@@ -11,6 +11,7 @@ import com.manikant.valo.ai.assistant.SnapshotContextSource
 import com.manikant.valo.ai.assistant.TermSource
 import com.manikant.valo.ai.assistant.ToolLedgerSource
 import com.manikant.valo.ai.llm.LlmEngine
+import com.manikant.valo.ai.llm.remote.LlmProcessDiedException
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.LiteReason
@@ -107,6 +108,8 @@ internal class OnDeviceAssistantRuntime(
     private val safety: SafetySource = SafetySource.CORE,
     /** The goals set up in Plan, which `get_goal_status` and the money snapshot read. */
     private val goals: GoalSource = GoalSource.NONE,
+    /** Where a failed question's cause goes: logcat on the phone. */
+    private val log: ChatFailureLog = ChatFailureLog.NONE,
     /** The active packs, for the region's financial year; null reads it as the calendar year. */
     private val regions: RegionPackSource? = null,
 ) : AssistantRuntime {
@@ -160,14 +163,28 @@ internal class OnDeviceAssistantRuntime(
             emit(AssistantEvent.Failed(FailureReason.MODEL_UNAVAILABLE, emptyList()))
             return@flow
         }
-        emitAll(
-            engine.ask(request).catch { error ->
-                if (error is CancellationException || error is Error) throw error
-                host.failedWhileRunning(error)
-                emit(AssistantEvent.Failed(FailureReason.MODEL_ERROR, emptyList()))
-            },
-        )
+        emitAll(answer(engine, request, retry = true))
     }
+
+    /**
+     * [request] on [engine]. The model's process can be stopped by Android while it answers (low
+     * memory on the phone): the question is then asked once more on a new process, after taking
+     * back what was shown, instead of ending in "something went wrong". Any other runtime failure
+     * ends the question as before. Every failure is logged with its kind, never with the user's words.
+     */
+    private fun answer(engine: LocalModelEngine, request: AssistantRequest, retry: Boolean): Flow<AssistantEvent> =
+        engine.ask(request).catch { error ->
+            if (error is CancellationException || error is Error) throw error
+            log.failure(error, retried = !retry)
+            host.failedWhileRunning(error)
+            val again = if (retry && error is LlmProcessDiedException) engine() else null
+            if (again == null) {
+                emit(AssistantEvent.Failed(FailureReason.MODEL_ERROR, emptyList()))
+            } else {
+                emit(AssistantEvent.AnswerRetracted)
+                emitAll(answer(again, request, retry = false))
+            }
+        }
 
     override suspend fun onBackground() {
         lock.withLock {
