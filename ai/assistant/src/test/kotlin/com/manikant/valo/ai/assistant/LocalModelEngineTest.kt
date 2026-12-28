@@ -357,6 +357,47 @@ class LocalModelEngineTest {
     }
 
     @Test
+    fun `a question Valo can't answer yet gets a kind fixed answer, without the model`() = runTest {
+        val llm = ScriptedLlm()
+        val events = engine(llm).events("how much of my food budget is left this month")
+
+        val answer = (events.last() as AssistantEvent.Answered).answer
+        assertTrue(answer.text.startsWith("I can't keep track of budgets yet"))
+        assertTrue(answer.toolRuns.isEmpty())
+        assertTrue(llm.prompts.isEmpty())
+    }
+
+    @Test
+    fun `an average question gets the average, never the total under its name`() = runTest {
+        // ₹2,500 over 1–19 December is ₹921.05 a week.
+        val llm = ScriptedLlm(
+            spendCall,
+            "You spent ₹2,500 this month.",
+            "On average you spent ₹921.05 per week this month.",
+        )
+        val events = engine(llm).events("what is my average spend per week this month")
+
+        val run = events.filterIsInstance<AssistantEvent.ToolFinished>().single().outcome
+        assertEquals("query_money", run.call.name)
+        assertTrue(llm.prompts[2].startsWith("Your answer leaves out average per week"))
+        assertEquals(
+            "On average you spent ₹921.05 per week this month.",
+            (events.last() as AssistantEvent.Answered).answer.text,
+        )
+    }
+
+    @Test
+    fun `when the figure is still left out, the answer says it plainly`() = runTest {
+        val llm = ScriptedLlm(spendCall, "You spent ₹2,500 this month.", "You spent ₹2,500 this month.")
+        val events = engine(llm).events("what is my average spend per week this month")
+
+        assertEquals(
+            "Here's what I found for 1 Dec – 19 Dec: average per week ₹921.05.",
+            (events.last() as AssistantEvent.Answered).answer.text,
+        )
+    }
+
+    @Test
     fun `invalid arguments go back to the model once`() = runTest {
         // A question with no period: one with a period would have its range set from the words (#270).
         val llm = ScriptedLlm(badCall, spendCall, "₹2,500.")
@@ -588,5 +629,18 @@ class LocalModelEngineTest {
             const val HANG = "<hang>"
             const val CHUNK = 6
         }
+    }
+
+    @Test
+    fun `a decline says I, never the tool`() {
+        assertEquals(
+            "I couldn't find any refunds this year.",
+            inFirstPerson("The tool could not find any refunds this year."),
+        )
+        assertEquals(
+            "Sorry, I couldn't find that payment.",
+            inFirstPerson("Sorry, the search didn't find that payment."),
+        )
+        assertEquals("You spent ₹500.", inFirstPerson("You spent ₹500."))
     }
 }

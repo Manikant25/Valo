@@ -105,6 +105,10 @@ def ran_ranges(runs: list[dict], ranges: dict) -> list[tuple[str, str]]:
 def variant_matches(variant: dict, found: list, used: list[tuple[str, str]]) -> bool:
     if not all(has_value(found, v, variant["unit"], variant["tolerance"]) for v in variant["values"]):
         return False
+    if len(variant["periods"]) > 2:
+        # A breakdown (every month of a trend) comes from one grouped call over the whole range: its
+        # months aren't each a call, and every month's figure is already required above.
+        return True
     for period, wire in zip(variant["periods"], variant["named_ranges"]):
         # A figure a tool can give must come from a call for its period, not a lucky match.
         if wire and (period["start"], period["end"]) not in used:

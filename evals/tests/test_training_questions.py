@@ -56,7 +56,7 @@ def test_every_target_is_a_valid_call(personas, generated):
 
 def test_every_tool_is_covered(generated):
     tools = Counter(q["expected"]["tool"] for q in generated if q["expected"])
-    assert set(tools) == {t["name"] for t in load_tools()["tools"]}
+    assert set(tools) == {t["name"] for t in load_tools()["tools"] if not t.get("hidden")}
 
 
 def test_no_template_is_left_with_a_slot(generated):

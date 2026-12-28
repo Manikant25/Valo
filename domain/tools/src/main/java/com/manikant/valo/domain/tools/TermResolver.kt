@@ -67,13 +67,7 @@ class TermResolver(terms: List<FilterTerm>) {
             val text = words.subList(range.first, range.last + 1).joinToString(" ") { it.text }
             found += range.first to merchantTerm(text, merchantName(text, false) ?: text)
         }
-        words.forEachIndexed { index, word ->
-            val single = word.text.takeIf { !taken[index] && it.first().isUpperCase() && word.lower !in phraseWords }
-            single?.let { merchantName(it, true) }?.let { name ->
-                taken[index] = true
-                found += index to merchantTerm(word.text, name)
-            }
-        }
+        found += singleNames(words, taken, merchantName)
         var except = false
         for ((phrase, concept) in phrases) {
             var start = 0
@@ -91,6 +85,25 @@ class TermResolver(terms: List<FilterTerm>) {
         }
         val terms = found.sortedBy { it.first }.map { it.second }.distinctBy { it.concept }
         return QuestionTerms(question, terms, except)
+    }
+
+    /**
+     * One-word merchant names: a capitalised word, or one after "with", "at", "on"… ("a ride with
+     * rideroo"), that no phrase uses and [merchantName] finds exactly. Marked in [taken].
+     */
+    private fun singleNames(
+        words: List<Word>,
+        taken: BooleanArray,
+        merchantName: (text: String, exact: Boolean) -> String?,
+    ): List<Pair<Int, ResolvedTerm>> = words.mapIndexedNotNull { index, word ->
+        val named = word.text.first().isUpperCase() || words.getOrNull(index - 1)?.lower in BEFORE_A_NAME
+        val name = word.text.takeIf {
+            !taken[index] && named && word.lower !in phraseWords
+        }?.let { merchantName(it, true) }
+        name?.let {
+            taken[index] = true
+            index to merchantTerm(word.text, it)
+        }
     }
 
     /** The runs of words that name a merchant, longest names first, marked in [taken]. */
@@ -139,6 +152,9 @@ class TermResolver(terms: List<FilterTerm>) {
          */
         const val MERCHANT_WORDS = 2
         const val MAX_NAME_WORDS = 4
+
+        /** Words a merchant's name follows when typed in lower case. */
+        val BEFORE_A_NAME = setOf("with", "at", "on", "from", "to", "via", "through", "vs", "versus", "or", "and")
 
         /** A merchant term's concept: the prefix and the merchant's name. */
         const val MERCHANT_CONCEPT = "merchant:"
@@ -249,7 +265,7 @@ data class QuestionTerms(
     private fun named(value: String): Boolean {
         val text = (earlier + question).joinToString(" ").lowercase()
         val words = (value + " " + Categories.name(value)).lowercase().split(NOT_LETTERS)
-        return words.any { it.length >= MIN_WORD && it in text }
+        return words.any { it.length >= MIN_WORD && it !in STOP_WORDS && it.any(Char::isLetter) && it in text }
     }
 
     private fun MutableMap<String, JsonElement>.setOrRemove(key: String, values: List<String>) {
@@ -262,6 +278,9 @@ data class QuestionTerms(
 
         private val NOT_LETTERS = Regex("[^\\p{L}\\p{N}]+")
         private const val MIN_WORD = 3
+
+        /** Words of category names that say nothing about the category ("EMI and loans"). */
+        private val STOP_WORDS = setOf("and", "the", "for", "with", "from", "other", "out")
 
         /** Lower case, letters and digits only: "Dining out" and "dining_out" both give "diningout". */
         private fun squash(text: String): String = text.lowercase().filter { it.isLetterOrDigit() }

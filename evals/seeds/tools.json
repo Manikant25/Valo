@@ -53,6 +53,55 @@
       "debit_card",
       "stored_value",
       "cash"
+    ],
+    "direction": [
+      "out",
+      "in",
+      "both"
+    ],
+    "metric": [
+      "sum",
+      "count",
+      "avg",
+      "median",
+      "min",
+      "max",
+      "share"
+    ],
+    "per": [
+      "day",
+      "week",
+      "month"
+    ],
+    "query_group": [
+      "category",
+      "merchant",
+      "instrument",
+      "channel",
+      "currency",
+      "month",
+      "week",
+      "weekday",
+      "term"
+    ],
+    "kind": [
+      "income",
+      "interest",
+      "refund",
+      "failed",
+      "fee",
+      "transfer",
+      "cash",
+      "emi"
+    ],
+    "sort": [
+      "largest",
+      "smallest",
+      "latest"
+    ],
+    "vs": [
+      "usual",
+      "previous"
     ]
   },
   "types": {
@@ -239,6 +288,75 @@
           "type": "enum",
           "enum": "range",
           "required": true
+        }
+      }
+    },
+    {
+      "name": "query_money",
+      "returns": "The figure asked for, with the period, filters and metric used; rows or groups when asked",
+      "hint": "averages, biggest, counts, money in, savings, excluding",
+      "hidden": true,
+      "args": {
+        "range": {
+          "type": "enum",
+          "enum": "range",
+          "required": true
+        },
+        "metric": {
+          "type": "enum",
+          "enum": "metric"
+        },
+        "per": {
+          "type": "enum",
+          "enum": "per"
+        },
+        "direction": {
+          "type": "enum",
+          "enum": "direction"
+        },
+        "filter": {
+          "type": "filter"
+        },
+        "exclude": {
+          "type": "filter"
+        },
+        "group_by": {
+          "type": "enum",
+          "enum": "query_group",
+          "hidden": true
+        },
+        "amount_min": {
+          "type": "integer",
+          "minimum": 0,
+          "unit": "whole units of the currency, as the user said them; Kotlin converts to minor units",
+          "hidden": true
+        },
+        "amount_max": {
+          "type": "integer",
+          "minimum": 0,
+          "unit": "whole units of the currency, as the user said them; Kotlin converts to minor units",
+          "hidden": true
+        },
+        "kind": {
+          "type": "enum",
+          "enum": "kind",
+          "hidden": true
+        },
+        "sort": {
+          "type": "enum",
+          "enum": "sort",
+          "hidden": true
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "hidden": true
+        },
+        "vs": {
+          "type": "enum",
+          "enum": "vs",
+          "hidden": true
         }
       }
     },

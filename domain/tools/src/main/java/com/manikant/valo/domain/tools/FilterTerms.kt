@@ -51,7 +51,16 @@ object CoreTerms {
             ),
             FilterTerm(
                 "food_delivery",
-                listOf("food delivery", "food deliveries", "takeaway", "takeaways", "takeout", "ordering in"),
+                listOf(
+                    "food delivery",
+                    "food deliveries",
+                    "food order",
+                    "food orders",
+                    "takeaway",
+                    "takeaways",
+                    "takeout",
+                    "ordering in",
+                ),
                 listOf(FOOD_DELIVERY),
             ),
             FilterTerm("groceries", listOf("grocery", "groceries", "supermarket"), listOf(GROCERIES)),
@@ -85,7 +94,10 @@ object CoreTerms {
             FilterTerm("card_bill", listOf("card bill", "card bills", "credit card bill", "credit card bills")),
             FilterTerm(
                 FilterTerm.EXCEPT,
-                listOf("except", "excluding", "without", "apart from", "other than", "not counting", "besides"),
+                listOf(
+                    "except", "excluding", "without", "apart from", "other than", "not counting", "besides", "minus",
+                    "but not",
+                ),
             ),
         )
     }

@@ -3,6 +3,7 @@ package com.manikant.valo.ai.assistant
 import com.manikant.valo.domain.tools.CoreTerms
 import com.manikant.valo.domain.tools.FilterTerm
 import com.manikant.valo.domain.tools.MoneySnapshot
+import com.manikant.valo.domain.tools.QuestionTerms
 import com.manikant.valo.domain.tools.TermResolver
 import com.manikant.valo.domain.tools.ToolLedger
 import kotlinx.coroutines.sync.Mutex
@@ -34,6 +35,9 @@ class SnapshotContextSource(
         examples = examples.select(question, EXAMPLES_PER_QUESTION),
         notes = NoteRetrieval.relevant(question, notes.notes()),
     )
+
+    override suspend fun termsFor(question: String, ledger: ToolLedger): QuestionTerms =
+        resolver().resolve(question, ledger)
 
     /** The resolver over the current terms, made again when they change (packs switched). */
     private suspend fun resolver(): TermResolver {

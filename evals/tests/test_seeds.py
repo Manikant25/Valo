@@ -16,7 +16,9 @@ TOOL_NAMES_FROM_SPEC = {
 
 def test_tool_schema_matches_the_spec():
     schema = load_tools()
-    assert {t["name"] for t in schema["tools"]} == TOOL_NAMES_FROM_SPEC
+    # query_money (#270) is called by Kotlin from the question's words, never picked by the model.
+    assert {t["name"] for t in schema["tools"] if not t.get("hidden")} == TOOL_NAMES_FROM_SPEC
+    assert {t["name"] for t in schema["tools"] if t.get("hidden")} == {"query_money"}
     assert len(schema["enums"]["range"]) == 11
     assert len(schema["enums"]["category"]) == 18
 

@@ -66,17 +66,14 @@ data class QuestionPeriod(
      */
     private fun withoutPeriodWords(call: ToolCall): ToolCall {
         val filter = call.args["filter"] as? JsonObject ?: return call
-        val words = periods.map { squash(it.phrase) }.toSet()
+        val words = periods.map { squash(it.phrase) }
+
+        // "christmas" for "christmas day" too: any value inside the period's words.
+        fun periodWord(value: String) = squash(value).let { v -> v.isNotEmpty() && words.any { v in it } }
         val kept = filter.mapValues { (_, values) ->
             (values as? JsonArray)?.let { list ->
-                JsonArray(
-                    list.filterNot {
-                        squash((it as? JsonPrimitive)?.content.orEmpty()) in
-                            words
-                    },
-                )
-            }
-                ?: values
+                JsonArray(list.filterNot { periodWord((it as? JsonPrimitive)?.content.orEmpty()) })
+            } ?: values
         }.filterValues { it !is JsonArray || it.isNotEmpty() }
         return when {
             kept == filter -> call
@@ -132,6 +129,7 @@ data class QuestionPeriod(
             ToolSchemas.EXPLAIN_BALANCE_CHANGE,
             ToolSchemas.GET_AVOIDABLE_COSTS,
             ToolSchemas.GET_UNEXPLAINED_OUTFLOWS,
+            ToolSchemas.QUERY_MONEY,
         )
 
         private fun squash(text: String): String = text.lowercase().filter { it.isLetterOrDigit() }
@@ -439,8 +437,16 @@ class PeriodParser(private val today: LocalDate, private val financialYearStart:
     /** Whether two days or months are joined by [separator]: "and" only after "between". */
     private fun joined(phrase: String, separator: String): Boolean = separator != "and" || phrase.startsWith("between")
 
-    private fun followUp(text: String): Boolean =
-        FOLLOW_UP.containsMatchIn(text) || WORD.findAll(text).count() <= FOLLOW_UP_WORDS
+    private fun followUp(text: String): Boolean = isFollowUp(text)
+
+    /**
+     * Whether [question] reads as a follow-up to the one before: it starts "and", "what about",
+     * "only", "same"…, points back ("that", "those", "it"), or is five words or fewer.
+     */
+    fun isFollowUp(question: String): Boolean {
+        val text = normalize(question)
+        return FOLLOW_UP.containsMatchIn(text) || WORD.findAll(text).count() <= FOLLOW_UP_WORDS
+    }
 
     private data class Found(val range: IntRange, val period: AskedPeriod)
 

@@ -19,7 +19,8 @@ class FewShotBankTest {
         assertTrue("${bank.size} examples", bank.size >= MIN_CORE)
         val replies = bank.map { ToolCallParser.parse(it.reply) }
         val tools = replies.filterIsInstance<ParsedReply.Call>().map { it.call.name }.toSet()
-        assertEquals(ToolSchemas.tools.map { it.name }.toSet(), tools)
+        // The model never picks a Kotlin-only tool, so no example teaches one.
+        assertEquals(ToolSchemas.tools.filterNot { it.hidden }.map { it.name }.toSet(), tools)
         assertTrue(replies.any { it is ParsedReply.Answer })
     }
 

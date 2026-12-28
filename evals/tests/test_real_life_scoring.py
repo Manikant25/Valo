@@ -168,3 +168,12 @@ def test_outcomes_are_plain_names():
 def test_tally_rates():
     t = S.tally([{"outcome": S.RIGHT}, {"outcome": S.SILENT}, {"outcome": S.SILENT}, {"outcome": S.ERROR}])
     assert (t["n"], t["right"], t["silent_wrong"], t["silent_wrong_rate"], t["honest_decline"]) == (4, 1, 2, 0.5, 0)
+
+
+def test_a_month_by_month_breakdown_needs_every_month_but_not_a_call_per_month():
+    months = [("2026-10-01", "2026-10-31"), ("2026-11-01", "2026-11-30"), ("2026-12-01", "2026-12-26")]
+    trend = item(variants=[money("each month", [100000, 200000, 300000], months, [None, None, "this_month"])],
+                 asked="trend")
+    grouped = ("query_money", {"range": "last_90_days", "group_by": "month"})
+    assert S.classify(trend, asked("Oct ₹1,000, Nov ₹2,000, Dec ₹3,000.", grouped))["outcome"] == S.RIGHT
+    assert S.classify(trend, asked("Oct ₹1,000 and Dec ₹3,000.", grouped))["outcome"] == S.SILENT

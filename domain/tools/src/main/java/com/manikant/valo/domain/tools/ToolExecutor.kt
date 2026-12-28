@@ -42,6 +42,8 @@ class ToolExecutor(
     private val terms: QuestionTerms = QuestionTerms.NONE,
     /** The periods the question asked for, which set the range of a call that looks back (#270). */
     private val period: QuestionPeriod = QuestionPeriod.NONE,
+    /** What the question asks for besides period and terms, which may make a spend call a `query_money` one. */
+    private val intent: QuestionIntent = QuestionIntent.NONE,
 ) {
 
     private val validator = ToolArgsValidator(
@@ -55,6 +57,7 @@ class ToolExecutor(
     private val findings = FindingTools(ledger, scope, text)
     private val list = ListTool(ledger, scope, text)
     private val balanceChange = BalanceChangeTool(ledger, scope, text)
+    private val queries = QueryTool(ledger, scope, text, terms)
 
     private val normalizer = ToolCallNormalizer(ledger.snapshot.instruments.map { it.id }.toSet())
 
@@ -70,7 +73,8 @@ class ToolExecutor(
      */
     fun execute(call: ToolCall): ToolOutcome {
         val normalized = normalizer.normalize(call)
-        val fixed = period.apply(terms.apply(normalized))
+        // The period again after the intent: a call it made from a tool without a range takes the question's.
+        val fixed = period.apply(intent.apply(period.apply(terms.apply(normalized)), periodNamed = !period.isEmpty))
         return when (val validation = validator.validate(fixed)) {
             is Validation.Invalid -> ToolOutcome.Rejected(fixed, validation.error)
 
@@ -134,6 +138,7 @@ class ToolExecutor(
         ToolSchemas.GET_PENDING_REFUNDS -> findings.pendingRefunds()
         ToolSchemas.GET_AVOIDABLE_COSTS -> findings.avoidableCosts(call, CostWords.named(terms.question))
         ToolSchemas.GET_UNEXPLAINED_OUTFLOWS -> findings.unexplainedOutflows(call)
+        ToolSchemas.QUERY_MONEY -> queries.query(call)
         else -> error("${call.name} is in ToolSchemas but has no runner")
     }
 
