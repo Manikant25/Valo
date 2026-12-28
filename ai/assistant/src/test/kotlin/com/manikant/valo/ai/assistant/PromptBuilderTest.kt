@@ -142,7 +142,7 @@ class PromptBuilderTest {
     fun `each result tells the model how long this answer should be`() {
         val owed = ToolOutcome.Done(ToolCall("get_owed"), buildJsonObject { put("total_owed", "₹17,559") })
         val figure = builder.toolResult(owed, 2, "What do I owe?")
-        assertTrue(figure.contains("Length: one short sentence, the figure in **bold**"))
+        assertTrue(figure.contains("Length: one short, warm sentence with the figure in **bold**"))
         val why = builder.toolResult(owed, 2, "Why do I owe so much?")
         assertTrue(why.contains("Length: two to four sentences on why"))
         assertTrue(why.contains("no greeting, praise, filler, sign-off or closing line that restates the answer"))
@@ -152,7 +152,9 @@ class PromptBuilderTest {
         assertTrue(builder.toolResult(owed, 2, "What do I owe?").contains("in **bold**"))
         assertFalse(builder.toolResult(owed, 2, "What do I owe?").contains("table"))
         val compared = ToolOutcome.Done(ToolCall("compare_periods"), buildJsonObject { put("change", "₹400") })
-        assertTrue(builder.toolResult(compared, 2, "This month vs last?").contains("a table only to compare"))
+        assertTrue(builder.toolResult(compared, 2, "This month vs last?").contains("both totals and the change"))
+        val list = ToolOutcome.Done(ToolCall("list_transactions"), buildJsonObject { put("count", 3) })
+        assertTrue(builder.toolResult(list, 2, "Show my payments").contains("a table only to compare"))
         val rejected = ToolOutcome.Rejected(ToolCall("get_owed"), InvalidCall("get_owed", emptyList()))
         assertFalse(builder.toolResult(rejected, 2, "What do I owe?").contains("Length: "))
     }
@@ -265,7 +267,7 @@ class PromptBuilderTest {
         }
         val unavailable = builder.toolResult(ToolOutcome.Done(ToolCall("check_affordability"), noPayday), 2)
         val plain = "Answer the question from this result, or call one more tool if you need it."
-        assertTrue(unavailable.contains("\n$plain Length: one short sentence"))
+        assertTrue(unavailable.contains("\n$plain Length: one short, warm sentence"))
 
         val spend = ToolOutcome.Done(ToolCall("get_total_spend"), buildJsonObject { put("total", "₹4,120") })
         assertTrue(builder.toolResult(spend, callsLeft = 2).contains("giving total in words"))

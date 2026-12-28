@@ -153,7 +153,42 @@ def timing(asked: dict) -> dict:
     }
 
 
-def shape(asked: dict) -> dict:
+# A tail that says what the answer can't tell, and stiff wording, on a question that asked for one
+# figure (#274): "…, but I cannot tell you more about that specific spending.", "this result does
+# not give a breakdown". A caveat belongs only where the question asked for something more.
+_CAVEATS = (
+    "cannot tell you more", "can't tell you more", "this result does not", "this result doesn't",
+    "does not give a breakdown", "doesn't give a breakdown", "cannot tell you the rest", "can't tell you the rest",
+    "cannot provide", "i cannot tell", "i can't tell you", "can't work out", "cannot work out",
+    "cannot calculate", "can't calculate", "don't have the", "do not have the",
+)
+_STIFF = ("a total of", "this result", "cannot")
+
+# Words that ask for more than one figure: an average, a split, savings, a comparison, a reason.
+_ASKS_MORE = re.compile(
+    r"\b(average|avg|median|mean|per (day|week|month)|daily|weekly|monthly|split|break ?down|by (category|card|"
+    r"account|merchant|month|week)|each|which|top|most|least|biggest|largest|smallest|share|percent|%|rate|"
+    r"save|saved|savings|income|earn|compare|vs|versus|than|why|how come|excluding|except|apart from|without|"
+    r"how many|count|convert|in (usd|eur|euros?|dollars?)|but not|other than|right now|have right|balance|"
+    r"limit|net ?worth)\b")
+
+
+def caveats(answer: str | None) -> list[str]:
+    text = (answer or "").lower().replace("’", "'")
+    return [c for c in _CAVEATS if c in text]
+
+
+def stiff(answer: str | None) -> list[str]:
+    text = (answer or "").lower()
+    return [w for w in _STIFF if w in text]
+
+
+def asks_more(question: str | None) -> bool:
+    """Whether a question asks for more than one figure, so a caveat may be fair."""
+    return bool(_ASKS_MORE.search((question or "").lower()))
+
+
+def shape(asked: dict, question: str | None = None) -> dict:
     """Every shape field of one `ask` reply, for an eval row."""
     answer = asked.get("answer") if asked.get("outcome") == "answered" else None
     return {
@@ -161,5 +196,8 @@ def shape(asked: dict) -> dict:
         **timing(asked),
         "unfinished": unfinished(answer),
         "robotic": robotic(answer),
+        "stiff": stiff(answer),
+        # A caveat on a question that asked for one figure: the kind the owner wants gone.
+        "unneeded_caveat": caveats(answer) if question is not None and not asks_more(question) else [],
         "formats": formats(answer),
     }

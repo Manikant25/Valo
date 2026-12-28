@@ -128,7 +128,7 @@ def run_item(cli: ToolsCli, item: dict, i: int, n: int) -> dict:
         "outcome_reason": asked.get("reason"), "ask_outcome": asked.get("outcome"),
         "expected": [v["label"] for v in item["expected"]["variants"]][:3] or [item["expected"]["note"]],
         # Length, time to first word, tone and Markdown of the last answer (#274).
-        "shape": answer_shape.shape(asked),
+        "shape": answer_shape.shape(asked, item["turns"][-1]),
     }
     print(f"  [{i}/{n}] {item['id']} {row['outcome']}: {row['why']}", file=sys.stderr)
     return row

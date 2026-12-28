@@ -90,7 +90,12 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
      * A tool's result (or its argument errors) for the model, and what to do next: with the
      * answer's length for this [question] and result ([AnswerLength], #274).
      */
-    fun toolResult(outcome: ToolOutcome, callsLeft: Int, question: String = ""): String = buildString {
+    fun toolResult(
+        outcome: ToolOutcome,
+        callsLeft: Int,
+        question: String = "",
+        intent: QuestionIntent = QuestionIntent.NONE,
+    ): String = buildString {
         when (outcome) {
             is ToolOutcome.Done -> {
                 appendLine("Result of ${outcome.call.name}:")
@@ -103,7 +108,10 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
                         "Answer the question now from the results you have. Don't call another tool."
                     },
                 )
-                append(' ').append(AnswerLength.of(question, outcome).line(AnswerLength.rows(outcome.json)))
+                val length = AnswerLength.of(question, outcome)
+                append(
+                    ' ',
+                ).append(length.line(AnswerLength.rows(outcome.json), Caveat.missing(intent, outcome, question)))
             }
 
             is ToolOutcome.Rejected -> {
