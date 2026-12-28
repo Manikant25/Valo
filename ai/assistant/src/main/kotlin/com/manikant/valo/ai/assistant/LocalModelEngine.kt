@@ -23,6 +23,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -209,6 +210,24 @@ class LocalModelEngine(
         /** Sends [message]; returns the next message for the model, or null when the question is over. */
         private suspend fun turn(message: String): String? {
             val reply = reply(message, constrain = constrained && choosing)
+            return when {
+                // The stream stopped at a number from nowhere: the answer is what came before its sentence.
+                reply.cut != null -> {
+                    // Decoding was stopped, so this session can't take a corrected call: the period
+                    // check may only say plainly what the answer covers.
+                    retriedPeriod = true
+                    checkPeriod(reply.cut, reply.streamed, Grounding.TRIMMED)
+                }
+
+                // Cut off by the token ceiling: the answer streamed so far, back to its last whole sentence.
+                reply.atCeiling && reply.answer != null ->
+                    finish(StreamCheck.wholeSentences(reply.answer), reply.streamed)
+
+                else -> parsedTurn(reply)
+            }
+        }
+
+        private suspend fun parsedTurn(reply: Reply): String? {
             val parsed = ToolCallParser.parse(reply.text)
             if (reply.streamed && parsed !is ParsedReply.Answer) events.emit(AssistantEvent.AnswerRetracted)
             return when (parsed) {
@@ -231,7 +250,7 @@ class LocalModelEngine(
             val outcome = withContext(toolDispatcher) { executor.execute(parsed.call) }
             runs += outcome
             events.emit(AssistantEvent.ToolFinished(outcome))
-            val next = prompts.toolResult(outcome, callsLeft = maxToolCalls - calls)
+            val next = prompts.toolResult(outcome, callsLeft = maxToolCalls - calls, question = question)
             // After a result the model answers in free text (streamed); after an error it picks again.
             choosing = outcome is ToolOutcome.Rejected
             return if (outcome is ToolOutcome.Rejected) {
@@ -246,12 +265,24 @@ class LocalModelEngine(
 
         private suspend fun finish(text: String, streamed: Boolean): String? {
             if (text.isBlank()) return fail(FailureReason.EMPTY_ANSWER)
-            val check = GroundingChecker.check(text, GroundingChecker.sources(question, context, runs))
-            return if (check.grounded) {
-                checkPeriod(text, streamed)
+            val sources = GroundingChecker.sources(question, context, runs)
+            val check = GroundingChecker.check(text, sources)
+            // A number from nowhere after the first sentence: keep the sentences before it (#274).
+            val kept = if (check.grounded) {
+                null
             } else {
-                if (streamed) events.emit(AssistantEvent.AnswerRetracted)
-                ungrounded(check)
+                StreamCheck(sources).inspect(text, complete = true).bad
+                    ?.let { StreamCheck.keepBefore(text, it) }
+            }
+            return when {
+                check.grounded -> checkPeriod(text, streamed)
+
+                kept != null -> checkPeriod(kept, streamed, Grounding.TRIMMED)
+
+                else -> {
+                    if (streamed) events.emit(AssistantEvent.AnswerRetracted)
+                    ungrounded(check)
+                }
             }
         }
 
@@ -261,7 +292,7 @@ class LocalModelEngine(
          * After that, the answer says plainly what it covers, never a figure under the asked period's name.
          * An answer over a range that starts before the first record says so.
          */
-        private suspend fun checkPeriod(text: String, streamed: Boolean): String? {
+        private suspend fun checkPeriod(text: String, streamed: Boolean, grounding: Grounding? = null): String? {
             val verdict = periodCheck.check(context.period, runs, text)
             val retry = verdict != PeriodVerdict.Fine && !retriedPeriod
             retriedPeriod = retriedPeriod || retry
@@ -274,7 +305,7 @@ class LocalModelEngine(
             if (stale) events.emit(AssistantEvent.AnswerRetracted)
             if (corrected) return prompts.periodMismatch(verdict)
             if (!streamed || stale) events.emit(AssistantEvent.AnswerDelta(final))
-            return answered(final, if (retriedUngrounded) Grounding.RETRIED else Grounding.FIRST_TRY)
+            return answered(final, grounding ?: if (retriedUngrounded) Grounding.RETRIED else Grounding.FIRST_TRY)
         }
 
         /** Asks once more with the stray numbers named; after that, the template or a failure. */
@@ -313,47 +344,72 @@ class LocalModelEngine(
          * answer) streams its string as it decodes ([JsonAnswerStream]). Unconstrained text that
          * can no longer be a tool call streams as it is. Anything else, a tool call above all, is
          * read whole.
+         *
+         * An answer streams only as far as its numbers are checked ([StreamCheck], #274): a number
+         * still being written waits, and a number from nowhere stops the stream. After a whole
+         * sentence, decoding stops and the reply is [Reply.cut] to the sentences before; in the
+         * first sentence, decoding goes on unseen, so the session can still take the retry.
          */
         private suspend fun reply(message: String, constrain: Boolean): Reply {
             val text = StringBuilder()
             var stream = Stream.HELD
             var shown = 0
+            var tokens = 0
+            var held = false
+            var cut: String? = null
+            val check = StreamCheck(GroundingChecker.sources(question, context, runs))
             val options = GenerationOptions(
                 maxOutputTokens = MAX_OUTPUT_TOKENS,
                 jsonSchema = if (constrain) ReplySchema.json else null,
             )
-            session.generate(message, options).collect { token ->
+            session.generate(message, options).takeWhile { cut == null }.collect { token ->
                 text.append(token.text)
+                tokens++
                 if (stream == Stream.HELD) stream = streamFor(text, constrain)
-                when (stream) {
-                    Stream.HELD -> Unit
-
-                    Stream.TEXT -> {
-                        val piece = if (shown == 0) text.toString().trimStart() else token.text
-                        shown += piece.length
-                        events.emit(AssistantEvent.AnswerDelta(piece))
-                    }
-
-                    Stream.ANSWER_OBJECT -> {
-                        val value = checkNotNull(JsonAnswerStream.valueSoFar(text))
-                        if (value.length > shown) {
-                            events.emit(AssistantEvent.AnswerDelta(value.substring(shown)))
-                            shown = value.length
-                        }
-                    }
+                val answer = answerSoFar(text, stream)
+                if (answer == null || held) return@collect
+                val seen = check.inspect(answer, complete = false)
+                if (seen.bad != null) {
+                    cut = StreamCheck.keepBefore(answer, seen.bad)
+                    held = true
+                }
+                if (seen.showable > shown) {
+                    events.emit(AssistantEvent.AnswerDelta(answer.substring(shown, seen.showable)))
+                    shown = seen.showable
                 }
             }
-            return Reply(text.toString(), streamed = shown > 0)
-        }
-
-        private fun streamFor(text: CharSequence, constrain: Boolean): Stream = when {
-            JsonAnswerStream.valueSoFar(text) != null -> Stream.ANSWER_OBJECT
-            !constrain && !ToolCallParser.mayBeCall(text.toString()) -> Stream.TEXT
-            else -> Stream.HELD
+            val atCeiling =
+                tokens >= MAX_OUTPUT_TOKENS || EstimatedTokenCounter.count(text.toString()) >= MAX_OUTPUT_TOKENS
+            return Reply(text.toString(), shown > 0, answerSoFar(text, stream), cut, atCeiling)
         }
     }
 
-    private class Reply(val text: String, val streamed: Boolean)
+    /** How a reply streams, from what it shows so far. */
+    private fun streamFor(text: CharSequence, constrain: Boolean): Stream = when {
+        JsonAnswerStream.valueSoFar(text) != null -> Stream.ANSWER_OBJECT
+        !constrain && !ToolCallParser.mayBeCall(text.toString()) -> Stream.TEXT
+        else -> Stream.HELD
+    }
+
+    /** The answer's words so far: the text itself, or an answer object's string; null while held. */
+    private fun answerSoFar(text: CharSequence, stream: Stream): String? = when (stream) {
+        Stream.HELD -> null
+        Stream.TEXT -> text.toString().trimStart()
+        Stream.ANSWER_OBJECT -> JsonAnswerStream.valueSoFar(text)
+    }
+
+    /**
+     * One reply: its [text], whether any of its answer was shown, the [answer] words it streamed,
+     * the [cut] answer when a number from nowhere stopped it, and whether it reached the token
+     * ceiling ([atCeiling]).
+     */
+    private class Reply(
+        val text: String,
+        val streamed: Boolean,
+        val answer: String? = null,
+        val cut: String? = null,
+        val atCeiling: Boolean = false,
+    )
 
     /** How a reply streams, once it shows what it is. */
     private enum class Stream { HELD, TEXT, ANSWER_OBJECT }
@@ -362,7 +418,10 @@ class LocalModelEngine(
         /** PROJECT §8: at most 3 tool calls per question. */
         const val MAX_TOOL_CALLS = 3
 
-        /** An answer is at most about 100 words; this leaves room for scripts that take more tokens per word. */
+        /**
+         * A safety net only (#274): the length guide asks for at most a short paragraph or a small
+         * table, well under this. An answer that reaches it is cut back to its last whole sentence.
+         */
         const val MAX_OUTPUT_TOKENS = 400
     }
 }

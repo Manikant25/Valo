@@ -200,6 +200,44 @@ class LocalModelEngineTest {
     }
 
     @Test
+    fun `a number from nowhere after the first sentence keeps the sentences before it (#274)`() = runTest {
+        val llm = ScriptedLlm(spendCall, "You've spent ₹2,500 this month. That's ₹900 more than usual. Easy does it.")
+        val events = engine(llm).events("How much did I spend?")
+
+        val shown = events.filterIsInstance<AssistantEvent.AnswerDelta>().joinToString("") { it.text }
+        assertFalse("never shows the stray figure", shown.contains("900"))
+        assertTrue(AssistantEvent.AnswerRetracted !in events)
+        val answer = (events.last() as AssistantEvent.Answered).answer
+        assertEquals("You've spent ₹2,500 this month.", answer.text)
+        assertEquals(Grounding.TRIMMED, answer.grounding)
+        // Decoding stopped there: no retry was asked for.
+        assertEquals(2, llm.prompts.size)
+    }
+
+    @Test
+    fun `a number streams only once it is whole`() = runTest {
+        val answer = "You've spent ₹2,500 this month."
+        val events = engine(ScriptedLlm(spendCall, answer)).events("Spent?")
+        var shown = ""
+        events.filterIsInstance<AssistantEvent.AnswerDelta>().forEach { delta ->
+            shown += delta.text
+            assertFalse(
+                "shown half a number: $shown",
+                shown.endsWith("₹2") || shown.endsWith("₹2,") || shown.endsWith("₹2,5"),
+            )
+        }
+        assertEquals(answer, shown)
+    }
+
+    @Test
+    fun `an answer cut off by the token ceiling ends at its last whole sentence`() = runTest {
+        val long = "You've spent ₹2,500 this month. " + "Groceries took most of it and ".repeat(80)
+        val events = engine(ScriptedLlm(spendCall, long)).events("Spent?")
+        val answer = (events.last() as AssistantEvent.Answered).answer
+        assertEquals("You've spent ₹2,500 this month.", answer.text)
+    }
+
+    @Test
     fun `an answer object cut off before its end is retracted and asked again`() = runTest {
         val llm = ScriptedLlm(spendCall, """{"answer": "You've spent ₹2,5""", "You've spent ₹2,500.")
         val events = engine(llm).events("Spent?")

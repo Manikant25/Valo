@@ -15,6 +15,12 @@ enum class Grounding {
     /** The first answer had a number from nowhere; the retry didn't. */
     RETRIED,
 
+    /**
+     * A later sentence had a number from nowhere: the stream stopped there and the answer is the
+     * sentences before it, every number in them grounded (#274).
+     */
+    TRIMMED,
+
     /** Both tries had numbers from nowhere, so the answer is [TemplateAnswer] built from the results. */
     TEMPLATE,
 }
@@ -46,7 +52,7 @@ object GroundingChecker {
     private val CONSTANTS: Set<String> = setOf("0", "1", "2", "3", "100")
 
     fun check(answer: String, sources: List<String>): GroundingResult {
-        val allowed = sources.flatMapTo(CONSTANTS.toHashSet()) { source -> numbers(source).flatMap { it.values } }
+        val allowed = allowed(sources)
         // The words as the chat shows them (#274): no list numbers, no Markdown around a figure.
         val words = AnswerMarkdown.plainText(answer, markers = false)
         return GroundingResult(numbers(words).filter { found -> found.values.none { it in allowed } }.map { it.text })
@@ -61,7 +67,14 @@ object GroundingChecker {
         runs.forEach { add(it.json.toString()) }
     }
 
-    private class Found(val text: String, val values: Set<String>)
+    /** Every value a number in [sources] may be read as, and the [CONSTANTS]. */
+    internal fun allowed(sources: List<String>): Set<String> =
+        sources.flatMapTo(CONSTANTS.toHashSet()) { source -> numbers(source).flatMap { it.values } }
+
+    /** The numbers in [text] where they are, for checking an answer as it streams ([StreamCheck]). */
+    internal fun found(text: String): List<Found> = numbers(text)
+
+    internal class Found(val text: String, val values: Set<String>, val range: IntRange)
 
     private fun numbers(text: String): List<Found> = NUMBER.findAll(text).map { match ->
         val groups = DIGITS.findAll(match.value).map { it.value }.toList()
@@ -73,7 +86,7 @@ object GroundingChecker {
                 add(canonical(groups.dropLast(1).joinToString("") + "." + groups.last()))
             }
         }
-        Found(match.value, values)
+        Found(match.value, values, match.range)
     }.toList()
 
     private fun canonical(number: String): String = BigDecimal(number).stripTrailingZeros().toPlainString()

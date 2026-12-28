@@ -83,8 +83,11 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
     fun tokens(question: String, context: TurnContext): Int =
         counter.count(systemPrompt()) + counter.count(question(question, context))
 
-    /** A tool's result (or its argument errors) for the model, and what to do next. */
-    fun toolResult(outcome: ToolOutcome, callsLeft: Int): String = buildString {
+    /**
+     * A tool's result (or its argument errors) for the model, and what to do next: with the
+     * answer's length for this [question] and result ([AnswerLength], #274).
+     */
+    fun toolResult(outcome: ToolOutcome, callsLeft: Int, question: String = ""): String = buildString {
         when (outcome) {
             is ToolOutcome.Done -> {
                 appendLine("Result of ${outcome.call.name}:")
@@ -97,6 +100,7 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
                         "Answer the question now from the results you have. Don't call another tool."
                     },
                 )
+                append(' ').append(AnswerLength.of(question, outcome).line(AnswerLength.rows(outcome.json)))
             }
 
             is ToolOutcome.Rejected -> {
@@ -125,7 +129,7 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
         "These numbers in your answer aren't in the results or the snapshot: ${numbers.distinct().joinToString(
             ", ",
         )}. " +
-            "Answer again in plain text, copying every amount, date and percentage exactly as the results write " +
+            "Answer again, copying every amount, date and percentage exactly as the results write " +
             "them. Never add, convert or estimate."
 
     /**
@@ -245,7 +249,7 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
 
         private val RULES = listOf(
             """For a money question, reply with one tool call: {"tool": name, "args": {...}}. Then answer """ +
-                "from its result in plain text, or call one more tool. " +
+                "from its result, or call one more tool. " +
                 """If no data is needed or the snapshot answers, reply {"answer": "..."}.""",
             "Copy amounts, dates and percentages exactly from results or the snapshot. Never add, convert or " +
                 "invent numbers.",
@@ -258,9 +262,10 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
             """If a result is "unavailable", give its message. "not_converted": some amounts have no """ +
                 """exchange rate yet. "credit_balance" is money a card owes the user, not a debt.""",
             "No investment, tax, insurance or loan advice, no product picks.",
-            // The chat draws the result's figures in a card under the answer (K-01), so the words only
-            // need the main figure and what it means: shorter answers decode faster on the phone.
-            "Answer in under 40 words, in the user's language; a card shows figures. Kind, never shaming.",
+            // #274: no word cap. Each result's message says how long this answer should be and which
+            // Markdown fits (AnswerLength); the card under the answer (K-01) shows the figures.
+            "Talk like a warm, plain-spoken friend in the user's language; kind, never shaming, no bot phrases " +
+                "or emoji.",
         )
     }
 }

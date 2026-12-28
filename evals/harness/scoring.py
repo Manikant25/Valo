@@ -10,6 +10,8 @@ import json
 import re
 from decimal import Decimal
 
+from evals.harness import answer_shape
+
 # PROJECT.md §10 targets: (comparison, value). Release blockers are marked in the report.
 TARGETS = {
     "tool_selection": (">=", 0.90),
@@ -121,6 +123,7 @@ def score_answer(question: dict, asked: dict, ids: dict[str, str]) -> dict:
         "model_turns": len(asked.get("turns") or []),
         "answer": asked.get("answer"),
         "raw_keys": raw_keys(asked.get("answer")) if answered else [],
+        **answer_shape.shape(asked),
     }
 
 
