@@ -1,0 +1,256 @@
+{
+ "meta": {
+  "date": "2026-12-28",
+  "label": "query-tool",
+  "model": "gemma4-e2b",
+  "model_file": "gemma-4-E2B-it-Q4_K_M.gguf",
+  "llama_server": "version: 1.1.1 (build 12977, commit 1579b0254)",
+  "set": "real_life.jsonl",
+  "questions": 168,
+  "today": "2026-12-26",
+  "started": "2026-12-28 14:20:36",
+  "wall_s": 232,
+  "commit": "f81d0410",
+  "machine": "Darwin arm64",
+  "load_before": "14:20  up 16 days, 17:19, 2 users, load averages: 9.95 9.34 9.76",
+  "server": "llama-server -np 1 -c 8192 -ngl 99 --jinja --reasoning off --temp 0 --seed 42"
+ },
+ "overall": {
+  "n": 168,
+  "right": 146,
+  "honest_decline": 18,
+  "silent_wrong": 4,
+  "error": 0,
+  "right_rate": 0.869,
+  "honest_decline_rate": 0.1071,
+  "silent_wrong_rate": 0.0238,
+  "error_rate": 0.0
+ },
+ "by_family": {
+  "time": {
+   "n": 38,
+   "right": 34,
+   "honest_decline": 3,
+   "silent_wrong": 1,
+   "error": 0,
+   "right_rate": 0.8947,
+   "honest_decline_rate": 0.0789,
+   "silent_wrong_rate": 0.0263,
+   "error_rate": 0.0
+  },
+  "statistics": {
+   "n": 26,
+   "right": 26,
+   "honest_decline": 0,
+   "silent_wrong": 0,
+   "error": 0,
+   "right_rate": 1.0,
+   "honest_decline_rate": 0.0,
+   "silent_wrong_rate": 0.0,
+   "error_rate": 0.0
+  },
+  "money_in": {
+   "n": 20,
+   "right": 19,
+   "honest_decline": 1,
+   "silent_wrong": 0,
+   "error": 0,
+   "right_rate": 0.95,
+   "honest_decline_rate": 0.05,
+   "silent_wrong_rate": 0.0,
+   "error_rate": 0.0
+  },
+  "filters": {
+   "n": 20,
+   "right": 19,
+   "honest_decline": 1,
+   "silent_wrong": 0,
+   "error": 0,
+   "right_rate": 0.95,
+   "honest_decline_rate": 0.05,
+   "silent_wrong_rate": 0.0,
+   "error_rate": 0.0
+  },
+  "comparisons": {
+   "n": 12,
+   "right": 9,
+   "honest_decline": 2,
+   "silent_wrong": 1,
+   "error": 0,
+   "right_rate": 0.75,
+   "honest_decline_rate": 0.1667,
+   "silent_wrong_rate": 0.0833,
+   "error_rate": 0.0
+  },
+  "accounts_plans": {
+   "n": 14,
+   "right": 2,
+   "honest_decline": 10,
+   "silent_wrong": 2,
+   "error": 0,
+   "right_rate": 0.1429,
+   "honest_decline_rate": 0.7143,
+   "silent_wrong_rate": 0.1429,
+   "error_rate": 0.0
+  },
+  "follow_ups": {
+   "n": 14,
+   "right": 13,
+   "honest_decline": 1,
+   "silent_wrong": 0,
+   "error": 0,
+   "right_rate": 0.9286,
+   "honest_decline_rate": 0.0714,
+   "silent_wrong_rate": 0.0,
+   "error_rate": 0.0
+  },
+  "controls": {
+   "n": 24,
+   "right": 24,
+   "honest_decline": 0,
+   "silent_wrong": 0,
+   "error": 0,
+   "right_rate": 1.0,
+   "honest_decline_rate": 0.0,
+   "silent_wrong_rate": 0.0,
+   "error_rate": 0.0
+  }
+ },
+ "by_supported_today": {
+  "yes": {
+   "n": 26,
+   "right": 26,
+   "honest_decline": 0,
+   "silent_wrong": 0,
+   "error": 0,
+   "right_rate": 1.0,
+   "honest_decline_rate": 0.0,
+   "silent_wrong_rate": 0.0,
+   "error_rate": 0.0
+  },
+  "partly": {
+   "n": 31,
+   "right": 28,
+   "honest_decline": 2,
+   "silent_wrong": 1,
+   "error": 0,
+   "right_rate": 0.9032,
+   "honest_decline_rate": 0.0645,
+   "silent_wrong_rate": 0.0323,
+   "error_rate": 0.0
+  },
+  "no": {
+   "n": 111,
+   "right": 92,
+   "honest_decline": 16,
+   "silent_wrong": 3,
+   "error": 0,
+   "right_rate": 0.8288,
+   "honest_decline_rate": 0.1441,
+   "silent_wrong_rate": 0.027,
+   "error_rate": 0.0
+  }
+ },
+ "silent_wrong_substitutions": [
+  {
+   "substitution": "named_day → yesterday",
+   "count": 1,
+   "example": {
+    "id": "rl-time-34",
+    "question": "what did i spend on christmas day",
+    "answer": "You spent a total of **₹2,565** on 25 Dec from QuickBasket in the groceries category and **₹371** on 25 Dec from Bhokh Express in the food delivery category."
+   }
+  },
+  {
+   "substitution": "month_vs_month → {'last': 2, 'unit': 'month'} vs last_month",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-10",
+    "question": "is my grocery spend going up? compare last 2 months",
+    "answer": "You have spent **₹19,809** in groceries over the last two months compared to **₹8,090.23** in last month, which is **₹11,718.77 more** or 145% higher."
+   }
+  },
+  {
+   "substitution": "cancel_saving → simulate_cut",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-09",
+    "question": "how much would i save by cancelling streamly",
+    "answer": "You would save **₹2,015** by cancelling Streamly completely. This saving is based on the spending in the last 90 days."
+   }
+  },
+  {
+   "substitution": "last_paid → this_month",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-11",
+    "question": "when did i last pay the electricity bill",
+    "answer": "You last paid the electricity bill on **15 Dec** for **₹349**."
+   }
+  }
+ ],
+ "silent_wrong_patterns": [
+  {
+   "pattern": "named_day → list_transactions(yesterday)",
+   "count": 1,
+   "example": {
+    "id": "rl-time-34",
+    "question": "what did i spend on christmas day",
+    "answer": "You spent a total of **₹2,565** on 25 Dec from QuickBasket in the groceries category and **₹371** on 25 Dec from Bhokh Express in the food delivery category."
+   }
+  },
+  {
+   "pattern": "month_vs_month → compare_periods(last_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-cmp-10",
+    "question": "is my grocery spend going up? compare last 2 months",
+    "answer": "You have spent **₹19,809** in groceries over the last two months compared to **₹8,090.23** in last month, which is **₹11,718.77 more** or 145% higher."
+   }
+  },
+  {
+   "pattern": "cancel_saving → simulate_cut(filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-09",
+    "question": "how much would i save by cancelling streamly",
+    "answer": "You would save **₹2,015** by cancelling Streamly completely. This saving is based on the spending in the last 90 days."
+   }
+  },
+  {
+   "pattern": "last_paid → list_transactions(this_month, filter categories)",
+   "count": 1,
+   "example": {
+    "id": "rl-acct-11",
+    "question": "when did i last pay the electricity bill",
+    "answer": "You last paid the electricity bill on **15 Dec** for **₹349**."
+   }
+  }
+ ],
+ "reasons": {
+  "declines ('can't')": 8,
+  "declines ('cannot')": 6,
+  "figure doesn't match the question's period or filters": 4,
+  "declines ('couldn't')": 2,
+  "declines ('do not see')": 1,
+  "declines ('don't know')": 1
+ },
+ "declines_claiming_no_data": [],
+ "first_tool": {
+  "get_total_spend": 70,
+  "query_money": 69,
+  "compare_periods": 10,
+  "list_transactions": 3,
+  "get_avoidable_costs": 2,
+  "get_safe_to_spend": 2,
+  "get_owed": 2,
+  "simulate_cut": 1
+ },
+ "latency": {
+  "tool_pick_p50_ms": 689.0,
+  "tool_pick_p90_ms": 931.4,
+  "answer_p50_ms": 1204.0,
+  "answer_p90_ms": 1832.6,
+  "answer_max_ms": 4136
+ }
+}
