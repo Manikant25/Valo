@@ -94,6 +94,14 @@ class QueryToolTest {
         assertEquals("₹21,300", saved.text("spent"))
         assertEquals("₹78,700", saved.text("net"))
         assertEquals("79%", saved.text("savings_rate"))
+        assertFalse("money_in_note" in saved)
+        // 10–14 December: ₹18,800 spent and no income seen. No meaningless rate; the reason in words.
+        val thin = query("""{"range": {"from": "2026-12-10", "to": "2026-12-14"}, "direction": "both"}""")
+        assertFalse("savings_rate" in thin)
+        assertEquals(
+            "Only ₹0 came in to the accounts Valo reads, so this may not be your real saving.",
+            thin.text("money_in_note"),
+        )
         assertEquals("₹1,200", query("""{"range": "this_month", "kind": "failed"}""").text("value"))
         assertEquals("₹8,500", query("""{"range": "this_month", "kind": "emi"}""").text("value"))
     }

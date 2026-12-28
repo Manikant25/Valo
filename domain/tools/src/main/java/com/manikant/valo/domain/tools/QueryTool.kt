@@ -178,7 +178,15 @@ internal class QueryTool(
         put("spent", text.money(spent))
         put("net", text.money(net))
         put("value", text.money(net))
-        text.percent(net, moneyIn)?.let { put("savings_rate", "$it%") }
+        // A rate below -100% (spent many times what came in) says income isn't reaching the
+        // accounts Valo reads, not how much was saved: it is left out and the reason said.
+        text.percent(net, moneyIn)?.takeIf { it >= -FULL_PERCENT }?.let { put("savings_rate", "$it%") }
+        if (moneyIn.minor * 2 < spent.minor) {
+            put(
+                "money_in_note",
+                "Only ${text.money(moneyIn)} came in to the accounts Valo reads, so this may not be your real saving.",
+            )
+        }
     }
 
     private fun JsonObjectBuilder.notConverted(q: Query, range: DateRange) {
@@ -372,5 +380,6 @@ internal class QueryTool(
         const val MAX_GROUPS = 12
         const val DEFAULT_ROWS = 5
         const val USUAL_MONTHS = 3
+        const val FULL_PERCENT = 100L
     }
 }

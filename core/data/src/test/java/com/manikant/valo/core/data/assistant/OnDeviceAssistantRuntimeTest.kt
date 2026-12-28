@@ -6,6 +6,7 @@ import com.manikant.valo.ai.assistant.AssistantRequest
 import com.manikant.valo.ai.assistant.FailureReason
 import com.manikant.valo.ai.assistant.GateVerdict
 import com.manikant.valo.ai.assistant.ScamText
+import com.manikant.valo.ai.llm.remote.LlmProcessDiedException
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.common.money.NumberingStyle
@@ -131,6 +132,51 @@ class OnDeviceAssistantRuntimeTest {
         assertEquals(FailureReason.MODEL_ERROR, failed.reason)
         testScheduler.advanceUntilIdle()
         assertEquals(AssistantStatus.Resting(RestReason.FAILED), runtime.currentStatus)
+    }
+
+    @Test
+    fun `a model process stopped mid-answer gets the question asked again on a new one`() = runTest {
+        // Seen on the Fold4: Android's low-memory killer stopped the model's process mid-question.
+        val model = FakeExtractionModel()
+        model.engine.reply = { prompt ->
+            if (prompt.contains(
+                    "Result of get_owed",
+                )
+            ) {
+                listOf("You owe nothing.")
+            } else {
+                listOf("""{"tool": "get_owed"}""")
+            }
+        }
+        model.engine.failOnce = LlmProcessDiedException()
+        val logged = mutableListOf<String>()
+        val host = ExtractionModelHost(model, { TestPrompts.s1 }, StandardTestDispatcher(testScheduler))
+        val runtime = OnDeviceAssistantRuntime(
+            host = host,
+            pipeline = pipeline,
+            clock = clock,
+            toolDispatcher = UnconfinedTestDispatcher(testScheduler),
+            log = { error, retried -> logged += "${error.javaClass.simpleName} retried=$retried" },
+        )
+
+        val events = runtime.events("What do I owe?")
+        assertTrue(AssistantEvent.AnswerRetracted in events)
+        assertEquals("You owe nothing.", (events.last() as AssistantEvent.Answered).answer.text)
+        assertEquals(listOf("LlmProcessDiedException retried=false"), logged)
+        assertEquals(2, model.loads)
+        testScheduler.advanceUntilIdle()
+        assertTrue(runtime.currentStatus !is AssistantStatus.Resting)
+    }
+
+    @Test
+    fun `a process that stops again ends the question, once`() = runTest {
+        val model = FakeExtractionModel()
+        model.engine.failure = LlmProcessDiedException()
+        val (runtime, _) = runtime(model)
+
+        val events = runtime.events("What do I owe?")
+        assertEquals(FailureReason.MODEL_ERROR, (events.last() as AssistantEvent.Failed).reason)
+        assertEquals(1, events.count { it is AssistantEvent.Failed })
     }
 
     @Test

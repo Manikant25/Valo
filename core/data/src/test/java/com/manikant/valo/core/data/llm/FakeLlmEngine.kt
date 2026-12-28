@@ -26,6 +26,8 @@ class FakeLlmEngine(
     var chunkDelayMillis: Long = 0,
     /** Thrown by `generate` instead of replying, when set. */
     var failure: Exception? = null,
+    /** Thrown by the next `generate` only, then cleared: a process that died once. */
+    var failOnce: Exception? = null,
 ) : LlmEngine {
 
     val opened = mutableListOf<FakeSession>()
@@ -73,6 +75,10 @@ class FakeLlmEngine(
             prompts += prompt
             generationOptions += options
             engine.failure?.let { throw it }
+            engine.failOnce?.let {
+                engine.failOnce = null
+                throw it
+            }
             state = SessionState.Busy
             try {
                 engine.reply(prompt).forEach { chunk ->

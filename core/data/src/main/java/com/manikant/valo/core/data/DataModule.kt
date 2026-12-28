@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import com.manikant.valo.ai.assistant.FileExampleVectorStore
 import com.manikant.valo.ai.assistant.review.MonthlyReviewWriter
 import com.manikant.valo.core.data.assistant.AssistantRuntime
+import com.manikant.valo.core.data.assistant.ChatFailureLog
 import com.manikant.valo.core.data.assistant.ChatHistory
 import com.manikant.valo.core.data.assistant.DefaultNoteRepository
 import com.manikant.valo.core.data.assistant.GoalSource
@@ -289,6 +290,7 @@ val dataModule = module {
             safety = get(),
             goals = GoalSource.of(get()),
             regions = get(),
+            log = ChatFailureLog.LOGCAT,
         )
     }
     single<MonthlyReviewRepository> {
