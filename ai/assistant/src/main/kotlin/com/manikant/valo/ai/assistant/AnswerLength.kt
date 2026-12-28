@@ -40,8 +40,9 @@ enum class AnswerLength(private val guide: String) {
 
         /** How every answer reads (#274): straight to the point, like a person, never a bot. */
         private const val STYLE =
-            "Start with the answer; no greeting, praise, filler or sign-off; don't list what the card shows; " +
-                "finish every sentence."
+            "Talk to the user as \"you\", starting with the answer; no greeting, praise, filler or sign-off; " +
+                "don't list what the card shows; finish every sentence. If the result isn't for exactly what was " +
+                "asked (another period, filter or measure), say so kindly rather than give it as the answer."
 
         /** The results' key for a question they can't answer (`:domain:tools` MoneyTools). */
         private const val UNAVAILABLE = "unavailable"

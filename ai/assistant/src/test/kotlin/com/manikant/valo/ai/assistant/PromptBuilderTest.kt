@@ -146,6 +146,7 @@ class PromptBuilderTest {
         val why = builder.toolResult(owed, 2, "Why do I owe so much?")
         assertTrue(why.contains("Length: two to four sentences on why"))
         assertTrue(why.contains("no greeting, praise, filler or sign-off"))
+        assertTrue(why.contains("Talk to the user"))
         assertTrue(builder.toolResult(owed, 0, "What do I owe?").contains("Length: "))
         // Which Markdown fits rides along: a table only for a breakdown.
         assertTrue(builder.toolResult(owed, 2, "What do I owe?").contains("in **bold**"))
