@@ -46,9 +46,14 @@ class LlmProcessDiedException(message: String = "The model's process stopped") :
 
 /**
  * The model's process can't be used: it couldn't be started, or it died too often in a short
- * time ([RestartPolicy]) and won't be started again until [RemoteLlmEngine.resetRestarts].
+ * time ([RestartPolicy]) and won't be started again until [RemoteLlmEngine.resetRestarts] or
+ * until those deaths are older than the policy's window.
+ *
+ * @property diedLoading the process kept dying while it loaded the model, before it ever answered:
+ *   the model can't start on this device (a crash in init), not a passing kill for memory.
  */
-class LlmUnavailableException(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)
+class LlmUnavailableException(message: String, cause: Throwable? = null, val diedLoading: Boolean = false) :
+    IllegalStateException(message, cause)
 
 /** A load in the model's process failed: [error] says why (missing, unverified, no backend). */
 class LlmLoadException(val error: RemoteError, message: String, cause: Throwable? = null) :
