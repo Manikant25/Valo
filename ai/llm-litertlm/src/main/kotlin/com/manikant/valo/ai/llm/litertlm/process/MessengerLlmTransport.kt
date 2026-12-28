@@ -33,6 +33,12 @@ import kotlin.time.Duration.Companion.seconds
  * A death is reported once, from whichever comes first: `binderDied`, `onServiceDisconnected`,
  * `onBindingDied`, or a send that finds the binder dead. [LlmConnection.close] unbinds; the client
  * calls it on a death too, so the system doesn't start a crashed service again by itself.
+ *
+ * The binding is [Context.BIND_IMPORTANT] (#287): `:llm` is ranked with the app itself, so while
+ * the app is in the foreground (chat open, a question or extraction running) the model's process
+ * is foreground too, not the "visible" level a plain binding from a foreground app gets, nor a
+ * cached one. When the app goes to the background it drops with it. Never `BIND_ABOVE_CLIENT`:
+ * that would rank the model above the app and let the app be killed first.
  */
 class MessengerLlmTransport(context: Context, private val connectTimeout: Duration = DEFAULT_CONNECT_TIMEOUT) :
     LlmTransport {
@@ -81,7 +87,7 @@ class MessengerLlmTransport(context: Context, private val connectTimeout: Durati
             waiting = continuation
             continuation.invokeOnCancellation { close() }
             val intent = Intent(context, LlmProcessService::class.java)
-            val started = runCatching { context.bindService(intent, this, Context.BIND_AUTO_CREATE) }
+            val started = runCatching { context.bindService(intent, this, BIND_FLAGS) }
             if (!started.getOrDefault(false)) {
                 close()
                 continuation.resumeWith(
@@ -147,6 +153,7 @@ class MessengerLlmTransport(context: Context, private val connectTimeout: Durati
 
     private companion object {
         const val THREAD = "ValoLlmClient"
+        const val BIND_FLAGS = Context.BIND_AUTO_CREATE or Context.BIND_IMPORTANT
         val DEFAULT_CONNECT_TIMEOUT = 10.seconds
     }
 }
