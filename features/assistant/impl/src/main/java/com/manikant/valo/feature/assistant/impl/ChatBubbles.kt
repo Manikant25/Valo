@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -122,7 +123,7 @@ private fun AnswerBubble(
             Modifier.padding(ValoTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
         ) {
-            if (text.isNotEmpty()) Text(text, style = ValoTheme.typography.bodyLg)
+            if (text.isNotEmpty()) AnswerText(message, text)
             if (message.grounding == Grounding.TEMPLATE && !message.streaming) {
                 Text(
                     stringResource(R.string.assistant_template_note),
@@ -149,6 +150,20 @@ private fun AnswerBubble(
                 }
             }
         }
+    }
+}
+
+/**
+ * The model's words as Markdown (#274), selectable for copying once complete (copying gives the
+ * words, never the syntax). Fixed texts (a decline, scam help, a failure, a saved note) stay plain.
+ */
+@Composable
+private fun AnswerText(message: ChatMessage.FromValo, text: String) {
+    val modelWords = message.guarded == null && message.savedNote == null && message.failure == null
+    when {
+        !modelWords -> Text(text, style = ValoTheme.typography.bodyLg)
+        message.streaming -> MarkdownAnswer(text, streaming = true)
+        else -> SelectionContainer { MarkdownAnswer(text, streaming = false) }
     }
 }
 

@@ -81,6 +81,18 @@ class ChatHistoryViewModelTest {
     }
 
     @Test
+    fun `a formatted answer's preview is its words on one line (#274)`() = runTest(dispatcher) {
+        conversation(
+            "Months",
+            2.hours,
+            answer = listOf("You spent **₹1,200**.", "", "| Month | Spent |", "|---|---|", "| Nov | ₹900 |")
+                .joinToString("\n"),
+        )
+        val preview = viewModel().state.value.groups.single().items.single().preview
+        assertEquals("You spent ₹1,200. Month Spent Nov ₹900", preview)
+    }
+
+    @Test
     fun `with nothing kept the list is empty once read`() = runTest(dispatcher) {
         val state = viewModel().state.value
         assertTrue(state.loaded)

@@ -2,6 +2,7 @@ package com.manikant.valo.feature.assistant.impl
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.manikant.valo.ai.assistant.AnswerMarkdown
 import com.manikant.valo.core.data.assistant.ChatHistory
 import com.manikant.valo.core.model.ChatConversationSummary
 import com.manikant.valo.core.model.DeletedChatConversation
@@ -147,10 +148,15 @@ internal class ChatHistoryViewModel(
     }
 
     private fun ChatConversationSummary.toItem() =
-        HistoryItem(conversation.id, conversation.title, preview, messageCount, conversation.updatedAt)
+        HistoryItem(conversation.id, conversation.title, previewLine(preview), messageCount, conversation.updatedAt)
 
     private companion object {
         /** "This week": the last seven days, today included. */
         const val WEEK_DAYS = 7
     }
 }
+
+/** An answer's words on one line, without its Markdown (#274). */
+private fun previewLine(text: String): String = AnswerMarkdown.plainText(text).replace(WHITESPACE, " ").trim()
+
+private val WHITESPACE = Regex("""\s+""")

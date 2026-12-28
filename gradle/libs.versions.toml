@@ -57,6 +57,10 @@ kotlinxDatetime = "0.7.1"
 # On-device ML. Pinned: never latest.release (decisions log, S1 Spike C).
 litertlm = "0.20.1"
 
+# Chat answers' Markdown (#274): CommonMark + GFM tables parser, pure Java, no dependencies (BSD-2-Clause).
+# Parsed only; the chat draws it with its own Compose components.
+commonmark = "0.33.0"
+
 # Test
 junit = "4.13.2"
 kotest = "6.2.7"
@@ -72,6 +76,8 @@ roborazzi = "1.83.0"
 composablePreviewScanner = "0.11.1"
 
 [libraries]
+commonmark = { group = "org.commonmark", name = "commonmark", version.ref = "commonmark" }
+commonmark-ext-gfm-tables = { group = "org.commonmark", name = "commonmark-ext-gfm-tables", version.ref = "commonmark" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 androidx-biometric-compose = { group = "androidx.biometric", name = "biometric-compose", version.ref = "biometric" }

@@ -36,6 +36,9 @@ data class GroundingResult(val ungrounded: List<String>) {
  * "1,234.56", and "1,23,456" matches "123,456". A separator is read as grouping and, when it is
  * the last one with one or two digits after it, also as a decimal point; either reading may
  * match. Words and month names aren't checked: a date is checked through its day and year.
+ *
+ * An answer is Markdown (#274), so it is read as the chat shows it ([AnswerMarkdown.plainText]):
+ * `**₹4,024**` is ₹4,024, a table cell is its figure, and a numbered list's "4." is no figure.
  */
 object GroundingChecker {
 
@@ -44,7 +47,9 @@ object GroundingChecker {
 
     fun check(answer: String, sources: List<String>): GroundingResult {
         val allowed = sources.flatMapTo(CONSTANTS.toHashSet()) { source -> numbers(source).flatMap { it.values } }
-        return GroundingResult(numbers(answer).filter { found -> found.values.none { it in allowed } }.map { it.text })
+        // The words as the chat shows them (#274): no list numbers, no Markdown around a figure.
+        val words = AnswerMarkdown.plainText(answer, markers = false)
+        return GroundingResult(numbers(words).filter { found -> found.values.none { it in allowed } }.map { it.text })
     }
 
     /** What a question's answer may take numbers from: this turn only, never [TurnContext.history]. */
