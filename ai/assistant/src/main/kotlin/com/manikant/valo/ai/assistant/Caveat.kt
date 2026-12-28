@@ -68,7 +68,9 @@ object Caveat {
         """\b(money (do|have) i (have|got)|how much (do|have) i (have|got)|my balance|""" +
             """balance (now|right now|today)|in my (bank|account|accounts))\b""",
     )
-    private val BALANCE_KEYS = listOf("balance", "held", "holds")
+
+    /** Keys of a result that gives what accounts hold ("held" in safe-to-spend is money kept back, not this). */
+    private val BALANCE_KEYS = listOf("\"balance\"", "\"balances\"", "\"accounts\"")
 
     private val IN_CURRENCY = Regex("""\bin (euros?|dollars?|pounds?|usd|eur|gbp)\b""")
     private val CURRENCY_MARKS: Map<String, List<String>> = buildMap {

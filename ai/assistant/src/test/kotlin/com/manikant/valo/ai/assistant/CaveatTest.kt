@@ -50,7 +50,7 @@ class CaveatTest {
         assertEquals("the amount in euros", Caveat.missing(QuestionIntent.NONE, food, "how much of that in euros?"))
         val euros = done("get_total_spend", """{"total":"€1,240"}""")
         assertNull(Caveat.missing(QuestionIntent.NONE, euros, "how much of that in euros?"))
-        val perDay = done("get_safe_to_spend", """{"per_day":"₹900","payday":"31 Dec"}""")
+        val perDay = done("get_safe_to_spend", """{"per_day":"₹900","payday":"31 Dec","held":"₹2,000"}""")
         assertEquals(
             "how much your accounts hold right now",
             Caveat.missing(QuestionIntent.NONE, perDay, "how much money do i have right now"),
