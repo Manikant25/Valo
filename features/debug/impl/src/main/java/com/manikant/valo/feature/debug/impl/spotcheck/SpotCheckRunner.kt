@@ -118,9 +118,12 @@ internal class SpotCheckRunner(
             examplesMs = null
             var firstAnswerMs: Long? = null
             var last: AssistantEvent? = null
-            engine.ask(AssistantRequest(question.question)).collect { event ->
-                if (event is AssistantEvent.AnswerDelta && firstAnswerMs == null) firstAnswerMs = since(started)
-                last = event
+            // As the chat asks (OnDeviceAssistantRuntime): a use of the shared model, which extraction gives way to.
+            host.inUse {
+                engine.ask(AssistantRequest(question.question)).collect { event ->
+                    if (event is AssistantEvent.AnswerDelta && firstAnswerMs == null) firstAnswerMs = since(started)
+                    last = event
+                }
             }
             QuestionRecorder(question, built.instrumentIds)
                 .answered(last, since(started), firstAnswerMs, timed.take())
