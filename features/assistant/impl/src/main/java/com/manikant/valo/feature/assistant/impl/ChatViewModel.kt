@@ -151,7 +151,15 @@ internal class ChatViewModel(
         appLifecycle.removeObserver(backgroundWatcher)
     }
 
-    fun onInputChange(text: String) = mutableState.update { it.copy(input = text) }
+    fun onInputChange(text: String) {
+        val before = state.value
+        mutableState.update { it.copy(input = text) }
+        // The first letter of a question: get the model and a session ready while the rest is typed (#282).
+        val firstLetter = before.input.isBlank() && text.isNotBlank()
+        if (firstLetter && !before.resting && !before.phase.busy) {
+            viewModelScope.launch { runtime.prepare() }
+        }
+    }
 
     /** Sends what was typed. */
     fun send(numbering: NumberingStyle) {

@@ -72,6 +72,7 @@ class PerfRunTest {
         assertEquals(PerfRunConfig.Start.COLD, PerfRunConfig.parse(mapOf("start" to "cold")).start)
         assertEquals(PerfRunConfig.Path.PLAYGROUND, PerfRunConfig.parse(mapOf("path" to "playground")).path)
         assertEquals(PerfRunConfig.Path.BARE, PerfRunConfig.parse(mapOf("path" to "bare")).path)
+        assertEquals(3_000L, PerfRunConfig.parse(mapOf("warmupMs" to "3000")).warmupMillis)
         val defaults = PerfRunConfig.parse(emptyMap())
         assertEquals(PerfRunConfig.Start.WARM, defaults.start)
         assertTrue(defaults.grammar)

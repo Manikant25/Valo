@@ -49,7 +49,7 @@ import kotlinx.serialization.json.putJsonObject
  * Every model turn is timed ([TimedLlmEngine]). Each item's result is a line of the export, in
  * the shape `evals/harness/spot_check.py` scores. A runtime error ends the item, not the run.
  */
-@Suppress("LongParameterList") // The chat's and the pipeline's collaborators, as :app wires them.
+@Suppress("LongParameterList", "TooManyFunctions") // As :app wires the chat and pipeline; one function per run step.
 internal class SpotCheckRunner(
     private val host: ExtractionModelHost,
     private val prompts: ExtractionPromptSource,
@@ -170,6 +170,9 @@ internal class SpotCheckRunner(
      * the next question opens its session while it waits, as the first one after opening the chat.
      */
     suspend fun dropSessions() = lock.withLock { chat?.second?.release() }
+
+    /** As the chat does when the user starts typing (#282): load the model and open the next session now. */
+    suspend fun prepare() = lock.withLock { chatEngine()?.second?.let { engine -> host.inUse { engine.prepare() } } }
 
     /**
      * Reads [items] through the app's own extractor on the shared model, over and over until

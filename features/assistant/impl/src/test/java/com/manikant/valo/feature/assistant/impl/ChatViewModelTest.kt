@@ -104,6 +104,22 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun `the first letter typed gets the model ready, once per question`() = runTest(dispatcher) {
+        val vm = viewModel()
+        testScheduler.advanceUntilIdle()
+        vm.onInputChange("H")
+        vm.onInputChange("Ho")
+        vm.onInputChange("How much")
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, runtime.prepared)
+
+        vm.onInputChange("")
+        vm.onInputChange("W")
+        testScheduler.advanceUntilIdle()
+        assertEquals("typing again after clearing gets ready again", 2, runtime.prepared)
+    }
+
+    @Test
     fun `finished exchanges go back as history, failed ones don't`() = runTest(dispatcher) {
         var answers = 0
         runtime.script = {
@@ -529,6 +545,12 @@ class ChatViewModelTest {
 
         override suspend fun onBackground() {
             backgrounded++
+        }
+
+        var prepared = 0
+
+        override suspend fun prepare() {
+            prepared++
         }
     }
 

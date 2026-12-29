@@ -103,6 +103,32 @@ class OnDeviceAssistantRuntimeTest {
     }
 
     @Test
+    fun `typing a question loads the model and opens its session before it is sent`() = runTest {
+        val model = FakeExtractionModel()
+        model.engine.reply = { prompt ->
+            if (prompt.contains(
+                    "Result of get_owed",
+                )
+            ) {
+                listOf("You owe nothing.")
+            } else {
+                listOf("""{"tool": "get_owed"}""")
+            }
+        }
+        val (runtime, host) = runtime(model)
+
+        runtime.prepare()
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, model.loads)
+        assertTrue(host.loadedEngine != null)
+
+        val events = runtime.events("What do I owe?")
+        assertTrue("no wake-up after getting ready", AssistantEvent.PreparingModel !in events)
+        assertEquals("You owe nothing.", (events.last() as AssistantEvent.Answered).answer.text)
+        assertEquals(1, model.loads)
+    }
+
+    @Test
     fun `going to the background frees the model, unless extraction is using it`() = runTest {
         val model = FakeExtractionModel()
         model.engine.reply = { listOf("Hello.") }

@@ -19,6 +19,8 @@ package com.manikant.valo.feature.debug.impl.perf
  *   unloaded before every question)
  * - `grammar`: `on` (default) or `off`: pick turns sent without their JSON schema, to time what
  *   the grammar costs (timing only: tool picks may differ)
+ * - `warmupMs`: before each question, get ready as the chat does when the user starts typing
+ *   (load the model, open the session) and wait this long, as if typing; default 0 (don't)
  * - `path`: `chat` (default: the chat's tool loop), `bare` (the Playground's way of asking, one
  *   free-text turn with no system prompt, on the chat's model in `:llm`) or `playground` (the same
  *   on the Playground's own in-process engine, with the chat's model unloaded first)
@@ -39,6 +41,7 @@ internal data class PerfRunConfig(
     val grammar: Boolean = true,
     val backlog: Boolean = false,
     val path: Path = Path.CHAT,
+    val warmupMillis: Long = 0,
 ) {
     /** Which way the questions are asked. */
     enum class Path(val key: String) { CHAT("chat"), BARE("bare"), PLAYGROUND("playground") }
@@ -85,6 +88,7 @@ internal data class PerfRunConfig(
                 grammar = onOff(extras, "grammar", default = true),
                 backlog = onOff(extras, "backlog", default = false),
                 path = path(extras["path"]),
+                warmupMillis = int(extras, "warmupMs", 0).toLong().also { require(it >= 0) { "warmupMs: $it" } },
             )
         }
 
