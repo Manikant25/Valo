@@ -60,6 +60,8 @@ import kotlinx.coroutines.withContext
  *
  * Cancelling a question cancels its session only (`LlmSession`'s cancel rules); the loaded model
  * stays. [release] closes everything and unloads the model (see [unloadOnRelease]).
+ *
+ * Every question's stages are timed ([QuestionTimings], #282) and handed to [timings] when it ends.
  */
 class LocalModelEngine(
     private val llm: LlmEngine,
@@ -76,6 +78,9 @@ class LocalModelEngine(
     private val unloadOnRelease: Boolean = true,
     /** Where the next question's session is opened in the background. */
     prepareDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    /** Gets each question's stage times (#282). */
+    private val timings: TimingSink = TimingSink.NONE,
+    private val nanoTime: () -> Long = System::nanoTime,
 ) : AssistantEngine {
 
     init {
@@ -91,7 +96,7 @@ class LocalModelEngine(
     private val background = CoroutineScope(SupervisorJob() + prepareDispatcher)
 
     /** The next question's session, opening or open; guarded by [lock]. */
-    private var prepared: Deferred<LlmSession>? = null
+    private var prepared: Deferred<Opened>? = null
 
     @Volatile
     private var running: Job? = null
@@ -99,10 +104,16 @@ class LocalModelEngine(
     override fun ask(request: AssistantRequest): Flow<AssistantEvent> = flow {
         lock.withLock {
             running = currentCoroutineContext()[Job]
+            val clock = QuestionClock(nanoTime)
+            val events = FlowCollector<AssistantEvent> { event ->
+                if (event is AssistantEvent.AnswerDelta) clock.answerShown()
+                emit(event)
+            }
             try {
-                answer(request)
+                events.answer(request, clock)
             } finally {
                 running = null
+                timings.question(clock.finish())
             }
         }
     }
@@ -115,7 +126,7 @@ class LocalModelEngine(
         }
     }
 
-    private suspend fun FlowCollector<AssistantEvent>.answer(request: AssistantRequest) {
+    private suspend fun FlowCollector<AssistantEvent>.answer(request: AssistantRequest, clock: QuestionClock) {
         OutOfReach.answer(request.question)?.let { text ->
             // Something Valo can't work out yet: a fixed, kind answer, no model and no guess.
             emit(AssistantEvent.AnswerDelta(text))
@@ -127,19 +138,22 @@ class LocalModelEngine(
             return
         }
         val ledger = ledgers.current()
-        val found = contexts.contextFor(request.question, ledger)
-        val earlier = request.history.map { it.question }
-        val parser = PeriodParser(ledger.today, ledger.financialYearStart)
-        val period = parser.parse(request.question, earlier)
-        val terms = carriedTerms(found.terms, request, ledger, parser).edited(request.termEdits).copy(earlier = earlier)
-        val context = found.copy(
-            history = request.history,
-            terms = terms,
-            period = period,
-            intent = QuestionIntentParser(ledger.snapshot.homeCurrency.code).parse(request.question, terms),
-        )
+        val context = clock.stage(Stage.CONTEXT) {
+            val found = contexts.contextFor(request.question, ledger)
+            val earlier = request.history.map { it.question }
+            val parser = PeriodParser(ledger.today, ledger.financialYearStart)
+            val period = parser.parse(request.question, earlier)
+            val terms =
+                carriedTerms(found.terms, request, ledger, parser).edited(request.termEdits).copy(earlier = earlier)
+            found.copy(
+                history = request.history,
+                terms = terms,
+                period = period,
+                intent = QuestionIntentParser(ledger.snapshot.homeCurrency.code).parse(request.question, terms),
+            )
+        }
         try {
-            session().use { session -> Loop(session, ledger, context, this).run(request.question) }
+            session(clock).use { session -> Loop(session, ledger, context, this, clock).run(request.question) }
         } finally {
             // Also after a cancelled or failed question: the next one shouldn't wait either.
             prepareNext()
@@ -175,29 +189,41 @@ class LocalModelEngine(
      * This question's session: the one prepared in the background, or a new one (loading the
      * model first if needed).
      */
-    private suspend fun FlowCollector<AssistantEvent>.session(): LlmSession {
+    private suspend fun FlowCollector<AssistantEvent>.session(clock: QuestionClock): LlmSession {
         val ready = prepared?.let { next ->
             prepared = null
+            clock.sessionReady = next.isCompleted
             // A failed open (the model went away meanwhile) is opened again below.
-            runCatching { next.await() }.getOrNull()?.takeIf { it.isUsable }
+            clock.stage(Stage.SESSION_WAIT) { runCatching { next.await() }.getOrNull() }
+                ?.takeIf { it.session.isUsable }
                 ?: run {
                     next.closeWhenDone()
                     null
                 }
         }
-        if (ready != null && llm.isLoaded) return ready
-        ready?.close()
+        if (ready != null && llm.isLoaded) {
+            clock.sessionOpenMs = ready.ms
+            return ready.session
+        }
+        ready?.session?.close()
         if (!llm.isLoaded) {
             emit(AssistantEvent.PreparingModel)
-            llm.load()
+            clock.stage(Stage.MODEL_LOAD) { llm.load() }
         }
-        return open()
+        val start = clock.now()
+        return clock.stage(Stage.SESSION_OPEN) {
+            open()
+        }.also { clock.sessionOpenMs = clock.millis(clock.now() - start) }
     }
 
     /** Starts opening the next question's session, if the model is loaded and none is on its way. */
     private fun prepareNext() {
         if (prepared != null || !llm.isLoaded) return
-        prepared = background.async { open() }
+        prepared = background.async {
+            val start = nanoTime()
+            val session = open()
+            Opened(session, (nanoTime() - start) / NANOS_PER_MILLI)
+        }
     }
 
     /** Stops the next question's session from opening, or closes it. */
@@ -209,9 +235,12 @@ class LocalModelEngine(
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun Deferred<LlmSession>.closeWhenDone() {
-        if (isCompleted && !isCancelled) runCatching { getCompleted() }.getOrNull()?.close()
+    private fun Deferred<Opened>.closeWhenDone() {
+        if (isCompleted && !isCancelled) runCatching { getCompleted() }.getOrNull()?.session?.close()
     }
+
+    /** A session opened in the background, and how long opening it took. */
+    private class Opened(val session: LlmSession, val ms: Long)
 
     private suspend fun open(): LlmSession = llm.openSession(
         SessionOptions(
@@ -227,6 +256,7 @@ class LocalModelEngine(
         private val ledger: ToolLedger,
         private val context: TurnContext,
         private val events: FlowCollector<AssistantEvent>,
+        private val clock: QuestionClock,
     ) {
         private val runs = mutableListOf<ToolOutcome>()
         private val executor by lazy { ToolExecutor(ledger, context.terms, context.period, context.intent) }
@@ -240,6 +270,9 @@ class LocalModelEngine(
 
         /** Whether the next reply picks a tool (constrained to [ReplySchema]) rather than answers from a result. */
         private var choosing = true
+
+        /** Why the next turn runs, for its timing. */
+        private var kind = TurnKind.PICK
 
         suspend fun run(question: String) {
             this.question = question
@@ -276,6 +309,7 @@ class LocalModelEngine(
                 is ParsedReply.Malformed -> retryOrFail(!retriedMalformed, FailureReason.MALFORMED_REPLY) {
                     retriedMalformed = true
                     choosing = true
+                    kind = TurnKind.RETRY_MALFORMED
                     prompts.malformedReply()
                 }
 
@@ -287,7 +321,7 @@ class LocalModelEngine(
             if (calls == maxToolCalls) return fail(FailureReason.TOO_MANY_TOOL_CALLS)
             calls++
             events.emit(AssistantEvent.CheckingData(parsed.call))
-            val outcome = withContext(toolDispatcher) { executor.execute(parsed.call) }
+            val outcome = clock.stage(Stage.TOOL) { withContext(toolDispatcher) { executor.execute(parsed.call) } }
             runs += outcome
             events.emit(AssistantEvent.ToolFinished(outcome))
             // The biggest few, a table on request, an exclusion that took nothing out: the app writes those (#270).
@@ -297,6 +331,7 @@ class LocalModelEngine(
             val next = prompts.toolResult(outcome, maxToolCalls - calls, question, context.intent)
             // After a result the model answers in free text (streamed); after an error it picks again.
             choosing = outcome is ToolOutcome.Rejected
+            kind = if (outcome is ToolOutcome.Rejected) TurnKind.RETRY_INVALID else TurnKind.ANSWER
             return when {
                 built != null -> {
                     events.emit(AssistantEvent.AnswerDelta(built))
@@ -315,13 +350,16 @@ class LocalModelEngine(
         private suspend fun finish(text: String, streamed: Boolean): String? {
             if (text.isBlank()) return fail(FailureReason.EMPTY_ANSWER)
             val sources = GroundingChecker.sources(question, context, runs)
-            val check = GroundingChecker.check(text, sources)
-            // A number from nowhere after the first sentence: keep the sentences before it (#274).
-            val kept = if (check.grounded) {
-                null
-            } else {
-                StreamCheck(sources).inspect(text, complete = true).bad
-                    ?.let { StreamCheck.keepBefore(text, it) }
+            val (check, kept) = clock.stage(Stage.CHECK) {
+                val check = GroundingChecker.check(text, sources)
+                // A number from nowhere after the first sentence: keep the sentences before it (#274).
+                val kept = if (check.grounded) {
+                    null
+                } else {
+                    StreamCheck(sources).inspect(text, complete = true).bad
+                        ?.let { StreamCheck.keepBefore(text, it) }
+                }
+                check to kept
             }
             return when {
                 check.grounded -> checkPeriod(text, streamed)
@@ -342,7 +380,7 @@ class LocalModelEngine(
          * An answer over a range that starts before the first record says so.
          */
         private suspend fun checkPeriod(text: String, streamed: Boolean, grounding: Grounding? = null): String? {
-            val verdict = periodCheck.check(context.period, runs, text)
+            val verdict = clock.stage(Stage.CHECK) { periodCheck.check(context.period, runs, text) }
             val retry = verdict != PeriodVerdict.Fine && !retriedPeriod
             retriedPeriod = retriedPeriod || retry
             // A corrected call needs a call left; a relabelled answer is only asked for again.
@@ -352,7 +390,10 @@ class LocalModelEngine(
             // What the user saw so far makes way for anything else.
             val stale = streamed && (retry || final != text.trim())
             if (stale) events.emit(AssistantEvent.AnswerRetracted)
-            if (corrected) return prompts.periodMismatch(verdict)
+            if (corrected) {
+                kind = TurnKind.RETRY_PERIOD
+                return prompts.periodMismatch(verdict)
+            }
             if (!streamed || stale) events.emit(AssistantEvent.AnswerDelta(final))
             return answered(final, grounding ?: if (retriedUngrounded) Grounding.RETRIED else Grounding.FIRST_TRY)
         }
@@ -362,6 +403,7 @@ class LocalModelEngine(
             if (!retriedUngrounded) {
                 retriedUngrounded = true
                 choosing = false
+                kind = TurnKind.RETRY_GROUNDING
                 return prompts.ungrounded(check.ungrounded)
             }
             val template = TemplateAnswer.of(runs)
@@ -413,21 +455,36 @@ class LocalModelEngine(
                 maxOutputTokens = MAX_OUTPUT_TOKENS,
                 jsonSchema = if (constrain) ReplySchema.json else null,
             )
-            session.generate(message, options).takeWhile { cut == null }.collect { token ->
-                text.append(token.text)
-                tokens++
-                if (stream == Stream.HELD) stream = streamFor(text, constrain)
-                val answer = answerSoFar(text, stream)
-                if (answer == null || held) return@collect
-                val seen = check.inspect(answer, complete = false)
-                if (seen.bad != null) {
-                    cut = StreamCheck.keepBefore(answer, seen.bad)
-                    held = true
+            val started = clock.now()
+            var first: Long? = null
+            val turnKind = kind
+            try {
+                session.generate(message, options).takeWhile { cut == null }.collect { token ->
+                    if (first == null) first = clock.now()
+                    text.append(token.text)
+                    tokens++
+                    if (stream == Stream.HELD) stream = streamFor(text, constrain)
+                    val answer = answerSoFar(text, stream)
+                    if (answer == null || held) return@collect
+                    val seen = check.inspect(answer, complete = false)
+                    if (seen.bad != null) {
+                        cut = StreamCheck.keepBefore(answer, seen.bad)
+                        held = true
+                    }
+                    if (seen.showable > shown) {
+                        events.emit(AssistantEvent.AnswerDelta(answer.substring(shown, seen.showable)))
+                        shown = seen.showable
+                    }
                 }
-                if (seen.showable > shown) {
-                    events.emit(AssistantEvent.AnswerDelta(answer.substring(shown, seen.showable)))
-                    shown = seen.showable
-                }
+            } finally {
+                val turn = TurnTime(
+                    kind = turnKind,
+                    constrained = constrain,
+                    firstTokenMs = first?.let { clock.millis(it - started) },
+                    pieces = tokens,
+                    stats = runCatching { session.lastStats() }.getOrNull(),
+                )
+                clock.add(Stage.TURN, started, clock.now(), turn)
             }
             val atCeiling =
                 tokens >= MAX_OUTPUT_TOKENS || EstimatedTokenCounter.count(text.toString()) >= MAX_OUTPUT_TOKENS
@@ -477,6 +534,8 @@ class LocalModelEngine(
          * table, well under this. An answer that reaches it is cut back to its last whole sentence.
          */
         const val MAX_OUTPUT_TOKENS = 400
+
+        private const val NANOS_PER_MILLI = 1_000_000L
     }
 }
 

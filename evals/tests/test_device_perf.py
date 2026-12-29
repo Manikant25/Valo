@@ -23,7 +23,7 @@ def test_perf_config_becomes_string_extras():
     pairs = dict(zip(extras[1::3], extras[2::3]))
     assert set(extras[0::3]) == {"--es"}
     assert pairs == {"out": "t1", "count": "20", "backend": "gpu", "mtp": "off", "delayS": "0", "coolS": "60",
-                     "gapMs": "0", "model": "m.litertlm"}
+                     "gapMs": "0", "start": "warm", "grammar": "on", "backlog": "off", "path": "chat", "model": "m.litertlm"}
     assert "model" not in dp.PerfConfig(name="t2").extras()
 
 
@@ -101,3 +101,40 @@ def test_summary_reads_a_folder(tmp_path, capsys):
     dp.cmd_summary(tmp_path)
     out = capsys.readouterr().out
     assert "target < 2500 ms" in out and "homeScroll" in out and "firstToken" in out and "run" in out
+
+
+def _summary(first: float | None, total: float | None) -> dict:
+    stages = {}
+    if first is not None:
+        stages["first_answer_ms"] = {"n": 20, "p50": first, "p90": first * 2}
+    if total is not None:
+        stages["total_ms"] = {"n": 20, "p50": total, "p90": total * 2}
+    return {"metrics": {"stages": stages}}
+
+
+def test_guard_passes_within_tolerance_and_fails_past_it():
+    baseline = _summary(2_000, 4_000)
+    ok, rows = dp.guard(_summary(2_200, 3_000), baseline)
+    assert ok
+    assert [r[-1] for r in rows] == ["ok", "ok"]
+    assert rows[0][3] == "+10%"
+
+    ok, rows = dp.guard(_summary(2_400, 4_000), baseline)
+    assert not ok
+    assert rows[0][-1] == "REGRESSED"
+
+
+def test_guard_fails_without_the_numbers():
+    ok, rows = dp.guard(_summary(None, 4_000), _summary(2_000, 4_000))
+    assert not ok
+    assert rows[0][-1] == "no data"
+
+
+def test_stage_table_lists_known_stages_in_order():
+    summary = {"metrics": {"stages": {"tool_ms": {"n": 3, "p50": 4.0, "p90": 9.0},
+                                      "first_answer_ms": {"n": 3, "p50": 2500.0, "p90": 3100.0},
+                                      "unknown_ms": {"n": 1, "p50": 1.0, "p90": 1.0}}}}
+    headers, rows = dp.stage_table(summary)
+    assert headers == ["stage", "key", "n", "p50", "p90"]
+    assert [r[1] for r in rows] == ["first_answer_ms", "tool_ms"]
+    assert rows[0][3] == "2,500"

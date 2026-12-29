@@ -1,5 +1,10 @@
 package com.manikant.valo.feature.debug.impl.perf
 
+import com.manikant.valo.ai.assistant.QuestionTimings
+import com.manikant.valo.ai.assistant.Stage
+import com.manikant.valo.ai.assistant.StageTime
+import com.manikant.valo.ai.assistant.TurnKind
+import com.manikant.valo.ai.assistant.TurnTime
 import com.manikant.valo.ai.llm.GenerationStats
 import com.manikant.valo.feature.debug.impl.spotcheck.QuestionResult
 import com.manikant.valo.feature.debug.impl.spotcheck.SpotQuestion
@@ -11,6 +16,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -58,6 +64,52 @@ class PerfRunTest {
     }
 
     @Test
+    fun `config reads how questions start, the grammar and the backlog`() {
+        val config = PerfRunConfig.parse(mapOf("start" to "NoSession", "grammar" to "off", "backlog" to "on"))
+        assertEquals(PerfRunConfig.Start.NO_SESSION, config.start)
+        assertFalse(config.grammar)
+        assertTrue(config.backlog)
+        assertEquals(PerfRunConfig.Start.COLD, PerfRunConfig.parse(mapOf("start" to "cold")).start)
+        assertEquals(PerfRunConfig.Path.PLAYGROUND, PerfRunConfig.parse(mapOf("path" to "playground")).path)
+        assertEquals(PerfRunConfig.Path.BARE, PerfRunConfig.parse(mapOf("path" to "bare")).path)
+        val defaults = PerfRunConfig.parse(emptyMap())
+        assertEquals(PerfRunConfig.Start.WARM, defaults.start)
+        assertTrue(defaults.grammar)
+        assertFalse(defaults.backlog)
+        assertEquals(PerfRunConfig.Path.CHAT, defaults.path)
+    }
+
+    @Test
+    fun `summary has each stage's percentiles, over the questions that went through it`() {
+        val rows = (1..4).map { i ->
+            val stages = buildList {
+                add(StageTime(Stage.CONTEXT, 0, 10L * i))
+                add(StageTime(Stage.TURN, 10, 1_000L * i, TurnTime(TurnKind.PICK, true, 500L * i, 20)))
+                if (i % 2 == 0) add(StageTime(Stage.TURN, 3_000, 700, TurnTime(TurnKind.RETRY_GROUNDING, false, 50, 5)))
+            }
+            val timings = QuestionTimings(stages, firstAnswerMs = 2_000L * i, totalMs = 3_000L * i)
+            PerfRow(
+                i,
+                result(question("q$i"), emptyList()).copy(timings = timings, setupMs = 5),
+                sample(0, null),
+                sample(0, null),
+            )
+        }
+        assertEquals(500L, rows[0].stages["pick_ttft_ms"])
+        assertEquals(5L, rows[0].stages["setup_ms"])
+
+        val stages = PerfSummary(rows, start = null).toJson().getValue("stages").jsonObject
+        val pick = stages.getValue("pick_ttft_ms").jsonObject
+        assertEquals(4, pick.int("n"))
+        assertEquals(1_250.0, pick.double("p50"), 1e-9)
+        assertEquals(1_850.0, pick.double("p90"), 1e-9)
+        assertEquals(5_000.0, stages.getValue("first_answer_ms").jsonObject.double("p50"), 1e-9)
+        assertEquals(0.5, stages.getValue("retry_turns").jsonObject.double("p50"), 1e-9)
+        val json = rows[1].toJson()
+        assertEquals(700, json.getValue("stages").jsonObject.int("retry_ms"))
+    }
+
+    @Test
     fun `config refuses what it can't run`() {
         listOf(
             mapOf("backend" to "tpu"),
@@ -68,6 +120,10 @@ class PerfRunTest {
             mapOf("model" to "../outside.litertlm"),
             mapOf("out" to "a/b"),
             mapOf("delayS" to "-1"),
+            mapOf("start" to "lukewarm"),
+            mapOf("grammar" to "maybe"),
+            mapOf("backlog" to "yes"),
+            mapOf("path" to "fast"),
         ).forEach { extras ->
             assertThrows(IllegalArgumentException::class.java) { PerfRunConfig.parse(extras) }
         }

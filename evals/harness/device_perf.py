@@ -8,6 +8,9 @@
     python -m evals.harness.device_perf sweep --backends cpu,gpu,npu [--models a.litertlm,b.litertlm]
     python -m evals.harness.device_perf all                   # all of the above, in that order
     python -m evals.harness.device_perf summary DIR           # the tables again, from pulled files
+    python -m evals.harness.device_perf thermal --start nosession --grammar off --backlog on   # #282 variants
+    python -m evals.harness.device_perf thermal --path playground   # same questions the Playground's way
+    python -m evals.harness.device_perf guard RUN.summary.json [--baseline FILE]   # latency regression check
 
 Every command checks adb first and prints a summary table at the end. Results are pulled to
 `evals/reports/s5/device/<date>/` (gitignored: they come from a real phone).
@@ -30,6 +33,11 @@ What runs where:
   doesn't load (NPU on a phone without an NPU build) is recorded as failed, not fatal.
 - Gradle's connected tasks are not used: they uninstall the app under test afterwards. Tests run
   with `adb shell am instrument`.
+
+Every thermal/sweep run also times each question's stages (#282): context, waiting for the session,
+model load, session open, the pick turn (first token, runtime prefill, decode), the tool, the answer
+turn, retries and checks. `thermal` prints their p50/p90. `guard` compares a run's time to first answer
+and total p50 with the committed baseline (`evals/reports/s5/latency/`) and fails past +15%.
 
 Before a thermal run, let the phone cool (the run waits up to `--cool` seconds for thermal status 0);
 for off-cable numbers use `--delay 60` and pull the cable after starting. Only one run at a time.
@@ -96,11 +104,16 @@ class PerfConfig:
     delay_s: int = 0
     cool_s: int = 0
     gap_ms: int = 0
+    start: str = "warm"
+    grammar: str = "on"
+    backlog: str = "off"
+    path: str = "chat"
 
     def extras(self) -> list[str]:
         args = ["--es", "out", self.name, "--es", "count", str(self.count), "--es", "backend", self.backend,
                 "--es", "mtp", self.mtp, "--es", "delayS", str(self.delay_s), "--es", "coolS", str(self.cool_s),
-                "--es", "gapMs", str(self.gap_ms)]
+                "--es", "gapMs", str(self.gap_ms), "--es", "start", self.start, "--es", "grammar", self.grammar,
+                "--es", "backlog", self.backlog, "--es", "path", self.path]
         if self.model:
             args += ["--es", "model", self.model]
         return args
@@ -185,6 +198,73 @@ def perf_row(summary: dict) -> list:
             fmt(m.get("decode_tok_s_p50")), fmt(m.get("decode_tok_s_min")), fmt(s.get("decode_tok_s_last5_over_first5")),
             fmt(t.get("status_max")), fmt(t.get("first_throttled_question")), fmt(t.get("headroom_max")),
             fmt(t.get("battery_temp_max_c")), "yes" if t.get("plugged_any") else "no", summary.get("error") or ""]
+
+
+# The stages a perf row's `stages` carries (PerfRow.stages, QuestionTimings.breakdown), in the order
+# they happen; what fills the wait before the first answer text comes first.
+STAGE_ROWS = [
+    ("first_answer_ms", "first answer text (send to first words)"),
+    ("total_ms", "whole answer"),
+    ("setup_ms", "host loading the model (cold)"),
+    ("context_ms", "context: snapshot, terms, examples"),
+    ("examples_ms", "  of which example retrieval (embedder)"),
+    ("snapshot_build_ms", "  money snapshot build (timed apart)"),
+    ("session_wait_ms", "waiting for the prepared session"),
+    ("model_load_ms", "model load"),
+    ("session_open_ms", "session open on the question's path"),
+    ("session_prepared_open_ms", "session open (background or path)"),
+    ("pick_ttft_ms", "pick turn: first token"),
+    ("pick_prefill_ms", "pick turn: runtime prefill"),
+    ("pick_prefill_tokens", "pick turn: prefill tokens"),
+    ("pick_decode_ms", "pick turn: decode"),
+    ("pick_decode_tokens", "pick turn: decode tokens"),
+    ("pick_decode_tok_s", "pick turn: decode tok/s"),
+    ("tool_ms", "tool run"),
+    ("answer_ttft_ms", "answer turn: first token"),
+    ("answer_prefill_ms", "answer turn: runtime prefill"),
+    ("answer_prefill_tokens", "answer turn: prefill tokens"),
+    ("answer_decode_ms", "answer turn: decode"),
+    ("answer_decode_tokens", "answer turn: decode tokens"),
+    ("answer_decode_tok_s", "answer turn: decode tok/s"),
+    ("retry_turns", "retry turns (grounding, period, invalid)"),
+    ("retry_ms", "retry turns' time"),
+    ("check_ms", "grounding and period checks"),
+    ("other_ms", "rest (events, flow overhead)"),
+]
+
+
+def stage_table(summary: dict) -> tuple[list[str], list[list]]:
+    stages = summary.get("metrics", {}).get("stages", {})
+    rows = [[label, key, fmt(stages[key].get("n")), fmt(stages[key].get("p50")), fmt(stages[key].get("p90"))]
+            for key, label in STAGE_ROWS if key in stages]
+    return ["stage", "key", "n", "p50", "p90"], rows
+
+
+# The latency guard (#282 step 3): a run fails when its p50 time to the first answer text or its p50
+# whole-answer time is more than this much above the baseline's.
+GUARD_TOLERANCE = 0.15
+GUARD_KEYS = ("first_answer_ms", "total_ms")
+BASELINE = ROOT / "evals" / "reports" / "s5" / "latency" / "baseline.json"
+
+
+def guard(run: dict, baseline: dict, tolerance: float = GUARD_TOLERANCE) -> tuple[bool, list[list]]:
+    """Compares a run's summary with the baseline's p50s; True when none regressed past the tolerance."""
+    ok = True
+    rows = []
+    run_stages = run.get("metrics", {}).get("stages", {})
+    base_stages = baseline.get("metrics", {}).get("stages", {})
+    for key in GUARD_KEYS:
+        now = (run_stages.get(key) or {}).get("p50")
+        then = (base_stages.get(key) or {}).get("p50")
+        if now is None or then is None or then <= 0:
+            rows.append([key, fmt(then), fmt(now), "-", "no data"])
+            ok = False
+            continue
+        change = now / then - 1
+        passed = change <= tolerance
+        ok = ok and passed
+        rows.append([key, fmt(then), fmt(now), f"{change * 100:+.0f}%", "ok" if passed else "REGRESSED"])
+    return ok, rows
 
 
 def fmt(value) -> str:
@@ -399,10 +479,18 @@ def cmd_first_token(phone: Phone, args, out: Path) -> list[dict]:
 
 def cmd_thermal(phone: Phone, args, out: Path) -> list[dict]:
     pkg = install_debug(phone, args.flavor, build=not args.no_build) if not args.no_install else package(args.flavor)
-    config = PerfConfig(name=f"thermal-{args.backend.replace(',', '+')}-{stamp()}", count=args.count,
-                        backend=args.backend, model=args.model, mtp=args.mtp, delay_s=args.delay, cool_s=args.cool)
+    variant = "".join(f"-{v}" for v in (args.path if args.path != "chat" else None,
+                                         args.start if args.start != "warm" else None,
+                                         "nogrammar" if args.grammar == "off" else None,
+                                         "backlog" if args.backlog == "on" else None) if v)
+    config = PerfConfig(name=f"thermal-{args.backend.replace(',', '+')}{variant}-{stamp()}", count=args.count,
+                        backend=args.backend, model=args.model, mtp=args.mtp, delay_s=args.delay, cool_s=args.cool,
+                        gap_ms=args.gap, start=args.start, grammar=args.grammar, backlog=args.backlog,
+                        path=args.path)
     summary = perf_run(phone, pkg, config, out, args.timeout)
     print(render(PERF_HEADERS, [perf_row(summary)]))
+    if summary.get("metrics", {}).get("stages"):
+        print("\n" + render(*stage_table(summary)))
     return [summary]
 
 
@@ -435,6 +523,17 @@ def cmd_summary(directory: Path) -> None:
     perf = [json.loads(f.read_text()) for f in sorted(directory.glob("*.summary.json"))]
     if perf:
         print(render(PERF_HEADERS, [perf_row(s) for s in perf]))
+    for s in perf:
+        if s.get("metrics", {}).get("stages"):
+            print(f"\n{s.get('name')}\n" + render(*stage_table(s)))
+
+
+def cmd_guard(run_path: Path, baseline_path: Path) -> int:
+    run = json.loads(run_path.read_text())
+    baseline = json.loads(baseline_path.read_text())
+    ok, rows = guard(run, baseline)
+    print(render(["p50", "baseline", "run", "change", f"within +{GUARD_TOLERANCE * 100:.0f}%"], rows))
+    return 0 if ok else 1
 
 
 def stamp() -> str:
@@ -444,8 +543,21 @@ def stamp() -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["check", "startup", "scroll", "thermal", "first-token", "sweep", "all",
-                                            "summary"])
-    parser.add_argument("directory", nargs="?", type=Path, help="summary: a folder of pulled results")
+                                            "summary", "guard"])
+    parser.add_argument("directory", nargs="?", type=Path,
+                        help="summary: a folder of pulled results; guard: a run's .summary.json")
+    parser.add_argument("--baseline", type=Path, default=BASELINE, help="guard: the baseline summary")
+    parser.add_argument("--start", default="warm", choices=["warm", "nosession", "cold"],
+                        help="thermal: warm (session prepared), nosession (model loaded, no session) or cold "
+                             "(model unloaded before each question)")
+    parser.add_argument("--grammar", default="on", choices=["on", "off"],
+                        help="thermal: off sends pick turns without their JSON schema (timing only)")
+    parser.add_argument("--backlog", default="off", choices=["on", "off"],
+                        help="thermal: on keeps the extractor reading synthetic messages during the questions")
+    parser.add_argument("--path", default="chat", choices=["chat", "bare", "playground"],
+                        help="thermal: chat (the tool loop), bare (one plain turn, no system prompt, on the chat's "
+                             "model) or playground (the same on the Playground's in-process engine)")
+    parser.add_argument("--gap", type=int, default=0, help="thermal: ms between questions (default 0)")
     parser.add_argument("--serial", help="adb serial, when more than one phone is attached")
     parser.add_argument("--flavor", choices=["play", "full"], default="play",
                         help="which app (play: com.manikant.valo, full: com.manikant.valo.full); default play")
@@ -471,6 +583,10 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("summary needs a directory")
         cmd_summary(args.directory)
         return 0
+    if args.command == "guard":
+        if not args.directory:
+            parser.error("guard needs a run's .summary.json")
+        return cmd_guard(args.directory, args.baseline)
 
     try:
         phone = Phone(pick_device(args.serial), dry_run=args.dry_run)

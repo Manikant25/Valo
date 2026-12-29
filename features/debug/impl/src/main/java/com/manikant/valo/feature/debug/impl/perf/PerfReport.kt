@@ -7,6 +7,7 @@ import com.manikant.valo.feature.debug.impl.spotcheck.SpotQuestion
 import com.manikant.valo.feature.debug.impl.spotcheck.TimedTurn
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -54,6 +55,18 @@ internal data class PerfRow(
             return measured.sumOf { it.decodeTokens } / seconds
         }
 
+    /**
+     * Where the question's time went (#282): the engine's stages ([QuestionTimings.breakdown]) and
+     * the time before the engine got it (`setup_ms`: the host loading the model on a cold run).
+     */
+    val stages: Map<String, Number>
+        get() = buildMap {
+            result.timings?.breakdown()?.let { putAll(it) }
+            result.setupMs?.let { put("setup_ms", it) }
+            result.examplesMs?.let { put("examples_ms", it) }
+            result.snapshotMs?.let { put("snapshot_build_ms", it) }
+        }
+
     fun toJson(): JsonObject = buildJsonObject {
         put("index", index)
         put("id", question.id)
@@ -93,6 +106,11 @@ internal data class PerfRow(
                     put("decode_tok_s", turn.stats?.decodeTokensPerSecond?.round1())
                 }
             }
+        }
+        putJsonObject("stages") { stages.forEach { (key, value) -> put(key, value) } }
+        result.timings?.let { timings ->
+            put("session_ready", timings.sessionReady)
+            putJsonArray("turn_kinds") { timings.turns.forEach { add(it.kind.key) } }
         }
         // The spot check's own line, so `spot_check.py score` can read a perf run too.
         put("spot", result.row)
@@ -147,6 +165,16 @@ internal data class PerfSummary(val rows: List<PerfRow>, val start: ThermalSampl
         put("total_sum_ms", rows.mapNotNull { it.totalMs }.sum())
         put("decode_tok_s_p50", percentile(rows.mapNotNull { it.decodeTokensPerSecond }, HALF)?.round1())
         put("decode_tok_s_min", rows.mapNotNull { it.decodeTokensPerSecond }.minOrNull()?.round1())
+        putJsonObject("stages") {
+            stageKeys(rows).forEach { key ->
+                val values = rows.mapNotNull { it.stages[key]?.toDouble() }
+                putJsonObject(key) {
+                    put("n", values.size)
+                    put("p50", percentile(values, HALF)?.round1())
+                    put("p90", percentile(values, NINETY)?.round1())
+                }
+            }
+        }
         putJsonObject("slowdown") {
             put("decode_tok_s_last5_over_first5", ratio(rows.map { it.decodeTokensPerSecond }))
             put("total_ms_last5_over_first5", ratio(rows.map { it.totalMs?.toDouble() }))
@@ -186,6 +214,9 @@ internal data class PerfSummary(val rows: List<PerfRow>, val start: ThermalSampl
             val hi = minOf(lo + 1, sorted.size - 1)
             return sorted[lo] + (sorted[hi] - sorted[lo]) * (k - lo)
         }
+
+        /** Every stage key the rows have, in the order they first appear. */
+        fun stageKeys(rows: List<PerfRow>): List<String> = rows.flatMap { it.stages.keys }.distinct()
 
         /** Mean of the last [WINDOW] values over the mean of the first [WINDOW]; null with too few. */
         fun ratio(values: List<Double?>): Double? {

@@ -120,6 +120,7 @@ val debugModule = module {
             assets = get(),
             host = get(),
             override = getOrNull<PerfModelOverride>(),
+            playground = getOrNull<PlaygroundEngine>(),
             probe = get(),
             files = get(),
             device = { DeviceInfo.of(context) },

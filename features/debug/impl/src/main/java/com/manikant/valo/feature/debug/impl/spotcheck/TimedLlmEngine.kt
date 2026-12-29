@@ -25,8 +25,12 @@ internal data class TimedTurn(
  * Only the spot check wraps it; the model it wraps is the one the chat and the pipeline share, so
  * [close] does nothing (the model's owner unloads it).
  */
-internal class TimedLlmEngine(val inner: LlmEngine, private val nanoTime: () -> Long = System::nanoTime) :
-    LlmEngine by inner {
+internal class TimedLlmEngine(
+    val inner: LlmEngine,
+    private val nanoTime: () -> Long = System::nanoTime,
+    /** Perf runs only (#282): send every turn without its JSON schema, to time what the grammar costs. */
+    private val unconstrained: () -> Boolean = { false },
+) : LlmEngine by inner {
 
     private val recorded: MutableList<TimedTurn> = Collections.synchronizedList(mutableListOf())
 
@@ -44,9 +48,10 @@ internal class TimedLlmEngine(val inner: LlmEngine, private val nanoTime: () -> 
     private inner class Session(private val session: LlmSession) : LlmSession by session {
 
         override fun generate(prompt: String, options: GenerationOptions): Flow<Token> = flow {
+            val sent = if (unconstrained()) options.copy(jsonSchema = null) else options
             val started = nanoTime()
             var first: Long? = null
-            session.generate(prompt, options).collect { token ->
+            session.generate(prompt, sent).collect { token ->
                 if (first == null) first = nanoTime()
                 emit(token)
             }
@@ -54,7 +59,7 @@ internal class TimedLlmEngine(val inner: LlmEngine, private val nanoTime: () -> 
                 wallMs = millis(nanoTime() - started),
                 firstTokenMs = first?.let { millis(it - started) },
                 stats = session.lastStats(),
-                constrained = options.jsonSchema != null,
+                constrained = sent.jsonSchema != null,
             )
         }
 
