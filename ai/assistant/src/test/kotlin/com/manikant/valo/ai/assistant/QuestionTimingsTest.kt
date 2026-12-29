@@ -53,6 +53,7 @@ class QuestionTimingsTest {
         prepareDispatcher = UnconfinedTestDispatcher(),
         timings = { timings += it },
         nanoTime = { now * NANOS },
+        routeObvious = false,
     )
 
     @Test

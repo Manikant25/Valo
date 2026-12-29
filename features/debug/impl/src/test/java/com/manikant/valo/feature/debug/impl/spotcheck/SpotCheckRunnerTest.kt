@@ -106,7 +106,8 @@ class SpotCheckRunnerTest {
             "get_total_spend",
             row.getValue("runs").jsonArray[0].jsonObject["call"]!!.jsonObject["tool"]!!.jsonPrimitive.content,
         )
-        assertTrue(row.getValue("turns").jsonArray.size >= 2)
+        // A plain total skips the model's tool pick (ObviousTool, #282): one answer turn at least.
+        assertTrue(row.getValue("turns").jsonArray.isNotEmpty())
         assertNotNull(row["ttft_ms"])
         assertTrue(row.getValue("instruments").jsonObject.isNotEmpty())
     }

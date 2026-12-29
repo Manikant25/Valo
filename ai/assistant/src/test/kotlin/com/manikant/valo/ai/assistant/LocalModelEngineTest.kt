@@ -79,6 +79,8 @@ class LocalModelEngineTest {
             maxToolCalls = maxToolCalls,
             toolDispatcher = UnconfinedTestDispatcher(),
             prepareDispatcher = UnconfinedTestDispatcher(),
+            // These tests script the model's tool pick; the app-picked tool has its own tests.
+            routeObvious = false,
         )
 
     private suspend fun LocalModelEngine.events(question: String): List<AssistantEvent> =
