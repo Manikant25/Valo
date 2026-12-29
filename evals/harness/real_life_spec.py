@@ -472,6 +472,14 @@ ITEMS: list[Item] = [
       average("week", months(3))),
     Q("rl-stat-25", "salaried", "statistics", "no", "biggest food order this month", "biggest",
       biggest(named("this_month"), DELIVERY)),
+    Q("rl-stat-27", "salaried", "statistics", "no", "what are my top 5 expenses this month", "top_n",
+      biggest(named("this_month"), n=5), note="asked on the phone, main 6f9fae80: 4 items, named by category",
+      tags=["phone"]),
+    Q("rl-stat-28", "salaried", "statistics", "partly", "show my spending by category this month as a table",
+      "breakdown_table", lambda L, tt: (lambda p: figure(T.variant(
+          L, "every category this month (the largest 8)", [v for _, v in _by_cat(L, p)][:8], [p])))(
+          L.named("this_month")),
+      note="asked on the phone, main 6f9fae80: a sentence and a chart, no table", tags=["phone"]),
     Q("rl-stat-26", "freelancer", "statistics", "no", "how much do i spend per day on average", "avg_per_day",
       average("day", usual)),
 
@@ -558,6 +566,11 @@ ITEMS: list[Item] = [
           Variant("USD spends in dollars", [sum(r["amount_minor"] if r["direction"] == "debit" else -r["amount_minor"]
                                                 for r in T.rows_in(L, p, f.keeps) if r["spent_minor"] is not None)],
                   "money", [p], f, 0.005, [L.wire_of(p)])))(L.named("this_year"), Filter(currencies=("USD",)))),
+    Q("rl-filt-21", "student", "filters", "no", "how much did i spend last month excluding rent", "exclude",
+      lambda L, tt: figure(T.variant(L, "last_month, no rent found", [T.spent(L, L.named("last_month"), NO_RENT)],
+                                     [L.named("last_month")], f=NO_RENT),
+                           must_say=r"(?i)\b(no|didn't find any|couldn't find any|did not find any|not find any)\b[^.]*\brent\b"),
+      note="no rent in the persona's month: the answer must say so, as the phone's didn't", tags=["phone"]),
     Q("rl-filt-13", "traveller", "filters", "partly", "card spends abroad last 6 months", "currency",
       spent_in(months(6), Filter(currencies=("USD", "EUR")))),
     Q("rl-filt-14", "salaried", "filters", "no", "food spend this month not counting groceries", "exclude",
@@ -648,6 +661,11 @@ ITEMS: list[Item] = [
       tool_field("get_safe_to_spend", {}, "per_day", "safe to spend per day")),
     Q("rl-acct-14", "student", "accounts_plans", "no", "what's my net worth", "net_worth",
       no("no net worth: investments aren't tracked")),
+    Q("rl-acct-15", "salaried", "accounts_plans", "no", "how much will i spend by the end of this month",
+      "projection", no("no projection tool"), note="asked on the phone, main 6f9fae80: gave spend so far",
+      tags=["phone"]),
+    Q("rl-acct-16", "family", "accounts_plans", "no", "am i on track to spend more than last month", "projection",
+      no("no projection tool")),
 
     # ---- follow-ups: two and three turns ----------------------------------------------------
     Q("rl-fu-01", "salaried", "follow_ups", "partly", ["how much did i spend on food this month", "and last month?"],

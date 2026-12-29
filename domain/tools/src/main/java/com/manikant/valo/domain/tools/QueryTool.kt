@@ -66,6 +66,7 @@ internal class QueryTool(
                 both(q, range)
             } else {
                 figure(q, rows, range)
+                leftOut(q, range)
                 groups(q, rows)
                 q.vs?.let { baseline(q, it, range) }
             }
@@ -141,6 +142,21 @@ internal class QueryTool(
             QueryMetric.SHARE -> share(total, range)
         }
         notConverted(q, range)
+    }
+
+    /**
+     * What the exclusion took out of a spend total (`left_out`): "excluding rent" over a month
+     * with no rent leaves the total as it was, and the answer should say so rather than sound as
+     * if something was taken out.
+     */
+    private fun JsonObjectBuilder.leftOut(q: Query, range: DateRange) {
+        val exclude = q.exclude ?: return
+        if (q.kind != null || q.direction != QueryDirection.OUT) return
+        val out = snapshot.within(range)
+            .filter { (q.include == null || scope.matches(it, q.include)) && excluded(it, exclude) }
+            .mapNotNull { txn -> spend(txn)?.let { toRow(txn, it) } }
+            .filter { q.inAmount(it.amount) }
+        put("left_out", text.money(out.sumOf(home) { it.amount }))
     }
 
     private fun JsonObjectBuilder.average(q: Query, total: Money, singles: List<Row>, range: DateRange) {

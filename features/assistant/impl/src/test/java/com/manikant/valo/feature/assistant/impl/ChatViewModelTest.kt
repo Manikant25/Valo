@@ -86,6 +86,24 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun `an answer with no words shows the failure's sentence, never an empty bubble`() = runTest(dispatcher) {
+        runtime.script = {
+            flow {
+                emit(AssistantEvent.AnswerDelta("Here's "))
+                emit(AssistantEvent.AnswerRetracted)
+                emit(AssistantEvent.Answered(AssistantAnswer(" ", emptyList(), TurnContext(TODAY))))
+            }
+        }
+        val vm = viewModel()
+        vm.ask("Show my spending as a table", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+
+        val answer = vm.state.value.messages.last() as ChatMessage.FromValo
+        assertEquals(FailureReason.EMPTY_ANSWER, answer.failure)
+        assertEquals(false, answer.streaming)
+    }
+
+    @Test
     fun `finished exchanges go back as history, failed ones don't`() = runTest(dispatcher) {
         var answers = 0
         runtime.script = {

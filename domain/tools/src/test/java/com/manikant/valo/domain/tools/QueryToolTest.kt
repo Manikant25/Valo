@@ -85,6 +85,18 @@ class QueryToolTest {
     }
 
     @Test
+    fun `an exclusion says what it took out, nothing when the period has none of it`() {
+        val noEmi = query("""{"range": "this_month", "exclude": {"categories": ["emi_loans"]}}""")
+        assertEquals("₹8,500", noEmi.text("left_out"))
+        val noRent = query("""{"range": "this_month", "exclude": {"categories": ["rent"]}}""")
+        assertEquals("₹21,300", noRent.text("value"))
+        assertEquals("₹0", noRent.text("left_out"))
+        assertFalse("left_out" in query("""{"range": "this_month"}"""))
+        val saved = query("""{"range": "this_month", "direction": "both", "exclude": {"categories": ["rent"]}}""")
+        assertFalse("left_out" in saved)
+    }
+
+    @Test
     fun `money in, savings and kinds`() {
         val income = query("""{"range": "this_month", "direction": "in"}""")
         assertEquals("₹1,00,000", income.text("value"))

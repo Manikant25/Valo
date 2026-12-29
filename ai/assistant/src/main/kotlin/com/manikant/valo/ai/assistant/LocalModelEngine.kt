@@ -290,16 +290,25 @@ class LocalModelEngine(
             val outcome = withContext(toolDispatcher) { executor.execute(parsed.call) }
             runs += outcome
             events.emit(AssistantEvent.ToolFinished(outcome))
+            // The biggest few, a table on request, an exclusion that took nothing out: the app writes those (#270).
+            val built = (outcome as? ToolOutcome.Done)?.let {
+                BuiltAnswer.checked(question, context, it, runs, periodCheck)
+            }
             val next = prompts.toolResult(outcome, maxToolCalls - calls, question, context.intent)
             // After a result the model answers in free text (streamed); after an error it picks again.
             choosing = outcome is ToolOutcome.Rejected
-            return if (outcome is ToolOutcome.Rejected) {
-                retryOrFail(!retriedInvalid, FailureReason.INVALID_ARGUMENTS) {
+            return when {
+                built != null -> {
+                    events.emit(AssistantEvent.AnswerDelta(built))
+                    answered(built, Grounding.FIRST_TRY)
+                }
+
+                outcome is ToolOutcome.Rejected -> retryOrFail(!retriedInvalid, FailureReason.INVALID_ARGUMENTS) {
                     retriedInvalid = true
                     next
                 }
-            } else {
-                next
+
+                else -> next
             }
         }
 
@@ -339,7 +348,7 @@ class LocalModelEngine(
             // A corrected call needs a call left; a relabelled answer is only asked for again.
             val corrected = retry && (verdict !is PeriodVerdict.NotCovered || calls < maxToolCalls)
             if (corrected) choosing = verdict is PeriodVerdict.NotCovered
-            val final = periodAnswer(text, verdict, periodCheck.recordsNote(runs))
+            val final = periodAnswer(withoutFiller(text), verdict, periodCheck.recordsNote(runs))
             // What the user saw so far makes way for anything else.
             val stale = streamed && (retry || final != text.trim())
             if (stale) events.emit(AssistantEvent.AnswerRetracted)
@@ -365,6 +374,8 @@ class LocalModelEngine(
         }
 
         private suspend fun answered(text: String, grounding: Grounding): String? {
+            // Whatever cut or relabelled it, an answer is never shown as an empty bubble: say it failed.
+            if (text.isBlank()) return fail(FailureReason.EMPTY_ANSWER)
             events.emit(AssistantEvent.Answered(AssistantAnswer(text, runs.toList(), context, grounding)))
             return null
         }
@@ -507,3 +518,20 @@ private val TOOL_SAYS = Regex(
 
 /** An answer that already says where the records start. */
 private val RECORDS = Regex("""(?i)\brecords?\b""")
+
+/**
+ * [text] without a closing line that only restates the answer ("That's what the spending was for
+ * that period."), which the length guide asks the model not to write and it sometimes still did
+ * (#274). Only a last sentence with no figure, after at least one other, is dropped.
+ */
+internal fun withoutFiller(text: String): String {
+    val trimmed = text.trim()
+    val last = FILLER.find(trimmed) ?: return trimmed
+    val before = trimmed.substring(0, last.range.first).trim()
+    return if (before.any(Char::isLetter)) before else trimmed
+}
+
+private val FILLER = Regex(
+    """(?i)(?<=[.!?]\s|\n)(?:so,? )?(?:that's|that is|this is) (?:what|how much|the total|your total|the amount|""" +
+        """your spending|the spending)\b[^.!?\n\d]{0,60}\b(?:period|time|month|week|year|range|days)\s*[.!]?\s*$""",
+)
