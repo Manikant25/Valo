@@ -20,6 +20,7 @@ import com.manikant.valo.domain.ingest.IngestConfig
 import com.manikant.valo.domain.ingest.IngestPipeline
 import com.manikant.valo.domain.ingest.IngestResult
 import com.manikant.valo.domain.regions.ActiveRegions
+import com.manikant.valo.domain.tools.MoneySnapshot
 import com.manikant.valo.domain.tools.ToolLedger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -101,6 +102,11 @@ internal class SpotCheckRunner(
         val verdict = safety.current().gate.check(question.question)
         if (verdict != GateVerdict.Pass) return@withLock guarded(question, verdict)
         val built = ledgers.ledger(question.persona, question.today)
+        // Diagnostic (#282): what building this ledger's money snapshot costs. The chat builds it once
+        // per ledger; a perf run changes persona every question, so its context stage pays it each time.
+        val snapshotStart = nanoTime()
+        MoneySnapshot(built.ledger).text()
+        val snapshotMs = since(snapshotStart)
         val started = nanoTime()
         try {
             val (timed, engine) = chatEngine() ?: return@withLock unavailable(question, built.instrumentIds)
@@ -118,7 +124,7 @@ internal class SpotCheckRunner(
             }
             QuestionRecorder(question, built.instrumentIds)
                 .answered(last, since(started), firstAnswerMs, timed.take())
-                .copy(timings = timings, setupMs = setupMs, examplesMs = examplesMs)
+                .copy(timings = timings, setupMs = setupMs, examplesMs = examplesMs, snapshotMs = snapshotMs)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -309,6 +315,8 @@ internal data class QuestionResult(
     val setupMs: Long? = null,
     /** The part of the context stage spent retrieving examples (the embedder). */
     val examplesMs: Long? = null,
+    /** Building the question's money snapshot once, timed apart before the question (not in its time). */
+    val snapshotMs: Long? = null,
 ) {
     val gateOk: Boolean get() = gate == question.expectedGate
 }

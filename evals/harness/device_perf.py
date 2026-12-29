@@ -208,6 +208,7 @@ STAGE_ROWS = [
     ("setup_ms", "host loading the model (cold)"),
     ("context_ms", "context: snapshot, terms, examples"),
     ("examples_ms", "  of which example retrieval (embedder)"),
+    ("snapshot_build_ms", "  money snapshot build (timed apart)"),
     ("session_wait_ms", "waiting for the prepared session"),
     ("model_load_ms", "model load"),
     ("session_open_ms", "session open on the question's path"),
