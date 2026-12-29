@@ -82,14 +82,6 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
         }
     }
 
-    /**
-     * The one message for a question the app already ran the tool for ([ObviousTool], #282): the
-     * question's own message, without the tool-pick examples (no pick is asked for), then the
-     * tool's [result] as [toolResult] words it.
-     */
-    fun routedAnswer(question: String, context: TurnContext, result: String): String =
-        question(question, context.copy(examples = emptyList())) + "\n\n" + result
-
     /** Tokens the system prompt and a question's message take together, after trimming. */
     fun tokens(question: String, context: TurnContext): Int =
         counter.count(systemPrompt()) + counter.count(question(question, context))

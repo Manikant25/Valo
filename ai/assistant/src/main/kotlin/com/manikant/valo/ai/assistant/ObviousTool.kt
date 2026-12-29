@@ -20,14 +20,17 @@ internal object ObviousTool {
     fun route(question: String, context: TurnContext): ToolCall? {
         if (context.history.isNotEmpty() || context.terms.terms.isNotEmpty()) return null
         val q = question.trim().lowercase().replace('’', '\'').replace(SPACES, " ")
-        TOTAL_SPEND.matchEntire(q)?.let { match ->
-            val range = RANGES[match.groups["period"]?.value?.trim().orEmpty()] ?: return null
-            return ToolCall(
-                ToolSchemas.GET_TOTAL_SPEND,
-                JsonObject(mapOf("range" to JsonPrimitive(range), "view" to JsonPrimitive("spent"))),
-            )
+        val total = TOTAL_SPEND.matchEntire(q)
+        return if (total != null) {
+            RANGES[total.groups["period"]?.value?.trim().orEmpty()]?.let { range ->
+                ToolCall(
+                    ToolSchemas.GET_TOTAL_SPEND,
+                    JsonObject(mapOf("range" to JsonPrimitive(range), "view" to JsonPrimitive("spent"))),
+                )
+            }
+        } else {
+            NO_ARGS.firstOrNull { (pattern, _) -> pattern.matches(q) }?.let { (_, tool) -> ToolCall(tool) }
         }
-        return NO_ARGS.firstOrNull { (pattern, _) -> pattern.matches(q) }?.let { (_, tool) -> ToolCall(tool) }
     }
 
     private val SPACES = Regex("""\s+""")
@@ -60,3 +63,11 @@ internal object ObviousTool {
         Regex("""(?:are there )?any refunds? (?:still )?pending\s*\??""") to ToolSchemas.GET_PENDING_REFUNDS,
     )
 }
+
+/**
+ * The one message for a question the app already ran the tool for ([ObviousTool], #282): the
+ * question's own message, without the tool-pick examples (no pick is asked for), then the tool's
+ * [result] as [PromptBuilder.toolResult] words it.
+ */
+internal fun PromptBuilder.routedAnswer(question: String, context: TurnContext, result: String): String =
+    question(question, context.copy(examples = emptyList())) + "\n\n" + result
