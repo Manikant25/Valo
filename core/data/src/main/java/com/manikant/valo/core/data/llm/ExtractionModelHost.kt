@@ -9,10 +9,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration
 
 /**
@@ -51,10 +51,13 @@ class ExtractionModelHost(
     private val lock = Mutex()
     private var loaded: LoadedExtractionModel? = null
     private var extractor: OnDeviceLlmExtractor? = null
+
+    /** [extractor] as callers get it: giving way to chat questions ([ChatFirstExtractor], #282). */
+    private var shared: LlmExtractor? = null
     private var failed: LiteReason? = null
 
-    /** Uses of the model running now ([inUse]). */
-    private val users = AtomicInteger()
+    /** Uses of the model running now ([inUse]): chat questions, which extraction gives way to. */
+    private val users = MutableStateFlow(0)
 
     /** The model's process died (or the model went away) since it last loaded. */
     @Volatile
@@ -71,12 +74,14 @@ class ExtractionModelHost(
     }
 
     /** The extractor if the model is loaded now; never loads it. */
-    fun loadedExtractor(): LlmExtractor? = extractor?.takeIf { loaded?.engine?.isLoaded == true }
+    fun loadedExtractor(): LlmExtractor? = shared?.takeIf { loaded?.engine?.isLoaded == true }
 
     /** The extractor, loading the model first if needed; `null` in lite mode. */
     suspend fun extractor(): LlmExtractor? = lock.withLock {
-        extractor ?: loadLocked()?.let { model ->
-            OnDeviceLlmExtractor(model.engine, checkNotNull(texts), ioDispatcher, timeout).also { extractor = it }
+        shared ?: loadLocked()?.let { model ->
+            val onDevice = OnDeviceLlmExtractor(model.engine, checkNotNull(texts), ioDispatcher, timeout)
+            extractor = onDevice
+            ChatFirstExtractor(onDevice, users).also { shared = it }
         }
     }
 
@@ -107,6 +112,7 @@ class ExtractionModelHost(
         if (loaded?.engine?.isLoaded == false) {
             extractor?.let { withContext(ioDispatcher) { it.close() } }
             extractor = null
+            shared = null
             loaded = null
             lost = true
         }
@@ -177,14 +183,15 @@ class ExtractionModelHost(
 
     /**
      * Runs [block], a use of the model (a chat question), so that [unloadIfUnused] leaves the model
-     * alone until it ends.
+     * alone until it ends, and extraction waits for it: an extraction running when it starts is
+     * stopped and read again after it ([ChatFirstExtractor], #282).
      */
     suspend fun <T> inUse(block: suspend () -> T): T {
-        users.incrementAndGet()
+        users.update { it + 1 }
         try {
             return block()
         } finally {
-            users.decrementAndGet()
+            users.update { it - 1 }
         }
     }
 
@@ -193,7 +200,7 @@ class ExtractionModelHost(
      * but a chat question may be running on the same model, and freeing it would break that
      * question's turn and load the model again for it (#287).
      */
-    suspend fun unloadIfUnused() = lock.withLock { if (users.get() == 0) unloadLocked() }
+    suspend fun unloadIfUnused() = lock.withLock { if (users.value == 0) unloadLocked() }
 
     @Suppress("TooGenericExceptionCaught") // Unloading is best effort.
     private suspend fun unloadLocked() {
@@ -201,6 +208,7 @@ class ExtractionModelHost(
         val current = loaded ?: return
         extractor?.let { withContext(ioDispatcher) { it.close() } }
         extractor = null
+        shared = null
         loaded = null
         try {
             withContext(ioDispatcher) { current.engine.unload() }
