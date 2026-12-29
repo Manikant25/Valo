@@ -109,12 +109,14 @@ class PerfConfig:
     backlog: str = "off"
     path: str = "chat"
     warmup_ms: int = 0
+    context_ready: str = "on"
 
     def extras(self) -> list[str]:
         args = ["--es", "out", self.name, "--es", "count", str(self.count), "--es", "backend", self.backend,
                 "--es", "mtp", self.mtp, "--es", "delayS", str(self.delay_s), "--es", "coolS", str(self.cool_s),
                 "--es", "gapMs", str(self.gap_ms), "--es", "start", self.start, "--es", "grammar", self.grammar,
-                "--es", "backlog", self.backlog, "--es", "path", self.path, "--es", "warmupMs", str(self.warmup_ms)]
+                "--es", "backlog", self.backlog, "--es", "path", self.path, "--es", "warmupMs", str(self.warmup_ms),
+                "--es", "contextReady", self.context_ready]
         if self.model:
             args += ["--es", "model", self.model]
         return args
@@ -209,7 +211,8 @@ STAGE_ROWS = [
     ("setup_ms", "host loading the model (cold)"),
     ("context_ms", "context: snapshot, terms, examples"),
     ("examples_ms", "  of which example retrieval (embedder)"),
-    ("snapshot_build_ms", "  money snapshot build (timed apart)"),
+    ("ledger_ready_ms", "ledger change: context made ready (before the question)"),
+    ("ledger_ms", "the tools' ledger"),
     ("session_wait_ms", "waiting for the prepared session"),
     ("model_load_ms", "model load"),
     ("session_open_ms", "session open on the question's path"),
@@ -484,11 +487,12 @@ def cmd_thermal(phone: Phone, args, out: Path) -> list[dict]:
                                          args.start if args.start != "warm" else None,
                                          "nogrammar" if args.grammar == "off" else None,
                                          "backlog" if args.backlog == "on" else None,
-                                         f"warmup{args.warmup}" if args.warmup else None) if v)
+                                         f"warmup{args.warmup}" if args.warmup else None,
+                                         "nocontextready" if args.context_ready == "off" else None) if v)
     config = PerfConfig(name=f"thermal-{args.backend.replace(',', '+')}{variant}-{stamp()}", count=args.count,
                         backend=args.backend, model=args.model, mtp=args.mtp, delay_s=args.delay, cool_s=args.cool,
                         gap_ms=args.gap, start=args.start, grammar=args.grammar, backlog=args.backlog,
-                        path=args.path, warmup_ms=args.warmup)
+                        path=args.path, warmup_ms=args.warmup, context_ready=args.context_ready)
     summary = perf_run(phone, pkg, config, out, args.timeout)
     print(render(PERF_HEADERS, [perf_row(summary)]))
     if summary.get("metrics", {}).get("stages"):
@@ -559,6 +563,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--path", default="chat", choices=["chat", "bare", "playground"],
                         help="thermal: chat (the tool loop), bare (one plain turn, no system prompt, on the chat's "
                              "model) or playground (the same on the Playground's in-process engine)")
+    parser.add_argument("--context-ready", default="on", choices=["on", "off"],
+                        help="thermal: on gets each question's context ready first, as a ledger change does")
     parser.add_argument("--warmup", type=int, default=0,
                         help="thermal: ms between getting ready (as when typing starts) and each question")
     parser.add_argument("--gap", type=int, default=0, help="thermal: ms between questions (default 0)")

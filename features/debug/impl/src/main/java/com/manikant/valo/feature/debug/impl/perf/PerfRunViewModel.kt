@@ -135,6 +135,7 @@ internal class PerfRunViewModel(
 
         phase(PerfPhase.Cooling)
         runner.unconstrained = !config.grammar
+        runner.contextReady = config.contextReady
         val plain = PlainTurns(nanoTime)
         val perf = PerfRun(
             { question -> plainEngine?.let { plain.ask(it, question) } ?: ask(config, question) },
@@ -255,6 +256,7 @@ internal class PerfRunViewModel(
                 put("backlog", if (config.backlog) "on" else "off")
                 put("path", config.path.key)
                 put("warmup_ms", config.warmupMillis)
+                put("context_ready", if (config.contextReady) "on" else "off")
             }
             if (config.backlog) {
                 put("backlog_extractions", facts.backlogExtractions)

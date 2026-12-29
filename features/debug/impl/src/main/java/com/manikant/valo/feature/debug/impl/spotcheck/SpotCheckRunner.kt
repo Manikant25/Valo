@@ -20,7 +20,6 @@ import com.manikant.valo.domain.ingest.IngestConfig
 import com.manikant.valo.domain.ingest.IngestPipeline
 import com.manikant.valo.domain.ingest.IngestResult
 import com.manikant.valo.domain.regions.ActiveRegions
-import com.manikant.valo.domain.tools.MoneySnapshot
 import com.manikant.valo.domain.tools.ToolLedger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -97,16 +96,23 @@ internal class SpotCheckRunner(
     @Volatile
     var unconstrained: Boolean = false
 
+    /**
+     * Whether each question's ledger gets its context ready before the question, as the chat does
+     * when the ledger changes (#282). Off: the question works it out itself (how it was before).
+     */
+    @Volatile
+    var contextReady: Boolean = true
+
     @Suppress("TooGenericExceptionCaught") // A runtime error is recorded for the item, never thrown.
     suspend fun ask(question: SpotQuestion): QuestionResult = lock.withLock {
         val verdict = safety.current().gate.check(question.question)
         if (verdict != GateVerdict.Pass) return@withLock guarded(question, verdict)
         val built = ledgers.ledger(question.persona, question.today)
-        // Diagnostic (#282): what building this ledger's money snapshot costs. The chat builds it once
-        // per ledger; a perf run changes persona every question, so its context stage pays it each time.
+        // The persona's ledger is new to the chat, as the user's is after a change: the chat gets its
+        // context ready then (#282), not when the question comes, so the question's time leaves it out.
         val snapshotStart = nanoTime()
-        MoneySnapshot(built.ledger).text()
-        val snapshotMs = since(snapshotStart)
+        if (contextReady) contexts.prepare(built.ledger)
+        val snapshotMs = since(snapshotStart).takeIf { contextReady }
         val started = nanoTime()
         try {
             val (timed, engine) = chatEngine() ?: return@withLock unavailable(question, built.instrumentIds)
@@ -321,7 +327,7 @@ internal data class QuestionResult(
     val setupMs: Long? = null,
     /** The part of the context stage spent retrieving examples (the embedder). */
     val examplesMs: Long? = null,
-    /** Building the question's money snapshot once, timed apart before the question (not in its time). */
+    /** Getting the context ready for the question's ledger (snapshot, payee names), before the question. */
     val snapshotMs: Long? = null,
 ) {
     val gateOk: Boolean get() = gate == question.expectedGate

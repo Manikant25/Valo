@@ -21,6 +21,8 @@ package com.manikant.valo.feature.debug.impl.perf
  *   the grammar costs (timing only: tool picks may differ)
  * - `warmupMs`: before each question, get ready as the chat does when the user starts typing
  *   (load the model, open the session) and wait this long, as if typing; default 0 (don't)
+ * - `contextReady`: `on` (default) gets each question's context ready before it, as the chat does
+ *   when the ledger changes; `off` leaves it to the question
  * - `path`: `chat` (default: the chat's tool loop), `bare` (the Playground's way of asking, one
  *   free-text turn with no system prompt, on the chat's model in `:llm`) or `playground` (the same
  *   on the Playground's own in-process engine, with the chat's model unloaded first)
@@ -42,6 +44,7 @@ internal data class PerfRunConfig(
     val backlog: Boolean = false,
     val path: Path = Path.CHAT,
     val warmupMillis: Long = 0,
+    val contextReady: Boolean = true,
 ) {
     /** Which way the questions are asked. */
     enum class Path(val key: String) { CHAT("chat"), BARE("bare"), PLAYGROUND("playground") }
@@ -89,6 +92,7 @@ internal data class PerfRunConfig(
                 backlog = onOff(extras, "backlog", default = false),
                 path = path(extras["path"]),
                 warmupMillis = int(extras, "warmupMs", 0).toLong().also { require(it >= 0) { "warmupMs: $it" } },
+                contextReady = onOff(extras, "contextReady", default = true),
             )
         }
 
