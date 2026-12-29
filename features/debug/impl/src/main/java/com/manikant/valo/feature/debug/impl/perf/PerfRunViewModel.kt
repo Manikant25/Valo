@@ -6,11 +6,18 @@ import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.ModelStatus
 import com.manikant.valo.feature.debug.impl.playground.PlaygroundAssets
 import com.manikant.valo.feature.debug.impl.spotcheck.DeviceInfo
+import com.manikant.valo.feature.debug.impl.spotcheck.QuestionResult
 import com.manikant.valo.feature.debug.impl.spotcheck.SpotCheckRunners
 import com.manikant.valo.feature.debug.impl.spotcheck.SpotCheckSubset
+import com.manikant.valo.feature.debug.impl.spotcheck.SpotMessage
+import com.manikant.valo.feature.debug.impl.spotcheck.SpotQuestion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -114,15 +121,49 @@ internal class PerfRunViewModel(
         checkNotNull(facts.backend) { "Model didn't load: $status" }
 
         phase(PerfPhase.Cooling)
-        val perf = PerfRun(runner::ask, probe)
+        runner.unconstrained = !config.grammar
+        val perf = PerfRun({ question -> ask(config, question) }, probe)
         val start = perf.coolDown(config.coolSeconds)
         facts.start = start
 
         phase(PerfPhase.Running)
-        perf.questions(questions, start, config.gapMillis) { row ->
-            facts.rows += row
-            withContext(ioDispatcher) { files.rows(config.out, facts.rows) }
-            mutableState.update { it.copy(done = row.index, last = row) }
+        coroutineScope {
+            val backlog = if (config.backlog) startBacklog(subset?.messages.orEmpty(), facts) else null
+            try {
+                perf.questions(questions, start, config.gapMillis) { row ->
+                    facts.rows += row
+                    withContext(ioDispatcher) { files.rows(config.out, facts.rows) }
+                    mutableState.update { it.copy(done = row.index, last = row) }
+                }
+            } finally {
+                backlog?.cancelAndJoin()
+            }
+        }
+    }
+
+    /** One question, started as the run asks (#282): warm, with no session ready, or with the model unloaded. */
+    private suspend fun ask(config: PerfRunConfig, question: SpotQuestion): QuestionResult {
+        when (config.start) {
+            PerfRunConfig.Start.WARM -> Unit
+
+            PerfRunConfig.Start.NO_SESSION -> runner.dropSessions()
+
+            PerfRunConfig.Start.COLD -> {
+                runner.dropSessions()
+                host.unload()
+            }
+        }
+        return runner.ask(question)
+    }
+
+    /** The extraction backlog next to the questions, counting what it read; a failure ends it, not the run. */
+    private fun CoroutineScope.startBacklog(messages: List<SpotMessage>, facts: RunFacts): Job = launch {
+        try {
+            runner.backlog(messages) { facts.backlogExtractions++ }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            facts.backlogError = describe(e)
         }
     }
 
@@ -175,6 +216,13 @@ internal class PerfRunViewModel(
                 put("delay_s", config.delaySeconds)
                 put("cool_s", config.coolSeconds)
                 put("gap_ms", config.gapMillis)
+                put("start", config.start.key)
+                put("grammar", if (config.grammar) "on" else "off")
+                put("backlog", if (config.backlog) "on" else "off")
+            }
+            if (config.backlog) {
+                put("backlog_extractions", facts.backlogExtractions)
+                put("backlog_error", facts.backlogError)
             }
             put("backend", facts.backend)
             put("model_file", facts.modelFile)
@@ -202,6 +250,12 @@ internal class PerfRunViewModel(
         var loadMs: Long? = null
         var overridden = false
         var error: String? = null
+
+        @Volatile
+        var backlogExtractions = 0
+
+        @Volatile
+        var backlogError: String? = null
     }
 
     private companion object {

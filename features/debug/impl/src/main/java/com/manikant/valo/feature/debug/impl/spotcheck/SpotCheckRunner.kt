@@ -5,6 +5,7 @@ import com.manikant.valo.ai.assistant.AssistantRequest
 import com.manikant.valo.ai.assistant.GateVerdict
 import com.manikant.valo.ai.assistant.GroundingChecker
 import com.manikant.valo.ai.assistant.LocalModelEngine
+import com.manikant.valo.ai.assistant.QuestionTimings
 import com.manikant.valo.ai.assistant.SnapshotContextSource
 import com.manikant.valo.ai.assistant.TermSource
 import com.manikant.valo.ai.assistant.ToolLedgerSource
@@ -73,6 +74,17 @@ internal class SpotCheckRunner(
     /** The backend the model ran on in this run, read when it was handed over (#170). */
     private var backend: String? = null
 
+    /** The last question's stage times (#282). */
+    @Volatile
+    private var timings: QuestionTimings? = null
+
+    /**
+     * Perf runs only (#282): pick turns sent without their JSON schema, to time what the grammar
+     * costs. The model still writes JSON; the answers are not scored as the app's.
+     */
+    @Volatile
+    var unconstrained: Boolean = false
+
     @Suppress("TooGenericExceptionCaught") // A runtime error is recorded for the item, never thrown.
     suspend fun ask(question: SpotQuestion): QuestionResult = lock.withLock {
         val verdict = safety.current().gate.check(question.question)
@@ -81,15 +93,20 @@ internal class SpotCheckRunner(
         val started = nanoTime()
         try {
             val (timed, engine) = chatEngine() ?: return@withLock unavailable(question, built.instrumentIds)
+            // The host loading the model before the chat's engine sees it (a cold perf run).
+            val setupMs = since(started)
             ledger = built.ledger
             timed.take()
+            timings = null
             var firstAnswerMs: Long? = null
             var last: AssistantEvent? = null
             engine.ask(AssistantRequest(question.question)).collect { event ->
                 if (event is AssistantEvent.AnswerDelta && firstAnswerMs == null) firstAnswerMs = since(started)
                 last = event
             }
-            QuestionRecorder(question, built.instrumentIds).answered(last, since(started), firstAnswerMs, timed.take())
+            QuestionRecorder(question, built.instrumentIds)
+                .answered(last, since(started), firstAnswerMs, timed.take())
+                .copy(timings = timings, setupMs = setupMs)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -128,6 +145,36 @@ internal class SpotCheckRunner(
     }
 
     /**
+     * Closes the chat's sessions, the one prepared for the next question too, but keeps the model:
+     * the next question opens its session while it waits, as the first one after opening the chat.
+     */
+    suspend fun dropSessions() = lock.withLock { chat?.second?.release() }
+
+    /**
+     * Reads [items] through the app's own extractor on the shared model, over and over until
+     * cancelled, as a backfill would while the user chats (#282). Not under the runner's lock: it
+     * runs next to the questions. Returns nothing; [onExtracted] hears of each model extraction.
+     */
+    suspend fun backlog(items: List<SpotMessage>, onExtracted: () -> Unit) {
+        val requests = items.mapNotNull { item ->
+            val pipeline = IngestPipeline(
+                IngestConfig(regions = regions, homeCurrency = ledgers.currency, zone = ledgers.zone),
+                deferModel = true,
+            )
+            pipeline.process(item.message)
+            if (item.id in pipeline.awaitingModel()) pipeline.modelRequest(item.id) else null
+        }
+        check(requests.isNotEmpty()) { "No spot-check message needs the model" }
+        while (true) {
+            requests.forEach { request ->
+                val extractor = checkNotNull(host.extractor()) { "No model for extraction" }
+                extractor.extract(request)
+                onExtracted()
+            }
+        }
+    }
+
+    /**
      * Closes the spot check's sessions and embedder; the model stays loaded for its owner to unload.
      * Returns the backend the model ran on since the last close, null if no item needed the model.
      * The host's status can't tell by the time the run is exported: the model may be gone by then.
@@ -147,7 +194,7 @@ internal class SpotCheckRunner(
         val current = chat
         if (llm == null || (current != null && current.first.inner === llm)) return current?.takeIf { llm != null }
         current?.second?.release()
-        val timed = TimedLlmEngine(llm, nanoTime)
+        val timed = TimedLlmEngine(llm, nanoTime) { unconstrained }
         val engine = LocalModelEngine(
             timed,
             ToolLedgerSource { checkNotNull(ledger) },
@@ -157,6 +204,8 @@ internal class SpotCheckRunner(
             // As the chat wires it (AssistantRuntime). Left to its default, the next question's
             // session opened on Dispatchers.Default whatever dispatcher the caller gave (#190).
             prepareDispatcher = toolDispatcher,
+            timings = { timings = it },
+            nanoTime = nanoTime,
         )
         chat = timed to engine
         return chat
@@ -242,6 +291,10 @@ internal data class QuestionResult(
     val firstTokenMs: Long? = null,
     /** The model turns the answer took, oldest first: the perf runs read their speeds from them. */
     val turns: List<TimedTurn> = emptyList(),
+    /** Where the question's time went, stage by stage (#282); null when it never reached the model. */
+    val timings: QuestionTimings? = null,
+    /** Time before the chat's engine got the question: the host loading the model, when it wasn't. */
+    val setupMs: Long? = null,
 ) {
     val gateOk: Boolean get() = gate == question.expectedGate
 }
