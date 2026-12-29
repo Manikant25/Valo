@@ -138,6 +138,12 @@ fun interface TurnContextSource {
     /** [question]'s resolved terms alone: a follow-up that names none keeps an earlier question's. */
     suspend fun termsFor(question: String, ledger: ToolLedger): QuestionTerms = contextFor(question, ledger).terms
 
+    /**
+     * The ledger changed: work out now what every question's context over [ledger] needs and only
+     * the ledger decides (the money snapshot, the payee names), so a question finds it ready (#282).
+     */
+    suspend fun prepare(ledger: ToolLedger) = Unit
+
     companion object {
         /**
          * Three fixed examples in place of the retrieved ones, covering what small models got wrong

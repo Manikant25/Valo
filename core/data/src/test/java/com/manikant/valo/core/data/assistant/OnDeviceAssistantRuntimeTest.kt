@@ -103,6 +103,18 @@ class OnDeviceAssistantRuntimeTest {
     }
 
     @Test
+    fun `the tools' ledger is built once per pipeline ledger, not per question`() = runTest {
+        val (runtime, _) = runtime(FakeExtractionModel())
+        val first = runtime.pipelineLedger()
+        assertTrue("same ledger, same build", first === runtime.pipelineLedger())
+
+        // A different ledger (the state flow drops an equal one).
+        pipeline.value =
+            pipeline.value.copy(ledger = pipeline.value.ledger.copy(merchantAliases = mapOf("old" to "new")))
+        assertFalse("a new pipeline ledger builds again", first === runtime.pipelineLedger())
+    }
+
+    @Test
     fun `typing a question loads the model and opens its session before it is sent`() = runTest {
         val model = FakeExtractionModel()
         model.engine.reply = { prompt ->

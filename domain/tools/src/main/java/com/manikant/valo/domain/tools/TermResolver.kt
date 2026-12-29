@@ -32,6 +32,11 @@ class TermResolver(terms: List<FilterTerm>) {
         .filter { it.first.isNotEmpty() }
         .sortedByDescending { it.first.size }
 
+    /** Works out [ledger]'s payee names now ([MerchantIndex]), so resolving a question over it finds them ready. */
+    fun prepare(ledger: ToolLedger) {
+        MerchantIndex.of(ledger)
+    }
+
     /**
      * The terms of [question], with merchants kept only when [ledger] has a payment at them, and
      * the goal it names ([GoalMention]).

@@ -1,0 +1,828 @@
+{
+  "issue": 282,
+  "date": "2026-12-29",
+  "what": "#282: the context (tools' ledger, money snapshot, payee names) made ready when the ledger changes. Fold4 (SM8475), synthetic spot-check questions, timings only. Before = main after #299 (pick-router run).",
+  "runs": {
+    "before-main-warm": {
+      "config": {
+        "backend": "auto",
+        "model": null,
+        "mtp": "default",
+        "count": 20,
+        "delay_s": 0,
+        "cool_s": 180,
+        "gap_ms": 0,
+        "start": "warm",
+        "grammar": "on",
+        "backlog": "off",
+        "path": "chat",
+        "warmup_ms": 0
+      },
+      "backend": "GPU",
+      "load_ms": 4577,
+      "device": "samsung SM-F936B",
+      "soc": "SM8475",
+      "android": "16",
+      "backlog_extractions": null,
+      "metrics": {
+        "questions": 20,
+        "answered": 20,
+        "errors": 0,
+        "tool_selection": 1.0,
+        "argument_accuracy": 0.95,
+        "ttft_p50_ms": 820,
+        "ttft_p90_ms": 1106,
+        "total_p50_ms": 4239,
+        "total_p90_ms": 7111,
+        "total_sum_ms": 93092,
+        "decode_tok_s_p50": 32.7,
+        "decode_tok_s_min": 23.3,
+        "stages": {
+          "total_ms": {
+            "n": 20,
+            "p50": 4238.5,
+            "p90": 7110.9
+          },
+          "first_answer_ms": {
+            "n": 20,
+            "p50": 3104.5,
+            "p90": 4197.3
+          },
+          "context_ms": {
+            "n": 20,
+            "p50": 713.0,
+            "p90": 1554.3
+          },
+          "session_wait_ms": {
+            "n": 20,
+            "p50": 831.5,
+            "p90": 1832.3
+          },
+          "model_load_ms": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "session_open_ms": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "tool_ms": {
+            "n": 20,
+            "p50": 9.5,
+            "p90": 54.5
+          },
+          "check_ms": {
+            "n": 20,
+            "p50": 7.0,
+            "p90": 12.3
+          },
+          "session_prepared_open_ms": {
+            "n": 20,
+            "p50": 1952.5,
+            "p90": 2557.9
+          },
+          "answer_ms": {
+            "n": 20,
+            "p50": 1694.0,
+            "p90": 3155.4
+          },
+          "answer_ttft_ms": {
+            "n": 20,
+            "p50": 435.0,
+            "p90": 833.2
+          },
+          "answer_decode_ms": {
+            "n": 20,
+            "p50": 1090.0,
+            "p90": 2669.6
+          },
+          "answer_prefill_ms": {
+            "n": 20,
+            "p50": 301.0,
+            "p90": 662.9
+          },
+          "answer_prefill_tokens": {
+            "n": 20,
+            "p50": 232.5,
+            "p90": 463.0
+          },
+          "answer_decode_tokens": {
+            "n": 20,
+            "p50": 32.5,
+            "p90": 83.7
+          },
+          "answer_decode_tok_s": {
+            "n": 20,
+            "p50": 30.3,
+            "p90": 41.6
+          },
+          "retry_turns": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "retry_ms": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "other_ms": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 14.4
+          },
+          "setup_ms": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "examples_ms": {
+            "n": 20,
+            "p50": 90.0,
+            "p90": 139.6
+          },
+          "snapshot_build_ms": {
+            "n": 20,
+            "p50": 459.0,
+            "p90": 1230.6
+          },
+          "pick_ms": {
+            "n": 18,
+            "p50": 1460.0,
+            "p90": 1855.3
+          },
+          "pick_ttft_ms": {
+            "n": 18,
+            "p50": 820.5,
+            "p90": 1018.9
+          },
+          "pick_decode_ms": {
+            "n": 18,
+            "p50": 609.0,
+            "p90": 880.5
+          },
+          "pick_prefill_ms": {
+            "n": 18,
+            "p50": 670.5,
+            "p90": 830.3
+          },
+          "pick_prefill_tokens": {
+            "n": 18,
+            "p50": 508.5,
+            "p90": 550.8
+          },
+          "pick_decode_tokens": {
+            "n": 18,
+            "p50": 26.5,
+            "p90": 47.6
+          },
+          "pick_decode_tok_s": {
+            "n": 18,
+            "p50": 41.5,
+            "p90": 48.7
+          }
+        },
+        "slowdown": {
+          "decode_tok_s_last5_over_first5": 0.91,
+          "total_ms_last5_over_first5": 1.29
+        },
+        "thermal": {
+          "status_start": 0,
+          "status_max": 0,
+          "status_end": 0,
+          "first_throttled_question": null,
+          "headroom_start": 0.74,
+          "headroom_max": 0.98,
+          "headroom_end": 0.98,
+          "battery_temp_start_c": 33.9,
+          "battery_temp_max_c": 36.0,
+          "battery_temp_end_c": 36.0,
+          "battery_pct_start": 99,
+          "battery_pct_end": 99,
+          "plugged_any": true
+        }
+      }
+    },
+    "after-warm": {
+      "config": {
+        "backend": "auto",
+        "model": null,
+        "mtp": "default",
+        "count": 20,
+        "delay_s": 0,
+        "cool_s": 180,
+        "gap_ms": 0,
+        "start": "warm",
+        "grammar": "on",
+        "backlog": "off",
+        "path": "chat",
+        "warmup_ms": 0,
+        "context_ready": "on"
+      },
+      "backend": "GPU",
+      "load_ms": 7989,
+      "device": "samsung SM-F936B",
+      "soc": "SM8475",
+      "android": "16",
+      "backlog_extractions": null,
+      "metrics": {
+        "questions": 20,
+        "answered": 20,
+        "errors": 0,
+        "tool_selection": 1.0,
+        "argument_accuracy": 0.95,
+        "ttft_p50_ms": 849,
+        "ttft_p90_ms": 921,
+        "total_p50_ms": 4353,
+        "total_p90_ms": 5436,
+        "total_sum_ms": 84959,
+        "decode_tok_s_p50": 36.1,
+        "decode_tok_s_min": 27.2,
+        "stages": {
+          "total_ms": {
+            "n": 20,
+            "p50": 4353.5,
+            "p90": 5436.3
+          },
+          "first_answer_ms": {
+            "n": 20,
+            "p50": 2891.0,
+            "p90": 3886.8
+          },
+          "ledger_ms": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "context_ms": {
+            "n": 20,
+            "p50": 103.5,
+            "p90": 129.7
+          },
+          "session_wait_ms": {
+            "n": 20,
+            "p50": 686.5,
+            "p90": 1416.4
+          },
+          "model_load_ms": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "session_open_ms": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "tool_ms": {
+            "n": 20,
+            "p50": 14.5,
+            "p90": 68.5
+          },
+          "check_ms": {
+            "n": 20,
+            "p50": 9.0,
+            "p90": 13.1
+          },
+          "session_prepared_open_ms": {
+            "n": 20,
+            "p50": 1764.5,
+            "p90": 2671.6
+          },
+          "answer_ms": {
+            "n": 20,
+            "p50": 1645.0,
+            "p90": 3169.9
+          },
+          "answer_ttft_ms": {
+            "n": 20,
+            "p50": 463.0,
+            "p90": 851.7
+          },
+          "answer_decode_ms": {
+            "n": 20,
+            "p50": 871.5,
+            "p90": 2597.9
+          },
+          "answer_prefill_ms": {
+            "n": 20,
+            "p50": 299.5,
+            "p90": 709.2
+          },
+          "answer_prefill_tokens": {
+            "n": 20,
+            "p50": 232.5,
+            "p90": 463.0
+          },
+          "answer_decode_tokens": {
+            "n": 20,
+            "p50": 32.5,
+            "p90": 83.7
+          },
+          "answer_decode_tok_s": {
+            "n": 20,
+            "p50": 33.1,
+            "p90": 42.3
+          },
+          "retry_turns": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "retry_ms": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "other_ms": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 1.4
+          },
+          "setup_ms": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "examples_ms": {
+            "n": 20,
+            "p50": 96.5,
+            "p90": 123.6
+          },
+          "ledger_ready_ms": {
+            "n": 20,
+            "p50": 394.0,
+            "p90": 1144.1
+          },
+          "pick_ms": {
+            "n": 18,
+            "p50": 1449.5,
+            "p90": 1779.6
+          },
+          "pick_ttft_ms": {
+            "n": 18,
+            "p50": 840.5,
+            "p90": 896.7
+          },
+          "pick_decode_ms": {
+            "n": 18,
+            "p50": 564.5,
+            "p90": 914.7
+          },
+          "pick_prefill_ms": {
+            "n": 18,
+            "p50": 669.5,
+            "p90": 729.5
+          },
+          "pick_prefill_tokens": {
+            "n": 18,
+            "p50": 508.5,
+            "p90": 550.8
+          },
+          "pick_decode_tokens": {
+            "n": 18,
+            "p50": 26.5,
+            "p90": 47.6
+          },
+          "pick_decode_tok_s": {
+            "n": 18,
+            "p50": 40.7,
+            "p90": 44.3
+          }
+        },
+        "slowdown": {
+          "decode_tok_s_last5_over_first5": 0.8,
+          "total_ms_last5_over_first5": 1.27
+        },
+        "thermal": {
+          "status_start": 0,
+          "status_max": 0,
+          "status_end": 0,
+          "first_throttled_question": null,
+          "headroom_start": 0.58,
+          "headroom_max": 0.88,
+          "headroom_end": 0.88,
+          "battery_temp_start_c": 28.5,
+          "battery_temp_max_c": 32.6,
+          "battery_temp_end_c": 32.6,
+          "battery_pct_start": 99,
+          "battery_pct_end": 99,
+          "plugged_any": true
+        }
+      }
+    },
+    "after-warm-context-not-ready": {
+      "config": {
+        "backend": "auto",
+        "model": null,
+        "mtp": "default",
+        "count": 20,
+        "delay_s": 0,
+        "cool_s": 180,
+        "gap_ms": 0,
+        "start": "warm",
+        "grammar": "on",
+        "backlog": "off",
+        "path": "chat",
+        "warmup_ms": 0,
+        "context_ready": "off"
+      },
+      "backend": "GPU",
+      "load_ms": 4817,
+      "device": "samsung SM-F936B",
+      "soc": "SM8475",
+      "android": "16",
+      "backlog_extractions": null,
+      "metrics": {
+        "questions": 20,
+        "answered": 20,
+        "errors": 0,
+        "tool_selection": 1.0,
+        "argument_accuracy": 0.95,
+        "ttft_p50_ms": 998,
+        "ttft_p90_ms": 1111,
+        "total_p50_ms": 5423,
+        "total_p90_ms": 8119,
+        "total_sum_ms": 110788,
+        "decode_tok_s_p50": 30.5,
+        "decode_tok_s_min": 18.2,
+        "stages": {
+          "total_ms": {
+            "n": 20,
+            "p50": 5423.5,
+            "p90": 8119.0
+          },
+          "first_answer_ms": {
+            "n": 20,
+            "p50": 4033.5,
+            "p90": 5054.8
+          },
+          "ledger_ms": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "context_ms": {
+            "n": 20,
+            "p50": 564.0,
+            "p90": 1468.7
+          },
+          "session_wait_ms": {
+            "n": 20,
+            "p50": 1765.5,
+            "p90": 2221.2
+          },
+          "model_load_ms": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "session_open_ms": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "tool_ms": {
+            "n": 20,
+            "p50": 16.0,
+            "p90": 65.7
+          },
+          "check_ms": {
+            "n": 20,
+            "p50": 9.5,
+            "p90": 13.0
+          },
+          "session_prepared_open_ms": {
+            "n": 20,
+            "p50": 2185.0,
+            "p90": 2426.6
+          },
+          "answer_ms": {
+            "n": 20,
+            "p50": 1888.0,
+            "p90": 4294.2
+          },
+          "answer_ttft_ms": {
+            "n": 20,
+            "p50": 548.5,
+            "p90": 824.3
+          },
+          "answer_decode_ms": {
+            "n": 20,
+            "p50": 1237.5,
+            "p90": 3364.2
+          },
+          "answer_prefill_ms": {
+            "n": 20,
+            "p50": 379.5,
+            "p90": 675.8
+          },
+          "answer_prefill_tokens": {
+            "n": 20,
+            "p50": 232.5,
+            "p90": 463.0
+          },
+          "answer_decode_tokens": {
+            "n": 20,
+            "p50": 32.5,
+            "p90": 83.7
+          },
+          "answer_decode_tok_s": {
+            "n": 20,
+            "p50": 28.4,
+            "p90": 35.3
+          },
+          "retry_turns": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "retry_ms": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "other_ms": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 1.6
+          },
+          "setup_ms": {
+            "n": 20,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "examples_ms": {
+            "n": 20,
+            "p50": 116.5,
+            "p90": 139.2
+          },
+          "pick_ms": {
+            "n": 18,
+            "p50": 1787.5,
+            "p90": 2215.7
+          },
+          "pick_ttft_ms": {
+            "n": 18,
+            "p50": 998.5,
+            "p90": 1104.0
+          },
+          "pick_decode_ms": {
+            "n": 18,
+            "p50": 717.5,
+            "p90": 1163.0
+          },
+          "pick_prefill_ms": {
+            "n": 18,
+            "p50": 816.5,
+            "p90": 911.8
+          },
+          "pick_prefill_tokens": {
+            "n": 18,
+            "p50": 508.5,
+            "p90": 550.8
+          },
+          "pick_decode_tokens": {
+            "n": 18,
+            "p50": 26.5,
+            "p90": 47.6
+          },
+          "pick_decode_tok_s": {
+            "n": 18,
+            "p50": 34.2,
+            "p90": 39.4
+          }
+        },
+        "slowdown": {
+          "decode_tok_s_last5_over_first5": 0.61,
+          "total_ms_last5_over_first5": 1.86
+        },
+        "thermal": {
+          "status_start": 0,
+          "status_max": 0,
+          "status_end": 0,
+          "first_throttled_question": null,
+          "headroom_start": 0.79,
+          "headroom_max": 0.89,
+          "headroom_end": 0.89,
+          "battery_temp_start_c": 32.6,
+          "battery_temp_max_c": 34.1,
+          "battery_temp_end_c": 34.1,
+          "battery_pct_start": 99,
+          "battery_pct_end": 99,
+          "plugged_any": true
+        }
+      }
+    },
+    "after-no-session-warmup3000": {
+      "config": {
+        "backend": "auto",
+        "model": null,
+        "mtp": "default",
+        "count": 8,
+        "delay_s": 0,
+        "cool_s": 180,
+        "gap_ms": 0,
+        "start": "nosession",
+        "grammar": "on",
+        "backlog": "off",
+        "path": "chat",
+        "warmup_ms": 3000,
+        "context_ready": "on"
+      },
+      "backend": "GPU",
+      "load_ms": 5898,
+      "device": "samsung SM-F936B",
+      "soc": "SM8475",
+      "android": "16",
+      "backlog_extractions": null,
+      "metrics": {
+        "questions": 8,
+        "answered": 8,
+        "errors": 0,
+        "tool_selection": 1.0,
+        "argument_accuracy": 1.0,
+        "ttft_p50_ms": 833,
+        "ttft_p90_ms": 1048,
+        "total_p50_ms": 2383,
+        "total_p90_ms": 4853,
+        "total_sum_ms": 24545,
+        "decode_tok_s_p50": 35.6,
+        "decode_tok_s_min": 30.0,
+        "stages": {
+          "total_ms": {
+            "n": 8,
+            "p50": 2383.0,
+            "p90": 4853.0
+          },
+          "first_answer_ms": {
+            "n": 8,
+            "p50": 1895.0,
+            "p90": 2544.4
+          },
+          "ledger_ms": {
+            "n": 8,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "context_ms": {
+            "n": 8,
+            "p50": 84.5,
+            "p90": 320.0
+          },
+          "session_wait_ms": {
+            "n": 8,
+            "p50": 0.0,
+            "p90": 5.7
+          },
+          "model_load_ms": {
+            "n": 8,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "session_open_ms": {
+            "n": 8,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "tool_ms": {
+            "n": 8,
+            "p50": 8.0,
+            "p90": 24.5
+          },
+          "check_ms": {
+            "n": 8,
+            "p50": 7.0,
+            "p90": 13.6
+          },
+          "session_prepared_open_ms": {
+            "n": 8,
+            "p50": 3390.0,
+            "p90": 3514.8
+          },
+          "answer_ms": {
+            "n": 8,
+            "p50": 1470.0,
+            "p90": 3258.9
+          },
+          "answer_ttft_ms": {
+            "n": 8,
+            "p50": 630.0,
+            "p90": 997.5
+          },
+          "answer_decode_ms": {
+            "n": 8,
+            "p50": 699.5,
+            "p90": 2516.2
+          },
+          "answer_prefill_ms": {
+            "n": 8,
+            "p50": 488.5,
+            "p90": 741.7
+          },
+          "answer_prefill_tokens": {
+            "n": 8,
+            "p50": 330.0,
+            "p90": 572.2
+          },
+          "answer_decode_tokens": {
+            "n": 8,
+            "p50": 32.5,
+            "p90": 84.3
+          },
+          "answer_decode_tok_s": {
+            "n": 8,
+            "p50": 35.2,
+            "p90": 43.3
+          },
+          "retry_turns": {
+            "n": 8,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "retry_ms": {
+            "n": 8,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "other_ms": {
+            "n": 8,
+            "p50": 14.5,
+            "p90": 23.4
+          },
+          "setup_ms": {
+            "n": 8,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "examples_ms": {
+            "n": 8,
+            "p50": 77.0,
+            "p90": 314.7
+          },
+          "ledger_ready_ms": {
+            "n": 8,
+            "p50": 400.5,
+            "p90": 1000.7
+          },
+          "pick_ms": {
+            "n": 6,
+            "p50": 1319.5,
+            "p90": 1512.0
+          },
+          "pick_ttft_ms": {
+            "n": 6,
+            "p50": 810.5,
+            "p90": 910.0
+          },
+          "pick_decode_ms": {
+            "n": 6,
+            "p50": 444.0,
+            "p90": 684.0
+          },
+          "pick_prefill_ms": {
+            "n": 6,
+            "p50": 657.5,
+            "p90": 738.0
+          },
+          "pick_prefill_tokens": {
+            "n": 6,
+            "p50": 499.5,
+            "p90": 527.0
+          },
+          "pick_decode_tokens": {
+            "n": 6,
+            "p50": 25.0,
+            "p90": 34.5
+          },
+          "pick_decode_tok_s": {
+            "n": 6,
+            "p50": 41.3,
+            "p90": 43.4
+          }
+        },
+        "slowdown": {
+          "decode_tok_s_last5_over_first5": null,
+          "total_ms_last5_over_first5": null
+        },
+        "thermal": {
+          "status_start": 0,
+          "status_max": 0,
+          "status_end": 0,
+          "first_throttled_question": null,
+          "headroom_start": 0.63,
+          "headroom_max": 0.81,
+          "headroom_end": 0.81,
+          "battery_temp_start_c": 30.3,
+          "battery_temp_max_c": 31.8,
+          "battery_temp_end_c": 31.8,
+          "battery_pct_start": 99,
+          "battery_pct_end": 99,
+          "plugged_any": true
+        }
+      }
+    }
+  }
+}

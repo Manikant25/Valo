@@ -36,6 +36,12 @@ class SnapshotContextSource(
         notes = NoteRetrieval.relevant(question, notes.notes()),
     )
 
+    override suspend fun prepare(ledger: ToolLedger) {
+        snapshotFor(ledger)
+        // The payee names the terms are matched against are kept per ledger ([TermResolver]).
+        resolver().prepare(ledger)
+    }
+
     override suspend fun termsFor(question: String, ledger: ToolLedger): QuestionTerms =
         resolver().resolve(question, ledger)
 
