@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.manikant.valo.ai.assistant.AssistantEvent
 import com.manikant.valo.ai.assistant.AssistantRequest
 import com.manikant.valo.ai.assistant.ChatTurn
+import com.manikant.valo.ai.assistant.FailureReason
 import com.manikant.valo.ai.assistant.PromptBuilder
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.assistant.AssistantRuntime
@@ -272,6 +273,8 @@ internal class ChatViewModel(
                 updateAnswer(id) {
                     it.copy(
                         text = event.answer.text,
+                        // An answer with no words would be an empty bubble: it shows the failure's sentence.
+                        failure = FailureReason.EMPTY_ANSWER.takeIf { event.answer.text.isBlank() },
                         toolRuns = event.answer.toolRuns,
                         terms = event.answer.context.terms.terms,
                         grounding = event.answer.grounding,
