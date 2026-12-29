@@ -11,6 +11,7 @@ import com.manikant.valo.ai.llm.Token
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.domain.engines.LedgerSnapshot
+import com.manikant.valo.domain.tools.PeriodParser
 import com.manikant.valo.domain.tools.QuestionTerms
 import com.manikant.valo.domain.tools.ResolvedTerm
 import com.manikant.valo.domain.tools.ToolLedger
@@ -21,10 +22,12 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,6 +40,16 @@ class ObviousToolTest {
 
     private fun route(question: String, context: TurnContext = plain) = ObviousTool.route(question, context)
 
+    /** The context the engine builds for [question]: its period, and [terms] as resolved. */
+    private fun contextOf(question: String, vararg terms: ResolvedTerm, except: Boolean = false) = plain.copy(
+        period = PeriodParser(today, Month.APRIL).parse(question, emptyList()),
+        terms = QuestionTerms(question, terms.toList(), except),
+    )
+
+    private fun spendCall(question: String, vararg terms: ResolvedTerm) = route(question, contextOf(question, *terms))
+
+    private val food = ResolvedTerm("food", "food", listOf("food_delivery", "dining_out", "groceries"), emptyList())
+
     @Test
     fun `a plain total names its range, this month when none is said`() {
         val cases = mapOf(
@@ -46,13 +59,52 @@ class ObviousToolTest {
             "How much did we spend this year?" to "this_year",
             "How much have I spent so far?" to "this_month",
             "How much did I spend today?" to "today",
+            "How much did we spend yesterday?" to "yesterday",
+            "What did I spend in the last 90 days?" to "last_90_days",
         )
         cases.forEach { (question, range) ->
-            val call = checkNotNull(route(question)) { question }
+            val call = checkNotNull(spendCall(question)) { question }
             assertEquals(question, ToolSchemas.GET_TOTAL_SPEND, call.name)
             assertEquals(question, range, call.args.getValue("range").jsonPrimitive.content)
             assertEquals("spent", call.args.getValue("view").jsonPrimitive.content)
         }
+    }
+
+    @Test
+    fun `a period the range names can't say is left to the tools, which apply the question's own`() {
+        listOf("how much I spent in last 6 months", "How much did I spend in November?", "spending past 14 days")
+            .forEach { question ->
+                val call = checkNotNull(spendCall(question)) { question }
+                assertEquals(question, ToolSchemas.GET_TOTAL_SPEND, call.name)
+                // The tools set the range from the question's period; the call's own range is only a default.
+                assertEquals(question, 1, contextOf(question).period.periods.size)
+            }
+    }
+
+    @Test
+    fun `one resolved term goes to the tools as the question's filter`() {
+        val call = checkNotNull(spendCall("How much did I spend on food this month?", food))
+        assertEquals(ToolSchemas.GET_TOTAL_SPEND, call.name)
+        assertEquals("this_month", call.args.getValue("range").jsonPrimitive.content)
+        assertNotNull(spendCall("How much on food last month?", food))
+    }
+
+    @Test
+    fun `averages and weekday splits are spend totals the tools turn into queries`() {
+        listOf(
+            "average daily spending last month",
+            "whats my avg spend per day this month",
+            "how much did i spend on weekends this month",
+            "weekend spending last month",
+        ).forEach { assertNotNull(it, spendCall(it)) }
+    }
+
+    @Test
+    fun `by category and by merchant are the total's groups`() {
+        val byCategory = checkNotNull(spendCall("What did I spend last month, by category?"))
+        assertEquals("category", byCategory.args.getValue("group_by").jsonPrimitive.content)
+        val byMerchant = checkNotNull(spendCall("How much did I spend this month by merchant?"))
+        assertEquals("merchant", byMerchant.args.getValue("group_by").jsonPrimitive.content)
     }
 
     @Test
@@ -68,26 +120,35 @@ class ObviousToolTest {
     @Test
     fun `anything more goes to the model`() {
         listOf(
-            "What did I spend last month, by category?",
-            "How much did I spend on food this month?",
+            "How much did I spend on Ravi this month?",
             "Did I spend more this month than last month?",
-            "How much did I spend in the last 3 months?",
-            "How much did I spend in November?",
+            "How much did I spend this month compared to last month?",
             "How much did I spend this month excluding rent?",
-            "What do I owe Ravi?",
+            "What were my biggest payments this week?",
+            "Split this month's spending by card and account.",
+            "How much have I spent in euros this year?",
+            "How much have I spent since my salary came in?",
             "How much can I spend each day until payday?",
             "Which subscriptions got more expensive?",
             "Can I afford ₹8,000 headphones?",
-        ).forEach { assertNull(it, route(it)) }
+            "How much did I save last month?",
+            "How much did I earn last month?",
+            "How much will I spend by the end of the month?",
+            "What do I owe Ravi?",
+            "Where did my money go in the last 30 days, by merchant?",
+        ).forEach { assertNull(it, spendCall(it)) }
     }
 
     @Test
-    fun `a follow-up or a question with resolved terms goes to the model`() {
-        val followUp = plain.copy(history = listOf(ChatTurn("How much on food?", "₹2,000.")))
+    fun `two terms, an exclusion, two periods or a follow-up go to the model`() {
+        val rent = ResolvedTerm("rent", "rent", listOf("rent"), emptyList())
+        assertNull(spendCall("How much did I spend on food and rent this month?", food, rent))
+        val q = "How much did I spend on food this month?"
+        assertNull(route(q, contextOf(q, food, except = true)))
+        assertNull(spendCall("How much did I spend this month and last month?"))
+        val followUp = contextOf("How much did I spend last month?")
+            .copy(history = listOf(ChatTurn("How much on food?", "₹2,000.")))
         assertNull(route("How much did I spend last month?", followUp))
-        val food = ResolvedTerm("food", "food", listOf("food_delivery"), emptyList())
-        val withTerms = plain.copy(terms = QuestionTerms("How much did I spend last month?", listOf(food)))
-        assertNull(route("How much did I spend last month?", withTerms))
     }
 
     @Test
