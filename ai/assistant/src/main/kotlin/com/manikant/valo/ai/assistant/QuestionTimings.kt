@@ -4,6 +4,9 @@ import com.manikant.valo.ai.llm.GenerationStats
 
 /** One part of a question's time (#282). */
 enum class Stage(val key: String) {
+    /** The ledger the tools read, as of now ([ToolLedgerSource]). */
+    LEDGER("ledger"),
+
     /** The question's context: snapshot, terms, retrieved examples, its period and intent. */
     CONTEXT("context"),
 
@@ -96,7 +99,15 @@ data class QuestionTimings(
     fun breakdown(): Map<String, Number> = buildMap {
         put("total_ms", totalMs)
         firstAnswerMs?.let { put("first_answer_ms", it) }
-        listOf(Stage.CONTEXT, Stage.SESSION_WAIT, Stage.MODEL_LOAD, Stage.SESSION_OPEN, Stage.TOOL, Stage.CHECK)
+        listOf(
+            Stage.LEDGER,
+            Stage.CONTEXT,
+            Stage.SESSION_WAIT,
+            Stage.MODEL_LOAD,
+            Stage.SESSION_OPEN,
+            Stage.TOOL,
+            Stage.CHECK,
+        )
             .forEach { stage -> put("${stage.key}_ms", sum(stage)) }
         sessionOpenMs?.let { put("session_prepared_open_ms", it) }
         val pick = stages.firstOrNull { it.turn?.kind == TurnKind.PICK }

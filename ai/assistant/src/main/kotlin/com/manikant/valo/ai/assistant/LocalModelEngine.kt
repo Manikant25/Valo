@@ -155,7 +155,7 @@ class LocalModelEngine(
             )
             return
         }
-        val ledger = ledgers.current()
+        val ledger = clock.stage(Stage.LEDGER) { ledgers.current() }
         try {
             coroutineScope {
                 // The context is worked out while the session is found, opened or the model loaded (#282):

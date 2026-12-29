@@ -67,6 +67,7 @@ class QuestionTimingsTest {
         val t = timings.single()
         assertEquals(
             listOf(
+                Stage.LEDGER,
                 Stage.CONTEXT,
                 Stage.MODEL_LOAD,
                 Stage.SESSION_OPEN,
