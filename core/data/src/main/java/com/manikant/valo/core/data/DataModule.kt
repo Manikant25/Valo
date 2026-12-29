@@ -292,6 +292,7 @@ val dataModule = module {
             goals = GoalSource.of(get()),
             regions = get(),
             log = ChatFailureLog.LOGCAT,
+            warmScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
         ).also { runtime -> androidContext().registerComponentCallbacks(AssistantMemoryTrim(runtime)) }
     }
     single<MonthlyReviewRepository> {

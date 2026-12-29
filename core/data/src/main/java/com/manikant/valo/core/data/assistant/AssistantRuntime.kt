@@ -18,19 +18,24 @@ import com.manikant.valo.core.data.llm.ModelStatus
 import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.data.pipeline.fixtureGapAnchors
 import com.manikant.valo.core.data.regions.RegionPackSource
+import com.manikant.valo.core.model.Goal
 import com.manikant.valo.domain.tools.AssistantLedger
 import com.manikant.valo.domain.tools.ToolLedger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlinx.datetime.todayIn
 import java.util.concurrent.atomic.AtomicInteger
@@ -127,6 +132,12 @@ internal class OnDeviceAssistantRuntime(
     private val log: ChatFailureLog = ChatFailureLog.NONE,
     /** The active packs, for the region's financial year; null reads it as the calendar year. */
     private val regions: RegionPackSource? = null,
+    /**
+     * Where the chat gets ready for the next question whenever the ledger changes (#282): the
+     * tools' ledger and what the context needs from it are worked out then, not when the question
+     * is asked. Null: worked out on the first question after each change.
+     */
+    warmScope: CoroutineScope? = null,
 ) : AssistantRuntime {
 
     override val status: Flow<AssistantStatus> = host.status.map { it.toAssistantStatus() }.distinctUntilChanged()
@@ -144,6 +155,10 @@ internal class OnDeviceAssistantRuntime(
 
     private val ledgers = ToolLedgerSource { pipelineLedger() }
 
+    /** The tools' ledger last built, and what it was built from; guarded by [ledgerLock]. */
+    private var built: Pair<LedgerInputs, ToolLedger>? = null
+    private val ledgerLock = Mutex()
+
     /**
      * Kept across engines, so a reloaded model reuses the snapshot until the ledger changes. Goals
      * are part of the ledger, so adding, changing or removing one rebuilds it too.
@@ -152,6 +167,24 @@ internal class OnDeviceAssistantRuntime(
         val noteTexts = notes?.let { store -> NoteSource { store.all().map { it.text } } } ?: NoteSource.NONE
         examples?.let { SnapshotContextSource(it, terms, noteTexts) }
             ?: SnapshotContextSource(terms = terms, notes = noteTexts)
+    }
+
+    init {
+        warmScope?.launch {
+            pipeline.map { it.ledger }.distinctUntilChanged { a, b -> a === b }.collectLatest { warm() }
+        }
+    }
+
+    /** Off the chat's path: the next question finds the ledger, the snapshot and the payee names ready. */
+    @Suppress("TooGenericExceptionCaught") // Getting ready is best effort; the question builds what's missing.
+    private suspend fun warm() {
+        try {
+            contexts.prepare(pipelineLedger())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // The question works it out itself.
+        }
     }
 
     /**
@@ -267,20 +300,53 @@ internal class OnDeviceAssistantRuntime(
         }
     }
 
-    private suspend fun pipelineLedger(): ToolLedger {
+    /**
+     * The tools' ledger, built again only when what it is built from changed: the pipeline's
+     * ledger (a new one on every change), the day, the number style, the goals or the financial
+     * year. Building it reads every transaction (payee names, payday), which took a noticeable
+     * part of a question on the phone (#282).
+     */
+    internal suspend fun pipelineLedger(): ToolLedger {
         val state = pipeline.value
         val snapshot = state.ledger.snapshot
-        // Built as the evals build it (AssistantLedger), so they measure what the phone runs.
-        return AssistantLedger.toolLedger(
-            snapshot = snapshot,
+        val inputs = LedgerInputs(
+            state = state,
             today = clock.todayIn(snapshot.zone),
             style = numbering,
+            goals = goals.goals(),
+            financialYearStart = regions?.activeRegions()?.financialYearStart ?: Month.JANUARY,
+        )
+        return ledgerLock.withLock {
+            built?.takeIf { (last, _) -> last.sameAs(inputs) }?.second
+                ?: inputs.build().also { built = inputs to it }
+        }
+    }
+
+    /** What the tools' ledger is built from. */
+    private class LedgerInputs(
+        val state: PipelineState,
+        val today: LocalDate,
+        val style: NumberingStyle,
+        val goals: List<Goal>,
+        val financialYearStart: Month,
+    ) {
+        /** The pipeline's ledger, anchors and fixture by identity (new on every change), the rest by value. */
+        fun sameAs(other: LedgerInputs): Boolean =
+            state.ledger === other.state.ledger && state.owedAnchors === other.state.owedAnchors &&
+                state.fixture === other.state.fixture && today == other.today && style == other.style &&
+                goals == other.goals && financialYearStart == other.financialYearStart
+
+        // Built as the evals build it (AssistantLedger), so they measure what the phone runs.
+        fun build(): ToolLedger = AssistantLedger.toolLedger(
+            snapshot = state.ledger.snapshot,
+            today = today,
+            style = style,
             payeeNames = state.ledger.payeeNames(),
             balanceAnchors = state.fixtureGapAnchors(),
             owedAnchors = state.owedAnchors,
-            goals = goals.goals(),
+            goals = goals,
             merchantAliases = state.ledger.merchantAliases,
-            financialYearStart = regions?.activeRegions()?.financialYearStart ?: Month.JANUARY,
+            financialYearStart = financialYearStart,
         )
     }
 }
