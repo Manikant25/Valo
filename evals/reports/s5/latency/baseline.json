@@ -1,0 +1,197 @@
+{
+  "name": "thermal-auto-131606",
+  "started_at": "2026-12-29T07:46:07.774091Z",
+  "finished_at": "2026-12-29T07:49:09.908161Z",
+  "complete": true,
+  "error": null,
+  "config": {
+    "backend": "auto",
+    "model": null,
+    "mtp": "default",
+    "count": 20,
+    "delay_s": 0,
+    "cool_s": 180,
+    "gap_ms": 0,
+    "start": "warm",
+    "grammar": "on",
+    "backlog": "off"
+  },
+  "backend": "GPU",
+  "model_file": "gemma-4-E2B-it.litertlm",
+  "model_version": "perf/gemma-4-E2B-it.litertlm//2f605f02f6da3f99",
+  "load_ms": 7470,
+  "device": "samsung SM-F936B",
+  "soc": "SM8475",
+  "android": "16",
+  "metrics": {
+    "questions": 20,
+    "answered": 20,
+    "errors": 0,
+    "tool_selection": 1.0,
+    "argument_accuracy": 0.95,
+    "ttft_p50_ms": 1012,
+    "ttft_p90_ms": 1351,
+    "total_p50_ms": 5495,
+    "total_p90_ms": 9299,
+    "total_sum_ms": 124229,
+    "decode_tok_s_p50": 29.7,
+    "decode_tok_s_min": 20.1,
+    "stages": {
+      "total_ms": {
+        "n": 20,
+        "p50": 5495.5,
+        "p90": 9296.4
+      },
+      "first_answer_ms": {
+        "n": 20,
+        "p50": 4177.5,
+        "p90": 6645.2
+      },
+      "context_ms": {
+        "n": 20,
+        "p50": 898.5,
+        "p90": 2521.1
+      },
+      "session_wait_ms": {
+        "n": 20,
+        "p50": 593.5,
+        "p90": 1728.8
+      },
+      "model_load_ms": {
+        "n": 20,
+        "p50": 0.0,
+        "p90": 0.0
+      },
+      "session_open_ms": {
+        "n": 20,
+        "p50": 0.0,
+        "p90": 0.0
+      },
+      "tool_ms": {
+        "n": 20,
+        "p50": 15.5,
+        "p90": 119.7
+      },
+      "check_ms": {
+        "n": 20,
+        "p50": 9.0,
+        "p90": 12.2
+      },
+      "session_prepared_open_ms": {
+        "n": 20,
+        "p50": 2770.5,
+        "p90": 3353.2
+      },
+      "pick_ms": {
+        "n": 20,
+        "p50": 1675.0,
+        "p90": 2625.4
+      },
+      "pick_ttft_ms": {
+        "n": 20,
+        "p50": 1012.5,
+        "p90": 1351.6
+      },
+      "pick_decode_ms": {
+        "n": 20,
+        "p50": 680.5,
+        "p90": 1091.1
+      },
+      "pick_prefill_ms": {
+        "n": 20,
+        "p50": 802.0,
+        "p90": 1130.0
+      },
+      "pick_prefill_tokens": {
+        "n": 20,
+        "p50": 508.5,
+        "p90": 549.6
+      },
+      "pick_decode_tokens": {
+        "n": 20,
+        "p50": 26.5,
+        "p90": 47.2
+      },
+      "pick_decode_tok_s": {
+        "n": 20,
+        "p50": 35.1,
+        "p90": 44.5
+      },
+      "answer_ms": {
+        "n": 20,
+        "p50": 1916.0,
+        "p90": 3332.5
+      },
+      "answer_ttft_ms": {
+        "n": 20,
+        "p50": 599.5,
+        "p90": 791.2
+      },
+      "answer_decode_ms": {
+        "n": 20,
+        "p50": 1256.5,
+        "p90": 2797.6
+      },
+      "answer_prefill_ms": {
+        "n": 20,
+        "p50": 427.5,
+        "p90": 613.7
+      },
+      "answer_prefill_tokens": {
+        "n": 20,
+        "p50": 231.0,
+        "p90": 318.0
+      },
+      "answer_decode_tokens": {
+        "n": 20,
+        "p50": 32.5,
+        "p90": 83.7
+      },
+      "answer_decode_tok_s": {
+        "n": 20,
+        "p50": 28.9,
+        "p90": 38.5
+      },
+      "retry_turns": {
+        "n": 20,
+        "p50": 0.0,
+        "p90": 0.0
+      },
+      "retry_ms": {
+        "n": 20,
+        "p50": 0.0,
+        "p90": 0.0
+      },
+      "other_ms": {
+        "n": 20,
+        "p50": 21.0,
+        "p90": 31.0
+      },
+      "setup_ms": {
+        "n": 20,
+        "p50": 0.0,
+        "p90": 0.0
+      }
+    },
+    "slowdown": {
+      "decode_tok_s_last5_over_first5": 1.22,
+      "total_ms_last5_over_first5": 0.76
+    },
+    "thermal": {
+      "status_start": 0,
+      "status_max": 0,
+      "status_end": 0,
+      "first_throttled_question": null,
+      "headroom_start": 0.8,
+      "headroom_max": 1.03,
+      "headroom_end": 1.03,
+      "battery_temp_start_c": 35.3,
+      "battery_temp_max_c": 38.0,
+      "battery_temp_end_c": 38.0,
+      "battery_pct_start": 100,
+      "battery_pct_end": 100,
+      "plugged_any": true
+    }
+  },
+  "note": "Baseline for device_perf guard (#282): warm chat, 20 synthetic questions back to back, main + stage timing."
+}
