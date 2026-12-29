@@ -147,7 +147,10 @@ fun interface TimingSink {
     }
 }
 
-/** Collects one question's stages; not thread-safe (a question runs one stage at a time). */
+/**
+ * Collects one question's stages. They mostly run one at a time; the context runs next to finding
+ * the session, on another thread, so adding is synchronized and stages are kept in start order.
+ */
 internal class QuestionClock(private val nanoTime: () -> Long) {
     private val started = nanoTime()
     private val stages = mutableListOf<StageTime>()
@@ -167,16 +170,20 @@ internal class QuestionClock(private val nanoTime: () -> Long) {
         }
     }
 
-    fun add(stage: Stage, start: Long, end: Long, turn: TurnTime? = null) {
+    fun add(stage: Stage, start: Long, end: Long, turn: TurnTime? = null) = synchronized(stages) {
         stages += StageTime(stage, millis(start - started), millis(end - start), turn)
+        stages.sortBy { it.startMs }
     }
+
+    /** [add] for a stage that ran alongside others (the context). */
+    fun addLater(stage: Stage, start: Long, end: Long) = add(stage, start, end)
 
     fun answerShown() {
         if (firstAnswer == null) firstAnswer = now()
     }
 
     fun finish(): QuestionTimings = QuestionTimings(
-        stages = stages.toList(),
+        stages = synchronized(stages) { stages.toList() },
         firstAnswerMs = firstAnswer?.let { millis(it - started) },
         totalMs = millis(now() - started),
         sessionOpenMs = sessionOpenMs,

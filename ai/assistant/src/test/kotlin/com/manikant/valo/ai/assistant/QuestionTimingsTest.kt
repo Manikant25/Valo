@@ -118,6 +118,24 @@ class QuestionTimingsTest {
     }
 
     @Test
+    fun `getting ready while the user types leaves the first question no load and no open`() = runTest {
+        val llm = TimedFakeLlm(
+            Scripted(spendCall, firstMs = 10, perPieceMs = 0),
+            Scripted("Nothing this month.", firstMs = 10, perPieceMs = 0),
+        )
+        val engine = engine(llm)
+        engine.prepare()
+        assertTrue(llm.isLoaded)
+        engine.ask(AssistantRequest("How much did I spend this month?")).toList()
+
+        val t = timings.single()
+        assertEquals(true, t.sessionReady)
+        assertEquals(OPEN_MS, t.sessionOpenMs)
+        assertFalse(t.stages.any { it.stage == Stage.MODEL_LOAD || it.stage == Stage.SESSION_OPEN })
+        assertEquals(listOf(TurnKind.PICK, TurnKind.ANSWER), t.turns.map { it.kind })
+    }
+
+    @Test
     fun `an answer with a number from nowhere times its retry turn`() = runTest {
         val llm = TimedFakeLlm(
             Scripted(spendCall, firstMs = 10, perPieceMs = 0),

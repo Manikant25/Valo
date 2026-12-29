@@ -21,6 +21,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
@@ -118,6 +119,17 @@ class LocalModelEngine(
         }
     }
 
+    override suspend fun prepare() {
+        // A question running now opens the next session itself when it ends.
+        if (!lock.tryLock()) return
+        try {
+            if (!llm.isLoaded) llm.load()
+            prepareNext()
+        } finally {
+            lock.unlock()
+        }
+    }
+
     override suspend fun release() {
         running?.cancel()
         lock.withLock {
@@ -138,26 +150,41 @@ class LocalModelEngine(
             return
         }
         val ledger = ledgers.current()
-        val context = clock.stage(Stage.CONTEXT) {
-            val found = contexts.contextFor(request.question, ledger)
-            val earlier = request.history.map { it.question }
-            val parser = PeriodParser(ledger.today, ledger.financialYearStart)
-            val period = parser.parse(request.question, earlier)
-            val terms =
-                carriedTerms(found.terms, request, ledger, parser).edited(request.termEdits).copy(earlier = earlier)
-            found.copy(
-                history = request.history,
-                terms = terms,
-                period = period,
-                intent = QuestionIntentParser(ledger.snapshot.homeCurrency.code).parse(request.question, terms),
-            )
-        }
         try {
-            session(clock).use { session -> Loop(session, ledger, context, this, clock).run(request.question) }
+            coroutineScope {
+                // The context is worked out while the session is found, opened or the model loaded (#282):
+                // neither needs the other, and each can take a second or more on the phone.
+                val context = async(toolDispatcher) {
+                    val start = clock.now()
+                    contextFor(request, ledger).also { clock.addLater(Stage.CONTEXT, start, clock.now()) }
+                }
+                val session = try {
+                    session(clock)
+                } catch (e: Throwable) {
+                    context.cancel()
+                    throw e
+                }
+                session.use { Loop(it, ledger, context.await(), this@answer, clock).run(request.question) }
+            }
         } finally {
             // Also after a cancelled or failed question: the next one shouldn't wait either.
             prepareNext()
         }
+    }
+
+    /** The question's context: snapshot, terms (carried over for a follow-up), examples, period and intent. */
+    private suspend fun contextFor(request: AssistantRequest, ledger: ToolLedger): TurnContext {
+        val found = contexts.contextFor(request.question, ledger)
+        val earlier = request.history.map { it.question }
+        val parser = PeriodParser(ledger.today, ledger.financialYearStart)
+        val period = parser.parse(request.question, earlier)
+        val terms = carriedTerms(found.terms, request, ledger, parser).edited(request.termEdits).copy(earlier = earlier)
+        return found.copy(
+            history = request.history,
+            terms = terms,
+            period = period,
+            intent = QuestionIntentParser(ledger.snapshot.homeCurrency.code).parse(request.question, terms),
+        )
     }
 
     /**

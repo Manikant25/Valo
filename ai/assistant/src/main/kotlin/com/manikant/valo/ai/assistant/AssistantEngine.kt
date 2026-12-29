@@ -114,6 +114,13 @@ interface AssistantEngine {
      * running (its collector is cancelled). The next question loads the model again.
      */
     suspend fun release()
+
+    /**
+     * The user is about to ask (they started typing): get ready so the question doesn't wait, by
+     * loading the model and opening the next question's session now (#282). Does nothing while a
+     * question runs, or where there is nothing to prepare.
+     */
+    suspend fun prepare() = Unit
 }
 
 /** The ledger the tools read, as of now. Read once per question. */
