@@ -108,12 +108,13 @@ class PerfConfig:
     grammar: str = "on"
     backlog: str = "off"
     path: str = "chat"
+    warmup_ms: int = 0
 
     def extras(self) -> list[str]:
         args = ["--es", "out", self.name, "--es", "count", str(self.count), "--es", "backend", self.backend,
                 "--es", "mtp", self.mtp, "--es", "delayS", str(self.delay_s), "--es", "coolS", str(self.cool_s),
                 "--es", "gapMs", str(self.gap_ms), "--es", "start", self.start, "--es", "grammar", self.grammar,
-                "--es", "backlog", self.backlog, "--es", "path", self.path]
+                "--es", "backlog", self.backlog, "--es", "path", self.path, "--es", "warmupMs", str(self.warmup_ms)]
         if self.model:
             args += ["--es", "model", self.model]
         return args
@@ -482,11 +483,12 @@ def cmd_thermal(phone: Phone, args, out: Path) -> list[dict]:
     variant = "".join(f"-{v}" for v in (args.path if args.path != "chat" else None,
                                          args.start if args.start != "warm" else None,
                                          "nogrammar" if args.grammar == "off" else None,
-                                         "backlog" if args.backlog == "on" else None) if v)
+                                         "backlog" if args.backlog == "on" else None,
+                                         f"warmup{args.warmup}" if args.warmup else None) if v)
     config = PerfConfig(name=f"thermal-{args.backend.replace(',', '+')}{variant}-{stamp()}", count=args.count,
                         backend=args.backend, model=args.model, mtp=args.mtp, delay_s=args.delay, cool_s=args.cool,
                         gap_ms=args.gap, start=args.start, grammar=args.grammar, backlog=args.backlog,
-                        path=args.path)
+                        path=args.path, warmup_ms=args.warmup)
     summary = perf_run(phone, pkg, config, out, args.timeout)
     print(render(PERF_HEADERS, [perf_row(summary)]))
     if summary.get("metrics", {}).get("stages"):
@@ -557,6 +559,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--path", default="chat", choices=["chat", "bare", "playground"],
                         help="thermal: chat (the tool loop), bare (one plain turn, no system prompt, on the chat's "
                              "model) or playground (the same on the Playground's in-process engine)")
+    parser.add_argument("--warmup", type=int, default=0,
+                        help="thermal: ms between getting ready (as when typing starts) and each question")
     parser.add_argument("--gap", type=int, default=0, help="thermal: ms between questions (default 0)")
     parser.add_argument("--serial", help="adb serial, when more than one phone is attached")
     parser.add_argument("--flavor", choices=["play", "full"], default="play",

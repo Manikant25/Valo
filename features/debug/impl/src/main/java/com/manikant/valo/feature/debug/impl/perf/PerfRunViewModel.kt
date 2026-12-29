@@ -181,6 +181,11 @@ internal class PerfRunViewModel(
                 host.unload()
             }
         }
+        if (config.warmupMillis > 0) {
+            // The user starts typing: the chat gets ready, then the question comes when it's typed.
+            runner.prepare()
+            delay(config.warmupMillis)
+        }
         return runner.ask(question)
     }
 
@@ -249,6 +254,7 @@ internal class PerfRunViewModel(
                 put("grammar", if (config.grammar) "on" else "off")
                 put("backlog", if (config.backlog) "on" else "off")
                 put("path", config.path.key)
+                put("warmup_ms", config.warmupMillis)
             }
             if (config.backlog) {
                 put("backlog_extractions", facts.backlogExtractions)

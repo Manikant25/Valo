@@ -171,6 +171,9 @@ internal class SpotCheckRunner(
      */
     suspend fun dropSessions() = lock.withLock { chat?.second?.release() }
 
+    /** As the chat does when the user starts typing (#282): load the model and open the next session now. */
+    suspend fun prepare() = lock.withLock { chatEngine()?.second?.let { engine -> host.inUse { engine.prepare() } } }
+
     /**
      * Reads [items] through the app's own extractor on the shared model, over and over until
      * cancelled, as a backfill would while the user chats (#282). Not under the runner's lock: it
