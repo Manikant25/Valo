@@ -83,6 +83,11 @@ class LocalModelEngine(
     /** Gets each question's stage times (#282). */
     private val timings: TimingSink = TimingSink.NONE,
     private val nanoTime: () -> Long = System::nanoTime,
+    /**
+     * Whether a question that can only mean one tool skips the tool-pick turn ([ObviousTool],
+     * #282): the app runs the tool and the model only answers.
+     */
+    private val routeObvious: Boolean = true,
 ) : AssistantEngine {
 
     init {
@@ -299,7 +304,13 @@ class LocalModelEngine(
 
         suspend fun run(question: String) {
             this.question = question
-            var message: String? = prompts.question(question, context)
+            val obvious = if (routeObvious) ObviousTool.route(question, context) else null
+            var message: String? = if (obvious == null) {
+                prompts.question(question, context)
+            } else {
+                // The app picks the tool: its result and the question go to the model in one turn.
+                call(ParsedReply.Call(obvious))?.let { result -> prompts.routedAnswer(question, context, result) }
+            }
             while (message != null) message = turn(message)
         }
 
