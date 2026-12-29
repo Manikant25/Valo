@@ -91,6 +91,13 @@ interface AssistantRuntime {
      * stays for the answer (#287).
      */
     suspend fun trimMemory() = Unit
+
+    /**
+     * The user started typing a question: load the model if it's asleep and open the question's
+     * session now, so sending doesn't wait for either (#282). Nothing in lite mode. Extraction
+     * gives way meanwhile, as it does for a question.
+     */
+    suspend fun prepare() = Unit
 }
 
 /**
@@ -218,6 +225,11 @@ internal class OnDeviceAssistantRuntime(
             emit(AssistantEvent.RestartingModel)
             answer(request, mayRetry = false)
         }
+    }
+
+    override suspend fun prepare() {
+        if (currentStatus is AssistantStatus.Resting) return
+        host.inUse { engine()?.prepare() }
     }
 
     override suspend fun onBackground() {
