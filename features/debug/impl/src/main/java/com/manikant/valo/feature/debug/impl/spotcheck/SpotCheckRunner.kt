@@ -49,7 +49,7 @@ import kotlinx.serialization.json.putJsonObject
  * Every model turn is timed ([TimedLlmEngine]). Each item's result is a line of the export, in
  * the shape `evals/harness/spot_check.py` scores. A runtime error ends the item, not the run.
  */
-@Suppress("LongParameterList") // The chat's and the pipeline's collaborators, as :app wires them.
+@Suppress("LongParameterList", "TooManyFunctions") // As :app wires the chat and pipeline; one function per run step.
 internal class SpotCheckRunner(
     private val host: ExtractionModelHost,
     private val prompts: ExtractionPromptSource,

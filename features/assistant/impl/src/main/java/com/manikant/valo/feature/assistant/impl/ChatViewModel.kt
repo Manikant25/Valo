@@ -155,7 +155,8 @@ internal class ChatViewModel(
         val before = state.value
         mutableState.update { it.copy(input = text) }
         // The first letter of a question: get the model and a session ready while the rest is typed (#282).
-        if (before.input.isBlank() && text.isNotBlank() && !before.resting && !before.phase.busy) {
+        val firstLetter = before.input.isBlank() && text.isNotBlank()
+        if (firstLetter && !before.resting && !before.phase.busy) {
             viewModelScope.launch { runtime.prepare() }
         }
     }

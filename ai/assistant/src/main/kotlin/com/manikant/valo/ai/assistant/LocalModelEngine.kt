@@ -64,6 +64,7 @@ import kotlinx.coroutines.withContext
  *
  * Every question's stages are timed ([QuestionTimings], #282) and handed to [timings] when it ends.
  */
+@Suppress("TooManyFunctions") // A question's steps: context, session, the next one's, and their cleanup.
 class LocalModelEngine(
     private val llm: LlmEngine,
     private val ledgers: ToolLedgerSource,
@@ -158,13 +159,8 @@ class LocalModelEngine(
                     val start = clock.now()
                     contextFor(request, ledger).also { clock.addLater(Stage.CONTEXT, start, clock.now()) }
                 }
-                val session = try {
-                    session(clock)
-                } catch (e: Throwable) {
-                    context.cancel()
-                    throw e
-                }
-                session.use { Loop(it, ledger, context.await(), this@answer, clock).run(request.question) }
+                // A failure here ends the scope, which cancels the context too.
+                session(clock).use { Loop(it, ledger, context.await(), this@answer, clock).run(request.question) }
             }
         } finally {
             // Also after a cancelled or failed question: the next one shouldn't wait either.
