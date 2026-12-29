@@ -19,6 +19,9 @@ package com.manikant.valo.feature.debug.impl.perf
  *   unloaded before every question)
  * - `grammar`: `on` (default) or `off`: pick turns sent without their JSON schema, to time what
  *   the grammar costs (timing only: tool picks may differ)
+ * - `path`: `chat` (default: the chat's tool loop), `bare` (the Playground's way of asking, one
+ *   free-text turn with no system prompt, on the chat's model in `:llm`) or `playground` (the same
+ *   on the Playground's own in-process engine, with the chat's model unloaded first)
  * - `backlog`: `on` to keep the app's extractor reading the subset's messages on the same model
  *   all through the questions, as a backfill would; default `off`
  */
@@ -35,7 +38,11 @@ internal data class PerfRunConfig(
     val start: Start = Start.WARM,
     val grammar: Boolean = true,
     val backlog: Boolean = false,
+    val path: Path = Path.CHAT,
 ) {
+    /** Which way the questions are asked. */
+    enum class Path(val key: String) { CHAT("chat"), BARE("bare"), PLAYGROUND("playground") }
+
     /** How each question of a run starts. */
     enum class Start(val key: String) { WARM("warm"), NO_SESSION("nosession"), COLD("cold") }
 
@@ -77,6 +84,7 @@ internal data class PerfRunConfig(
                 start = start(extras["start"]),
                 grammar = onOff(extras, "grammar", default = true),
                 backlog = onOff(extras, "backlog", default = false),
+                path = path(extras["path"]),
             )
         }
 
@@ -84,6 +92,13 @@ internal data class PerfRunConfig(
             val key = value?.trim()?.lowercase()?.takeUnless { it.isEmpty() } ?: return Start.WARM
             return requireNotNull(Start.entries.firstOrNull { it.key == key }) {
                 "start must be warm, nosession or cold: $value"
+            }
+        }
+
+        private fun path(value: String?): Path {
+            val key = value?.trim()?.lowercase()?.takeUnless { it.isEmpty() } ?: return Path.CHAT
+            return requireNotNull(Path.entries.firstOrNull { it.key == key }) {
+                "path must be chat, bare or playground: $value"
             }
         }
 

@@ -63,6 +63,7 @@ internal data class PerfRow(
         get() = buildMap {
             result.timings?.breakdown()?.let { putAll(it) }
             result.setupMs?.let { put("setup_ms", it) }
+            result.examplesMs?.let { put("examples_ms", it) }
         }
 
     fun toJson(): JsonObject = buildJsonObject {

@@ -23,7 +23,7 @@ def test_perf_config_becomes_string_extras():
     pairs = dict(zip(extras[1::3], extras[2::3]))
     assert set(extras[0::3]) == {"--es"}
     assert pairs == {"out": "t1", "count": "20", "backend": "gpu", "mtp": "off", "delayS": "0", "coolS": "60",
-                     "gapMs": "0", "start": "warm", "grammar": "on", "backlog": "off", "model": "m.litertlm"}
+                     "gapMs": "0", "start": "warm", "grammar": "on", "backlog": "off", "path": "chat", "model": "m.litertlm"}
     assert "model" not in dp.PerfConfig(name="t2").extras()
 
 

@@ -70,10 +70,13 @@ class PerfRunTest {
         assertFalse(config.grammar)
         assertTrue(config.backlog)
         assertEquals(PerfRunConfig.Start.COLD, PerfRunConfig.parse(mapOf("start" to "cold")).start)
+        assertEquals(PerfRunConfig.Path.PLAYGROUND, PerfRunConfig.parse(mapOf("path" to "playground")).path)
+        assertEquals(PerfRunConfig.Path.BARE, PerfRunConfig.parse(mapOf("path" to "bare")).path)
         val defaults = PerfRunConfig.parse(emptyMap())
         assertEquals(PerfRunConfig.Start.WARM, defaults.start)
         assertTrue(defaults.grammar)
         assertFalse(defaults.backlog)
+        assertEquals(PerfRunConfig.Path.CHAT, defaults.path)
     }
 
     @Test
@@ -120,6 +123,7 @@ class PerfRunTest {
             mapOf("start" to "lukewarm"),
             mapOf("grammar" to "maybe"),
             mapOf("backlog" to "yes"),
+            mapOf("path" to "fast"),
         ).forEach { extras ->
             assertThrows(IllegalArgumentException::class.java) { PerfRunConfig.parse(extras) }
         }

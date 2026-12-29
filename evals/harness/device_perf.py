@@ -9,6 +9,7 @@
     python -m evals.harness.device_perf all                   # all of the above, in that order
     python -m evals.harness.device_perf summary DIR           # the tables again, from pulled files
     python -m evals.harness.device_perf thermal --start nosession --grammar off --backlog on   # #282 variants
+    python -m evals.harness.device_perf thermal --path playground   # same questions the Playground's way
     python -m evals.harness.device_perf guard RUN.summary.json [--baseline FILE]   # latency regression check
 
 Every command checks adb first and prints a summary table at the end. Results are pulled to
@@ -106,12 +107,13 @@ class PerfConfig:
     start: str = "warm"
     grammar: str = "on"
     backlog: str = "off"
+    path: str = "chat"
 
     def extras(self) -> list[str]:
         args = ["--es", "out", self.name, "--es", "count", str(self.count), "--es", "backend", self.backend,
                 "--es", "mtp", self.mtp, "--es", "delayS", str(self.delay_s), "--es", "coolS", str(self.cool_s),
                 "--es", "gapMs", str(self.gap_ms), "--es", "start", self.start, "--es", "grammar", self.grammar,
-                "--es", "backlog", self.backlog]
+                "--es", "backlog", self.backlog, "--es", "path", self.path]
         if self.model:
             args += ["--es", "model", self.model]
         return args
@@ -205,6 +207,7 @@ STAGE_ROWS = [
     ("total_ms", "whole answer"),
     ("setup_ms", "host loading the model (cold)"),
     ("context_ms", "context: snapshot, terms, examples"),
+    ("examples_ms", "  of which example retrieval (embedder)"),
     ("session_wait_ms", "waiting for the prepared session"),
     ("model_load_ms", "model load"),
     ("session_open_ms", "session open on the question's path"),
@@ -475,12 +478,14 @@ def cmd_first_token(phone: Phone, args, out: Path) -> list[dict]:
 
 def cmd_thermal(phone: Phone, args, out: Path) -> list[dict]:
     pkg = install_debug(phone, args.flavor, build=not args.no_build) if not args.no_install else package(args.flavor)
-    variant = "".join(f"-{v}" for v in (args.start if args.start != "warm" else None,
+    variant = "".join(f"-{v}" for v in (args.path if args.path != "chat" else None,
+                                         args.start if args.start != "warm" else None,
                                          "nogrammar" if args.grammar == "off" else None,
                                          "backlog" if args.backlog == "on" else None) if v)
     config = PerfConfig(name=f"thermal-{args.backend.replace(',', '+')}{variant}-{stamp()}", count=args.count,
                         backend=args.backend, model=args.model, mtp=args.mtp, delay_s=args.delay, cool_s=args.cool,
-                        gap_ms=args.gap, start=args.start, grammar=args.grammar, backlog=args.backlog)
+                        gap_ms=args.gap, start=args.start, grammar=args.grammar, backlog=args.backlog,
+                        path=args.path)
     summary = perf_run(phone, pkg, config, out, args.timeout)
     print(render(PERF_HEADERS, [perf_row(summary)]))
     if summary.get("metrics", {}).get("stages"):
@@ -548,6 +553,9 @@ def main(argv: list[str] | None = None) -> int:
                         help="thermal: off sends pick turns without their JSON schema (timing only)")
     parser.add_argument("--backlog", default="off", choices=["on", "off"],
                         help="thermal: on keeps the extractor reading synthetic messages during the questions")
+    parser.add_argument("--path", default="chat", choices=["chat", "bare", "playground"],
+                        help="thermal: chat (the tool loop), bare (one plain turn, no system prompt, on the chat's "
+                             "model) or playground (the same on the Playground's in-process engine)")
     parser.add_argument("--gap", type=int, default=0, help="thermal: ms between questions (default 0)")
     parser.add_argument("--serial", help="adb serial, when more than one phone is attached")
     parser.add_argument("--flavor", choices=["play", "full"], default="play",

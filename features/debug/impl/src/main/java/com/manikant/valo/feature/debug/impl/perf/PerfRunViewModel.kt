@@ -2,9 +2,13 @@ package com.manikant.valo.feature.debug.impl.perf
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.manikant.valo.ai.llm.LlmEngine
 import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.ModelStatus
+import com.manikant.valo.feature.debug.impl.playground.BackendSettings
+import com.manikant.valo.feature.debug.impl.playground.EngineState
 import com.manikant.valo.feature.debug.impl.playground.PlaygroundAssets
+import com.manikant.valo.feature.debug.impl.playground.PlaygroundEngine
 import com.manikant.valo.feature.debug.impl.spotcheck.DeviceInfo
 import com.manikant.valo.feature.debug.impl.spotcheck.QuestionResult
 import com.manikant.valo.feature.debug.impl.spotcheck.SpotCheckRunners
@@ -59,6 +63,8 @@ internal class PerfRunViewModel(
     private val assets: PlaygroundAssets,
     private val host: ExtractionModelHost,
     private val override: PerfModelOverride?,
+    /** The Playground's in-process model, for `path=playground`; null where there is none. */
+    private val playground: PlaygroundEngine?,
     private val probe: ThermalProbe,
     private val files: PerfFiles,
     private val device: () -> DeviceInfo,
@@ -113,16 +119,27 @@ internal class PerfRunViewModel(
         host.retry()
         facts.modelFile = modelOverride.modelFileName()
         val loadStarted = nanoTime()
-        host.engine()
+        val plainEngine = if (config.path == PerfRunConfig.Path.PLAYGROUND) {
+            // One model in memory: the chat's goes before the Playground's loads.
+            host.unload()
+            loadPlayground(facts)
+        } else {
+            host.engine()
+            facts.modelVersion = host.version
+            val status = host.status.value
+            facts.backend = (status as? ModelStatus.Ready)?.backend
+            checkNotNull(facts.backend) { "Model didn't load: $status" }
+            if (config.path == PerfRunConfig.Path.BARE) host.engine() else null
+        }
         facts.loadMs = (nanoTime() - loadStarted) / NANOS_PER_MILLI
-        facts.modelVersion = host.version
-        val status = host.status.value
-        facts.backend = (status as? ModelStatus.Ready)?.backend
-        checkNotNull(facts.backend) { "Model didn't load: $status" }
 
         phase(PerfPhase.Cooling)
         runner.unconstrained = !config.grammar
-        val perf = PerfRun({ question -> ask(config, question) }, probe)
+        val plain = PlainTurns(nanoTime)
+        val perf = PerfRun(
+            { question -> plainEngine?.let { plain.ask(it, question) } ?: ask(config, question) },
+            probe,
+        )
         val start = perf.coolDown(config.coolSeconds)
         facts.start = start
 
@@ -139,6 +156,17 @@ internal class PerfRunViewModel(
                 backlog?.cancelAndJoin()
             }
         }
+    }
+
+    /** Loads the Playground's own engine with its default settings (GPU, MTP on) and returns it. */
+    private suspend fun loadPlayground(facts: RunFacts): LlmEngine {
+        val engine = checkNotNull(playground) { "This build has no Playground" }
+        engine.load(BackendSettings()).join()
+        val state = engine.state.value
+        check(state is EngineState.Loaded) { "Playground model didn't load: $state" }
+        facts.backend = state.model.report.backend
+        facts.playground = true
+        return state.engine
     }
 
     /** One question, started as the run asks (#282): warm, with no session ready, or with the model unloaded. */
@@ -171,6 +199,7 @@ internal class PerfRunViewModel(
     private suspend fun finish(facts: RunFacts) {
         try {
             runner.close()
+            if (facts.playground) playground?.unload()?.join()
             if (facts.overridden) {
                 host.unload()
                 override?.apply(null)
@@ -219,6 +248,7 @@ internal class PerfRunViewModel(
                 put("start", config.start.key)
                 put("grammar", if (config.grammar) "on" else "off")
                 put("backlog", if (config.backlog) "on" else "off")
+                put("path", config.path.key)
             }
             if (config.backlog) {
                 put("backlog_extractions", facts.backlogExtractions)
@@ -249,6 +279,7 @@ internal class PerfRunViewModel(
         var modelVersion: String? = null
         var loadMs: Long? = null
         var overridden = false
+        var playground = false
         var error: String? = null
 
         @Volatile

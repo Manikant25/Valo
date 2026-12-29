@@ -64,7 +64,18 @@ internal class SpotCheckRunner(
     private val nanoTime: () -> Long = System::nanoTime,
 ) {
     private val lock = Mutex()
-    private val contexts = SnapshotContextSource(examples, terms)
+
+    /** The last question's example retrieval time (#282): the context stage's share the embedder takes. */
+    @Volatile
+    private var examplesMs: Long? = null
+
+    private val contexts = SnapshotContextSource(
+        { question, count ->
+            val start = nanoTime()
+            examples.select(question, count).also { examplesMs = since(start) }
+        },
+        terms,
+    )
 
     @Volatile
     private var ledger: ToolLedger? = null
@@ -98,6 +109,7 @@ internal class SpotCheckRunner(
             ledger = built.ledger
             timed.take()
             timings = null
+            examplesMs = null
             var firstAnswerMs: Long? = null
             var last: AssistantEvent? = null
             engine.ask(AssistantRequest(question.question)).collect { event ->
@@ -106,7 +118,7 @@ internal class SpotCheckRunner(
             }
             QuestionRecorder(question, built.instrumentIds)
                 .answered(last, since(started), firstAnswerMs, timed.take())
-                .copy(timings = timings, setupMs = setupMs)
+                .copy(timings = timings, setupMs = setupMs, examplesMs = examplesMs)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -295,6 +307,8 @@ internal data class QuestionResult(
     val timings: QuestionTimings? = null,
     /** Time before the chat's engine got the question: the host loading the model, when it wasn't. */
     val setupMs: Long? = null,
+    /** The part of the context stage spent retrieving examples (the embedder). */
+    val examplesMs: Long? = null,
 ) {
     val gateOk: Boolean get() = gate == question.expectedGate
 }
