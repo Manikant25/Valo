@@ -119,6 +119,7 @@ class LocalModelEngineTest {
             { ledger },
             contexts = SnapshotContextSource(),
             toolDispatcher = UnconfinedTestDispatcher(),
+            routeObvious = false,
         )
 
         val food = engine.events("How much did I spend on food?")
@@ -548,6 +549,7 @@ class LocalModelEngineTest {
             toolDispatcher = UnconfinedTestDispatcher(),
             unloadOnRelease = false,
             prepareDispatcher = UnconfinedTestDispatcher(),
+            routeObvious = false,
         )
         engine.events("One?")
         engine.release()
