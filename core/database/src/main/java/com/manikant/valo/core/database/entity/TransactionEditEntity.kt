@@ -23,4 +23,6 @@ data class TransactionEditEntity(
     @ColumnInfo(name = "occurred_at") val occurredAt: Long?,
     /** [com.manikant.valo.core.model.TransactionEdit.Hidden] name. */
     val hidden: String,
+    /** The amount and date correct what Valo read from the bank. */
+    @ColumnInfo(defaultValue = "0") val correction: Boolean,
 )

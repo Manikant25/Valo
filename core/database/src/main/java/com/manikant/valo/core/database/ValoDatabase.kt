@@ -118,7 +118,7 @@ abstract class ValoDatabase : RoomDatabase() {
     abstract fun ledgerResetDao(): LedgerResetDao
 
     companion object {
-        const val VERSION = 12
+        const val VERSION = 13
         const val FILE_NAME = "valo.db"
     }
 }

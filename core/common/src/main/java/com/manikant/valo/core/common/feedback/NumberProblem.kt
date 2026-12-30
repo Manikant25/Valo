@@ -8,6 +8,9 @@ package com.manikant.valo.core.common.feedback
  */
 enum class NumberProblem(val code: String) {
     WRONG_AMOUNT("wrong_amount"),
+
+    /** A transaction on the wrong day. */
+    WRONG_DATE("wrong_date"),
     WRONG_MERCHANT("wrong_merchant"),
     WRONG_CATEGORY("wrong_category"),
     DUPLICATE("duplicate"),

@@ -165,8 +165,15 @@ internal object ValoMigrations {
         }
     }
 
-    /** Receipt scanning (#304): photos the user chose to keep, compressed, with the receipt's details. */
+    /** Adds `transaction_edits.correction`: an amount or date the user corrected ("This number looks wrong"). */
     val MIGRATION_11_12 = object : Migration(11, 12) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `transaction_edits` ADD COLUMN `correction` INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
+    /** Receipt scanning (#304): photos the user chose to keep, compressed, with the receipt's details. */
+    val MIGRATION_12_13 = object : Migration(12, 13) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
                 "CREATE TABLE IF NOT EXISTS `receipt_photos` (`raw_ref` TEXT NOT NULL, `saved_at` INTEGER NOT NULL, " +
@@ -189,5 +196,6 @@ internal object ValoMigrations {
         MIGRATION_9_10,
         MIGRATION_10_11,
         MIGRATION_11_12,
+        MIGRATION_12_13,
     )
 }
