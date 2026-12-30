@@ -2,11 +2,14 @@ package com.manikant.valo.feature.activity.impl
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -19,7 +22,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** A-01 on a phone: a row opens A-02, which opens Edit payment, which hands over to "This number looks wrong". */
+/** A-01 on a phone: a row opens A-02, which edits in place and opens "This number looks wrong". */
 @RunWith(AndroidJUnit4::class)
 class ActivityScreenTest {
 
@@ -27,6 +30,7 @@ class ActivityScreenTest {
     val compose = createComposeRule()
 
     private val wrong = mutableListOf<Pair<String, WrongNumber>>()
+    private val saved = mutableListOf<Pair<String, RowChange>>()
 
     private fun show() {
         compose.setContent {
@@ -39,6 +43,7 @@ class ActivityScreenTest {
                         onSave = { row, fix -> wrong += row.id to fix },
                     ),
                     detailOf = ActivityPreviewData::detail,
+                    editActions = { row -> EditActions(onSave = { saved += row.id to it }) },
                 )
             }
         }
@@ -52,8 +57,11 @@ class ActivityScreenTest {
         compose.onNodeWithTag(ACTIVITY_DETAIL_TEST_TAG).assertIsDisplayed()
         compose.onNodeWithText("An SMS from VM-KESTRL", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Refunded by").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag(ACTIVITY_DETAIL_EDIT_TEST_TAG).performScrollTo().performClick()
-        compose.onNodeWithTag(ACTIVITY_EDIT_PAYEE_TEST_TAG).assertIsDisplayed()
+        // Edited in place: the note is saved when the user presses Done.
+        compose.onNodeWithTag(ACTIVITY_EDIT_NOTE_TEST_TAG).performScrollTo().performTextReplacement("For the party")
+        compose.onNodeWithTag(ACTIVITY_EDIT_NOTE_TEST_TAG).performImeAction()
+        assertEquals("For the party", saved.single().second.note)
+        assertEquals("t1", saved.single().first)
 
         compose.onNodeWithTag(ACTIVITY_WRONG_OPEN_TEST_TAG).performScrollTo().performClick()
 
@@ -69,5 +77,25 @@ class ActivityScreenTest {
             listOf("t1" to WrongNumber(NumberProblem.WRONG_AMOUNT, amount = Money.ofMajor(604, Currency.INR))),
             wrong,
         )
+    }
+
+    @Test
+    fun openingAPaymentFromTheSearchFieldDoesNotFocusItsName() {
+        show()
+        compose.onNodeWithTag(ACTIVITY_SEARCH_TEST_TAG).performClick()
+        compose.onNodeWithTag(ACTIVITY_SEARCH_TEST_TAG).assertIsFocused()
+
+        compose.onAllNodesWithText("Green Basket")[0].performClick()
+
+        compose.onNodeWithTag(ACTIVITY_DETAIL_TEST_TAG).assertIsDisplayed()
+        compose.onNodeWithTag(ACTIVITY_EDIT_PAYEE_TEST_TAG).assertIsNotFocused()
+    }
+
+    @Test
+    fun openingAPaymentDoesNotFocusItsName() {
+        show()
+        compose.onAllNodesWithText("Green Basket")[0].performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(ACTIVITY_EDIT_PAYEE_TEST_TAG).assertIsNotFocused()
     }
 }
