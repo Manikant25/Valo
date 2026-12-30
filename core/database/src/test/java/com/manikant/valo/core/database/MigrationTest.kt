@@ -368,6 +368,34 @@ class MigrationTest {
         assertEquals(listOf("n1"), database.userNoteDao().getAll().map { it.id })
     }
 
+    /** Version 11's edits read back after 12 adds `correction`, as not corrections; a correction is kept. */
+    @Test
+    fun version11EditsGainCorrection() = runTest {
+        helper.createDatabase(TEST_DB, 11).apply {
+            execSQL(
+                "INSERT INTO transaction_edits (transaction_id, payee, note, kind, amount_minor, currency, " +
+                    "occurred_at, hidden) VALUES ('t-1', 'Sam', NULL, NULL, NULL, NULL, NULL, 'EXCLUDED')",
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB, 12, true, ValoMigrations.MIGRATION_11_12).close()
+
+        val database = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            ValoDatabase::class.java,
+            TEST_DB,
+        ).addMigrations(*ValoMigrations.ALL).build().also(opened::add)
+
+        val store = RoomLedgerStore({ database }, Dispatchers.IO)
+        assertEquals(
+            listOf(TransactionEdit("t-1", payee = "Sam", hidden = TransactionEdit.Hidden.EXCLUDED)),
+            store.transactionEdits(),
+        )
+        val corrected = TransactionEdit("t-2", amount = Money(45_000, Currency.INR), correction = true)
+        store.saveTransactionEdit(corrected)
+        assertEquals(corrected, store.transactionEdits().single { it.transactionId == "t-2" })
+    }
+
     private companion object {
         const val TEST_DB = "migration-test.db"
         const val UPGRADED_AT = 1_766_000_000_000L
