@@ -67,6 +67,14 @@ class ReceiptScanScreenTest {
     }
 
     @Test
+    fun `a photo that isn't a receipt says so`() {
+        show(ReceiptScanUiState(problem = ReceiptProblem.NOT_A_RECEIPT))
+        rule.onNodeWithText("This doesn’t look like a receipt or bill", substring = true).assertExists()
+        rule.onNodeWithText("Fill in by hand").performClick()
+        assertEquals(1, byHand)
+    }
+
+    @Test
     fun `while reading it says the photo is read on the phone`() {
         show(ReceiptScanUiState(step = ReceiptStep.READING))
         rule.onNodeWithText("Reading the receipt on this phone…").assertExists()
@@ -89,6 +97,22 @@ class ReceiptScanScreenTest {
     fun `a draft without an amount can't be saved`() {
         show(ReceiptScanUiState(step = ReceiptStep.EDIT, form = form.copy(amount = "")))
         rule.onNodeWithTag(RECEIPT_SAVE_TEST_TAG).performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun `the keep-photo question offers keep and don't keep`() {
+        val answers = mutableListOf<Boolean>()
+        rule.setContent {
+            ValoTheme {
+                ReceiptScanScreen(
+                    ReceiptScanUiState(step = ReceiptStep.EDIT, form = form, askKeepPhoto = true),
+                    ReceiptActions(onKeepPhoto = { answers += it }),
+                )
+            }
+        }
+        rule.onNodeWithText("Keep the receipt photo?").assertExists()
+        rule.onNodeWithText("Keep photo").performClick()
+        assertEquals(listOf(true), answers)
     }
 
     @Test

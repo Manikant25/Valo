@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Receipt photos (#304). English only for now. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="your_data_receipt_photos">Receipt photos</string>
+    <string name="your_data_receipt_photos_body">Photos you chose to keep with scanned receipts. They’re encrypted on this phone and included in backups.</string>
+    <string name="receipt_photos_title">Receipt photos</string>
+    <string name="receipt_photos_empty">No receipt photos kept. When you scan a receipt, I ask whether to keep its photo.</string>
+    <string name="receipt_photos_no_shop">Receipt</string>
+    <string name="receipt_photo_title">Receipt photo</string>
+    <string name="receipt_photo_missing">This photo isn’t here any more.</string>
+    <string name="receipt_photo_unreadable">This photo couldn’t be shown.</string>
+    <string name="receipt_photo_delete">Delete photo</string>
+    <string name="receipt_photo_delete_title">Delete this photo?</string>
+    <string name="receipt_photo_delete_body">The expense stays in your money; only the photo goes.</string>
+    <string name="receipt_photo_delete_confirm">Delete</string>
+    <string name="receipt_photo_cancel">Cancel</string>
+    <string name="receipt_photo_size">%1$d KB</string>
+</resources>

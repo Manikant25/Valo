@@ -32,7 +32,7 @@ internal enum class ReceiptStep {
 }
 
 /** Why a photo gave no draft; the user can try another or fill it in by hand. */
-internal enum class ReceiptProblem { NO_TEXT, UNAVAILABLE, FAILED }
+internal enum class ReceiptProblem { NO_TEXT, NOT_A_RECEIPT, UNAVAILABLE, FAILED }
 
 /** The draft as the user is editing it: text fields stay text until Save. */
 internal data class ReceiptForm(
@@ -59,13 +59,18 @@ internal data class ReceiptScanUiState(
     val problem: ReceiptProblem? = null,
     val saving: Boolean = false,
     val saved: Boolean = false,
+    /** Save was tapped on a draft from a photo: ask whether to keep the photo (owner: every time). */
+    val askKeepPhoto: Boolean = false,
 )
 
 /**
  * Receipt scanning (#304, phase 2): a photo is read on the phone into a draft, the user edits any
- * field, and Save adds it to the ledger. Nothing is saved without the user's Save. A photo taken
- * for the scan is deleted once read ([discard]); one picked from the gallery is the user's own and
- * is left alone.
+ * field, and Save adds it to the ledger. Nothing is saved without the user's Save.
+ *
+ * Save on a draft from a photo first asks whether to keep the photo, every time (owner); a kept
+ * photo is compressed and stored with the receipt. A photo taken for the scan stays in Valo's
+ * cache until then and is deleted ([discard]) once the receipt is saved, another scan starts or
+ * the screen goes; one picked from the gallery is the user's own and is left alone.
  */
 @Suppress("TooManyFunctions") // One per field the user can edit, plus the photo, save and problems.
 internal class ReceiptScanViewModel(
@@ -81,23 +86,27 @@ internal class ReceiptScanViewModel(
 
     private var reading: Job? = null
 
+    /** The photo the draft came from, and whether the camera took it for this scan. */
+    private var photo: Uri? = null
+    private var photoTaken = false
+
     /** A photo came back: [taken] by the camera for this scan, or picked. Null when the user backed out. */
     fun onPhoto(photo: Uri?, taken: Boolean) {
         if (photo == null) return
         reading?.cancel()
+        forgetPhoto()
+        this.photo = photo
+        photoTaken = taken
         mutableState.update { it.copy(step = ReceiptStep.READING, problem = null) }
         reading = viewModelScope.launch {
-            val scan = try {
-                reader.read(photo)
-            } finally {
-                if (taken) discard(photo)
-            }
-            when (scan) {
+            when (val scan = reader.read(photo)) {
                 is ReceiptScan.Draft -> mutableState.update {
                     it.copy(step = ReceiptStep.EDIT, form = form(scan.draft), problem = null)
                 }
 
                 ReceiptScan.NoText -> fail(ReceiptProblem.NO_TEXT)
+
+                ReceiptScan.NotAReceipt -> fail(ReceiptProblem.NOT_A_RECEIPT)
 
                 ReceiptScan.Unavailable -> fail(ReceiptProblem.UNAVAILABLE)
 
@@ -108,6 +117,7 @@ internal class ReceiptScanViewModel(
 
     /** "Fill in by hand": an empty draft in the home currency, dated today. */
     fun onFillInByHand() {
+        forgetPhoto()
         viewModelScope.launch {
             val empty = ReceiptForm(currency = homeCurrency().code, date = today())
             mutableState.update { it.copy(step = ReceiptStep.EDIT, form = empty, problem = null) }
@@ -132,13 +142,32 @@ internal class ReceiptScanViewModel(
     /** Back to the photo choice, dropping the draft. */
     fun onScanAnother() {
         reading?.cancel()
+        forgetPhoto()
         mutableState.value = ReceiptScanUiState()
     }
 
+    override fun onCleared() = forgetPhoto()
+
     fun onDismissProblem() = mutableState.update { it.copy(problem = null) }
 
-    /** Saves the edited draft once; the screen closes when it is in. */
+    /** Save: asks about the photo first when the draft came from one, else saves. */
     fun onSave() {
+        val current = mutableState.value
+        if (current.form?.money == null || current.saving || current.saved) return
+        if (photo != null) mutableState.update { it.copy(askKeepPhoto = true) } else save(keep = false)
+    }
+
+    /** The answer to "Keep the receipt photo?"; the receipt is saved either way. */
+    fun onKeepPhoto(keep: Boolean) {
+        mutableState.update { it.copy(askKeepPhoto = false) }
+        save(keep)
+    }
+
+    /** The question was dismissed: nothing is saved, the draft stays. */
+    fun onDismissKeepPhoto() = mutableState.update { it.copy(askKeepPhoto = false) }
+
+    /** Saves the edited draft once; the screen closes when it is in. */
+    private fun save(keep: Boolean) {
         val current = mutableState.value
         val form = current.form?.takeUnless { current.saving || current.saved }
         val amount = form?.money ?: return
@@ -151,14 +180,26 @@ internal class ReceiptScanViewModel(
                     date = form.date,
                     paidWith = form.paidWith,
                     note = form.note.trim().ifEmpty { null },
+                    keepPhoto = photo.takeIf { keep },
                 ),
             )
+            forgetPhoto()
             mutableState.update { it.copy(saving = false, saved = true) }
         }
     }
 
-    private fun fail(problem: ReceiptProblem) =
+    private fun fail(problem: ReceiptProblem) {
+        forgetPhoto()
         mutableState.update { it.copy(step = ReceiptStep.CHOOSE, problem = problem) }
+    }
+
+    /** Deletes the camera's photo for this scan, if any; a picked photo is only forgotten. */
+    private fun forgetPhoto() {
+        val taken = photo?.takeIf { photoTaken }
+        photo = null
+        photoTaken = false
+        taken?.let(discard)
+    }
 
     private fun edit(change: (ReceiptForm) -> ReceiptForm) =
         mutableState.update { state -> state.form?.let { state.copy(form = change(it)) } ?: state }

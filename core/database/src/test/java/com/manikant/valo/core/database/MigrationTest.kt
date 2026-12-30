@@ -17,11 +17,13 @@ import com.manikant.valo.core.model.Goal
 import com.manikant.valo.core.model.GoalPriority
 import com.manikant.valo.core.model.GoalTracking
 import com.manikant.valo.core.model.InstrumentChoice
+import com.manikant.valo.core.model.ReceiptPhoto
 import com.manikant.valo.core.model.TransactionEdit
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.core.model.UserNote
 import com.manikant.valo.core.model.fx.FxRate
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.junit.After
@@ -394,6 +396,39 @@ class MigrationTest {
         val corrected = TransactionEdit("t-2", amount = Money(45_000, Currency.INR), correction = true)
         store.saveTransactionEdit(corrected)
         assertEquals(corrected, store.transactionEdits().single { it.transactionId == "t-2" })
+    }
+
+    /** Version 12 gains an empty receipt photos table; a photo is kept, read back and deleted, the notes kept. */
+    @Test
+    fun version12GainsReceiptPhotos() = runTest {
+        helper.createDatabase(TEST_DB, 12).apply {
+            execSQL("INSERT INTO user_notes (id, text, embedding, created_at) VALUES ('n1', 'Rent is fixed', x'', 5)")
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB, 13, true, ValoMigrations.MIGRATION_12_13).close()
+
+        val database = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            ValoDatabase::class.java,
+            TEST_DB,
+        ).addMigrations(*ValoMigrations.ALL).build().also(opened::add)
+
+        val store = RoomReceiptPhotoStore({ database }, Dispatchers.IO)
+        assertEquals(emptyList<ReceiptPhoto>(), store.photos.first())
+        val photo = ReceiptPhoto(
+            id = "raw-1",
+            savedAt = Instant.fromEpochMilliseconds(UPGRADED_AT),
+            merchant = "Kestrel Mart",
+            amount = Money(23_625, Currency.INR),
+            date = LocalDate(2026, 12, 28),
+            bytes = 3,
+        )
+        store.save(photo, byteArrayOf(1, 2, 3))
+        assertEquals(listOf(photo), store.photos.first())
+        assertEquals(listOf<Byte>(1, 2, 3), store.image("raw-1")?.toList())
+        store.delete("raw-1")
+        assertEquals(null, store.image("raw-1"))
+        assertEquals(listOf("n1"), database.userNoteDao().getAll().map { it.id })
     }
 
     private companion object {

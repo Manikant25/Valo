@@ -78,14 +78,79 @@ class ReceiptScanViewModelTest {
     }
 
     @Test
-    fun `a photo taken for the scan is deleted once read, a picked one is left alone`() {
+    fun `a camera photo stays until the receipt is saved, then is deleted`() {
         scan = ReceiptScan.Draft(draft)
         viewModel.onPhoto(photo, taken = true)
+        assertTrue(discarded.isEmpty())
+
+        viewModel.onSave()
+        viewModel.onKeepPhoto(false)
+        assertEquals(listOf(photo), discarded)
+    }
+
+    @Test
+    fun `a camera photo is deleted when another scan starts or the photo can't be read`() {
+        scan = ReceiptScan.Draft(draft)
+        viewModel.onPhoto(photo, taken = true)
+        viewModel.onScanAnother()
         assertEquals(listOf(photo), discarded)
 
-        viewModel.onScanAnother()
+        scan = ReceiptScan.NoText
+        viewModel.onPhoto(photo, taken = true)
+        assertEquals(listOf(photo, photo), discarded)
+    }
+
+    @Test
+    fun `a picked photo is never deleted`() {
+        scan = ReceiptScan.Draft(draft)
         viewModel.onPhoto(photo, taken = false)
-        assertEquals(1, discarded.size)
+        viewModel.onSave()
+        viewModel.onKeepPhoto(true)
+        assertTrue(discarded.isEmpty())
+    }
+
+    @Test
+    fun `save on a draft from a photo asks to keep it, every time`() {
+        scan = ReceiptScan.Draft(draft)
+        viewModel.onPhoto(photo, taken = false)
+
+        viewModel.onSave()
+        assertTrue(state.askKeepPhoto)
+        assertTrue(saved.isEmpty())
+
+        viewModel.onKeepPhoto(true)
+        assertFalse(state.askKeepPhoto)
+        assertEquals(photo, saved.single().keepPhoto)
+        assertTrue(state.saved)
+    }
+
+    @Test
+    fun `don't keep saves the receipt without the photo`() {
+        scan = ReceiptScan.Draft(draft)
+        viewModel.onPhoto(photo, taken = false)
+        viewModel.onSave()
+        viewModel.onKeepPhoto(false)
+        assertNull(saved.single().keepPhoto)
+    }
+
+    @Test
+    fun `dismissing the question saves nothing and keeps the draft`() {
+        scan = ReceiptScan.Draft(draft)
+        viewModel.onPhoto(photo, taken = false)
+        viewModel.onSave()
+        viewModel.onDismissKeepPhoto()
+        assertFalse(state.askKeepPhoto)
+        assertTrue(saved.isEmpty())
+        assertEquals(ReceiptStep.EDIT, state.step)
+    }
+
+    @Test
+    fun `a receipt filled in by hand has no photo to ask about`() {
+        viewModel.onFillInByHand()
+        viewModel.onAmountChange("40.00")
+        viewModel.onSave()
+        assertFalse(state.askKeepPhoto)
+        assertNull(saved.single().keepPhoto)
     }
 
     @Test
@@ -107,6 +172,7 @@ class ReceiptScanViewModelTest {
         viewModel.onPaidWithChange(InstrumentType.CASH)
         viewModel.onNoteChange(" bread ")
         viewModel.onSave()
+        viewModel.onKeepPhoto(false)
 
         assertEquals(
             listOf(
@@ -175,6 +241,16 @@ class ReceiptScanViewModelTest {
     }
 
     @Test
+    fun `a photo that isn't a receipt says so, offers filling in by hand, and deletes a camera photo`() {
+        scan = ReceiptScan.NotAReceipt
+        viewModel.onPhoto(photo, taken = true)
+        assertEquals(ReceiptStep.CHOOSE, state.step)
+        assertEquals(ReceiptProblem.NOT_A_RECEIPT, state.problem)
+        assertNull(state.form)
+        assertEquals(listOf(photo), discarded)
+    }
+
+    @Test
     fun `a phone that can't read receipts and an unreadable photo each say so`() {
         scan = ReceiptScan.Unavailable
         viewModel.onPhoto(photo, taken = false)
@@ -190,7 +266,9 @@ class ReceiptScanViewModelTest {
         scan = ReceiptScan.Draft(draft)
         viewModel.onPhoto(photo, taken = false)
         viewModel.onSave()
+        viewModel.onKeepPhoto(false)
         viewModel.onSave()
+        viewModel.onKeepPhoto(true)
         assertEquals(1, saved.size)
     }
 

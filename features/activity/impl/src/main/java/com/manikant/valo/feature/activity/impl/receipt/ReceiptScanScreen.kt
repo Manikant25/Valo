@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -91,6 +93,8 @@ internal fun ReceiptScanDestination(
                 onSave = viewModel::onSave,
                 onScanAnother = viewModel::onScanAnother,
             ),
+            onKeepPhoto = viewModel::onKeepPhoto,
+            onDismissKeepPhoto = viewModel::onDismissKeepPhoto,
         ),
     )
     LaunchedEffect(state.saved) { if (state.saved) onSaved() }
@@ -104,6 +108,9 @@ internal class ReceiptActions(
     val onFillInByHand: () -> Unit = {},
     val onDismissProblem: () -> Unit = {},
     val form: ReceiptFormActions = ReceiptFormActions(),
+    /** The answer to "Keep the receipt photo?": true to keep. */
+    val onKeepPhoto: (Boolean) -> Unit = {},
+    val onDismissKeepPhoto: () -> Unit = {},
 )
 
 /** What the draft's fields and buttons do. */
@@ -141,6 +148,24 @@ internal fun ReceiptScanScreen(state: ReceiptScanUiState, actions: ReceiptAction
             }
         }
     }
+    if (state.askKeepPhoto) KeepPhotoDialog(actions)
+}
+
+/** Asked on every Save of a scanned receipt (owner): keep a small encrypted copy of the photo? */
+@Composable
+private fun KeepPhotoDialog(actions: ReceiptActions) {
+    AlertDialog(
+        onDismissRequest = actions.onDismissKeepPhoto,
+        modifier = Modifier.testTag(RECEIPT_KEEP_PHOTO_TEST_TAG),
+        title = { Text(stringResource(R.string.receipt_keep_title)) },
+        text = { Text(stringResource(R.string.receipt_keep_body)) },
+        confirmButton = {
+            TextButton(onClick = { actions.onKeepPhoto(true) }) { Text(stringResource(R.string.receipt_keep_yes)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { actions.onKeepPhoto(false) }) { Text(stringResource(R.string.receipt_keep_no)) }
+        },
+    )
 }
 
 @Composable
@@ -167,6 +192,7 @@ private fun ProblemBanner(problem: ReceiptProblem, actions: ReceiptActions) {
         message = stringResource(
             when (problem) {
                 ReceiptProblem.NO_TEXT -> R.string.receipt_no_text
+                ReceiptProblem.NOT_A_RECEIPT -> R.string.receipt_not_a_receipt
                 ReceiptProblem.UNAVAILABLE -> R.string.receipt_unavailable
                 ReceiptProblem.FAILED -> R.string.receipt_failed
             },
@@ -198,3 +224,4 @@ const val RECEIPT_TEST_TAG = "receipt"
 const val RECEIPT_CAMERA_TEST_TAG = "receipt_camera"
 const val RECEIPT_PROBLEM_TEST_TAG = "receipt_problem"
 const val RECEIPT_SAVE_TEST_TAG = "receipt_save"
+const val RECEIPT_KEEP_PHOTO_TEST_TAG = "receipt_keep_photo"

@@ -58,11 +58,14 @@ import com.manikant.valo.core.data.quickadd.QuickAddReader
 import com.manikant.valo.core.data.quickadd.QuickAddSaver
 import com.manikant.valo.core.data.quickadd.VoiceInput
 import com.manikant.valo.core.data.receipt.DefaultReceiptReader
+import com.manikant.valo.core.data.receipt.ImageDecoderReceiptPhotoCompressor
 import com.manikant.valo.core.data.receipt.MlKitReceiptTextReader
 import com.manikant.valo.core.data.receipt.QuickAddReceiptSaver
+import com.manikant.valo.core.data.receipt.ReceiptPhotos
 import com.manikant.valo.core.data.receipt.ReceiptReader
 import com.manikant.valo.core.data.receipt.ReceiptSaver
 import com.manikant.valo.core.data.receipt.ReceiptTextReader
+import com.manikant.valo.core.data.receipt.StoredReceiptPhotos
 import com.manikant.valo.core.data.regions.DeviceRegionSignals
 import com.manikant.valo.core.data.regions.FixtureRegions
 import com.manikant.valo.core.data.regions.PreferencesRegionPacks
@@ -76,6 +79,7 @@ import com.manikant.valo.core.data.time.TimeZoneSource
 import com.manikant.valo.core.database.LedgerStore
 import com.manikant.valo.core.database.ModelAnswerStore
 import com.manikant.valo.core.database.PlanStore
+import com.manikant.valo.core.database.ReceiptPhotoStore
 import com.manikant.valo.core.database.ReferenceRateStore
 import com.manikant.valo.core.database.RoomChatStore
 import com.manikant.valo.core.database.RoomLedgerStore
@@ -83,6 +87,7 @@ import com.manikant.valo.core.database.RoomModelAnswerStore
 import com.manikant.valo.core.database.RoomNoteStore
 import com.manikant.valo.core.database.RoomPlanStore
 import com.manikant.valo.core.database.RoomProfileStore
+import com.manikant.valo.core.database.RoomReceiptPhotoStore
 import com.manikant.valo.core.database.RoomReferenceRateStore
 import com.manikant.valo.core.database.ValoDatabase
 import com.manikant.valo.core.database.ValoDatabaseProvider
@@ -212,7 +217,18 @@ val dataModule = module {
     single<ReceiptReader> {
         DefaultReceiptReader(text = get(), homeCurrency = get(), timeZone = get<TimeZoneSource>()::zone)
     }
-    single<ReceiptSaver> { QuickAddReceiptSaver(quickAdd = get()) }
+    single<ReceiptPhotoStore> {
+        val provider = get<ValoDatabaseProvider>()
+        RoomReceiptPhotoStore(database = { provider.database }, ioDispatcher = Dispatchers.IO)
+    }
+    single<ReceiptSaver> {
+        QuickAddReceiptSaver(
+            quickAdd = get(),
+            photos = get(),
+            compressor = ImageDecoderReceiptPhotoCompressor(androidContext()),
+        )
+    }
+    single<ReceiptPhotos> { StoredReceiptPhotos(store = get()) }
     single<VoiceInput> { OnDeviceVoiceInput(androidContext()) }
     single<ReceiptTextReader> { MlKitReceiptTextReader(androidContext()) }
     single<ExtractionPromptSource> { AssetExtractionPrompts(androidContext().assets) }
