@@ -13,19 +13,22 @@ internal object ActivityPreviewData {
 
     val today = LocalDate(2026, 12, 24)
 
-    private fun row(
-        id: String,
-        title: String?,
-        kind: TxnKind,
-        category: String?,
-        channel: MoneyChannel,
-        major: Long,
-        amountKind: AmountKind,
-        time: LocalTime,
-        currency: Currency = Currency.INR,
-        homeMajor: Long? = null,
-        noRate: Boolean = false,
-    ) = ActivityRow(
+    private class Spec(
+        val id: String,
+        val title: String?,
+        val kind: TxnKind,
+        val category: String?,
+        val channel: MoneyChannel,
+        val major: Long,
+        val amountKind: AmountKind,
+        val date: LocalDate,
+        val time: LocalTime,
+        val currency: Currency = Currency.INR,
+        val homeMajor: Long? = null,
+        val noRate: Boolean = false,
+    )
+
+    private fun Spec.row() = ActivityRow(
         id = id,
         title = title,
         kind = kind,
@@ -33,69 +36,58 @@ internal object ActivityPreviewData {
         channel = channel,
         channelLabel = "Kestrel",
         last4 = if (channel == MoneyChannel.Card) "4821" else null,
+        date = date,
         time = time,
         amount = Money.ofMajor(major, currency),
         amountKind = amountKind,
         homeAmount = homeMajor?.let { Money.ofMajor(it, Currency.INR) },
         noRate = noRate,
+        instrumentId = if (channel == MoneyChannel.Card) "card" else "account",
+        instrumentLabel = if (channel == MoneyChannel.Card) "Kestrel Card ••4821" else "Kestrel Savings",
     )
 
-    val state = ActivityUiState(
-        restored = true,
-        days = listOf(
-            ActivityDay(
-                today,
-                listOf(
-                    row(
-                        "t1",
-                        "Green Basket",
-                        TxnKind.PURCHASE,
-                        "groceries",
-                        MoneyChannel.Upi,
-                        640,
-                        AmountKind.Debit,
-                        LocalTime(18, 40),
-                    ),
-                    row(
-                        "t2", "Cloudline Music", TxnKind.PURCHASE, "subscriptions", MoneyChannel.Card, 12,
-                        AmountKind.Debit, LocalTime(9, 5), currency = Currency.EUR, homeMajor = 1_080,
-                    ),
-                ),
-            ),
-            ActivityDay(
-                LocalDate(2026, 12, 23),
-                listOf(
-                    row(
-                        "t3",
-                        null,
-                        TxnKind.CARD_BILL_PAYMENT,
-                        null,
-                        MoneyChannel.Upi,
-                        18_500,
-                        AmountKind.Transfer,
-                        LocalTime(20, 15),
-                    ),
-                    row(
-                        "t4",
-                        "Orbit Salary",
-                        TxnKind.INCOME,
-                        "other",
-                        MoneyChannel.Upi,
-                        52_000,
-                        AmountKind.Credit,
-                        LocalTime(10, 0),
-                    ),
-                ),
-            ),
-            ActivityDay(
-                LocalDate(2026, 12, 20),
-                listOf(
-                    row(
-                        "t5", "Harbor Books", TxnKind.PURCHASE, "shopping", MoneyChannel.Card, 25,
-                        AmountKind.Debit, LocalTime(16, 30), currency = Currency.USD, noRate = true,
-                    ),
-                ),
-            ),
+    private val yesterday = LocalDate(2026, 12, 23)
+
+    val rows: List<ActivityRow> = listOf(
+        Spec(
+            "t1", "Green Basket", TxnKind.PURCHASE, "groceries", MoneyChannel.Upi, 640,
+            AmountKind.Debit, today, LocalTime(18, 40),
         ),
-    )
+        Spec(
+            "t2", "Cloudline Music", TxnKind.PURCHASE, "subscriptions", MoneyChannel.Card, 12,
+            AmountKind.Debit, today, LocalTime(9, 5), currency = Currency.EUR, homeMajor = 1_080,
+        ),
+        Spec(
+            "t3", null, TxnKind.CARD_BILL_PAYMENT, null, MoneyChannel.Upi, 18_500,
+            AmountKind.Transfer, yesterday, LocalTime(20, 15),
+        ),
+        Spec(
+            "t4", "Orbit Salary", TxnKind.INCOME, "other", MoneyChannel.Upi, 52_000,
+            AmountKind.Credit, yesterday, LocalTime(10, 0),
+        ),
+        Spec(
+            "t5", "Harbor Books", TxnKind.PURCHASE, "shopping", MoneyChannel.Card, 25,
+            AmountKind.Debit, LocalDate(2026, 12, 20), LocalTime(16, 30), currency = Currency.USD, noRate = true,
+        ),
+        Spec(
+            "t6", "Fresh Fields", TxnKind.PURCHASE, "groceries", MoneyChannel.Card, 1_250,
+            AmountKind.Debit, LocalDate(2026, 12, 20), LocalTime(11, 10),
+        ),
+    ).map { it.row() }
+
+    val state = ActivityUiState(restored = true, days = rows.byDay(), total = rows.size, facets = facetsOf(rows))
+
+    /** Groceries this month: the chips show what is chosen and the summary what it adds up to. */
+    val filtered: ActivityUiState = run {
+        val filter = ActivityFilter(period = ActivityPeriod.THIS_MONTH, categoryIds = setOf("groceries"))
+        val kept = rows.filtered(filter, today)
+        ActivityUiState(
+            days = kept.byDay(),
+            restored = true,
+            total = rows.size,
+            filter = filter,
+            facets = facetsOf(rows),
+            summary = summaryOf(kept, Currency.INR),
+        )
+    }
 }

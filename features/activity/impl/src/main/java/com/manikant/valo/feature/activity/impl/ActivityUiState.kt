@@ -14,13 +14,25 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.toLocalDateTime
 
 /**
- * A-01's list (APP_SPEC §8.2): every transaction in the ledger, newest day first, newest first
- * within a day. [restored] is false until the stored ledger has been read, so the screen doesn't
- * flash "No transactions yet" at launch.
+ * A-01's list (APP_SPEC §8.2): the transactions [filter] keeps, newest day first, newest first
+ * within a day, with what the filters can offer and the sticky summary. [restored] is false until
+ * the stored ledger has been read, so the screen doesn't flash "No transactions yet" at launch.
  */
 @Immutable
-internal data class ActivityUiState(val days: List<ActivityDay> = emptyList(), val restored: Boolean = false) {
-    val isEmpty: Boolean get() = days.isEmpty()
+internal data class ActivityUiState(
+    val days: List<ActivityDay> = emptyList(),
+    val restored: Boolean = false,
+    /** Transactions in the whole ledger, before search and filters. */
+    val total: Int = 0,
+    val filter: ActivityFilter = ActivityFilter(),
+    val facets: ActivityFacets = ActivityFacets(),
+    val summary: ActivitySummary? = null,
+) {
+    /** The ledger has no transaction at all. */
+    val isEmpty: Boolean get() = total == 0
+
+    /** There are transactions, but none the search and filters keep. */
+    val noMatches: Boolean get() = total > 0 && days.isEmpty()
 }
 
 /** One day's transactions, in the ledger's zone. */
@@ -40,6 +52,7 @@ internal data class ActivityRow(
     /** The issuer, or the instrument's own name; null shows the channel's name. */
     val channelLabel: String?,
     val last4: String?,
+    val date: LocalDate,
     val time: LocalTime,
     /** In the currency it was charged in; [amountKind] gives the sign. */
     val amount: Money,
@@ -48,20 +61,36 @@ internal data class ActivityRow(
     val homeAmount: Money?,
     /** In another currency with no rate to the home currency yet. */
     val noRate: Boolean,
+    val instrumentId: String? = null,
+    /** The instrument's full name, for the account filter. */
+    val instrumentLabel: String? = null,
+    val note: String? = null,
+    /** The counterparty as printed (a UPI id), searched even when a name was resolved. */
+    val counterparty: String? = null,
 ) {
     /** Internal transfers, card bill payments and top-ups: greyed, with ↔ (APP_SPEC §8.2). */
     val notCounted: Boolean get() = amountKind == AmountKind.Transfer
+
+    /** What a search looks in, normalised once ([normalise]). */
+    val searchText: String by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        normalise(
+            listOfNotNull(title, counterparty, note, categoryId, channelLabel, instrumentLabel, kind.name)
+                .joinToString(" "),
+        )
+    }
 }
 
+/** The ledger's transactions as rows, newest first. */
+internal fun LedgerView.activityRows(): List<ActivityRow> = transactions
+    .sortedWith(compareByDescending<Transaction> { it.occurredAt }.thenBy { it.id })
+    .map { txn -> txn.occurredAt.toLocalDateTime(zone).let { at -> row(txn, at.time, at.date) } }
+
+/** [this] rows, already newest first, under a heading per day. */
+internal fun List<ActivityRow>.byDay(): List<ActivityDay> =
+    groupBy { it.date }.map { (date, dayRows) -> ActivityDay(date, dayRows) }
+
 /** The ledger's transactions grouped by day, newest first. */
-internal fun LedgerView.activityDays(): List<ActivityDay> {
-    val rows = transactions
-        .sortedWith(compareByDescending<Transaction> { it.occurredAt }.thenBy { it.id })
-        .map { it to it.occurredAt.toLocalDateTime(zone) }
-    return rows
-        .groupBy({ (_, at) -> at.date }) { (txn, at) -> row(txn, at.time, at.date) }
-        .map { (date, dayRows) -> ActivityDay(date, dayRows) }
-}
+internal fun LedgerView.activityDays(): List<ActivityDay> = activityRows().byDay()
 
 private fun LedgerView.row(txn: Transaction, time: LocalTime, date: LocalDate): ActivityRow {
     val instrument = instrument(txn.instrumentId)
@@ -75,11 +104,16 @@ private fun LedgerView.row(txn: Transaction, time: LocalTime, date: LocalDate): 
         channel = instrument?.type?.moneyChannel,
         channelLabel = instrument?.let { it.issuer ?: it.label.takeIf { label -> label.isNotBlank() } },
         last4 = instrument?.last4,
+        date = date,
         time = time,
         amount = txn.amount,
         amountKind = txn.amountKind(),
         homeAmount = home,
         noRate = foreign && home == null,
+        instrumentId = txn.instrumentId,
+        instrumentLabel = instrument?.label?.takeIf { it.isNotBlank() },
+        note = txn.note?.takeIf { it.isNotBlank() },
+        counterparty = txn.counterparty?.takeIf { it.isNotBlank() },
     )
 }
 
