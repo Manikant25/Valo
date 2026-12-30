@@ -338,7 +338,7 @@ class MerchantResolver(
             kind: TxnKind? = null,
             aliases: MerchantAliases = MerchantAliases(),
         ): Rule {
-            require(categoryId == null || categoryId in Categories.ALL) { "unknown category $categoryId" }
+            require(categoryId == null || Categories.isValid(categoryId)) { "unknown category $categoryId" }
             val name = requireNotNull(aliases.clean(printed)) { "nothing to match in \"$printed\"" }
             return Rule(id = id, matcher = name.display, categoryId = categoryId, kind = kind)
         }

@@ -59,8 +59,37 @@ object Categories {
         OTHER to "other",
     )
 
-    /** [id]'s English name; an id that isn't a v1 category is returned as it is. */
-    fun name(id: String): String = NAMES[id] ?: id
+    /**
+     * [id]'s English name. A user's own category ([isUser]) reads as its words ("vegetable
+     * seller"); any other id that isn't a v1 category is returned as it is.
+     */
+    fun name(id: String): String = NAMES[id] ?: if (isUser(id)) id.replace('_', ' ') else id
+
+    /**
+     * A category the user made by tagging a payee ("Gym", "Vegetable seller"): lower-case words
+     * joined by `_`, like the v1 ids, so every screen that tidies an unknown id shows its name.
+     */
+    fun isUser(id: String): Boolean = id !in ALL && id == id.lowercase() && USER_ID.matches(id)
+
+    /** A v1 category or one of the user's ([isUser]). */
+    fun isValid(id: String): Boolean = id in ALL || isUser(id)
+
+    /**
+     * The id for a category the user names: a v1 category when the name is one ("Groceries",
+     * "eating out" is not: it becomes its own), else the name as a user id. `null` for a name
+     * with no letters or digits.
+     */
+    fun idFor(name: String): String? {
+        val words = name.lowercase().split(NOT_WORD).filter { it.isNotEmpty() }
+        if (words.isEmpty()) return null
+        val id = words.joinToString("_").take(MAX_USER_ID)
+        val named = NAMES.entries.firstOrNull { it.value.equals(words.joinToString(" "), ignoreCase = true) }?.key
+        return named ?: id.trimEnd('_')
+    }
+
+    private val USER_ID = Regex("""^[\p{L}\p{Nd}]+(_[\p{L}\p{Nd}]+)*$""")
+    private val NOT_WORD = Regex("""[^\p{L}\p{Nd}]+""")
+    private const val MAX_USER_ID = 40
 
     /**
      * The category a kind fixes whoever the merchant is: an EMI is a loan repayment even at a shop,
