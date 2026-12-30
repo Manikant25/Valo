@@ -49,6 +49,7 @@ class ToolExecutor(
     private val validator = ToolArgsValidator(
         instruments = ledger.snapshot.instruments.map { it.id }.toSet(),
         goals = ledger.goals.map { it.id }.toSet(),
+        categories = ledger.categories(),
     )
     private val scope = ToolScope(ledger)
     private val text = ResultText(ledger)
@@ -59,7 +60,7 @@ class ToolExecutor(
     private val balanceChange = BalanceChangeTool(ledger, scope, text)
     private val queries = QueryTool(ledger, scope, text, terms)
 
-    private val normalizer = ToolCallNormalizer(ledger.snapshot.instruments.map { it.id }.toSet())
+    private val normalizer = ToolCallNormalizer(ledger.snapshot.instruments.map { it.id }.toSet(), ledger.categories())
 
     /**
      * Runs [call] after fixing the model's small slips ([ToolCallNormalizer]), setting its filter

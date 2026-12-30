@@ -325,15 +325,16 @@ object ToolSchemas {
      * A JSON Schema every valid call matches, for grammar-constrained decoding: one alternative per
      * tool, `{"tool": <name>, "args": {...}}` with no other keys. Ids (instruments, goals,
      * merchants) are free strings here; [ToolArgsValidator] checks them against the ledger.
+     * Categories are the v1 ones and [extraCategories]: the user's own, for the ledger asked about.
      */
-    fun jsonSchema(): JsonObject = buildJsonObject {
+    fun jsonSchema(extraCategories: Collection<String> = emptyList()): JsonObject = buildJsonObject {
         putJsonArray("anyOf") {
             tools.filterNot { it.hidden }.forEach { tool ->
                 addJsonObject {
                     put("type", "object")
                     putJsonObject("properties") {
                         putJsonObject("tool") { putJsonArray("enum") { add(tool.name) } }
-                        put("args", argsSchema(tool))
+                        put("args", argsSchema(tool, extraCategories))
                     }
                     putJsonArray("required") {
                         add("tool")
@@ -345,14 +346,16 @@ object ToolSchemas {
         }
     }
 
-    private fun argsSchema(tool: ToolSpec): JsonObject = buildJsonObject {
+    private fun argsSchema(tool: ToolSpec, extraCategories: Collection<String>): JsonObject = buildJsonObject {
         put("type", "object")
-        putJsonObject("properties") { tool.args.filterNot { it.hidden }.forEach { put(it.name, argSchema(it)) } }
+        putJsonObject("properties") {
+            tool.args.filterNot { it.hidden }.forEach { put(it.name, argSchema(it, extraCategories)) }
+        }
         putJsonArray("required") { tool.args.filter { it.required }.forEach { add(it.name) } }
         put("additionalProperties", false)
     }
 
-    private fun argSchema(arg: ArgSpec): JsonObject = when (arg.type) {
+    private fun argSchema(arg: ArgSpec, extraCategories: Collection<String>): JsonObject = when (arg.type) {
         ArgType.ENUM -> enumSchema(checkNotNull(arg.enum))
 
         ArgType.INTEGER -> buildJsonObject {
@@ -375,7 +378,11 @@ object ToolSchemas {
                     putJsonObject(key.wire) {
                         put("type", "array")
                         put("minItems", 1)
-                        put("items", key.enum?.let(::enumSchema) ?: buildJsonObject { put("type", "string") })
+                        val extra = if (key == FilterKey.CATEGORIES) extraCategories else emptyList()
+                        put(
+                            "items",
+                            key.enum?.let { enumSchema(it, extra) } ?: buildJsonObject { put("type", "string") },
+                        )
                     }
                 }
             }
@@ -384,9 +391,9 @@ object ToolSchemas {
         }
     }
 
-    private fun enumSchema(enum: ToolEnum): JsonObject = buildJsonObject {
+    private fun enumSchema(enum: ToolEnum, extra: Collection<String> = emptyList()): JsonObject = buildJsonObject {
         put("type", "string")
-        put("enum", JsonArray(enum.values.map(::JsonPrimitive)))
+        put("enum", JsonArray((enum.values + extra.filterNot { it in enum.values }.sorted()).map(::JsonPrimitive)))
     }
 
     /**
