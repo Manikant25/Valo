@@ -18,6 +18,12 @@ data class ReceiptReading(
     val date: LocalDate?,
     /** The total came from a "total" row; false when it is only the largest amount on the receipt. */
     val totalLabelled: Boolean,
+    /**
+     * Whether the text reads like a receipt or bill at all: at least one amount with decimals, and
+     * one more sign of a receipt (a total row, a printed currency, a date, or a second amount). A
+     * photo of a sign or a page of text isn't, and the scan says so instead of making a draft.
+     */
+    val looksLikeReceipt: Boolean = true,
 )
 
 /**
@@ -39,14 +45,19 @@ class ReceiptParser(private val home: Currency, private val prefer: List<Currenc
 
     fun parse(rows: List<String>, today: LocalDate): ReceiptReading {
         val lines = rows.map { it.trim() }.filter { it.isNotEmpty() }
-        val currency = receiptCurrency(lines)
+        val printed = printedCurrency(lines)
+        val currency = printed ?: home
         val labelled = labelledTotal(lines, currency)
         val total = labelled ?: largestAmount(lines, currency)
+        val date = ReceiptDates.first(lines, today, monthFirst = total?.currency?.code == "USD")
+        val amountCount = lines.sumOf { amounts(it, currency).size }
         return ReceiptReading(
             merchant = merchant(lines),
             total = total,
-            date = ReceiptDates.first(lines, today, monthFirst = total?.currency?.code == "USD"),
+            date = date,
             totalLabelled = labelled != null,
+            looksLikeReceipt = amountCount > 0 &&
+                (labelled != null || amountCount > 1 || printed != null || date != null),
         )
     }
 
@@ -84,11 +95,12 @@ class ReceiptParser(private val home: Currency, private val prefer: List<Currenc
         MoneyParser.parse(decimalPoint(match.value), currency)?.takeIf { it.minor > 0 }
     }.toList()
 
-    private fun receiptCurrency(lines: List<String>): Currency = lines.firstNotNullOfOrNull { line ->
+    /** The currency printed by the receipt's first marked amount, or null when none is marked. */
+    private fun printedCurrency(lines: List<String>): Currency? = lines.firstNotNullOfOrNull { line ->
         AMOUNT.findAll(line).firstNotNullOfOrNull { match ->
             (CurrencyMarkers.read(line, match.range, prefer) as? PrintedCurrency.Known)?.currency
         }
-    } ?: home
+    }
 
     private fun merchant(lines: List<String>): String? = lines.take(MERCHANT_ROWS).firstOrNull { line ->
         val letters = line.count(Char::isLetter)
