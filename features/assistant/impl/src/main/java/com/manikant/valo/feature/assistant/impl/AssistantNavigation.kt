@@ -1,15 +1,25 @@
 package com.manikant.valo.feature.assistant.impl
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.manikant.valo.core.designsystem.component.ValoScaffold
+import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
+import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.ui.money.LocalNumberingStyle
 import com.manikant.valo.feature.assistant.api.AssistantRoute
 import com.manikant.valo.feature.assistant.api.ChatHistoryRoute
@@ -32,25 +42,7 @@ fun NavGraphBuilder.assistantSection(
     onOpenChatHistory: () -> Unit,
     onBack: () -> Unit,
 ) {
-    composable<AssistantRoute> {
-        val viewModel: ChatViewModel = koinViewModel()
-        val state by viewModel.state.collectAsStateWithLifecycle()
-        // Tool results are written in the numbering the user reads everywhere else.
-        val numbering = LocalNumberingStyle.current
-        AssistantScreen(
-            state = state,
-            onInputChange = viewModel::onInputChange,
-            onSend = { viewModel.send(numbering) },
-            onSuggestion = { viewModel.ask(it, numbering) },
-            onStop = viewModel::stop,
-            onClear = viewModel::clear,
-            onEditFilter = { id, concept, excluded -> viewModel.editFilter(id, concept, excluded, numbering) },
-            onOpenWhatValoKnows = onOpenWhatValoKnows,
-            onOpenScamCheck = onOpenScamCheck,
-            onNewChat = viewModel::newChat,
-            onOpenHistory = onOpenChatHistory,
-        )
-    }
+    composable<AssistantRoute> { ChatDestination(onOpenWhatValoKnows, onOpenScamCheck, onOpenChatHistory) }
     chatHistoryScreen(onBack)
     composable<ScamCheckRoute> { entry ->
         val shared = entry.toRoute<ScamCheckRoute>().text
@@ -78,6 +70,84 @@ fun NavGraphBuilder.assistantSection(
                     onForgetAll = viewModel::forgetAll,
                 ),
                 modifier = Modifier.padding(padding),
+            )
+        }
+    }
+}
+
+/**
+ * The chat with its mic (#304): spoken words fill the question field, and anything else the user
+ * does with the question (typing, sending, a suggestion, another chat) stops listening. The
+ * microphone permission is asked for just in time, after a rationale, and the microphone is let go
+ * whenever the screen stops.
+ */
+@Composable
+private fun ChatDestination(
+    onOpenWhatValoKnows: () -> Unit,
+    onOpenScamCheck: () -> Unit,
+    onOpenChatHistory: () -> Unit,
+) {
+    val viewModel: ChatViewModel = koinViewModel()
+    val voiceModel: ChatVoiceViewModel = koinViewModel()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val voice by voiceModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        voiceModel.onMicPermission(granted)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { voiceModel.cancel() }
+    LaunchedEffect(voiceModel) { voiceModel.question.collect(viewModel::onInputChange) }
+    VoiceHaptics(voiceModel)
+    // Tool results are written in the numbering the user reads everywhere else.
+    val numbering = LocalNumberingStyle.current
+    // Whatever moves the question on lets go of the microphone first.
+    val thenStopListening = { action: () -> Unit ->
+        {
+            voiceModel.cancel()
+            action()
+        }
+    }
+    AssistantScreen(
+        state = state,
+        onInputChange = {
+            voiceModel.onTyped()
+            viewModel.onInputChange(it)
+        },
+        onSend = thenStopListening { viewModel.send(numbering) },
+        onSuggestion = { question -> thenStopListening { viewModel.ask(question, numbering) }() },
+        onStop = viewModel::stop,
+        onClear = thenStopListening(viewModel::clear),
+        onEditFilter = { id, concept, excluded -> viewModel.editFilter(id, concept, excluded, numbering) },
+        onOpenWhatValoKnows = onOpenWhatValoKnows,
+        onOpenScamCheck = onOpenScamCheck,
+        onNewChat = thenStopListening(viewModel::newChat),
+        onOpenHistory = onOpenChatHistory,
+        voice = voice,
+        voiceActions = ChatVoiceActions(
+            onMicTap = { voiceModel.onMicTap(micAllowed(context), state.input) },
+            onMicContinue = {
+                voiceModel.onMicRationaleClosed()
+                permission.launch(Manifest.permission.RECORD_AUDIO)
+            },
+            onMicNotNow = voiceModel::onMicRationaleClosed,
+            onOpenSettings = { context.startActivity(appSettings(context)) },
+            onDismissProblem = voiceModel::onDismissProblem,
+        ),
+    )
+}
+
+/** Listening starts with a tick, words in the field confirm, and voice that fails rejects. */
+@Composable
+private fun VoiceHaptics(voiceModel: ChatVoiceViewModel) {
+    val haptics = LocalValoHaptics.current
+    LaunchedEffect(voiceModel, haptics) {
+        voiceModel.feedback.collect { feedback ->
+            haptics.perform(
+                when (feedback) {
+                    ChatVoiceFeedback.LISTENING -> ValoHapticEvent.Tick
+                    ChatVoiceFeedback.HEARD -> ValoHapticEvent.Confirm
+                    ChatVoiceFeedback.PROBLEM -> ValoHapticEvent.Reject
+                },
             )
         }
     }
