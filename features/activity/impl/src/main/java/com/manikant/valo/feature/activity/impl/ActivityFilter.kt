@@ -5,6 +5,7 @@ import com.manikant.valo.core.common.money.AmountKind
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.ui.money.MoneyChannel
+import com.manikant.valo.domain.ledger.merchant.Categories
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
@@ -73,6 +74,8 @@ internal data class ActivityFacets(
     val categories: List<FacetOption> = emptyList(),
     val instruments: List<InstrumentOption> = emptyList(),
     val currencies: List<FacetOption> = emptyList(),
+    /** Categories the user made by tagging payees ("gym"), most used first: offered again when tagging. */
+    val userCategories: List<String> = emptyList(),
 )
 
 /** The sticky line over the list: how many transactions match and what they add up to. */
@@ -182,6 +185,8 @@ internal fun facetsOf(rows: List<ActivityRow>): ActivityFacets = ActivityFacets(
         }
         .sortedByDescending { it.count },
     currencies = rows.groupingBy { it.amount.currency.code }.eachCount().toOptions(),
+    userCategories = rows.mapNotNull { row -> row.categoryId?.takeIf(Categories::isUser) }
+        .groupingBy { it }.eachCount().toOptions().map { it.id },
 )
 
 private fun Map<String, Int>.toOptions() = map { (id, count) ->

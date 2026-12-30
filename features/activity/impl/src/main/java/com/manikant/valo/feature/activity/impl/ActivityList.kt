@@ -1,6 +1,7 @@
 package com.manikant.valo.feature.activity.impl
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,11 +48,14 @@ internal fun ActivityList(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
+    onRowClick: (ActivityRow) -> Unit = {},
 ) {
     LazyColumn(modifier = modifier.testTag(ACTIVITY_LIST_TEST_TAG), state = state, contentPadding = contentPadding) {
         days.forEach { day ->
             item(key = "day-${day.date}", contentType = "day") { DayHeading(day.date, today) }
-            items(day.rows, key = { it.id }, contentType = { "row" }) { ActivityRowItem(it) }
+            items(day.rows, key = { it.id }, contentType = { "row" }) { row ->
+                ActivityRowItem(row, onClick = if (row.taggable) ({ onRowClick(row) }) else null)
+            }
         }
     }
 }
@@ -76,11 +80,18 @@ private fun DayHeading(date: LocalDate, today: LocalDate) {
 
 /** Merchant initial, name, category and channel on the left; the amount on the right. */
 @Composable
-internal fun ActivityRowItem(row: ActivityRow, modifier: Modifier = Modifier) {
+internal fun ActivityRowItem(row: ActivityRow, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val title = row.title ?: kindName(row.kind)
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .then(
+                if (onClick == null) {
+                    Modifier
+                } else {
+                    Modifier.clickable(onClickLabel = stringResource(R.string.activity_tag_action), onClick = onClick)
+                },
+            )
             .alpha(if (row.notCounted) NOT_COUNTED_ALPHA else 1f)
             .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.sm)
             .testTag(ACTIVITY_ROW_TEST_TAG),
@@ -99,7 +110,8 @@ internal fun ActivityRowItem(row: ActivityRow, modifier: Modifier = Modifier) {
             Text(
                 text = subtitle(row),
                 style = ValoTheme.typography.caption,
-                color = ValoTheme.colors.content.tertiary,
+                // A row with no category asks for a tag, in the accent a link uses.
+                color = if (row.wantsTag) ValoTheme.colors.accent.primary else ValoTheme.colors.content.tertiary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -165,6 +177,7 @@ private fun subtitle(row: ActivityRow): String {
         row.notCounted -> stringResource(R.string.activity_not_counted)
         row.kind == TxnKind.REFUND -> stringResource(R.string.activity_badge_refund)
         row.kind == TxnKind.EMI -> stringResource(R.string.activity_badge_emi)
+        row.wantsTag -> stringResource(R.string.activity_tag_prompt)
         row.categoryId != null -> categoryName(row.categoryId)
         else -> kindName(row.kind)
     }

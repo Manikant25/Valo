@@ -45,7 +45,7 @@ class ActivityViewModelTest {
         amount = Money(minorAmount, Currency.INR),
         direction = Direction.DEBIT,
         occurredAt = Instant.parse(at),
-        merchantId = null,
+        merchantId = "k-$id",
         counterparty = null,
         categoryId = "groceries",
         refNo = null,
@@ -68,8 +68,10 @@ class ActivityViewModelTest {
         zone = TimeZone.UTC,
     )
 
+    private val pipeline = FakePipelineRepository(PipelineState(ledger = ledger, restored = true))
+
     private fun viewModel() = ActivityViewModel(
-        FakePipelineRepository(PipelineState(ledger = ledger, restored = true)),
+        pipeline,
         today = { LocalDate(2026, 12, 24) },
         worker = dispatcher,
     )
@@ -108,5 +110,29 @@ class ActivityViewModelTest {
         advanceUntilIdle()
         val state = vm.state.first { it.filter.isDefault }
         assertEquals(2, state.days.sumOf { it.rows.size })
+    }
+
+    @Test
+    fun `a named tag becomes a category id, a v1 name its v1 id, and a blank name nothing`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.tag("new", name = "Vegetable seller")
+        vm.tag("new", name = "Groceries")
+        vm.tag("old", categoryId = "gym")
+        vm.tag("old", name = "  ")
+        advanceUntilIdle()
+        assertEquals(
+            listOf("new" to "vegetable_seller", "new" to "groceries", "old" to "gym"),
+            pipeline.tagged,
+        )
+    }
+
+    @Test
+    fun `payments can be tagged, and those with no category ask for one`() = runTest(dispatcher) {
+        val vm = viewModel()
+        backgroundScope.launch { vm.state.collect {} }
+        advanceUntilIdle()
+        val rows = vm.state.value.days.flatMap { it.rows }
+        assertTrue(rows.all { it.taggable })
+        assertTrue(rows.none { it.wantsTag })
     }
 }
