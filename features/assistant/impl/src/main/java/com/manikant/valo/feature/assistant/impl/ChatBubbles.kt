@@ -7,11 +7,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -60,7 +67,7 @@ internal fun UserBubble(message: ChatMessage.FromUser, modifier: Modifier = Modi
  * is null when the answer can't be worked out again. A saved note is confirmed instead, with a way
  * to "What Valo knows" ([onOpenNotes]). Before the first words arrive, a shimmering
  * [TypingBubble] stands in for the text. [rises] lets the card rise in, and its charts grow, only
- * the first time it shows.
+ * the first time it shows. [readAloud] adds the speaker button to a finished answer.
  */
 @Composable
 internal fun ValoBubble(
@@ -72,6 +79,7 @@ internal fun ValoBubble(
     animateCard: Boolean = false,
     onShareCard: ((ResultCard) -> Unit)? = null,
     rises: RiseInOnce? = null,
+    readAloud: ReadAloudControl? = null,
 ) {
     val text = answerText(message)
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
@@ -87,7 +95,7 @@ internal fun ValoBubble(
             if (text.isEmpty() && message.streaming) {
                 TypingBubble(WAITING)
             } else {
-                AnswerBubble(message, text, onHowValoGotThis, onEditFilter, onOpenNotes)
+                AnswerBubble(message, text, onHowValoGotThis, onEditFilter, onOpenNotes, readAloud)
             }
             message.card?.let { card ->
                 // The card rises in just after its bubble, and its charts grow, the first time only.
@@ -113,6 +121,7 @@ private fun AnswerBubble(
     onHowValoGotThis: () -> Unit,
     onEditFilter: ((ResolvedTerm) -> Unit)?,
     onOpenNotes: () -> Unit,
+    readAloud: ReadAloudControl?,
 ) {
     Surface(
         shape = ValoTheme.shapes.lg,
@@ -143,7 +152,7 @@ private fun AnswerBubble(
                     FilterChip(term, onEdit = onEditFilter?.let { edit -> { edit(term) } })
                 }
             }
-            AnswerFooter(message, onHowValoGotThis)
+            AnswerFooter(message, text, onHowValoGotThis, readAloud)
             if (message.savedNote != null) {
                 TextButton(onClick = onOpenNotes) {
                     Text(stringResource(R.string.assistant_note_open), style = ValoTheme.typography.labelLg)
@@ -204,7 +213,7 @@ internal fun ValoLine(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun answerText(message: ChatMessage.FromValo): String = when {
+internal fun answerText(message: ChatMessage.FromValo): String = when {
     message.guarded != null -> guardedText(message.guarded, message.scamHelp ?: ScamText.GENERIC)
 
     message.savedNote != null -> stringResource(R.string.assistant_note_saved, message.savedNote)
@@ -237,9 +246,38 @@ private fun guardedText(verdict: GateVerdict, help: ScamText): String = when (ve
 }
 
 @Composable
-private fun AnswerFooter(message: ChatMessage.FromValo, onHowValoGotThis: () -> Unit) {
-    if (message.streaming || message.toolRuns.isEmpty()) return
-    // The result card shows the payments, the coverage and "How Valo got this" itself.
+private fun AnswerFooter(
+    message: ChatMessage.FromValo,
+    text: String,
+    onHowValoGotThis: () -> Unit,
+    readAloud: ReadAloudControl?,
+) {
+    if (message.streaming) return
+    val tools = message.toolRuns.isNotEmpty()
+    if (tools) AnswerBasisLine(message)
+    // With a card, "How Valo got this" sits in the card's footer.
+    val showHow = tools && message.card == null
+    val speaker = readAloud?.takeIf { text.isNotBlank() }
+    if (!showHow && speaker == null) return
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (showHow) {
+            val haptics = LocalValoHaptics.current
+            TextButton(
+                onClick = {
+                    haptics.perform(ValoHapticEvent.Tick)
+                    onHowValoGotThis()
+                },
+            ) {
+                Text(stringResource(R.string.assistant_how), style = ValoTheme.typography.labelLg)
+            }
+        }
+        speaker?.let { ReadAloudButton(it.speaking) { it.onToggle(text) } }
+    }
+}
+
+/** What a tool answer is based on; the result card shows the payments and coverage itself. */
+@Composable
+private fun AnswerBasisLine(message: ChatMessage.FromValo) {
     val basis = if (message.card != null) AnswerBasis(null, null) else message.basis
     val parts = listOfNotNull(
         basis.transactions?.let { pluralStringResource(R.plurals.assistant_based_on, it, it) },
@@ -252,19 +290,41 @@ private fun AnswerFooter(message: ChatMessage.FromValo, onHowValoGotThis: () -> 
             color = ValoTheme.colors.content.secondary,
         )
     }
-    // With a card, "How Valo got this" sits in the card's footer.
-    if (message.card == null) {
-        val haptics = LocalValoHaptics.current
-        TextButton(
-            onClick = {
-                haptics.perform(ValoHapticEvent.Tick)
-                onHowValoGotThis()
-            },
+}
+
+/** An answer's speaker button (#304): [speaking] while this answer is being read, [onToggle] starts or stops it. */
+internal class ReadAloudControl(val speaking: Boolean, val onToggle: (String) -> Unit)
+
+/** A quiet speaker; a bronze disc while this answer is being read, like the mic while it listens. */
+@Composable
+private fun ReadAloudButton(speaking: Boolean, onClick: () -> Unit) {
+    val colors = ValoTheme.colors
+    val icon = painterResource(R.drawable.ic_valo_speaker)
+    val modifier = Modifier.testTag(CHAT_READ_ALOUD_TEST_TAG)
+    if (speaking) {
+        FilledIconButton(
+            onClick = onClick,
+            modifier = modifier,
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = colors.accent.fill,
+                contentColor = colors.accent.onFill,
+            ),
         ) {
-            Text(stringResource(R.string.assistant_how), style = ValoTheme.typography.labelLg)
+            Icon(icon, stringResource(R.string.chat_read_aloud_stop))
+        }
+    } else {
+        IconButton(
+            onClick = onClick,
+            modifier = modifier,
+            colors = IconButtonDefaults.iconButtonColors(contentColor = colors.content.secondary),
+        ) {
+            Icon(icon, stringResource(R.string.chat_read_aloud))
         }
     }
 }
+
+/** An answer's speaker button, for UI tests. */
+const val CHAT_READ_ALOUD_TEST_TAG = "chat_read_aloud"
 
 /** Shown in Valo's bubble until the answer's first words arrive. */
 private const val WAITING = "…"

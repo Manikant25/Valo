@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.map
  * Reads and writes [AppPreferences]. Disk access happens on DataStore's own IO dispatcher, so
  * callers may collect and call the setters from the main thread.
  */
+@Suppress("TooManyFunctions") // One setter per setting.
 interface AppPreferencesRepository {
 
     /** The stored preferences, then every change. Falls back to defaults if the file can't be read. */
@@ -36,6 +37,8 @@ interface AppPreferencesRepository {
 
     suspend fun setDailyRates(enabled: Boolean)
 
+    suspend fun setReadAnswersAloud(enabled: Boolean)
+
     /** Records the screen to resume at. */
     suspend fun setOnboardingStep(step: OnboardingStep)
 
@@ -53,6 +56,10 @@ val AppPreferencesRepository.privacyMode: Flow<Boolean>
 /** Only the daily exchange-rates switch, without repeats. */
 val AppPreferencesRepository.dailyRates: Flow<Boolean>
     get() = preferences.map { it.dailyRates }.distinctUntilChanged()
+
+/** Only the chat's "Read answers aloud" switch, without repeats. */
+val AppPreferencesRepository.readAnswersAloud: Flow<Boolean>
+    get() = preferences.map { it.readAnswersAloud }.distinctUntilChanged()
 
 /** Only the stored numbering style (`null` when unset), without repeats. */
 val AppPreferencesRepository.numberingStyle: Flow<NumberingStyle?>

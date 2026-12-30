@@ -33,6 +33,8 @@ data class AppPreferences(
      * everyone, so amounts in other currencies convert. Off until the user turns it on.
      */
     val dailyRates: Boolean = false,
+    /** Chat (#304): answers to spoken questions are read aloud on the phone's offline voice. Off until turned on. */
+    val readAnswersAloud: Boolean = false,
     val onboarding: OnboardingProgress = OnboardingProgress(),
 )
 

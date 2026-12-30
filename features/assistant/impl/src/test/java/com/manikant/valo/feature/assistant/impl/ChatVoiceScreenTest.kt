@@ -36,13 +36,15 @@ class ChatVoiceScreenTest {
                 onStop = {},
                 onClear = {},
                 onEditFilter = { _, _, _ -> },
-                voice = voice,
-                voiceActions = ChatVoiceActions(
-                    onMicTap = { micTaps++ },
-                    onMicContinue = { continued++ },
-                    onMicNotNow = { notNow++ },
-                    onOpenSettings = { settings++ },
-                    onDismissProblem = { dismissed++ },
+                speech = ChatSpeechUi(
+                    voice = voice,
+                    voiceActions = ChatVoiceActions(
+                        onMicTap = { micTaps++ },
+                        onMicContinue = { continued++ },
+                        onMicNotNow = { notNow++ },
+                        onOpenSettings = { settings++ },
+                        onDismissProblem = { dismissed++ },
+                    ),
                 ),
             )
         }
