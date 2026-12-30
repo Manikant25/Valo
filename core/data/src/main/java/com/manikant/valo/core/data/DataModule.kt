@@ -57,7 +57,11 @@ import com.manikant.valo.core.data.quickadd.PipelineQuickAddSaver
 import com.manikant.valo.core.data.quickadd.QuickAddReader
 import com.manikant.valo.core.data.quickadd.QuickAddSaver
 import com.manikant.valo.core.data.quickadd.VoiceInput
+import com.manikant.valo.core.data.receipt.DefaultReceiptReader
 import com.manikant.valo.core.data.receipt.MlKitReceiptTextReader
+import com.manikant.valo.core.data.receipt.QuickAddReceiptSaver
+import com.manikant.valo.core.data.receipt.ReceiptReader
+import com.manikant.valo.core.data.receipt.ReceiptSaver
 import com.manikant.valo.core.data.receipt.ReceiptTextReader
 import com.manikant.valo.core.data.regions.DeviceRegionSignals
 import com.manikant.valo.core.data.regions.FixtureRegions
@@ -205,6 +209,10 @@ val dataModule = module {
     single<TimeZoneSource> { DeviceTimeZone(androidContext()) }
     single<QuickAddReader> { ParserQuickAddReader(homeCurrency = get(), timeZone = get<TimeZoneSource>()::zone) }
     single<QuickAddSaver> { PipelineQuickAddSaver(pipeline = get()) }
+    single<ReceiptReader> {
+        DefaultReceiptReader(text = get(), homeCurrency = get(), timeZone = get<TimeZoneSource>()::zone)
+    }
+    single<ReceiptSaver> { QuickAddReceiptSaver(quickAdd = get()) }
     single<VoiceInput> { OnDeviceVoiceInput(androidContext()) }
     single<ReceiptTextReader> { MlKitReceiptTextReader(androidContext()) }
     single<ExtractionPromptSource> { AssetExtractionPrompts(androidContext().assets) }

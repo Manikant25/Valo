@@ -1,0 +1,117 @@
+package com.manikant.valo.core.data.receipt
+
+import android.net.Uri
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.data.quickadd.QuickAddDraft
+import com.manikant.valo.core.model.Direction
+import com.manikant.valo.core.model.InstrumentType
+import com.manikant.valo.core.model.ParsedBy
+import com.manikant.valo.core.model.SourceType
+import com.manikant.valo.core.model.TxnKind
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+@RunWith(AndroidJUnit4::class)
+class ReceiptReaderTest {
+
+    private val now = Instant.parse("2026-12-30T10:00:00Z")
+    private val clock = object : Clock {
+        override fun now() = now
+    }
+    private val photo = Uri.parse("content://valo.test/receipts/receipt1.jpg")
+
+    private fun reader(text: ReceiptText) = DefaultReceiptReader(
+        text = { text },
+        homeCurrency = { Currency.INR },
+        clock = clock,
+        timeZone = { TimeZone.UTC },
+    )
+
+    @Test
+    fun `a read receipt becomes a draft`() = runTest {
+        val scan = reader(
+            ReceiptText.Read(listOf("Kestrel Mart", "Date 28/12/2026", "Grand Total 110.52", "Paid by VISA ****")),
+        ).read(photo)
+
+        assertEquals(
+            ReceiptScan.Draft(
+                ReceiptDraft(
+                    merchant = "Kestrel Mart",
+                    amount = Money(11052, Currency.INR),
+                    date = LocalDate(2026, 12, 28),
+                    paidWith = InstrumentType.CREDIT_CARD,
+                    amountGuessed = false,
+                ),
+            ),
+            scan,
+        )
+    }
+
+    @Test
+    fun `no printed date means today, no total row means a guessed amount`() = runTest {
+        val scan = reader(ReceiptText.Read(listOf("Corner Stall", "Tea 20.00", "Samosa 30.00"))).read(photo)
+        val draft = (scan as ReceiptScan.Draft).draft
+        assertEquals(LocalDate(2026, 12, 30), draft.date)
+        assertTrue(draft.amountGuessed)
+        assertEquals(InstrumentType.CASH, draft.paidWith)
+    }
+
+    @Test
+    fun `the reader's problems pass through`() = runTest {
+        assertEquals(ReceiptScan.NoText, reader(ReceiptText.NoText).read(photo))
+        assertEquals(ReceiptScan.Unavailable, reader(ReceiptText.Unavailable).read(photo))
+        assertEquals(ReceiptScan.Failed, reader(ReceiptText.Failed).read(photo))
+    }
+
+    @Test
+    fun `how it was paid comes from the receipt's words`() {
+        assertEquals(InstrumentType.DEBIT_CARD, paidWith(listOf("DEBIT CARD xx1234")))
+        assertEquals(InstrumentType.CREDIT_CARD, paidWith(listOf("Mastercard ****")))
+        assertEquals(InstrumentType.CASH, paidWith(listOf("Tendered 500.00")))
+    }
+
+    @Test
+    fun `a confirmed receipt saves through quick add, saying how it was paid`() = runTest {
+        val saved = mutableListOf<QuickAddDraft>()
+        QuickAddReceiptSaver(quickAdd = { saved += it }, clock = clock).save(
+            ConfirmedReceipt(
+                "Kestrel Mart",
+                Money(11052, Currency.INR),
+                LocalDate(2026, 12, 28),
+                InstrumentType.DEBIT_CARD,
+                "groceries",
+            ),
+        )
+
+        val draft = saved.single()
+        assertEquals(SourceType.QUICK_ADD, draft.message.sourceType)
+        assertEquals("Receipt from Kestrel Mart: paid INR 110.52 by debit card for groceries", draft.message.body)
+        with(draft.transaction) {
+            assertEquals(TxnKind.PURCHASE, kind)
+            assertEquals(Direction.DEBIT, direction)
+            assertEquals(Money(11052, Currency.INR), amount)
+            assertEquals(LocalDate(2026, 12, 28), date)
+            assertEquals("Kestrel Mart", merchant)
+            assertEquals(ParsedBy.USER, parsedBy)
+            assertEquals(draft.message.id, rawMessageId)
+        }
+        assertEquals("groceries", draft.purpose)
+    }
+
+    @Test
+    fun `a receipt without a shop or note still reads as a sentence`() {
+        val sentence = receiptSentence(
+            ConfirmedReceipt(null, Money(500, Currency.USD), LocalDate(2026, 12, 28), InstrumentType.CASH, null),
+        )
+        assertEquals("Receipt: paid USD 5.00 by cash", sentence)
+    }
+}
