@@ -140,9 +140,10 @@ interface PipelineRepository {
      * user named (`Categories.idFor`): every payment to it, past and future, gets that category,
      * on every screen. Stored as a rule, so it survives a restart and teaches later messages; a
      * new tag for the same payee replaces the old. Nothing happens for a transaction whose kind
-     * fixes its category or gives it none (`MerchantTags.taggable`).
+     * fixes its category or gives it none (`MerchantTags.taggable`). A null [categoryId] takes the
+     * payee's tag away: its payments get what Valo finds for them again, or none.
      */
-    suspend fun tagMerchant(transactionId: String, categoryId: String)
+    suspend fun tagMerchant(transactionId: String, categoryId: String?)
 
     /** Deletes everything: the database (ledger, learned templates, rules) and the messages in memory. */
     suspend fun clearAll()

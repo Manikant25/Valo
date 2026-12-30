@@ -94,4 +94,23 @@ class MerchantTagsRepositoryTest {
         assertEquals(before, repository.state.value.ledger.transactions)
         assertTrue(store.rules().none { it.id.startsWith("tag-") })
     }
+
+    @Test
+    fun `taking a tag away clears it from every payment to the payee, in a rebuilt and a restored ledger`() = runTest {
+        val built = repository().apply { loadPersona("freelancer", withStatements = false) }
+        val txn = built.state.value.repeatedPayee()
+        built.tagMerchant(txn.id, "gym")
+        built.tagMerchant(txn.id, null)
+        assertTrue(built.state.value.paymentsTo(txn.merchantId).none { it.categoryId == "gym" })
+        assertEquals(1, store.rules().count { it.id.startsWith("tag-") })
+
+        built.tagMerchant(txn.id, "gym")
+        store.keepPersonaAsStored()
+        val restarted = repository()
+        runCurrent()
+        assertTrue(restarted.state.value.paymentsTo(txn.merchantId).all { it.categoryId == "gym" })
+        restarted.tagMerchant(txn.id, null)
+        assertTrue(restarted.state.value.paymentsTo(txn.merchantId).none { it.categoryId == "gym" })
+        assertEquals("stored", restarted.state.value.ledger.transactions, store.ledger.transactions)
+    }
 }

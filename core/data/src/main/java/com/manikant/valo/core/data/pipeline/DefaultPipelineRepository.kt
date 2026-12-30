@@ -453,10 +453,19 @@ internal class DefaultPipelineRepository(
         applyChoices()
     }
 
-    override suspend fun tagMerchant(transactionId: String, categoryId: String) = change(ActivityKind.REBUILDING) {
+    override suspend fun tagMerchant(transactionId: String, categoryId: String?) = change(ActivityKind.REBUILDING) {
         val ledger = holder.state.value.ledger
         val txn = ledger.transaction(transactionId) ?: return@change
-        val rule = MerchantTags.rule(txn, ledger.merchantNames[txn.id], categoryId) ?: return@change
+        val printed = ledger.merchantNames[txn.id]
+        val rule = (
+            if (categoryId ==
+                null
+            ) {
+                MerchantTags.untagRule(txn, printed)
+            } else {
+                MerchantTags.rule(txn, printed, categoryId)
+            }
+            ) ?: return@change
         store.replaceRules(store.rules().filterNot { it.id == rule.id } + rule)
         session.rules = store.rules()
         if (session.kind == SessionKind.FIXTURE || session.kind == SessionKind.REAL) {

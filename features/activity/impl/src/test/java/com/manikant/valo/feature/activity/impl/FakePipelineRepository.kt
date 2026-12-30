@@ -54,9 +54,9 @@ class FakePipelineRepository(initial: PipelineState = PipelineState()) : Pipelin
         error("not used") as StatementImportOutcome
 
     /** The tags the screen asked for: transaction id → category id. */
-    val tagged = mutableListOf<Pair<String, String>>()
+    val tagged = mutableListOf<Pair<String, String?>>()
 
-    override suspend fun tagMerchant(transactionId: String, categoryId: String) {
+    override suspend fun tagMerchant(transactionId: String, categoryId: String?) {
         tagged += transactionId to categoryId
     }
 

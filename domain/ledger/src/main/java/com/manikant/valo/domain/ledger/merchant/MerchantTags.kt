@@ -29,6 +29,14 @@ object MerchantTags {
         return if (key == null || matcher == null) null else Rule(PREFIX + key, matcher, categoryId, kind = null)
     }
 
+    /**
+     * The rule that takes [txn]'s payee's tag away: the same id with no category. A rebuild gives
+     * the payee's payments what the resolver finds again; [apply] takes a user's own category off
+     * those it can't rebuild (carried or restored), which then have none until tagged again.
+     */
+    fun untagRule(txn: Transaction, printed: String?): Rule? =
+        rule(txn, printed, Categories.OTHER)?.copy(categoryId = null)
+
     /** Whether the user can tag [txn]: a payment whose category comes from who it went to. */
     fun taggable(txn: Transaction): Boolean =
         !Categories.uncategorized(txn.kind, txn.direction) && Categories.forKind(txn.kind, txn.direction) == null &&
@@ -44,15 +52,24 @@ object MerchantTags {
         rules: List<Rule>,
         aliases: Map<String, String> = emptyMap(),
     ): List<Transaction> {
-        val tags = rules.asSequence()
-            .filter { it.id.startsWith(PREFIX) && it.categoryId != null }
-            .associate { rule -> current(rule.id.removePrefix(PREFIX), aliases) to rule.categoryId!! }
+        // A tag rule with no category is a tag the user took away (untagRule).
+        val tags: Map<String, String?> = rules.asSequence()
+            .filter { it.id.startsWith(PREFIX) }
+            .associate { rule -> current(rule.id.removePrefix(PREFIX), aliases) to rule.categoryId }
         if (tags.isEmpty()) return transactions
         return transactions.map { txn ->
             val key = keyOf(txn)?.let { current(it, aliases) }
-            val tag = key?.let(tags::get)
-            if (tag == null || tag == txn.categoryId || !taggable(txn)) txn else txn.copy(categoryId = tag)
+            when {
+                key == null || key !in tags || !taggable(txn) -> txn
+                else -> tagged(txn, tags[key])
+            }
         }
+    }
+
+    private fun tagged(txn: Transaction, tag: String?): Transaction = when {
+        tag != null -> if (tag == txn.categoryId) txn else txn.copy(categoryId = tag)
+        txn.categoryId?.let(Categories::isUser) == true -> txn.copy(categoryId = null)
+        else -> txn
     }
 
     private fun keyOf(txn: Transaction): String? =
