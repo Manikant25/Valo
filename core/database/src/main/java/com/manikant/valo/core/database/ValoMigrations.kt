@@ -165,6 +165,13 @@ internal object ValoMigrations {
         }
     }
 
+    /** Adds `transaction_edits.correction`: an amount or date the user corrected ("This number looks wrong"). */
+    val MIGRATION_11_12 = object : Migration(11, 12) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `transaction_edits` ADD COLUMN `correction` INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
@@ -176,5 +183,6 @@ internal object ValoMigrations {
         MIGRATION_8_9,
         MIGRATION_9_10,
         MIGRATION_10_11,
+        MIGRATION_11_12,
     )
 }

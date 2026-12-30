@@ -12,7 +12,7 @@ import java.util.Locale
  * phone's English (or US English), and A-01's list, read from the pipeline's ledger.
  */
 val activityModule: Module = module {
-    viewModel { ActivityViewModel(pipeline = get()) }
+    viewModel { ActivityViewModel(pipeline = get(), reports = get()) }
     viewModel {
         QuickAddViewModel(
             reader = get(),
