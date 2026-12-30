@@ -45,6 +45,8 @@ internal class FakePreferences(initial: AppPreferences = AppPreferences()) : App
 
     override suspend fun setDailyRates(enabled: Boolean) = stored.update { it.copy(dailyRates = enabled) }
 
+    override suspend fun setReadAnswersAloud(enabled: Boolean) = stored.update { it.copy(readAnswersAloud = enabled) }
+
     override suspend fun setTheme(theme: ThemePreference) = Unit
 
     override suspend fun setAppLockEnabled(enabled: Boolean) = Unit

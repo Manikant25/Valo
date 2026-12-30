@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.ImeAction
 import com.manikant.valo.core.data.assistant.AssistantStatus
@@ -58,6 +59,7 @@ import com.manikant.valo.core.designsystem.motion.riseInIf
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.domain.tools.ResolvedTerm
 import kotlinx.coroutines.delay
+import com.manikant.valo.core.designsystem.R as DesignR
 
 /**
  * K-01 Chat (APP_SPEC §8.3): Valo at the top showing what it is doing, the conversation, suggested
@@ -69,6 +71,10 @@ import kotlinx.coroutines.delay
  * menu and from a saved note's bubble; [onOpenScamCheck] opens K-03 from the menu. The header's
  * history button opens the chat history ([onOpenHistory]); its new-chat button ([onNewChat])
  * shows while the chat has bubbles.
+ *
+ * [speech] (#304): the mic in the question field turns speech into text on the phone, and the
+ * words land in the field for the user to check and send. Each finished answer has a speaker
+ * button, and the menu's "Read answers aloud" reads answers to spoken questions as they finish.
  */
 @Composable
 internal fun AssistantScreen(
@@ -84,6 +90,7 @@ internal fun AssistantScreen(
     onOpenScamCheck: () -> Unit = {},
     onNewChat: () -> Unit = {},
     onOpenHistory: () -> Unit = {},
+    speech: ChatSpeechUi = ChatSpeechUi(),
 ) {
     var explained by remember { mutableStateOf<ChatMessage.FromValo?>(null) }
     var editing by remember { mutableStateOf<Pair<Long, ResolvedTerm>?>(null) }
@@ -104,15 +111,13 @@ internal fun AssistantScreen(
         header = {
             ChatHeader(
                 state,
-                HeaderActions(onClear, onOpenWhatValoKnows, onOpenScamCheck, tick(onNewChat), onOpenHistory),
+                HeaderActions(onClear, onOpenWhatValoKnows, onOpenScamCheck, tick(onNewChat), onOpenHistory, speech),
             )
         },
         aboveComposer = {
-            if (state.ready && state.messages.isEmpty() && !state.resting) {
-                Suggestions { question -> tick { onSuggestion(question) }() }
-            }
+            AboveComposer(state, speech) { question -> tick { onSuggestion(question) }() }
         },
-        composer = { ChatInput(state, done, onInputChange, onSend = tick(onSend), onStop = tick(onStop)) },
+        composer = { ChatInput(state, done, onInputChange, tick(onSend), tick(onStop), speech) },
     ) { contentPadding, listModifier ->
         Conversation(
             state = state,
@@ -122,8 +127,10 @@ internal fun AssistantScreen(
             onShareCard = { sharing = it },
             contentPadding = contentPadding,
             modifier = listModifier,
+            speech = speech,
         )
     }
+    AnswerFinishedEffect(state, speech.readAloudActions.onAnswerFinished)
     explained?.let { message -> HowValoGotThisSheet(message, onDismiss = { explained = null }) }
     sharing?.let { card -> ResultCardShareSheet(card, onDismiss = { sharing = null }) }
     editing?.let { (id, term) ->
@@ -136,6 +143,20 @@ internal fun AssistantScreen(
             onDismiss = { editing = null },
         )
     }
+}
+
+/**
+ * Over the question field: the mic's rationale or problem, why an answer couldn't be read aloud,
+ * and the suggestions while the chat is empty. None shows while Valo rests, and the suggestions
+ * step aside while the mic is in use.
+ */
+@Composable
+private fun AboveComposer(state: ChatUiState, speech: ChatSpeechUi, onSuggestion: (String) -> Unit) {
+    if (state.resting) return
+    ChatVoicePanel(speech.voice, speech.voiceActions)
+    speech.readAloud.problem?.let { ReadAloudProblemBanner(it, speech.readAloudActions) }
+    val micBusy = speech.voice.listening || speech.voice.askForMic
+    if (state.ready && state.messages.isEmpty() && !micBusy) Suggestions(onSuggestion)
 }
 
 /**
@@ -176,6 +197,7 @@ private class HeaderActions(
     val onOpenScamCheck: () -> Unit,
     val onNewChat: () -> Unit,
     val onOpenHistory: () -> Unit,
+    val speech: ChatSpeechUi,
 )
 
 @Composable
@@ -216,6 +238,9 @@ private fun ChatHeader(state: ChatUiState, actions: HeaderActions) {
 @Composable
 private fun HeaderMenu(canClear: Boolean, actions: HeaderActions) {
     var open by remember { mutableStateOf(false) }
+    val autoRead = actions.speech.readAloud.autoRead
+    val on = stringResource(R.string.chat_read_aloud_auto_on)
+    val off = stringResource(R.string.chat_read_aloud_auto_off)
     Box {
         IconButton(onClick = { open = true }) {
             Icon(painterResource(R.drawable.ic_valo_more), stringResource(R.string.assistant_more))
@@ -229,6 +254,24 @@ private fun HeaderMenu(canClear: Boolean, actions: HeaderActions) {
                 open = false
                 actions.onOpenScamCheck()
             }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.chat_read_aloud_auto)) },
+                onClick = {
+                    open = false
+                    actions.speech.readAloudActions.onAutoReadChange(!autoRead)
+                },
+                modifier = Modifier
+                    .testTag(CHAT_AUTO_READ_TEST_TAG)
+                    .semantics { stateDescription = if (autoRead) on else off },
+                trailingIcon = {
+                    if (autoRead) {
+                        Icon(
+                            painterResource(DesignR.drawable.ic_valo_tick),
+                            contentDescription = null,
+                        )
+                    }
+                },
+            )
             if (canClear) {
                 MenuItem(R.string.assistant_clear) {
                     open = false
@@ -275,6 +318,7 @@ private fun Conversation(
     onShareCard: (ResultCard) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    speech: ChatSpeechUi = ChatSpeechUi(),
 ) {
     val list = rememberLazyListState()
     val last = state.messages.lastOrNull()
@@ -321,6 +365,9 @@ private fun Conversation(
                     onOpenNotes = onOpenNotes,
                     animateCard = message.id in live,
                     onShareCard = onShareCard,
+                    readAloud = ReadAloudControl(speech.readAloud.speakingId == message.id) { text ->
+                        speech.readAloudActions.onToggle(message.id, text)
+                    },
                 )
             }
         }
@@ -358,25 +405,41 @@ private fun ChatInput(
     onInputChange: (String) -> Unit,
     onSend: () -> Unit,
     onStop: () -> Unit,
+    speech: ChatSpeechUi,
 ) {
-    Row(
+    val voice = speech.voice
+    Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
     ) {
-        OutlinedTextField(
-            value = state.input,
-            onValueChange = onInputChange,
-            modifier = Modifier.weight(1f).testTag(CHAT_INPUT_TEST_TAG),
-            enabled = !state.resting,
-            placeholder = { Text(stringResource(R.string.assistant_input_hint)) },
-            maxLines = INPUT_MAX_LINES,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-            keyboardActions = KeyboardActions(onSend = { onSend() }),
-        )
-        SendButton(busy = state.phase.busy, done = done, canSend = state.canSend, onSend = onSend, onStop = onStop)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
+        ) {
+            OutlinedTextField(
+                value = state.input,
+                onValueChange = onInputChange,
+                modifier = Modifier.weight(1f).testTag(CHAT_INPUT_TEST_TAG),
+                enabled = !state.resting,
+                placeholder = {
+                    Text(
+                        stringResource(
+                            if (voice.listening) R.string.chat_voice_listening else R.string.assistant_input_hint,
+                        ),
+                    )
+                },
+                trailingIcon = {
+                    ChatMicButton(voice.listening, enabled = !state.resting, onClick = speech.voiceActions.onMicTap)
+                },
+                maxLines = INPUT_MAX_LINES,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { onSend() }),
+            )
+            SendButton(busy = state.phase.busy, done = done, canSend = state.canSend, onSend = onSend, onStop = onStop)
+        }
+        if (voice.listening) ChatVoiceHint()
     }
 }
 
@@ -387,6 +450,9 @@ const val ASSISTANT_TEST_TAG = "assistant"
 const val CHAT_INPUT_TEST_TAG = "chat_input"
 const val CHAT_SEND_TEST_TAG = "chat_send"
 const val CHAT_STOP_TEST_TAG = "chat_stop"
+
+/** The menu's "Read answers aloud" switch. */
+const val CHAT_AUTO_READ_TEST_TAG = "chat_auto_read"
 
 private const val INPUT_MAX_LINES = 4
 

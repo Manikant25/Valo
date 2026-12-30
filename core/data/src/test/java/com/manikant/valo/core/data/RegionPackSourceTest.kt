@@ -55,6 +55,8 @@ class RegionPackSourceTest {
 
         override suspend fun setDailyRates(enabled: Boolean) = error("read only")
 
+        override suspend fun setReadAnswersAloud(enabled: Boolean) = error("read only")
+
         override suspend fun setNumberingStyle(style: NumberingStyle?) = error("read only")
 
         override suspend fun setRegionPacks(ids: Set<String>?) = error("read only")

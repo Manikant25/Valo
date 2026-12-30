@@ -26,6 +26,7 @@ import java.io.IOException
  * ([DebugKeys]), which start absent, so a debug build starts with both off whatever a release build
  * of the same data chose. See `dataStoreModule`.
  */
+@Suppress("TooManyFunctions") // One setter per setting.
 internal class DataStoreAppPreferencesRepository(
     private val dataStore: DataStore<Preferences>,
     debugBuild: Boolean = false,
@@ -61,6 +62,10 @@ internal class DataStoreAppPreferencesRepository(
 
     override suspend fun setDailyRates(enabled: Boolean) {
         dataStore.edit { it[Keys.DAILY_RATES] = enabled }
+    }
+
+    override suspend fun setReadAnswersAloud(enabled: Boolean) {
+        dataStore.edit { it[Keys.READ_ANSWERS_ALOUD] = enabled }
     }
 
     override suspend fun setNumberingStyle(style: NumberingStyle?) {
@@ -107,6 +112,7 @@ internal class DataStoreAppPreferencesRepository(
         /** An ISO 4217 code. */
         val HOME_CURRENCY = stringPreferencesKey("home_currency")
         val DAILY_RATES = booleanPreferencesKey("daily_rates")
+        val READ_ANSWERS_ALOUD = booleanPreferencesKey("read_answers_aloud")
         val ONBOARDING_STEP = stringPreferencesKey("onboarding_step")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
 
@@ -146,6 +152,7 @@ private fun Preferences.toAppPreferences(lockKeys: DataStoreAppPreferencesReposi
         regionPacks = this[keys.REGION_PACKS],
         homeCurrency = this[keys.HOME_CURRENCY]?.let(Currency::forCode),
         dailyRates = this[keys.DAILY_RATES] ?: defaults.dailyRates,
+        readAnswersAloud = this[keys.READ_ANSWERS_ALOUD] ?: defaults.readAnswersAloud,
         onboarding = OnboardingProgress(
             currentStep = OnboardingStep.entries.byKey(this[keys.ONBOARDING_STEP]) { it.storageKey }
                 ?: defaults.onboarding.currentStep,
