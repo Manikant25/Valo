@@ -13,6 +13,9 @@ import com.manikant.valo.core.model.rawMessage
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
+/** The day previews treat as today. */
+internal val PREVIEW_TODAY = LocalDate(2026, 12, 24)
+
 /** A made-up sentence and its reading, for previews. */
 internal const val PREVIEW_SENTENCE = "Gave 40 to Sam for lunch, cash"
 

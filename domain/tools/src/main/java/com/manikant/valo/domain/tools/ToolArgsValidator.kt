@@ -99,12 +99,17 @@ sealed interface Validation {
  * Checks a [ToolCall] against [ToolSchemas] before anything runs (PROJECT §8, "parse, validate and
  * retry once"): a known tool, no unknown arguments, every required one present, enum values from
  * their list, integers in range, ISO currency codes, and instrument and goal ids that exist in
- * the user's ledger ([instruments], [goals]). Merchant names in a filter aren't checked: they come
+ * the user's ledger ([instruments], [goals]), and categories from [categories]: the v1 ones and
+ * those the user made by tagging payees. Merchant names in a filter aren't checked: they come
  * from the retriever or the user's words, and a name that matches nothing gives an empty total.
  *
  * Every problem is reported at once, so one retry can fix them all.
  */
-class ToolArgsValidator(private val instruments: Set<String>, private val goals: Set<String> = emptySet()) {
+class ToolArgsValidator(
+    private val instruments: Set<String>,
+    private val goals: Set<String> = emptySet(),
+    private val categories: Set<String> = ToolEnum.CATEGORY.values.toSet(),
+) {
     fun validate(call: ToolCall): Validation {
         val spec = ToolSchemas.tool(call.name) ?: return Validation.Invalid(
             InvalidCall(
@@ -198,7 +203,8 @@ class ToolArgsValidator(private val instruments: Set<String>, private val goals:
 
     private fun filterValues(where: String, key: FilterKey, values: List<String>): List<ArgProblem> {
         val allowed: Collection<String>? = when (key) {
-            FilterKey.CATEGORIES, FilterKey.CHANNELS -> checkNotNull(key.enum).values
+            FilterKey.CATEGORIES -> categories
+            FilterKey.CHANNELS -> checkNotNull(key.enum).values
             FilterKey.INSTRUMENTS -> instruments
             FilterKey.MERCHANTS -> null
             FilterKey.CURRENCIES -> null

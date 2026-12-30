@@ -24,6 +24,7 @@ interface LedgerResetDao {
         deleteRules()
         deleteLearnedTemplates()
         deleteInstrumentChoices()
+        deleteTransactionEdits()
         deleteModelAnswers()
         deleteLedgerInputs()
         deleteRates(FxRateEntity.BILLED)
@@ -55,6 +56,9 @@ interface LedgerResetDao {
 
     @Query("DELETE FROM instrument_choices")
     suspend fun deleteInstrumentChoices()
+
+    @Query("DELETE FROM transaction_edits")
+    suspend fun deleteTransactionEdits()
 
     @Query("DELETE FROM model_answers")
     suspend fun deleteModelAnswers()

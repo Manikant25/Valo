@@ -4,6 +4,7 @@ import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.database.StoredLedger
 import com.manikant.valo.core.model.CardCycle
 import com.manikant.valo.core.model.Instrument
+import com.manikant.valo.core.model.Rule
 import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.core.model.TxnLink
 import com.manikant.valo.core.model.TxnSource
@@ -12,6 +13,7 @@ import com.manikant.valo.core.model.fx.FxRateSource
 import com.manikant.valo.core.model.fx.LedgerRates
 import com.manikant.valo.domain.engines.LedgerSnapshot
 import com.manikant.valo.domain.ledger.key
+import com.manikant.valo.domain.ledger.merchant.MerchantTags
 import com.manikant.valo.domain.tools.AssistantLedger
 import kotlinx.datetime.TimeZone
 
@@ -94,6 +96,15 @@ data class LedgerView(
 
     /** A card cycle by [com.manikant.valo.domain.ledger.key], the target of a bill-payment link. */
     fun cycle(key: String): CardCycle? = cyclesByKey[key]
+
+    /**
+     * This ledger with the user's tags ([MerchantTags]) applied, also to transactions no rebuild
+     * reproduces (carried or restored), which keep the category they were stored with otherwise.
+     */
+    fun withTags(rules: List<Rule>): LedgerView {
+        val tagged = MerchantTags.apply(transactions, rules, merchantAliases)
+        return if (tagged == transactions) this else copy(transactions = tagged)
+    }
 
     /** Transactions on one instrument, oldest first. */
     fun transactionsOn(instrumentId: String): List<Transaction> =

@@ -44,7 +44,8 @@ internal enum class SessionKind {
 internal class PipelineSession(
     val kind: SessionKind,
     learnedTemplates: List<LearnedTemplate>,
-    val rules: List<Rule>,
+    /** The user's rules, read from the database; a new tag replaces them ([PipelineRepository.tagMerchant]). */
+    var rules: List<Rule>,
     /** The region packs this session reads messages with. */
     val regions: ActiveRegions,
     /**
