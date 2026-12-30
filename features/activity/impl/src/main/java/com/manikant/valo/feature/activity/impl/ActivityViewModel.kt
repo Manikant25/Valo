@@ -2,8 +2,14 @@ package com.manikant.valo.feature.activity.impl
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.manikant.valo.core.common.feedback.NumberProblem
+import com.manikant.valo.core.common.feedback.ReportSubject
 import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.core.data.pipeline.LedgerView
 import com.manikant.valo.core.data.pipeline.PipelineRepository
+import com.manikant.valo.core.data.pipeline.PipelineState
+import com.manikant.valo.core.datastore.feedback.NumberReportStore
+import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.core.model.TransactionEdit
 import com.manikant.valo.domain.ledger.merchant.Categories
 import kotlinx.coroutines.CoroutineDispatcher
@@ -34,8 +40,10 @@ import kotlin.time.Clock
  * and filters run over them off the main thread, the search a moment after the last keystroke.
  */
 @OptIn(FlowPreview::class)
+@Suppress("TooManyFunctions") // One per thing the list can do: search, filter, tag, edit, report.
 internal class ActivityViewModel(
     private val pipeline: PipelineRepository,
+    private val reports: NumberReportStore,
     private val today: (TimeZone) -> LocalDate = { Clock.System.todayIn(it) },
     worker: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
@@ -137,6 +145,54 @@ internal class ActivityViewModel(
         viewModelScope.launch { pipeline.editTransaction(editOf(row.id).copy(hidden = TransactionEdit.Hidden.NONE)) }
     }
 
+    /**
+     * The text of the bank message [row] was read from, while Valo still has it (messages read in
+     * this session; a restored ledger kept none), so the user can see what it said.
+     */
+    fun bankMessage(row: ActivityRow): String? {
+        val state = pipeline.state.value
+        val refs = state.ledger.sourcesOf(row.id).mapTo(HashSet()) { it.rawRef }
+        return state.messages.firstOrNull { it.message.id in refs }?.message?.body
+    }
+
+    /**
+     * "This number looks wrong" for a captured [row]: saves the local report (the kind of problem
+     * and the transaction's id, never an amount) and applies the user's fix: their amount or date as
+     * a correction, their name for the payee, or a duplicate or not-mine payment excluded.
+     */
+    fun looksWrong(row: ActivityRow, wrong: WrongNumber) {
+        val current = editOf(row.id)
+        val zone = pipeline.state.value.ledger.zone
+        val fixed = when (wrong.problem) {
+            NumberProblem.WRONG_AMOUNT -> wrong.amount?.let { current.copy(amount = it, correction = true) }
+
+            NumberProblem.WRONG_DATE -> wrong.date?.let {
+                current.copy(occurredAt = LocalDateTime(it, row.time).toInstant(zone), correction = true)
+            }
+
+            NumberProblem.WRONG_MERCHANT -> wrong.payee?.trim()?.takeIf {
+                it.isNotEmpty()
+            }?.let { current.copy(payee = it) }
+
+            NumberProblem.DUPLICATE, NumberProblem.NOT_MINE -> current.copy(hidden = TransactionEdit.Hidden.EXCLUDED)
+
+            else -> null
+        }
+        viewModelScope.launch {
+            // A statement line's id may not be a reportable id; the fix still applies.
+            runCatching { ReportSubject.transaction(row.id) }.getOrNull()?.let { reports.record(wrong.problem, it) }
+            fixed?.let { pipeline.editTransaction(it) }
+        }
+    }
+
+    /** The bank's amount and date again for [row], keeping its other edits. */
+    fun undoCorrection(row: ActivityRow) {
+        val current = editOf(row.id)
+        viewModelScope.launch {
+            pipeline.editTransaction(current.copy(amount = null, occurredAt = null, correction = false))
+        }
+    }
+
     private fun editOf(id: String): TransactionEdit =
         pipeline.state.value.transactionEdits.firstOrNull { it.transactionId == id } ?: TransactionEdit(id)
 
@@ -145,6 +201,16 @@ internal class ActivityViewModel(
         queryText.value = ""
         filter.value = ActivityFilter()
     }
+
+    data class LedgerInput(
+        val ledger: LedgerView,
+        val excluded: List<Transaction>,
+        val restored: Boolean,
+        val corrected: Set<String>,
+    )
+
+    private fun PipelineState.correctedIds(): Set<String> =
+        transactionEdits.filter { it.correction }.mapTo(HashSet()) { it.transactionId }
 
     private class LedgerRows(
         val rows: List<ActivityRow>,
