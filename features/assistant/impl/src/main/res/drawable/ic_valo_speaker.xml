@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Microphone, for voice quick-add. Line art on a 24 dp grid; the component tints it. -->
+<!-- Speaker, for reading an answer aloud. Line art on a 24 dp grid; the component tints it. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -7,21 +7,21 @@
     android:viewportHeight="24">
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M12,3C10.34,3 9,4.34 9,6L9,12C9,13.66 10.34,15 12,15C13.66,15 15,13.66 15,12L15,6C15,4.34 13.66,3 12,3Z"
+        android:pathData="M4,9.5L4,14.5L7.5,14.5L12,18.5L12,5.5L7.5,9.5Z"
         android:strokeWidth="2"
         android:strokeColor="@android:color/black"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M5.5,11.5C5.5,15.09 8.41,18 12,18C15.59,18 18.5,15.09 18.5,11.5"
+        android:pathData="M15.5,9C16.3,9.8 16.75,10.87 16.75,12C16.75,13.13 16.3,14.2 15.5,15"
         android:strokeWidth="2"
         android:strokeColor="@android:color/black"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M12,18L12,21"
+        android:pathData="M18.5,6.5C19.93,7.93 20.75,9.92 20.75,12C20.75,14.08 19.93,16.07 18.5,17.5"
         android:strokeWidth="2"
         android:strokeColor="@android:color/black"
         android:strokeLineCap="round"

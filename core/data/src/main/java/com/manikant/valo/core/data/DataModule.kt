@@ -63,6 +63,10 @@ import com.manikant.valo.core.data.regions.PreferencesRegionPacks
 import com.manikant.valo.core.data.regions.RegionPackSource
 import com.manikant.valo.core.data.review.DefaultMonthlyReviewRepository
 import com.manikant.valo.core.data.review.MonthlyReviewRepository
+import com.manikant.valo.core.data.speech.OnDeviceSpeechOutput
+import com.manikant.valo.core.data.speech.PreferencesReadAloudSetting
+import com.manikant.valo.core.data.speech.ReadAloudSetting
+import com.manikant.valo.core.data.speech.SpeechOutput
 import com.manikant.valo.core.data.statement.ImporterStatementReader
 import com.manikant.valo.core.data.statement.StatementReader
 import com.manikant.valo.core.data.time.DeviceTimeZone
@@ -204,6 +208,8 @@ val dataModule = module {
     single<QuickAddReader> { ParserQuickAddReader(homeCurrency = get(), timeZone = get<TimeZoneSource>()::zone) }
     single<QuickAddSaver> { PipelineQuickAddSaver(pipeline = get()) }
     single<VoiceInput> { OnDeviceVoiceInput(androidContext()) }
+    single<SpeechOutput> { OnDeviceSpeechOutput(androidContext()) }
+    single<ReadAloudSetting> { PreferencesReadAloudSetting(preferences = get()) }
     single<ExtractionPromptSource> { AssetExtractionPrompts(androidContext().assets) }
     single { ExtractionModelHost(model = get(), prompts = get(), ioDispatcher = Dispatchers.IO) }
     single<ModelWorkScheduler> { WorkManagerModelWorkScheduler(androidContext()) }

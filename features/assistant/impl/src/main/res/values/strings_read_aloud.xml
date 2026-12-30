@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reading answers aloud in the chat (#304, phase 1). English only for now. -->
+<resources>
+    <string name="chat_read_aloud">Read aloud</string>
+    <string name="chat_read_aloud_stop">Stop reading</string>
+    <string name="chat_read_aloud_auto">Read answers aloud</string>
+    <string name="chat_read_aloud_auto_on">On</string>
+    <string name="chat_read_aloud_auto_off">Off</string>
+    <string name="chat_read_aloud_no_voice">This phone has no offline English voice, and I won’t send your answers anywhere to be read. You can add one in the phone’s text-to-speech settings.</string>
+    <string name="chat_read_aloud_voice_settings">Voice settings</string>
+    <string name="chat_read_aloud_failed">I couldn’t read that aloud: the phone’s speech engine didn’t respond. The answer is still here.</string>
+</resources>

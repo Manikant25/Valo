@@ -13,12 +13,15 @@ android {
 }
 
 // The chat asks :core:data's AssistantRuntime (PROJECT §13: features use ai:assistant through
-// interfaces) and reads the user's numbering style from :core:ui.
+// interfaces), reads the user's numbering style from :core:ui, and listens with :core:data's
+// on-device VoiceInput.
 dependencies {
     implementation(projects.features.assistant.api)
     implementation(projects.core.data)
     implementation(projects.core.ui)
     implementation(libs.kotlinx.serialization.json)
+    // The microphone permission prompt for voice questions.
+    implementation(libs.androidx.activity.compose)
     // Frees the model when the whole app goes to the background.
     implementation(libs.androidx.lifecycle.process)
 

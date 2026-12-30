@@ -1,6 +1,7 @@
 package com.manikant.valo.feature.assistant.impl
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -32,25 +33,7 @@ fun NavGraphBuilder.assistantSection(
     onOpenChatHistory: () -> Unit,
     onBack: () -> Unit,
 ) {
-    composable<AssistantRoute> {
-        val viewModel: ChatViewModel = koinViewModel()
-        val state by viewModel.state.collectAsStateWithLifecycle()
-        // Tool results are written in the numbering the user reads everywhere else.
-        val numbering = LocalNumberingStyle.current
-        AssistantScreen(
-            state = state,
-            onInputChange = viewModel::onInputChange,
-            onSend = { viewModel.send(numbering) },
-            onSuggestion = { viewModel.ask(it, numbering) },
-            onStop = viewModel::stop,
-            onClear = viewModel::clear,
-            onEditFilter = { id, concept, excluded -> viewModel.editFilter(id, concept, excluded, numbering) },
-            onOpenWhatValoKnows = onOpenWhatValoKnows,
-            onOpenScamCheck = onOpenScamCheck,
-            onNewChat = viewModel::newChat,
-            onOpenHistory = onOpenChatHistory,
-        )
-    }
+    composable<AssistantRoute> { ChatDestination(onOpenWhatValoKnows, onOpenScamCheck, onOpenChatHistory) }
     chatHistoryScreen(onBack)
     composable<ScamCheckRoute> { entry ->
         val shared = entry.toRoute<ScamCheckRoute>().text
@@ -81,6 +64,52 @@ fun NavGraphBuilder.assistantSection(
             )
         }
     }
+}
+
+/**
+ * The chat with its mic and read-aloud (#304, [chatSpeech]): anything the user does with the
+ * question (typing, sending, a suggestion, another chat) stops listening and reading first.
+ */
+@Composable
+private fun ChatDestination(
+    onOpenWhatValoKnows: () -> Unit,
+    onOpenScamCheck: () -> Unit,
+    onOpenChatHistory: () -> Unit,
+) {
+    val viewModel: ChatViewModel = koinViewModel()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val speech = chatSpeech(viewModel, state)
+    // Tool results are written in the numbering the user reads everywhere else.
+    val numbering = LocalNumberingStyle.current
+    AssistantScreen(
+        state = state,
+        onInputChange = {
+            speech.onTyped(it)
+            viewModel.onInputChange(it)
+        },
+        onSend = {
+            if (state.canSend) speech.onQuestion(true)
+            viewModel.send(numbering)
+        },
+        onSuggestion = { question ->
+            speech.onQuestion(false)
+            viewModel.ask(question, numbering)
+        },
+        onStop = viewModel::stop,
+        onClear = {
+            speech.quiet()
+            viewModel.clear()
+        },
+        onEditFilter = { id, concept, excluded -> viewModel.editFilter(id, concept, excluded, numbering) },
+        onOpenWhatValoKnows = onOpenWhatValoKnows,
+        onOpenScamCheck = onOpenScamCheck,
+        onNewChat = {
+            speech.quiet()
+            viewModel.newChat()
+        },
+        onOpenHistory = onOpenChatHistory,
+        speech = speech.ui,
+    )
 }
 
 /** The chat history; opening a conversation hands it to the chat and goes back to it. */

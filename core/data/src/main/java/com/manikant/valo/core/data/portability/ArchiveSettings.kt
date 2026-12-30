@@ -18,7 +18,8 @@ import kotlinx.serialization.json.put
 /**
  * The preferences an archive carries, under names that are part of the archive format (never
  * the DataStore keys, which may change). Only what belongs to the person, not the phone: theme,
- * privacy mode, number format, region packs, home currency, lock timeout and screenshot blocking.
+ * privacy mode, number format, region packs, home currency, daily rates, reading answers aloud,
+ * lock timeout and screenshot blocking.
  * App lock on/off is set up again on the new phone (onboarding O-04 asks before the restore), and
  * onboarding progress is the new phone's own. Unset choices are left out, so they follow the new
  * phone's region; unknown values are skipped on restore.
@@ -31,6 +32,7 @@ internal object ArchiveSettings {
     private const val REGION_PACKS = "region_packs"
     private const val HOME_CURRENCY = "home_currency"
     private const val DAILY_RATES = "daily_rates"
+    private const val READ_ANSWERS_ALOUD = "read_answers_aloud"
     private const val LOCK_TIMEOUT = "lock_timeout"
     private const val BLOCK_SCREENSHOTS = "block_screenshots"
 
@@ -53,6 +55,7 @@ internal object ArchiveSettings {
         preferences.regionPacks?.let { packs -> put(REGION_PACKS, JsonArray(packs.sorted().map(::JsonPrimitive))) }
         preferences.homeCurrency?.let { put(HOME_CURRENCY, it.code) }
         put(DAILY_RATES, preferences.dailyRates)
+        put(READ_ANSWERS_ALOUD, preferences.readAnswersAloud)
         put(LOCK_TIMEOUT, timeouts.getValue(preferences.appLock.timeout))
         put(BLOCK_SCREENSHOTS, preferences.appLock.blockScreenshots)
     }
@@ -66,6 +69,7 @@ internal object ArchiveSettings {
         }
         settings.string(HOME_CURRENCY)?.let(Currency::forCode)?.let { repository.setHomeCurrency(it) }
         settings.boolean(DAILY_RATES)?.let { repository.setDailyRates(it) }
+        settings.boolean(READ_ANSWERS_ALOUD)?.let { repository.setReadAnswersAloud(it) }
         settings.string(LOCK_TIMEOUT)?.let { value -> timeouts.keyFor(value)?.let { repository.setLockTimeout(it) } }
         settings.boolean(BLOCK_SCREENSHOTS)?.let { repository.setBlockScreenshots(it) }
     }

@@ -51,6 +51,7 @@ import com.manikant.valo.feature.activity.impl.R
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import java.time.format.DateTimeFormatter
+import com.manikant.valo.core.designsystem.R as DesignR
 
 @Composable
 internal fun SentenceField(state: QuickAddUiState, actions: QuickAddActions) {
@@ -82,7 +83,7 @@ internal fun SentenceField(state: QuickAddUiState, actions: QuickAddActions) {
 /** The mic: a quiet icon when off, a bronze disc while listening. */
 @Composable
 private fun MicButton(listening: Boolean, onClick: () -> Unit) {
-    val icon = painterResource(R.drawable.ic_valo_mic)
+    val icon = painterResource(DesignR.drawable.ic_valo_mic)
     val colors = ValoTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val modifier = Modifier
@@ -132,6 +133,13 @@ internal fun VoiceProblemBanner(problem: VoiceFailure, actions: QuickAddActions)
         VoiceFailure.LANGUAGE_UNAVAILABLE -> Banner(
             message = stringResource(R.string.quick_add_language_unavailable),
             tone = StatusTone.Info,
+        )
+
+        VoiceFailure.MODEL_DOWNLOADING -> Banner(
+            message = stringResource(R.string.quick_add_model_downloading),
+            tone = StatusTone.Info,
+            actionLabel = tryAgain,
+            onAction = actions.onMicTap,
         )
 
         VoiceFailure.NO_MATCH -> Banner(
