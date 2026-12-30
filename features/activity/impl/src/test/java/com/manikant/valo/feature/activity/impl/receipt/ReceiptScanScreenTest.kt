@@ -92,6 +92,22 @@ class ReceiptScanScreenTest {
     }
 
     @Test
+    fun `the keep-photo question offers keep and don't keep`() {
+        val answers = mutableListOf<Boolean>()
+        rule.setContent {
+            ValoTheme {
+                ReceiptScanScreen(
+                    ReceiptScanUiState(step = ReceiptStep.EDIT, form = form, askKeepPhoto = true),
+                    ReceiptActions(onKeepPhoto = { answers += it }),
+                )
+            }
+        }
+        rule.onNodeWithText("Keep the receipt photo?").assertExists()
+        rule.onNodeWithText("Keep photo").performClick()
+        assertEquals(listOf(true), answers)
+    }
+
+    @Test
     fun `a guessed amount is pointed out`() {
         show(ReceiptScanUiState(step = ReceiptStep.EDIT, form = form.copy(amountGuessed = true)))
         rule.onNodeWithText(
