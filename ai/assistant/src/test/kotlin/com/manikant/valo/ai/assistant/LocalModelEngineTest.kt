@@ -156,6 +156,35 @@ class LocalModelEngineTest {
     }
 
     @Test
+    fun `a payee the user tagged is a word chat knows, a category the grammar allows, and a name the result says`() =
+        runTest {
+            val gym = ledger.snapshot.transactions.single().copy(
+                id = "gym",
+                merchantId = "ironworks",
+                categoryId = "gym",
+            )
+            val tagged = ledger.copy(snapshot = ledger.snapshot.copy(transactions = ledger.snapshot.transactions + gym))
+            val call = """{"tool": "get_total_spend", "args": {"range": "this_month", "view": "spent", """ +
+                """"filter": {"categories": ["gym"]}}}"""
+            val llm = ScriptedLlm(call, "₹2,500 on the gym.", constrained = true)
+            val engine = LocalModelEngine(
+                llm,
+                { tagged },
+                contexts = SnapshotContextSource(),
+                toolDispatcher = UnconfinedTestDispatcher(),
+                routeObvious = false,
+            )
+
+            val events = engine.events("How much did I spend on gym this month?")
+
+            assertTrue(llm.prompts[0].contains("""- gym = {"categories":["gym"]}"""))
+            assertTrue("the grammar lets the filter name the tag", llm.schemas.first()!!.contains("\"gym\""))
+            val run = events.filterIsInstance<AssistantEvent.ToolFinished>().single().outcome
+            assertTrue("ran, not rejected: $run", run is ToolOutcome.Done)
+            assertTrue(run.json.toString().contains("₹2,500"))
+        }
+
+    @Test
     fun `a constrained direct answer needs no tool, and streams`() = runTest {
         val events = engine(
             ScriptedLlm("""{"answer": "Hi! Ask me about your money."}""", constrained = true),

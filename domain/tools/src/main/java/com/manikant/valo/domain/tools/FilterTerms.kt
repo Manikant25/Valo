@@ -27,7 +27,7 @@ data class FilterTerm(
     val merchants: List<String> = emptyList(),
 ) {
     init {
-        require(categories.all { it in Categories.ALL }) { "$concept: unknown category in $categories" }
+        require(categories.all(Categories::isValid)) { "$concept: unknown category in $categories" }
     }
 
     companion object {
