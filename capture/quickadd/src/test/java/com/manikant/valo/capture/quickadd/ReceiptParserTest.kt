@@ -109,6 +109,18 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun `a photo that reads spaces around the date's separators still gives the date`() {
+        assertEquals(
+            LocalDate(2026, 12, 28),
+            india.parse(listOf("Shop A", "Date: 28 / 12 / 2026", "Total 10.00"), today).date,
+        )
+        assertEquals(
+            LocalDate(2026, 12, 28),
+            india.parse(listOf("Shop A", "2026 - 12 - 28", "Total 10.00"), today).date,
+        )
+    }
+
+    @Test
     fun `a date only month-first can be, reads month-first`() {
         assertEquals(LocalDate(2026, 12, 25), india.parse(listOf("Shop A", "12/25/2026", "Total 10.00"), today).date)
     }

@@ -188,8 +188,8 @@ internal object ReceiptDates {
     private const val LAST_DAY_IN_EVERY_MONTH = 28
     private const val MONTH_PREFIX = 3
 
-    private val ISO_DATE = Regex("""\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b""")
-    private val NUMERIC_DATE = Regex("""\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})\b""")
+    private val ISO_DATE = Regex("""\b(20\d{2}) ?[-/.] ?(\d{1,2}) ?[-/.] ?(\d{1,2})\b""")
+    private val NUMERIC_DATE = Regex("""\b(\d{1,2}) ?[-/.] ?(\d{1,2}) ?[-/.] ?(\d{2}|\d{4})\b""")
     private val NAMED_DAY_FIRST = Regex("""\b(\d{1,2})[ -]([A-Za-z]{3,9})[ ,-]+(\d{2}|\d{4})\b""")
     private val NAMED_MONTH_FIRST = Regex("""\b([A-Za-z]{3,9})[ .-](\d{1,2}),?[ -](\d{4})\b""")
     private val DATE_PATTERNS = listOf(ISO_DATE, NUMERIC_DATE, NAMED_DAY_FIRST, NAMED_MONTH_FIRST)
