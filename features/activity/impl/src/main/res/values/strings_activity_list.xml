@@ -105,4 +105,22 @@
     <string name="activity_edit_kind_transfer_out">Transfer to my own account</string>
     <string name="activity_edit_kind_transfer_in">Transfer from my own account</string>
     <string name="activity_excluded_badge">Excluded</string>
+    <string name="activity_wrong_open">This number looks wrong</string>
+    <string name="activity_wrong_title">What looks wrong?</string>
+    <string name="activity_wrong_bank_said">What your bank sent</string>
+    <string name="activity_wrong_p_amount">The amount</string>
+    <string name="activity_wrong_p_date">The date</string>
+    <string name="activity_wrong_p_payee">Who it went to</string>
+    <string name="activity_wrong_p_duplicate">It\'s counted twice</string>
+    <string name="activity_wrong_p_not_mine">It isn\'t mine</string>
+    <string name="activity_wrong_p_other">Something else</string>
+    <string name="activity_wrong_amount">What the bank charged (%1$s)</string>
+    <string name="activity_wrong_date">The day it happened</string>
+    <string name="activity_wrong_payee">Who it really went to</string>
+    <string name="activity_wrong_excludes">Saving leaves this payment out of every total. You can bring it back from Type → Excluded by you.</string>
+    <string name="activity_wrong_reports">Saving keeps a note of the problem so it can be fixed.</string>
+    <string name="activity_wrong_report_note">Valo keeps a note of what kind of problem this was, never the amount or the message. It leaves your phone only if you send feedback from Settings.</string>
+    <string name="activity_wrong_save">Save</string>
+    <string name="activity_corrected">Corrected by you</string>
+    <string name="activity_undo_correction">Use the bank\'s figures again</string>
 </resources>

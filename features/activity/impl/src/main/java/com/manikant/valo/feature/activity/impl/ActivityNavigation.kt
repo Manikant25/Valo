@@ -47,8 +47,10 @@ private fun ActivityRouteContent(onQuickAdd: () -> Unit) {
                 onSave = { viewModel.edit(row, it) },
                 onRemove = { viewModel.remove(row) },
                 onRestore = { viewModel.restore(row) },
+                onUndoCorrection = { viewModel.undoCorrection(row) },
             )
         },
+        wrongActions = remember(viewModel) { WrongActions(viewModel::bankMessage, viewModel::looksWrong) },
         onQuickAdd = onQuickAdd,
     )
 }

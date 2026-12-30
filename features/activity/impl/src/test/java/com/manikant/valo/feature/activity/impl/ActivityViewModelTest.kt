@@ -1,5 +1,7 @@
 package com.manikant.valo.feature.activity.impl
 
+import com.manikant.valo.core.common.feedback.NumberProblem
+import com.manikant.valo.core.common.feedback.ReportSubject
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.pipeline.LedgerView
@@ -71,8 +73,11 @@ class ActivityViewModelTest {
 
     private val pipeline = FakePipelineRepository(PipelineState(ledger = ledger, restored = true))
 
+    private val reports = FakeNumberReports()
+
     private fun viewModel() = ActivityViewModel(
         pipeline,
+        reports,
         today = { LocalDate(2026, 12, 24) },
         worker = dispatcher,
     )
@@ -190,4 +195,32 @@ class ActivityViewModelTest {
         assertTrue(rows.single().excluded)
         assertEquals("excluded money isn't counted", Money(0, Currency.INR), vm.state.value.summary?.spent)
     }
+
+    @Test
+    fun `a number that looks wrong is reported without the amount, and the user's fix is a correction`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            backgroundScope.launch { vm.state.collect {} }
+            advanceUntilIdle()
+            val row = vm.state.value.days.flatMap { it.rows }.first { it.id == "new" }
+
+            vm.looksWrong(row, WrongNumber(NumberProblem.WRONG_AMOUNT, amount = Money(46_000, Currency.INR)))
+            vm.looksWrong(row, WrongNumber(NumberProblem.DUPLICATE))
+            vm.looksWrong(row, WrongNumber(NumberProblem.OTHER))
+            vm.undoCorrection(row)
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(NumberProblem.WRONG_AMOUNT, NumberProblem.DUPLICATE, NumberProblem.OTHER),
+                reports.reports.value.map { it.problem },
+            )
+            assertTrue(reports.reports.value.all { it.subject == ReportSubject.transaction("new") })
+            assertEquals(
+                TransactionEdit("new", amount = Money(46_000, Currency.INR), correction = true),
+                pipeline.edited[0],
+            )
+            assertEquals(TransactionEdit.Hidden.EXCLUDED, pipeline.edited[1].hidden)
+            assertEquals("something else only reports", 3, pipeline.edited.size)
+            assertEquals(TransactionEdit("new"), pipeline.edited[2])
+        }
 }
