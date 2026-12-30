@@ -61,7 +61,7 @@ internal fun ActivityList(
             items(day.rows, key = { it.id }, contentType = { "row" }) { row ->
                 ActivityRowItem(
                     row,
-                    onClick = if (row.taggable) ({ onRowClick(row) }) else null,
+                    onClick = { onRowClick(row) },
                     onTagClick = { onTagClick(row) },
                 )
             }
@@ -104,10 +104,10 @@ internal fun ActivityRowItem(
                 if (onClick == null) {
                     Modifier
                 } else {
-                    Modifier.clickable(onClickLabel = stringResource(R.string.activity_tag_action), onClick = onClick)
+                    Modifier.clickable(onClickLabel = stringResource(R.string.activity_edit_title), onClick = onClick)
                 },
             )
-            .alpha(if (row.notCounted) NOT_COUNTED_ALPHA else 1f)
+            .alpha(if (row.notCounted || row.excluded) NOT_COUNTED_ALPHA else 1f)
             .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.sm)
             .testTag(ACTIVITY_ROW_TEST_TAG),
         verticalAlignment = Alignment.CenterVertically,
@@ -134,7 +134,7 @@ internal fun ActivityRowItem(
                 horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
                 verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
             ) {
-                if (row.taggable) TagChip(row, onTagClick)
+                if (row.taggable && !row.excluded) TagChip(row, onTagClick)
                 row.channel?.let { channel ->
                     ChannelChip(
                         channel = channel,
@@ -223,6 +223,8 @@ private fun Initial(text: String) {
 @Composable
 private fun subtitle(row: ActivityRow): String {
     val what = when {
+        row.excluded -> stringResource(R.string.activity_excluded_badge)
+
         row.notCounted -> stringResource(R.string.activity_not_counted)
 
         row.kind == TxnKind.REFUND -> stringResource(R.string.activity_badge_refund)

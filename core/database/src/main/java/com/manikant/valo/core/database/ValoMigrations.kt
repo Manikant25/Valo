@@ -154,6 +154,17 @@ internal object ValoMigrations {
         }
     }
 
+    /** Adds `transaction_edits`: what the user changed about transactions (payee, note, kind, exclude). */
+    val MIGRATION_10_11 = object : Migration(10, 11) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `transaction_edits` (`transaction_id` TEXT NOT NULL, `payee` TEXT, " +
+                    "`note` TEXT, `kind` TEXT, `amount_minor` INTEGER, `currency` TEXT, `occurred_at` INTEGER, " +
+                    "`hidden` TEXT NOT NULL, PRIMARY KEY(`transaction_id`))",
+            )
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
@@ -164,5 +175,6 @@ internal object ValoMigrations {
         MIGRATION_7_8,
         MIGRATION_8_9,
         MIGRATION_9_10,
+        MIGRATION_10_11,
     )
 }

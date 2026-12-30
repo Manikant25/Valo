@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -77,6 +78,24 @@ class QuickAddViewModelTest {
 
     @After
     fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun `a day the user picks is saved with the draft, and stays while the sentence changes`() {
+        viewModel.onTextChange("paid 40 to Sam")
+        val picked = LocalDate(2026, 12, 20)
+        viewModel.onDate(picked)
+        viewModel.onTextChange("paid 40 to Sam for lunch")
+        assertEquals(picked, state.date)
+
+        viewModel.onSave()
+
+        assertEquals(picked, saved.single().transaction.date)
+        assertEquals(
+            "the rest is as read",
+            (state.preview as QuickAddPreview.Ready).draft.transaction.amount,
+            saved.single().transaction.amount,
+        )
+    }
 
     @Test
     fun `save puts the checked draft in the ledger once, then the screen closes`() {

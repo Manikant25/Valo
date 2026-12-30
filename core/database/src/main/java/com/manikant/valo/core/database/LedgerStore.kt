@@ -11,6 +11,7 @@ import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.LearnedTemplate
 import com.manikant.valo.core.model.Rule
 import com.manikant.valo.core.model.Transaction
+import com.manikant.valo.core.model.TransactionEdit
 import com.manikant.valo.core.model.TxnLink
 import com.manikant.valo.core.model.TxnSource
 import com.manikant.valo.core.model.fx.FxRate
@@ -69,6 +70,14 @@ interface LedgerStore {
 
     /** Forgets what the user decided about [instrumentId]: it is a discovered instrument again. */
     suspend fun deleteInstrumentChoice(instrumentId: String)
+
+    /** What the user changed about transactions, by transaction id. */
+    suspend fun transactionEdits(): List<TransactionEdit>
+
+    /** Saves [edit], replacing the transaction's earlier one. */
+    suspend fun saveTransactionEdit(edit: TransactionEdit)
+
+    suspend fun deleteTransactionEdit(transactionId: String)
 
     /** The stored inputs a rebuild needs that the phone can't read again (see [StoredInput]). */
     suspend fun ledgerInputs(): List<StoredInput>
@@ -171,6 +180,18 @@ class RoomLedgerStore(private val database: () -> ValoDatabase, private val ioDi
 
     override suspend fun deleteInstrumentChoice(instrumentId: String) = withContext(ioDispatcher) {
         database().instrumentChoiceDao().delete(instrumentId)
+    }
+
+    override suspend fun transactionEdits(): List<TransactionEdit> = withContext(ioDispatcher) {
+        database().transactionEditDao().getAll().map { it.toModel() }
+    }
+
+    override suspend fun saveTransactionEdit(edit: TransactionEdit) = withContext(ioDispatcher) {
+        database().transactionEditDao().upsert(edit.toEntity())
+    }
+
+    override suspend fun deleteTransactionEdit(transactionId: String) = withContext(ioDispatcher) {
+        database().transactionEditDao().delete(transactionId)
     }
 
     override suspend fun ledgerInputs(): List<StoredInput> = withContext(ioDispatcher) {
