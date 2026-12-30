@@ -1,5 +1,6 @@
 package com.manikant.valo.feature.activity.impl
 
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.data.llm.LiteReason
 import com.manikant.valo.core.data.llm.ModelRunOutcome
 import com.manikant.valo.core.data.llm.ModelStatus
@@ -16,7 +17,9 @@ import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TransactionEdit
+import com.manikant.valo.core.model.fx.FxRate
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.datetime.LocalDate
 
 /** A repository whose state the test sets, recording the tags the screen asked for. */
 class FakePipelineRepository(initial: PipelineState = PipelineState()) : PipelineRepository {
@@ -59,6 +62,13 @@ class FakePipelineRepository(initial: PipelineState = PipelineState()) : Pipelin
 
     override suspend fun tagMerchant(transactionId: String, categoryId: String?) {
         tagged += transactionId to categoryId
+    }
+
+    /** The rates the screen set: (from, to, day) → the rate, or null to forget it. */
+    val rates = mutableListOf<Pair<Triple<Currency, Currency, LocalDate>, FxRate?>>()
+
+    override suspend fun setRate(from: Currency, to: Currency, day: LocalDate, rate: FxRate?) {
+        rates += Triple(from, to, day) to rate
     }
 
     /** The transaction edits the screen asked for. */

@@ -50,12 +50,14 @@ data class LedgerView(
     val billedRates: List<FxRate> = emptyList(),
     /** Downloaded reference rates, when the user allowed it; none otherwise. */
     val referenceRates: FxRateSource = FxRateSource.NONE,
+    /** Rates the user set for a currency and day ("Set a rate"); stored on their own, not with the ledger. */
+    val manualRates: List<FxRate> = emptyList(),
 ) {
     /**
      * What amounts in other currencies convert with ([LedgerRates]); one with no rate is left out
      * of totals and flagged.
      */
-    val rates: FxRateSource = LedgerRates(billedRates, referenceRates)
+    val rates: FxRateSource = LedgerRates(billedRates, referenceRates, manualRates)
 
     /** What the engines read. */
     val snapshot: LedgerSnapshot =

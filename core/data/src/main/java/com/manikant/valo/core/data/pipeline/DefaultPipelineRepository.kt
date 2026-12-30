@@ -1,5 +1,6 @@
 package com.manikant.valo.core.data.pipeline
 
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.data.fixture.FixtureFiles
 import com.manikant.valo.core.data.fixture.PersonaCut
 import com.manikant.valo.core.data.fixture.PersonaFixture
@@ -27,6 +28,7 @@ import com.manikant.valo.core.model.Rule
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TransactionEdit
 import com.manikant.valo.core.model.TransactionSource
+import com.manikant.valo.core.model.fx.FxRate
 import com.manikant.valo.core.model.fx.FxRateSource
 import com.manikant.valo.core.model.fx.FxRateTable
 import com.manikant.valo.domain.ledger.CapturedTransaction
@@ -50,6 +52,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -270,6 +273,7 @@ internal class DefaultPipelineRepository(
                         ),
                         edits = store.transactionEdits(),
                     )
+                    holder.useManualRates(store.manualRates())
                 }
                 true
             } catch (e: CancellationException) {
@@ -477,6 +481,19 @@ internal class DefaultPipelineRepository(
             holder.applyTags(session)
         }
     }
+
+    override suspend fun setRate(from: Currency, to: Currency, day: LocalDate, rate: FxRate?) =
+        change(ActivityKind.REBUILDING) {
+            if (rate == null) {
+                store.deleteManualRate(from, to, day)
+            } else {
+                require(rate.from == from && rate.to == to && rate.date == day) {
+                    "the rate must be $from → $to on $day"
+                }
+                store.saveManualRate(rate)
+            }
+            holder.useManualRates(store.manualRates())
+        }
 
     override suspend fun editTransaction(edit: TransactionEdit) = change(ActivityKind.REBUILDING) {
         // Edits lie over the ledger as captured, so the transaction may be hidden from the one on show.
