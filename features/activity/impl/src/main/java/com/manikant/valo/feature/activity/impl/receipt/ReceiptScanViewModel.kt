@@ -32,7 +32,7 @@ internal enum class ReceiptStep {
 }
 
 /** Why a photo gave no draft; the user can try another or fill it in by hand. */
-internal enum class ReceiptProblem { NO_TEXT, UNAVAILABLE, FAILED }
+internal enum class ReceiptProblem { NO_TEXT, NOT_A_RECEIPT, UNAVAILABLE, FAILED }
 
 /** The draft as the user is editing it: text fields stay text until Save. */
 internal data class ReceiptForm(
@@ -105,6 +105,8 @@ internal class ReceiptScanViewModel(
                 }
 
                 ReceiptScan.NoText -> fail(ReceiptProblem.NO_TEXT)
+
+                ReceiptScan.NotAReceipt -> fail(ReceiptProblem.NOT_A_RECEIPT)
 
                 ReceiptScan.Unavailable -> fail(ReceiptProblem.UNAVAILABLE)
 

@@ -87,6 +87,15 @@ class ReceiptReaderTest {
     }
 
     @Test
+    fun `a photo whose text isn't a receipt is said to be no receipt, not a draft`() = runTest {
+        assertEquals(
+            ReceiptScan.NotAReceipt,
+            reader(ReceiptText.Read(listOf("KESTREL PARK", "Open 9 to 6"))).read(photo),
+        )
+        assertEquals(ReceiptScan.NotAReceipt, reader(ReceiptText.Read(listOf("i", "~", "ol"))).read(photo))
+    }
+
+    @Test
     fun `the reader's problems pass through`() = runTest {
         assertEquals(ReceiptScan.NoText, reader(ReceiptText.NoText).read(photo))
         assertEquals(ReceiptScan.Unavailable, reader(ReceiptText.Unavailable).read(photo))
