@@ -69,6 +69,9 @@ import kotlinx.coroutines.delay
  * menu and from a saved note's bubble; [onOpenScamCheck] opens K-03 from the menu. The header's
  * history button opens the chat history ([onOpenHistory]); its new-chat button ([onNewChat])
  * shows while the chat has bubbles.
+ *
+ * The mic in the question field ([voice], [voiceActions]) turns speech into text on the phone; the
+ * words land in the field for the user to check and send (#304).
  */
 @Composable
 internal fun AssistantScreen(
@@ -84,6 +87,8 @@ internal fun AssistantScreen(
     onOpenScamCheck: () -> Unit = {},
     onNewChat: () -> Unit = {},
     onOpenHistory: () -> Unit = {},
+    voice: ChatVoiceUiState = ChatVoiceUiState(),
+    voiceActions: ChatVoiceActions = ChatVoiceActions(),
 ) {
     var explained by remember { mutableStateOf<ChatMessage.FromValo?>(null) }
     var editing by remember { mutableStateOf<Pair<Long, ResolvedTerm>?>(null) }
@@ -108,11 +113,19 @@ internal fun AssistantScreen(
             )
         },
         aboveComposer = {
-            if (state.ready && state.messages.isEmpty() && !state.resting) {
-                Suggestions { question -> tick { onSuggestion(question) }() }
-            }
+            AboveComposer(state, voice, voiceActions) { question -> tick { onSuggestion(question) }() }
         },
-        composer = { ChatInput(state, done, onInputChange, onSend = tick(onSend), onStop = tick(onStop)) },
+        composer = {
+            ChatInput(
+                state,
+                done,
+                onInputChange,
+                onSend = tick(onSend),
+                onStop = tick(onStop),
+                voice = voice,
+                onMicTap = voiceActions.onMicTap,
+            )
+        },
     ) { contentPadding, listModifier ->
         Conversation(
             state = state,
@@ -136,6 +149,23 @@ internal fun AssistantScreen(
             onDismiss = { editing = null },
         )
     }
+}
+
+/**
+ * Over the question field: the mic's rationale or problem, and the suggestions while the chat is
+ * empty. Neither shows while Valo rests, and the suggestions step aside while the mic is in use.
+ */
+@Composable
+private fun AboveComposer(
+    state: ChatUiState,
+    voice: ChatVoiceUiState,
+    voiceActions: ChatVoiceActions,
+    onSuggestion: (String) -> Unit,
+) {
+    if (state.resting) return
+    ChatVoicePanel(voice, voiceActions)
+    val micBusy = voice.listening || voice.askForMic
+    if (state.ready && state.messages.isEmpty() && !micBusy) Suggestions(onSuggestion)
 }
 
 /**
@@ -358,25 +388,39 @@ private fun ChatInput(
     onInputChange: (String) -> Unit,
     onSend: () -> Unit,
     onStop: () -> Unit,
+    voice: ChatVoiceUiState,
+    onMicTap: () -> Unit,
 ) {
-    Row(
+    Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
     ) {
-        OutlinedTextField(
-            value = state.input,
-            onValueChange = onInputChange,
-            modifier = Modifier.weight(1f).testTag(CHAT_INPUT_TEST_TAG),
-            enabled = !state.resting,
-            placeholder = { Text(stringResource(R.string.assistant_input_hint)) },
-            maxLines = INPUT_MAX_LINES,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-            keyboardActions = KeyboardActions(onSend = { onSend() }),
-        )
-        SendButton(busy = state.phase.busy, done = done, canSend = state.canSend, onSend = onSend, onStop = onStop)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
+        ) {
+            OutlinedTextField(
+                value = state.input,
+                onValueChange = onInputChange,
+                modifier = Modifier.weight(1f).testTag(CHAT_INPUT_TEST_TAG),
+                enabled = !state.resting,
+                placeholder = {
+                    Text(
+                        stringResource(
+                            if (voice.listening) R.string.chat_voice_listening else R.string.assistant_input_hint,
+                        ),
+                    )
+                },
+                trailingIcon = { ChatMicButton(voice.listening, enabled = !state.resting, onClick = onMicTap) },
+                maxLines = INPUT_MAX_LINES,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { onSend() }),
+            )
+            SendButton(busy = state.phase.busy, done = done, canSend = state.canSend, onSend = onSend, onStop = onStop)
+        }
+        if (voice.listening) ChatVoiceHint()
     }
 }
 

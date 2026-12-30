@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice questions in the chat (#304, phase 1). English only for now. -->
+<resources>
+    <string name="chat_voice_speak">Ask by voice</string>
+    <string name="chat_voice_stop">Stop listening</string>
+    <string name="chat_voice_listening">Listening…</string>
+    <string name="chat_voice_hint">Tap the mic when you’re done, then check it and send. The audio never leaves this phone.</string>
+
+    <string name="chat_voice_mic_title">Ask by voice?</string>
+    <string name="chat_voice_mic_body">I turn what you say into text on this phone, and you check it before it’s sent. The audio never leaves the phone and isn’t kept. You can always type instead.</string>
+    <string name="chat_voice_mic_continue">Continue</string>
+    <string name="chat_voice_mic_not_now">Not now</string>
+
+    <string name="chat_voice_no_recognizer_title">Voice needs on-device speech</string>
+    <string name="chat_voice_no_recognizer">This phone can’t turn speech into text by itself, and I won’t send your voice anywhere. You can type your question instead.</string>
+    <string name="chat_voice_mic_denied">Microphone access is off. You can type instead, or allow it in Settings.</string>
+    <string name="chat_voice_open_settings">Open Settings</string>
+    <string name="chat_voice_language_unavailable">This phone has no on-device speech model for your language yet. You can type instead.</string>
+    <string name="chat_voice_not_heard">I didn’t catch that. Try again, or type it.</string>
+    <string name="chat_voice_busy">The phone’s speech service is busy. Try again in a moment, or type it.</string>
+    <string name="chat_voice_failed">Voice input stopped. Try again, or type it.</string>
+    <string name="chat_voice_try_again">Try again</string>
+</resources>

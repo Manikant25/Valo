@@ -2,6 +2,7 @@ package com.manikant.valo.feature.assistant.impl
 
 import androidx.compose.runtime.Composable
 import com.manikant.valo.ai.assistant.ScamText
+import com.manikant.valo.core.data.quickadd.VoiceFailure
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 
@@ -37,6 +38,34 @@ private fun AssistantRestingPreview() {
     ValoPreviewTheme { PreviewScreen(AssistantPreviewData.resting) }
 }
 
+// K-01's mic (#304): words arriving, the rationale before the system prompt, and a phone without
+// on-device speech.
+
+@ValoPreviews
+@Composable
+private fun AssistantListeningPreview() {
+    ValoPreviewTheme {
+        PreviewScreen(
+            AssistantPreviewData.empty.copy(input = "How much did I spend on"),
+            ChatVoiceUiState(status = ChatVoiceStatus.HEARING),
+        )
+    }
+}
+
+@ValoPreviews
+@Composable
+private fun AssistantMicRationalePreview() {
+    ValoPreviewTheme { PreviewScreen(AssistantPreviewData.empty, ChatVoiceUiState(askForMic = true)) }
+}
+
+@ValoPreviews
+@Composable
+private fun AssistantNoSpeechPreview() {
+    ValoPreviewTheme {
+        PreviewScreen(AssistantPreviewData.answered, ChatVoiceUiState(problem = VoiceFailure.NO_RECOGNIZER))
+    }
+}
+
 // K-03 with each verdict.
 
 @ValoPreviews
@@ -67,7 +96,7 @@ private fun ScamCheckClearPreview() {
 }
 
 @Composable
-private fun PreviewScreen(state: ChatUiState) {
+private fun PreviewScreen(state: ChatUiState, voice: ChatVoiceUiState = ChatVoiceUiState()) {
     AssistantScreen(
         state,
         onInputChange = {},
@@ -76,5 +105,6 @@ private fun PreviewScreen(state: ChatUiState) {
         onStop = {},
         onClear = {},
         onEditFilter = { _, _, _ -> },
+        voice = voice,
     )
 }
