@@ -84,4 +84,25 @@
     <string name="activity_tag_categories">Categories</string>
     <string name="activity_tag_remove">Remove tag</string>
     <string name="activity_tag_remove_body">Payments to %1$s go back to the category Valo finds for them, or none.</string>
+    <string name="activity_flow_excluded">Excluded by you</string>
+    <string name="activity_date_ok">OK</string>
+    <string name="activity_date_cancel">Cancel</string>
+    <string name="activity_edit_title">Edit payment</string>
+    <string name="activity_edit_payee">Name</string>
+    <string name="activity_edit_note">Note</string>
+    <string name="activity_edit_amount">Amount (%1$s)</string>
+    <string name="activity_edit_date">Date</string>
+    <string name="activity_edit_captured">The amount, date and account come from your bank, so they stay as it said.</string>
+    <string name="activity_edit_save">Save</string>
+    <string name="activity_edit_exclude">Exclude from my money</string>
+    <string name="activity_edit_exclude_confirm">Leave this payment out of every total? You can bring it back from Type → Excluded by you.</string>
+    <string name="activity_edit_exclude_yes">Yes, exclude it</string>
+    <string name="activity_edit_delete">Delete</string>
+    <string name="activity_edit_delete_confirm">Delete this payment you added? This can\'t be undone.</string>
+    <string name="activity_edit_delete_yes">Yes, delete it</string>
+    <string name="activity_edit_restore">Restore</string>
+    <string name="activity_edit_kind_spending">Spending</string>
+    <string name="activity_edit_kind_transfer_out">Transfer to my own account</string>
+    <string name="activity_edit_kind_transfer_in">Transfer from my own account</string>
+    <string name="activity_excluded_badge">Excluded</string>
 </resources>

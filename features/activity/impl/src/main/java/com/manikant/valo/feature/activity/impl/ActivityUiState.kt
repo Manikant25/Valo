@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.manikant.valo.core.common.money.AmountKind
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.pipeline.LedgerView
+import com.manikant.valo.core.data.pipeline.isManual
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.Transaction
@@ -35,6 +36,9 @@ internal data class ActivityUiState(
 
     /** There are transactions, but none the search and filters keep. */
     val noMatches: Boolean get() = total > 0 && days.isEmpty()
+
+    /** The row with [id] in the list now, or `null` when it left it. */
+    fun row(id: String): ActivityRow? = days.firstNotNullOfOrNull { day -> day.rows.firstOrNull { it.id == id } }
 }
 
 /** One day's transactions, in the ledger's zone. */
@@ -71,6 +75,12 @@ internal data class ActivityRow(
     val counterparty: String? = null,
     /** A payment the user can tag ([MerchantTags.taggable]): its category comes from its payee. */
     val taggable: Boolean = false,
+    /** Money in: the kinds the user can pick are the ones for money coming in. */
+    val credit: Boolean = false,
+    /** Added by hand (quick add): its amount and date can be edited, and it can be deleted. */
+    val manual: Boolean = false,
+    /** Excluded by the user: shown only when the type filter asks for excluded ones, to restore. */
+    val excluded: Boolean = false,
 ) {
     /** No category worth the name yet: the row asks for a tag. */
     val wantsTag: Boolean get() = taggable && (categoryId == null || categoryId == Categories.OTHER)
@@ -88,9 +98,17 @@ internal data class ActivityRow(
 }
 
 /** The ledger's transactions as rows, newest first. */
-internal fun LedgerView.activityRows(): List<ActivityRow> = transactions
+internal fun LedgerView.activityRows(): List<ActivityRow> = rowsOf(transactions, excluded = false)
+
+/**
+ * [transactions] as rows, newest first, read with this ledger's names, instruments and zone:
+ * [excluded] marks transactions the user left out (which this ledger no longer holds).
+ */
+internal fun LedgerView.rowsOf(transactions: List<Transaction>, excluded: Boolean): List<ActivityRow> = transactions
     .sortedWith(compareByDescending<Transaction> { it.occurredAt }.thenBy { it.id })
-    .map { txn -> txn.occurredAt.toLocalDateTime(zone).let { at -> row(txn, at.time, at.date) } }
+    .map { txn ->
+        txn.occurredAt.toLocalDateTime(zone).let { at -> row(txn, at.time, at.date).copy(excluded = excluded) }
+    }
 
 /** [this] rows, already newest first, under a heading per day. */
 internal fun List<ActivityRow>.byDay(): List<ActivityDay> =
@@ -122,6 +140,8 @@ private fun LedgerView.row(txn: Transaction, time: LocalTime, date: LocalDate): 
         note = txn.note?.takeIf { it.isNotBlank() },
         counterparty = txn.counterparty?.takeIf { it.isNotBlank() },
         taggable = MerchantTags.taggable(txn),
+        credit = txn.direction == Direction.CREDIT,
+        manual = isManual(txn.id),
     )
 }
 
@@ -141,3 +161,20 @@ internal val InstrumentType.moneyChannel: MoneyChannel
         InstrumentType.CASH -> MoneyChannel.Cash
         InstrumentType.BANK_ACCOUNT, InstrumentType.UPI_HANDLE -> MoneyChannel.Upi
     }
+
+/** What the edit sheet hands back: [amount] and [date] only for a transaction added by hand. */
+@Immutable
+internal data class RowChange(
+    val payee: String,
+    val note: String,
+    val kind: TxnKind,
+    val amount: Money? = null,
+    val date: LocalDate? = null,
+)
+
+/** What the edit sheet can do with a row. */
+internal class EditActions(
+    val onSave: (RowChange) -> Unit = {},
+    val onRemove: () -> Unit = {},
+    val onRestore: () -> Unit = {},
+)

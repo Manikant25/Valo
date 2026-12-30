@@ -42,6 +42,13 @@ private fun ActivityRouteContent(onQuickAdd: () -> Unit) {
         },
         onTag = viewModel::tag,
         onUntag = viewModel::untag,
+        editActions = { row ->
+            EditActions(
+                onSave = { viewModel.edit(row, it) },
+                onRemove = { viewModel.remove(row) },
+                onRestore = { viewModel.restore(row) },
+            )
+        },
         onQuickAdd = onQuickAdd,
     )
 }
