@@ -9,11 +9,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import com.manikant.valo.feature.lock.api.Reauthenticator
 import com.manikant.valo.feature.settings.api.BackupRoute
 import com.manikant.valo.feature.settings.api.BrainRoute
 import com.manikant.valo.feature.settings.api.DeleteEverythingRoute
 import com.manikant.valo.feature.settings.api.ExportRoute
+import com.manikant.valo.feature.settings.api.ReceiptPhotoRoute
+import com.manikant.valo.feature.settings.api.ReceiptPhotosRoute
 import com.manikant.valo.feature.settings.api.RestoreBackupRoute
 import com.manikant.valo.feature.settings.api.SendFeedbackRoute
 import com.manikant.valo.feature.settings.api.SettingsRoute
@@ -22,6 +25,8 @@ import com.manikant.valo.feature.settings.impl.brain.BrainRouteScreen
 import com.manikant.valo.feature.settings.impl.data.BackupScreenRoute
 import com.manikant.valo.feature.settings.impl.data.DeleteEverythingScreenRoute
 import com.manikant.valo.feature.settings.impl.data.ExportScreenRoute
+import com.manikant.valo.feature.settings.impl.data.ReceiptPhotoScreenRoute
+import com.manikant.valo.feature.settings.impl.data.ReceiptPhotosScreenRoute
 import com.manikant.valo.feature.settings.impl.data.RestoreScreenRoute
 import com.manikant.valo.feature.settings.impl.data.YourDataAction
 import com.manikant.valo.feature.settings.impl.data.YourDataScreen
@@ -77,6 +82,11 @@ fun NavGraphBuilder.settingsScreen(
                 YourDataAction(R.string.your_data_export, R.string.your_data_export_body, YOUR_DATA_EXPORT_TAG) {
                     onNavigate(ExportRoute)
                 },
+                YourDataAction(
+                    R.string.your_data_receipt_photos,
+                    R.string.your_data_receipt_photos_body,
+                    YOUR_DATA_RECEIPT_PHOTOS_TAG,
+                ) { onNavigate(ReceiptPhotosRoute) },
                 YourDataAction(R.string.your_data_delete, R.string.your_data_delete_body, YOUR_DATA_DELETE_TAG) {
                     onNavigate(DeleteEverythingRoute)
                 },
@@ -86,6 +96,7 @@ fun NavGraphBuilder.settingsScreen(
     composable<BackupRoute> { BackupScreenRoute(onBack = onBack) }
     composable<RestoreBackupRoute> { RestoreScreenRoute(onBack = onBack, reauthenticator = reauthenticator()) }
     composable<ExportRoute> { ExportScreenRoute(onBack = onBack) }
+    receiptPhotoScreens(onBack, onNavigate)
     composable<DeleteEverythingRoute> {
         DeleteEverythingScreenRoute(onBack = onBack, reauthenticator = reauthenticator())
     }
@@ -100,6 +111,16 @@ fun NavGraphBuilder.settingsScreen(
             onClear = viewModel::onClear,
             onBack = onBack,
         )
+    }
+}
+
+/** Receipt photos (#304), from Your data: the list, and one photo full size. */
+private fun NavGraphBuilder.receiptPhotoScreens(onBack: () -> Unit, onNavigate: (Any) -> Unit) {
+    composable<ReceiptPhotosRoute> {
+        ReceiptPhotosScreenRoute(onBack = onBack, onOpen = { onNavigate(ReceiptPhotoRoute(it)) })
+    }
+    composable<ReceiptPhotoRoute> { entry ->
+        ReceiptPhotoScreenRoute(id = entry.toRoute<ReceiptPhotoRoute>().id, onBack = onBack)
     }
 }
 
@@ -120,3 +141,4 @@ const val YOUR_DATA_BACKUP_TAG = "your_data_backup"
 const val YOUR_DATA_RESTORE_TAG = "your_data_restore"
 const val YOUR_DATA_EXPORT_TAG = "your_data_export"
 const val YOUR_DATA_DELETE_TAG = "your_data_delete"
+const val YOUR_DATA_RECEIPT_PHOTOS_TAG = "your_data_receipt_photos"

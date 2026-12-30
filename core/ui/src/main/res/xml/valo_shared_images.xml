@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- D-05: only the cache folder of chart images is shared, never the database or other files. -->
+<!-- D-05: only the cache folder of chart images is shared, never the database or other files.
+     Receipt scanning (#304): the camera app writes the receipt photo into its own cache folder,
+     which Valo deletes once the photo is read. -->
 <paths>
     <cache-path
         name="charts"
         path="shared_charts/" />
+    <cache-path
+        name="receipts"
+        path="receipt_photos/" />
 </paths>

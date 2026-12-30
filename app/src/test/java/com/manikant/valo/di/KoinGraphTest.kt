@@ -76,6 +76,9 @@ class KoinGraphTest {
             Map::class,
             // Settings' daily exchange rates: the latest rates' day, mapped from DailyRates in the module.
             Flow::class,
+            // Receipt scanning (#304): the home currency (a suspend getter) and the photo clean-up,
+            // built in activityModule.
+            Function1::class,
         )
     }
 }

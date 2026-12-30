@@ -45,6 +45,8 @@ object ArchiveTables {
         "user_notes",
         "user_profile",
         "model_answers",
+        // Kept receipt photos (#304, owner: they travel in backups and transfers).
+        "receipt_photos",
     ) + CHAT
 
     /** Room's and SQLite's own bookkeeping: each phone has its own. */

@@ -56,6 +56,7 @@ kotlinxDatetime = "0.7.1"
 
 # On-device ML. Pinned: never latest.release (decisions log, S1 Spike C).
 litertlm = "0.20.1"
+mlkitTextRecognition = "16.0.1"
 
 # Chat answers' Markdown (#274): CommonMark + GFM tables parser, pure Java, no dependencies (BSD-2-Clause).
 # Parsed only; the chat draws it with its own Compose components.
@@ -131,6 +132,7 @@ kotlinx-serialization-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 
 litertlm-android = { group = "com.google.ai.edge.litertlm", name = "litertlm-android", version.ref = "litertlm" }
+mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
 
 androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark" }
 androidx-test-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }

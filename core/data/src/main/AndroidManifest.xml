@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Voice quick-add (APP_SPEC §5): asked for on the first tap on the mic; refused, the user types.
          Speech is turned into text by the phone's on-device recognizer only (OnDeviceVoiceInput). -->
@@ -12,4 +13,18 @@
             <action android:name="android.speech.RecognitionService" />
         </intent>
     </queries>
+
+    <application>
+        <!-- Receipt scanning (#304): ML Kit reports its usage stats to Google through data-transport's
+             CCT backend. Unregistering the backend leaves its events nowhere to go, so they are dropped
+             on the phone. The classes stay (ML Kit refers to them), only the registration goes;
+             checkNetworkAccess fails if it is ever merged back. -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="merge">
+            <meta-data
+                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+                tools:node="remove" />
+        </service>
+    </application>
 </manifest>

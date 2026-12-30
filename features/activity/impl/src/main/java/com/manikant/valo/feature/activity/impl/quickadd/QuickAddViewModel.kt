@@ -239,4 +239,6 @@ internal class QuickAddActions(
     val onMicContinue: () -> Unit = {},
     val onMicNotNow: () -> Unit = {},
     val onSave: () -> Unit = {},
+    /** Opens receipt scanning (#304). */
+    val onScanReceipt: () -> Unit = {},
 )

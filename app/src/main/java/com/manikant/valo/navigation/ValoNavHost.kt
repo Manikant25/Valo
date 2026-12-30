@@ -8,8 +8,10 @@ import com.manikant.valo.debug.DeveloperScreens
 import com.manikant.valo.feature.accounts.impl.accountsSection
 import com.manikant.valo.feature.accounts.impl.navigateToAccountsConfirm
 import com.manikant.valo.feature.activity.api.QuickAddRoute
+import com.manikant.valo.feature.activity.api.ReceiptScanRoute
 import com.manikant.valo.feature.activity.impl.activitySection
 import com.manikant.valo.feature.activity.impl.quickAddScreen
+import com.manikant.valo.feature.activity.impl.receiptScanScreen
 import com.manikant.valo.feature.alerts.impl.alertsScreen
 import com.manikant.valo.feature.assistant.impl.assistantSection
 import com.manikant.valo.feature.assistant.impl.navigateToChatHistory
@@ -108,7 +110,15 @@ internal fun ValoNavHost(appState: ValoAppState, startAtOnboarding: Boolean, mod
             ),
         )
         widgetsScreen(onBack = appState::navigateBack)
-        quickAddScreen(onBack = appState::navigateBack)
+        quickAddScreen(
+            onBack = appState::navigateBack,
+            onScanReceipt = { navController.navigate(ReceiptScanRoute) { launchSingleTop = true } },
+        )
+        // A saved receipt goes back past quick add, to where the user started.
+        receiptScanScreen(
+            onBack = appState::navigateBack,
+            onSaved = { if (!navController.popBackStack(QuickAddRoute, inclusive = true)) appState.navigateBack() },
+        )
 
         DeveloperScreens.destinations(this, navController)
     }

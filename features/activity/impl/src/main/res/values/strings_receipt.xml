@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Receipt scanning (#304, phase 2). English only for now. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="receipt_title">Scan a receipt</string>
+    <string name="receipt_open">Scan a receipt</string>
+    <string name="receipt_intro">Take a photo of a receipt, or pick one. I read it on this phone, and the photo never leaves it. You check everything before it’s saved.</string>
+    <string name="receipt_take_photo">Take a photo</string>
+    <string name="receipt_choose_photo">Choose a photo</string>
+    <string name="receipt_fill_in">Fill in by hand</string>
+    <string name="receipt_reading">Reading the receipt on this phone…</string>
+
+    <string name="receipt_no_text">I couldn’t read any text in that photo. Try again with the receipt flat, in good light and in focus, or fill it in by hand.</string>
+    <string name="receipt_not_a_receipt">This doesn’t look like a receipt or bill: I couldn’t find any amounts on it. Try a photo of the receipt, flat and in focus, or fill it in by hand.</string>
+    <string name="receipt_unavailable">This phone can’t read receipts. You can fill it in by hand.</string>
+    <string name="receipt_failed">That photo couldn’t be opened. Try another one, or fill it in by hand.</string>
+
+    <string name="receipt_check">Check and edit anything I got wrong.</string>
+    <string name="receipt_amount_guessed">I couldn’t find a total, so this is the largest amount on the receipt. Please check it.</string>
+    <string name="receipt_shop">Shop</string>
+    <string name="receipt_amount">Amount</string>
+    <string name="receipt_currency">Currency</string>
+    <string name="receipt_currency_unknown">Not a currency code</string>
+    <string name="receipt_date">Date</string>
+    <string name="receipt_paid_with">Paid with</string>
+    <string name="receipt_paid_cash">Cash</string>
+    <string name="receipt_paid_credit">Credit card</string>
+    <string name="receipt_paid_debit">Debit card</string>
+    <string name="receipt_paid_wallet">Wallet</string>
+    <string name="receipt_note">What was it for? (optional)</string>
+    <string name="receipt_save">Save</string>
+    <string name="receipt_keep_title">Keep the receipt photo?</string>
+    <string name="receipt_keep_body">I’ll keep a smaller copy with this expense, encrypted on this phone and in your backups. It’s never uploaded. You can delete it any time in Settings, Your data, Receipt photos.</string>
+    <string name="receipt_keep_yes">Keep photo</string>
+    <string name="receipt_keep_no">Don’t keep</string>
+    <string name="receipt_scan_another">Scan another</string>
+    <string name="receipt_ok">OK</string>
+    <string name="receipt_cancel">Cancel</string>
+</resources>

@@ -12,8 +12,8 @@ android {
     }
 }
 
-// Quick add reads sentences and listens through :core:data's interfaces (PROJECT §13); "This
-// number looks wrong" saves its local report through :core:datastore's.
+// Quick add reads sentences and listens, and receipt scanning reads photos, through :core:data's
+// interfaces (PROJECT §13); "This number looks wrong" saves its local report through :core:datastore's.
 dependencies {
     implementation(projects.features.activity.api)
     implementation(projects.core.data)
