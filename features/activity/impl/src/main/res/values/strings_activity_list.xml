@@ -151,4 +151,11 @@
     <string name="activity_link_reversed_by">Reversed by</string>
     <string name="activity_link_pays_bill">Pays the card bill of</string>
     <string name="activity_link_transfer_pair">Other side of the transfer</string>
+    <string name="activity_detail_rate_manual">1 %1$s = %2$s %3$s on %4$s, set by you</string>
+    <string name="activity_rate_set">Set a rate</string>
+    <string name="activity_rate_change">Change my rate</string>
+    <string name="activity_rate_label">1 %1$s on %2$s</string>
+    <string name="activity_rate_applies">Every %1$s amount on %2$s without a rate from your card uses it.</string>
+    <string name="activity_rate_save">Save rate</string>
+    <string name="activity_rate_remove">Remove my rate</string>
 </resources>

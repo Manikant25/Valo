@@ -32,8 +32,6 @@ import com.manikant.valo.core.ui.money.AmountText
 import com.manikant.valo.core.ui.money.ChannelChip
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
-import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -56,7 +54,7 @@ internal fun TransactionDetailPane(detail: TransactionDetail, actions: DetailAct
     ) {
         Header(row)
         Facts(detail, actions)
-        detail.fx?.let { Fx(it) }
+        detail.fx?.let { Fx(it, actions.onSetRate) }
         if (detail.seenIn.isNotEmpty()) {
             Section(R.string.activity_detail_seen_in) { detail.seenIn.forEach { SeenInLine(it) } }
         }
@@ -152,9 +150,9 @@ private fun Value(text: String) {
     Text(text, style = ValoTheme.typography.bodyMd, color = ValoTheme.colors.content.primary)
 }
 
-/** "Charged €12.00 · ≈ ₹1,080 at 1 EUR = 90 INR on 12 Dec, from your card's bill". */
+/** "Charged €12.00 · ≈ ₹1,080 at 1 EUR = 90 INR on 12 Dec, from your card's bill", and Set a rate. */
 @Composable
-private fun Fx(fx: FxDetail) {
+private fun Fx(fx: FxDetail, onSetRate: (String?) -> Unit) {
     ValoCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
             Text(
@@ -170,26 +168,8 @@ private fun Fx(fx: FxDetail) {
                     Value(stringResource(R.string.activity_no_rate))
                 }
             }
-            fx.rate?.let { rate ->
-                val value = BigDecimal.valueOf(rate.numerator)
-                    .divide(BigDecimal.valueOf(rate.denominator), RATE_DIGITS, RoundingMode.HALF_EVEN)
-                    .stripTrailingZeros().toPlainString()
-                Text(
-                    stringResource(
-                        if (fx.fromBill) {
-                            R.string.activity_detail_rate_bill
-                        } else {
-                            R.string.activity_detail_rate_reference
-                        },
-                        rate.from.code,
-                        value,
-                        rate.to.code,
-                        shortDate(rate.date),
-                    ),
-                    style = ValoTheme.typography.caption,
-                    color = ValoTheme.colors.content.tertiary,
-                )
-            }
+            fx.rate?.let { RateLine(it, fx.source) }
+            RateEditor(fx, onSetRate)
         }
     }
 }
@@ -229,8 +209,6 @@ private fun Actions(row: ActivityRow, actions: DetailActions) {
         }
     }
 }
-
-private const val RATE_DIGITS = 4
 
 const val ACTIVITY_DETAIL_TEST_TAG = "activity_detail"
 const val ACTIVITY_DETAIL_TAG_TEST_TAG = "activity_detail_tag"

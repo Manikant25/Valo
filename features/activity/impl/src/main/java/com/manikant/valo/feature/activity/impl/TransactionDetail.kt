@@ -57,9 +57,14 @@ internal data class FxDetail(
     /** The home-currency value; `null` when there is no rate yet. */
     val home: Money?,
     val rate: FxRate?,
-    /** The rate is the one the user's card billed at, not a reference rate. */
-    val fromBill: Boolean,
+    /** Where [rate] came from. */
+    val source: RateSource?,
+    /** The day the rate is for: the day the money moved. */
+    val day: LocalDate,
 )
+
+/** Where a rate came from, as A-02 says it. */
+internal enum class RateSource { BILL, MANUAL, REFERENCE }
 
 /** The detail of transaction [id] as [state] shows it (excluded ones too); `null` when it is gone. */
 internal fun PipelineState.detailOf(id: String): TransactionDetail? {
@@ -129,11 +134,20 @@ private fun LedgerView.fxOf(txn: Transaction): FxDetail? {
         charged = txn.amount,
         home = rate?.convert(txn.amount),
         rate = rate,
-        // A billed rate may be stored either way round.
-        fromBill = rate != null && billedRates.any { billed ->
-            val sameWay = billed.from == rate.from && billed.to == rate.to
-            val otherWay = billed.from == rate.to && billed.to == rate.from
-            billed.date == rate.date && (sameWay || otherWay)
+        source = rate?.let { found ->
+            when {
+                billedRates.any { it.sameDayPair(found) } -> RateSource.BILL
+                manualRates.any { it.sameDayPair(found) } -> RateSource.MANUAL
+                else -> RateSource.REFERENCE
+            }
         },
+        day = day,
     )
+}
+
+/** The same pair and day, stored either way round. */
+private fun FxRate.sameDayPair(other: FxRate): Boolean {
+    val sameWay = from == other.from && to == other.to
+    val otherWay = from == other.to && to == other.from
+    return date == other.date && (sameWay || otherWay)
 }

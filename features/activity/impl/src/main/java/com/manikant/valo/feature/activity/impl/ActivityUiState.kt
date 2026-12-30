@@ -211,4 +211,6 @@ internal class DetailActions(
     val onLooksWrong: () -> Unit = {},
     val onRestore: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
+    /** Sets the rate for the amount's currency on its day ("90.5"); `null` forgets the user's rate. */
+    val onSetRate: (String?) -> Unit = {},
 )
