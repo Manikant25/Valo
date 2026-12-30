@@ -26,6 +26,9 @@ import com.manikant.valo.core.data.home.SafeToSpendSource
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.plan.PlanRepository
 import com.manikant.valo.core.data.plan.PlanState
+import com.manikant.valo.core.data.quickadd.VoiceEvent
+import com.manikant.valo.core.data.quickadd.VoiceInput
+import com.manikant.valo.core.data.quickadd.VoiceSession
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.datastore.feedback.feedbackModule
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -66,7 +69,7 @@ import org.robolectric.annotation.Config
  * The real NavHost inside the shell: every tab and every top-bar action opens its feature's
  * screen. Koin gets the modules of the features with ViewModels (Home, Assistant, Alerts,
  * Accounts, Plan, and Lock for Settings' Security section), in-memory preferences, an empty money
- * map, an empty pipeline and a resting assistant.
+ * map, an empty pipeline, a resting assistant and no on-device speech.
  *
  * Runs on a plain Application: `ValoApplication` would start the app's own Koin graph.
  */
@@ -113,6 +116,14 @@ class AppShellScreensTest {
                         }
                     }
                     single { ChatHistory.inMemory() }
+                    // The chat's mic (#304): a phone without on-device speech.
+                    single<VoiceInput> {
+                        object : VoiceInput {
+                            override fun isAvailable() = false
+
+                            override fun start(languageTag: String, onEvent: (VoiceEvent) -> Unit) = VoiceSession.NONE
+                        }
+                    }
                 },
                 // Settings' daily exchange rates card: the switch, with no rates downloaded.
                 module { viewModel { DailyRatesViewModel(preferences = get(), latestDay = flowOf(null)) } },
