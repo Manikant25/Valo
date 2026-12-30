@@ -7,7 +7,10 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 
 /**
@@ -32,10 +35,19 @@ sealed interface ReceiptText {
     data object Failed : ReceiptText
 }
 
-/** [ReceiptTextReader] on ML Kit's bundled Latin-script text recognizer. Nothing is logged. */
-internal class MlKitReceiptTextReader(private val context: Context) : ReceiptTextReader {
+/**
+ * [ReceiptTextReader] on ML Kit's bundled Latin-script text recognizer. The photo is opened and
+ * decoded on [io], never the main thread (StrictMode caught 200 ms of disk reads there on the
+ * Fold4). Nothing is logged.
+ */
+internal class MlKitReceiptTextReader(
+    private val context: Context,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+) : ReceiptTextReader {
 
-    override suspend fun read(image: Uri): ReceiptText {
+    override suspend fun read(image: Uri): ReceiptText = withContext(io) { readOnIo(image) }
+
+    private suspend fun readOnIo(image: Uri): ReceiptText {
         if (Build.SUPPORTED_64_BIT_ABIS.isEmpty()) return ReceiptText.Unavailable
         return try {
             val text = recognize(InputImage.fromFilePath(context, image))
