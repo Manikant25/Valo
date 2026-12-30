@@ -192,6 +192,7 @@ private fun ProblemBanner(problem: ReceiptProblem, actions: ReceiptActions) {
         message = stringResource(
             when (problem) {
                 ReceiptProblem.NO_TEXT -> R.string.receipt_no_text
+                ReceiptProblem.NOT_A_RECEIPT -> R.string.receipt_not_a_receipt
                 ReceiptProblem.UNAVAILABLE -> R.string.receipt_unavailable
                 ReceiptProblem.FAILED -> R.string.receipt_failed
             },

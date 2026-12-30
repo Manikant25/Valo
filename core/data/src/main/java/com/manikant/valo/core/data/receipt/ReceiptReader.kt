@@ -39,6 +39,9 @@ sealed interface ReceiptScan {
     /** The photo has no text the reader could make out. */
     data object NoText : ReceiptScan
 
+    /** The photo has text, but it doesn't read like a receipt or bill (a sign, a page, a random photo). */
+    data object NotAReceipt : ReceiptScan
+
     /** This phone can't read receipts (a 32-bit phone). */
     data object Unavailable : ReceiptScan
 
@@ -81,6 +84,7 @@ internal class DefaultReceiptReader(
         is ReceiptText.Read -> {
             val today = clock.now().toLocalDateTime(timeZone()).date
             val reading = ReceiptParser(homeCurrency.homeCurrency()).parse(read.rows, today)
+            if (!reading.looksLikeReceipt) return ReceiptScan.NotAReceipt
             ReceiptScan.Draft(
                 ReceiptDraft(
                     merchant = reading.merchant,

@@ -10,6 +10,7 @@
     <string name="receipt_reading">Reading the receipt on this phone…</string>
 
     <string name="receipt_no_text">I couldn’t read any text in that photo. Try again with the receipt flat, in good light and in focus, or fill it in by hand.</string>
+    <string name="receipt_not_a_receipt">This doesn’t look like a receipt or bill: I couldn’t find any amounts on it. Try a photo of the receipt, flat and in focus, or fill it in by hand.</string>
     <string name="receipt_unavailable">This phone can’t read receipts. You can fill it in by hand.</string>
     <string name="receipt_failed">That photo couldn’t be opened. Try another one, or fill it in by hand.</string>
 

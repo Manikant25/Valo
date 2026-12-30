@@ -67,6 +67,14 @@ class ReceiptScanScreenTest {
     }
 
     @Test
+    fun `a photo that isn't a receipt says so`() {
+        show(ReceiptScanUiState(problem = ReceiptProblem.NOT_A_RECEIPT))
+        rule.onNodeWithText("This doesn’t look like a receipt or bill", substring = true).assertExists()
+        rule.onNodeWithText("Fill in by hand").performClick()
+        assertEquals(1, byHand)
+    }
+
+    @Test
     fun `while reading it says the photo is read on the phone`() {
         show(ReceiptScanUiState(step = ReceiptStep.READING))
         rule.onNodeWithText("Reading the receipt on this phone…").assertExists()

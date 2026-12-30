@@ -141,6 +141,22 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun `receipts look like receipts`() {
+        assertTrue(india.parse(listOf("Kestrel Mart", "Grand Total 236.25"), today).looksLikeReceipt)
+        assertTrue(india.parse(listOf("Corner Stall", "Tea 20.00", "Samosa 30.00"), today).looksLikeReceipt)
+        assertTrue(india.parse(listOf("Price ₹499.00"), today).looksLikeReceipt)
+        assertTrue(india.parse(listOf("28/12/2026", "Paid 120.00"), today).looksLikeReceipt)
+    }
+
+    @Test
+    fun `signs, pages of text and lone numbers don't`() {
+        assertFalse(india.parse(listOf("WELCOME TO", "KESTREL PARK", "Open 9 to 6"), today).looksLikeReceipt)
+        assertFalse(india.parse(listOf("Chapter 3", "It was a quiet morning in the valley."), today).looksLikeReceipt)
+        assertFalse(india.parse(listOf("Platform 4", "Train 12.30"), today).looksLikeReceipt)
+        assertFalse(india.parse(emptyList(), today).looksLikeReceipt)
+    }
+
+    @Test
     fun `a receipt with nothing useful gives nothing`() {
         val reading = india.parse(listOf("Thank you", "Visit again"), today)
         assertNull(reading.total)
