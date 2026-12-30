@@ -9,9 +9,10 @@ import java.util.Locale
 
 /**
  * Activity's Koin module, added to the graph by `:app`: quick add's ViewModel, which listens in the
- * phone's English (or US English). The list's ViewModel arrives with A-01.
+ * phone's English (or US English), and A-01's list, read from the pipeline's ledger.
  */
 val activityModule: Module = module {
+    viewModel { ActivityViewModel(pipeline = get()) }
     viewModel {
         QuickAddViewModel(
             reader = get(),

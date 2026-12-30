@@ -19,6 +19,7 @@ import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.Rule
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.Statement
+import com.manikant.valo.core.model.TransactionEdit
 import com.manikant.valo.core.model.TransactionSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -37,6 +38,7 @@ class FakeLedgerStore : LedgerStore {
     val templates = linkedMapOf<String, LearnedTemplate>()
     var storedRules = emptyList<Rule>()
     val choices = sortedMapOf<String, InstrumentChoice>()
+    val edits = sortedMapOf<String, TransactionEdit>()
     val inputs = sortedMapOf<String, StoredInput>()
     var clears = 0
     var ledgerClears = 0
@@ -88,6 +90,18 @@ class FakeLedgerStore : LedgerStore {
 
     override suspend fun instrumentChoices() = choices.values.toList().also { checkOpen() }
 
+    override suspend fun transactionEdits() = edits.values.toList().also { checkOpen() }
+
+    override suspend fun saveTransactionEdit(edit: TransactionEdit) {
+        checkOpen()
+        edits[edit.transactionId] = edit
+    }
+
+    override suspend fun deleteTransactionEdit(transactionId: String) {
+        checkOpen()
+        edits.remove(transactionId)
+    }
+
     override suspend fun saveInstrumentChoice(choice: InstrumentChoice) {
         checkOpen()
         choices[choice.instrumentId] = choice
@@ -124,6 +138,8 @@ class FakeLedgerStore : LedgerStore {
         storedRules = other.storedRules
         choices.clear()
         choices.putAll(other.choices)
+        edits.clear()
+        edits.putAll(other.edits)
         inputs.clear()
         inputs.putAll(other.inputs)
     }
@@ -135,6 +151,7 @@ class FakeLedgerStore : LedgerStore {
         templates.clear()
         storedRules = emptyList()
         choices.clear()
+        edits.clear()
         inputs.clear()
     }
 
@@ -145,6 +162,7 @@ class FakeLedgerStore : LedgerStore {
         templates.clear()
         storedRules = emptyList()
         choices.clear()
+        edits.clear()
         inputs.clear()
     }
 }

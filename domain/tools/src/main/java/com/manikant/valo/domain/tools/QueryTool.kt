@@ -7,6 +7,7 @@ import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.domain.engines.DateRange
 import com.manikant.valo.domain.engines.SpendEngine
+import com.manikant.valo.domain.ledger.merchant.Categories
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -231,7 +232,7 @@ internal class QueryTool(
         }
         // Asked for the biggest or smallest group: the first one, said on its own.
         if (q.sort != null && group != QueryGroup.MONTH) {
-            ordered.firstOrNull()?.let { (key, amount) -> put("top", "${name(group, key)}: ${text.money(amount)}") }
+            ordered.firstOrNull()?.let { (key, amount) -> put("top", "${said(group, key)}: ${text.money(amount)}") }
         }
         if (group == QueryGroup.MONTH && q.sort != null && ordered.size > 1) {
             val highest = ordered.maxBy { it.second }
@@ -246,6 +247,10 @@ internal class QueryTool(
             put("weekdays", text.money(rows.filterNot { weekend(it.date) }.sumOf(home) { it.amount }))
         }
     }
+
+    /** [name] as a sentence says it: a user's own category reads as its words ("vegetable seller"). */
+    private fun said(group: QueryGroup, key: String): String =
+        if (group == QueryGroup.CATEGORY && Categories.isUser(key)) Categories.name(key) else name(group, key)
 
     private fun key(group: QueryGroup, row: Row): String = when (group) {
         QueryGroup.CATEGORY -> engine.categoryOf(row.txn)
