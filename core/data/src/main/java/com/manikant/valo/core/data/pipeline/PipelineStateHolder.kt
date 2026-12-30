@@ -112,6 +112,20 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
         publish(session)
     }
 
+    /**
+     * Applies [session]'s tags to the ledger on show, stores it and publishes it: for a restored
+     * ledger, whose messages weren't kept, so it can't be rebuilt.
+     */
+    suspend fun applyTags(session: PipelineSession) {
+        val current = state.value.ledger
+        val view = current.withTags(session.rules)
+        if (view != current) {
+            store.replaceLedger(view.stored())
+        }
+        mutableState.update { it.copy(ledger = view.referenced()) }
+        publish(session)
+    }
+
     /** Publishes [session]'s messages and review queue, with [built] when the ledger changed. */
     fun publish(session: PipelineSession, built: BuiltLedger? = null) = mutableState.update { current ->
         current.copy(

@@ -17,7 +17,7 @@ import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** A repository whose state the test sets. */
+/** A repository whose state the test sets, recording the tags the screen asked for. */
 class FakePipelineRepository(initial: PipelineState = PipelineState()) : PipelineRepository {
 
     override val state = MutableStateFlow(initial)
@@ -52,6 +52,13 @@ class FakePipelineRepository(initial: PipelineState = PipelineState()) : Pipelin
 
     override suspend fun importStatement(file: PickedFile, password: CharArray?, target: StatementTarget) =
         error("not used") as StatementImportOutcome
+
+    /** The tags the screen asked for: transaction id → category id. */
+    val tagged = mutableListOf<Pair<String, String>>()
+
+    override suspend fun tagMerchant(transactionId: String, categoryId: String) {
+        tagged += transactionId to categoryId
+    }
 
     override suspend fun clearAll() = Unit
 }

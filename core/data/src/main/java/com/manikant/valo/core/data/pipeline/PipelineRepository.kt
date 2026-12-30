@@ -135,6 +135,15 @@ interface PipelineRepository {
     /** Forgets what the user decided about [instrumentId]: undoes a merge or "not mine". */
     suspend fun forgetInstrumentChoice(instrumentId: String)
 
+    /**
+     * Tags the payee of transaction [transactionId] with [categoryId], a v1 category or one the
+     * user named (`Categories.idFor`): every payment to it, past and future, gets that category,
+     * on every screen. Stored as a rule, so it survives a restart and teaches later messages; a
+     * new tag for the same payee replaces the old. Nothing happens for a transaction whose kind
+     * fixes its category or gives it none (`MerchantTags.taggable`).
+     */
+    suspend fun tagMerchant(transactionId: String, categoryId: String)
+
     /** Deletes everything: the database (ledger, learned templates, rules) and the messages in memory. */
     suspend fun clearAll()
 }
