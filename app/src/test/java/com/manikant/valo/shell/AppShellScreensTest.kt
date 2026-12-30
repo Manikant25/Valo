@@ -29,6 +29,9 @@ import com.manikant.valo.core.data.plan.PlanState
 import com.manikant.valo.core.data.quickadd.VoiceEvent
 import com.manikant.valo.core.data.quickadd.VoiceInput
 import com.manikant.valo.core.data.quickadd.VoiceSession
+import com.manikant.valo.core.data.speech.ReadAloudSetting
+import com.manikant.valo.core.data.speech.SpeechEvent
+import com.manikant.valo.core.data.speech.SpeechOutput
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.datastore.feedback.feedbackModule
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -122,6 +125,23 @@ class AppShellScreensTest {
                             override fun isAvailable() = false
 
                             override fun start(languageTag: String, onEvent: (VoiceEvent) -> Unit) = VoiceSession.NONE
+                        }
+                    }
+                    // Reading answers aloud: a voice that says nothing, and the switch off.
+                    single<SpeechOutput> {
+                        object : SpeechOutput {
+                            override fun speak(text: String, languageTag: String, onEvent: (SpeechEvent) -> Unit) = Unit
+
+                            override fun stop() = Unit
+
+                            override fun release() = Unit
+                        }
+                    }
+                    single<ReadAloudSetting> {
+                        object : ReadAloudSetting {
+                            override val enabled = flowOf(false)
+
+                            override suspend fun setEnabled(enabled: Boolean) = Unit
                         }
                     }
                 },

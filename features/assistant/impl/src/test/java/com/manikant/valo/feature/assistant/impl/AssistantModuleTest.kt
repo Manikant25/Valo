@@ -5,6 +5,8 @@ import com.manikant.valo.core.data.assistant.ChatHistory
 import com.manikant.valo.core.data.assistant.NoteRepository
 import com.manikant.valo.core.data.assistant.SafetySource
 import com.manikant.valo.core.data.quickadd.VoiceInput
+import com.manikant.valo.core.data.speech.ReadAloudSetting
+import com.manikant.valo.core.data.speech.SpeechOutput
 import org.junit.Test
 import org.koin.test.verify.verify
 
@@ -23,6 +25,8 @@ class AssistantModuleTest {
                 NoteRepository::class,
                 SafetySource::class,
                 VoiceInput::class,
+                SpeechOutput::class,
+                ReadAloudSetting::class,
                 // The listening language (a `() -> String`) is built in the definition.
                 Function0::class,
                 String::class,
