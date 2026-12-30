@@ -17,6 +17,7 @@ import com.manikant.valo.core.database.dao.MerchantDao
 import com.manikant.valo.core.database.dao.ModelAnswerDao
 import com.manikant.valo.core.database.dao.RuleDao
 import com.manikant.valo.core.database.dao.TransactionDao
+import com.manikant.valo.core.database.dao.TransactionEditDao
 import com.manikant.valo.core.database.dao.UserNoteDao
 import com.manikant.valo.core.database.dao.UserProfileDao
 import com.manikant.valo.core.database.entity.BudgetEntity
@@ -34,6 +35,7 @@ import com.manikant.valo.core.database.entity.LedgerInputEntity
 import com.manikant.valo.core.database.entity.MerchantEntity
 import com.manikant.valo.core.database.entity.ModelAnswerEntity
 import com.manikant.valo.core.database.entity.RuleEntity
+import com.manikant.valo.core.database.entity.TransactionEditEntity
 import com.manikant.valo.core.database.entity.TransactionEntity
 import com.manikant.valo.core.database.entity.TxnLinkEntity
 import com.manikant.valo.core.database.entity.TxnSourceEntity
@@ -69,6 +71,7 @@ import com.manikant.valo.core.database.entity.UserProfileEntity
         ChatConversationEntity::class,
         LedgerInputEntity::class,
         FxRateEntity::class,
+        TransactionEditEntity::class,
     ],
 )
 @Suppress("TooManyFunctions") // One DAO accessor per table group, as Room needs.
@@ -105,10 +108,12 @@ abstract class ValoDatabase : RoomDatabase() {
 
     abstract fun fxRateDao(): FxRateDao
 
+    abstract fun transactionEditDao(): TransactionEditDao
+
     abstract fun ledgerResetDao(): LedgerResetDao
 
     companion object {
-        const val VERSION = 10
+        const val VERSION = 11
         const val FILE_NAME = "valo.db"
     }
 }

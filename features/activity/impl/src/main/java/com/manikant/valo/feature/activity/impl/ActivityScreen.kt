@@ -45,9 +45,12 @@ internal fun ActivityScreen(
     query: String = state.filter.query,
     filterActions: ActivityFilterActions = ActivityFilterActions(),
     onTag: (transactionId: String, categoryId: String?, name: String?) -> Unit = { _, _, _ -> },
+    onUntag: (transactionId: String) -> Unit = {},
+    editActions: (ActivityRow) -> EditActions = { EditActions() },
     onQuickAdd: () -> Unit = {},
 ) {
     var tagging by rememberSaveable { mutableStateOf<String?>(null) }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
     // Rows don't open a detail yet (A-02): on a wide screen the detail pane says what will appear there.
     ValoListDetail(
         // Tags as resource ids: the scroll Macrobenchmark finds the screen with UI Automator.
@@ -56,7 +59,7 @@ internal fun ActivityScreen(
             // Under the glass bars (#211), with A-04's button below the list.
             Column(Modifier.fillMaxSize().padding(LocalBarsPadding.current)) {
                 if (!state.isEmpty) ActivityFilterBar(query, state, filterActions)
-                ListBody(state, today, onRowClick = { tagging = it.id })
+                ListBody(state, today, onRowClick = { editing = it.id }, onTagClick = { tagging = it.id })
                 // A-04: a cash expense, typed or said, checked, then saved to the ledger.
                 ValoButton(
                     onClick = onQuickAdd,
@@ -80,19 +83,28 @@ internal fun ActivityScreen(
         },
     )
     // The row may leave the list while its sheet is open (a filter, a rebuild): then the sheet closes.
-    tagging?.let { id -> state.days.firstNotNullOfOrNull { day -> day.rows.firstOrNull { it.id == id } } }?.let { row ->
+    editing?.let(state::row)?.let { row ->
+        EditSheet(row = row, today = today, actions = editActions(row), onDismiss = { editing = null })
+    }
+    tagging?.let(state::row)?.let { row ->
         TagSheet(
             row = row,
             userCategories = state.facets.userCategories,
             onTag = { categoryId, name -> onTag(row.id, categoryId, name) },
             onDismiss = { tagging = null },
+            onRemove = { onUntag(row.id) },
         )
     }
 }
 
 /** The list, or why there is none: nothing matches, the ledger is still loading, or it is empty. */
 @Composable
-private fun ColumnScope.ListBody(state: ActivityUiState, today: LocalDate, onRowClick: (ActivityRow) -> Unit) {
+private fun ColumnScope.ListBody(
+    state: ActivityUiState,
+    today: LocalDate,
+    onRowClick: (ActivityRow) -> Unit,
+    onTagClick: (ActivityRow) -> Unit,
+) {
     val fill = Modifier.weight(1f).fillMaxWidth()
     when {
         state.noMatches -> Message(R.string.activity_no_matches_title, R.string.activity_no_matches_body, fill)
@@ -103,6 +115,7 @@ private fun ColumnScope.ListBody(state: ActivityUiState, today: LocalDate, onRow
             contentPadding = PaddingValues(bottom = ValoTheme.spacing.sm),
             modifier = fill,
             onRowClick = onRowClick,
+            onTagClick = onTagClick,
         )
 
         // The stored ledger is still being read: no "No transactions yet" flash.

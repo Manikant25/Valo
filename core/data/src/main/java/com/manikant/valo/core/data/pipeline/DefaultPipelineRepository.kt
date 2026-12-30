@@ -25,6 +25,7 @@ import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.Rule
 import com.manikant.valo.core.model.SourceType
+import com.manikant.valo.core.model.TransactionEdit
 import com.manikant.valo.core.model.TransactionSource
 import com.manikant.valo.core.model.fx.FxRateSource
 import com.manikant.valo.core.model.fx.FxRateTable
@@ -267,6 +268,7 @@ internal class DefaultPipelineRepository(
                             restored = kind == SessionKind.RESTORED,
                             instrumentChoices = choices,
                         ),
+                        edits = store.transactionEdits(),
                     )
                 }
                 true
@@ -335,6 +337,7 @@ internal class DefaultPipelineRepository(
             val fixture = fixtures.read(persona, personaCut())
             // The ledger only: the user's goals, budgets, chats and profile stay (QA-43).
             store.clearLedger()
+            holder.applyEdits(emptyList())
             store.saveLedgerInputs(listOf(LedgerInputJson.fixtureMarker(choice)))
             val rules = if (withMerchantCorrections) fixture.merchantRules else emptyList()
             store.replaceRules(rules)
@@ -453,10 +456,19 @@ internal class DefaultPipelineRepository(
         applyChoices()
     }
 
-    override suspend fun tagMerchant(transactionId: String, categoryId: String) = change(ActivityKind.REBUILDING) {
+    override suspend fun tagMerchant(transactionId: String, categoryId: String?) = change(ActivityKind.REBUILDING) {
         val ledger = holder.state.value.ledger
         val txn = ledger.transaction(transactionId) ?: return@change
-        val rule = MerchantTags.rule(txn, ledger.merchantNames[txn.id], categoryId) ?: return@change
+        val printed = ledger.merchantNames[txn.id]
+        val rule = (
+            if (categoryId ==
+                null
+            ) {
+                MerchantTags.untagRule(txn, printed)
+            } else {
+                MerchantTags.rule(txn, printed, categoryId)
+            }
+            ) ?: return@change
         store.replaceRules(store.rules().filterNot { it.id == rule.id } + rule)
         session.rules = store.rules()
         if (session.kind == SessionKind.FIXTURE || session.kind == SessionKind.REAL) {
@@ -464,6 +476,38 @@ internal class DefaultPipelineRepository(
         } else {
             holder.applyTags(session)
         }
+    }
+
+    override suspend fun editTransaction(edit: TransactionEdit) = change(ActivityKind.REBUILDING) {
+        // Edits lie over the ledger as captured, so the transaction may be hidden from the one on show.
+        val captured = holder.state.value.let { state ->
+            state.ledger.transaction(edit.transactionId)
+                ?: state.excludedTransactions.firstOrNull { it.id == edit.transactionId }
+        } ?: return@change
+        val manual = holder.state.value.ledger.isManual(captured.id) ||
+            holder.state.value.transactionEdits.any { it.transactionId == captured.id && it.amount != null }
+        // A captured transaction keeps the bank's amount and date, and can be excluded, not deleted.
+        val kept = if (manual) {
+            edit
+        } else {
+            edit.copy(
+                amount = null,
+                occurredAt = null,
+                hidden = if (edit.hidden ==
+                    TransactionEdit.Hidden.DELETED
+                ) {
+                    TransactionEdit.Hidden.EXCLUDED
+                } else {
+                    edit.hidden
+                },
+            )
+        }
+        if (kept == TransactionEdit(captured.id)) {
+            store.deleteTransactionEdit(captured.id)
+        } else {
+            store.saveTransactionEdit(kept)
+        }
+        holder.applyEdits(store.transactionEdits())
     }
 
     /** Rebuilds with the stored choices; a restored ledger, which can't be rebuilt, gets them applied. */
@@ -584,6 +628,7 @@ internal class DefaultPipelineRepository(
         val leavingFixture = session.kind == SessionKind.FIXTURE || restoredFixture
         if (leavingFixture) {
             store.clearLedger()
+            holder.applyEdits(emptyList())
             holder.usePersonaRates(null)
         }
         restoredFixture = false

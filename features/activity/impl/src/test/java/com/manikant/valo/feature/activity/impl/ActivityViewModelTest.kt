@@ -6,6 +6,7 @@ import com.manikant.valo.core.data.pipeline.LedgerView
 import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.Transaction
+import com.manikant.valo.core.model.TransactionEdit
 import com.manikant.valo.core.model.TxnKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -119,9 +120,10 @@ class ActivityViewModelTest {
         vm.tag("new", name = "Groceries")
         vm.tag("old", categoryId = "gym")
         vm.tag("old", name = "  ")
+        vm.untag("old")
         advanceUntilIdle()
         assertEquals(
-            listOf("new" to "vegetable_seller", "new" to "groceries", "old" to "gym"),
+            listOf("new" to "vegetable_seller", "new" to "groceries", "old" to "gym", "old" to null),
             pipeline.tagged,
         )
     }
@@ -134,5 +136,58 @@ class ActivityViewModelTest {
         val rows = vm.state.value.days.flatMap { it.rows }
         assertTrue(rows.all { it.taggable })
         assertTrue(rows.none { it.wantsTag })
+    }
+
+    @Test
+    fun `an edit keeps what was changed before, and a captured row sends no amount or date`() = runTest(dispatcher) {
+        pipeline.state.value = pipeline.state.value.copy(
+            transactionEdits = listOf(TransactionEdit("new", payee = "Corner shop")),
+        )
+        val vm = viewModel()
+        backgroundScope.launch { vm.state.collect {} }
+        advanceUntilIdle()
+        val row = vm.state.value.days.flatMap { it.rows }.first { it.id == "new" }
+
+        vm.edit(
+            row,
+            RowChange(
+                payee = row.title.orEmpty(),
+                note = "party",
+                kind = TxnKind.INTERNAL_TRANSFER,
+                amount = Money(1, Currency.INR),
+                date = LocalDate(2020, 1, 1),
+            ),
+        )
+        vm.remove(row)
+        vm.restore(row.copy(manual = true))
+        vm.remove(row.copy(manual = true))
+        advanceUntilIdle()
+
+        val saved = pipeline.edited
+        assertEquals(
+            TransactionEdit("new", payee = "Corner shop", note = "party", kind = TxnKind.INTERNAL_TRANSFER),
+            saved[0],
+        )
+        assertEquals(TransactionEdit.Hidden.EXCLUDED, saved[1].hidden)
+        assertEquals(TransactionEdit.Hidden.NONE, saved[2].hidden)
+        assertEquals(TransactionEdit.Hidden.DELETED, saved[3].hidden)
+    }
+
+    @Test
+    fun `excluded payments are listed only when the type filter asks for them`() = runTest(dispatcher) {
+        pipeline.state.value = pipeline.state.value.copy(
+            excludedTransactions = listOf(txn("gone", "2026-12-10T05:00:00Z", 9_900)),
+        )
+        val vm = viewModel()
+        backgroundScope.launch { vm.state.collect {} }
+        advanceUntilIdle()
+        assertTrue(vm.state.value.days.flatMap { it.rows }.none { it.id == "gone" })
+
+        vm.setFilter { it.copy(flows = setOf(ActivityFlow.EXCLUDED)) }
+        advanceUntilIdle()
+        val rows = vm.state.value.days.flatMap { it.rows }
+        assertEquals(listOf("gone"), rows.map { it.id })
+        assertTrue(rows.single().excluded)
+        assertEquals("excluded money isn't counted", Money(0, Currency.INR), vm.state.value.summary?.spent)
     }
 }

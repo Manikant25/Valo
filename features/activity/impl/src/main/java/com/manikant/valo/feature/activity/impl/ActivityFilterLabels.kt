@@ -47,6 +47,7 @@ internal fun flowName(flow: ActivityFlow): String = stringResource(
         ActivityFlow.SPENT -> R.string.activity_flow_spent
         ActivityFlow.RECEIVED -> R.string.activity_flow_received
         ActivityFlow.NOT_COUNTED -> R.string.activity_flow_not_counted
+        ActivityFlow.EXCLUDED -> R.string.activity_flow_excluded
     },
 )
 

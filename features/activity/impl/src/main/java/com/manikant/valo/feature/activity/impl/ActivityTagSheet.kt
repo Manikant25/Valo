@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.manikant.valo.core.designsystem.component.ValoButton
+import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.component.ValoSheet
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.domain.ledger.merchant.Categories
@@ -42,6 +43,7 @@ internal fun TagSheet(
     userCategories: List<String>,
     onTag: (categoryId: String?, name: String?) -> Unit,
     onDismiss: () -> Unit,
+    onRemove: () -> Unit = {},
 ) {
     val payee = row.title ?: kindName(row.kind)
     var name by rememberSaveable(row.id) { mutableStateOf("") }
@@ -73,6 +75,8 @@ internal fun TagSheet(
         ValoButton(onClick = save, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.activity_tag_save))
         }
+        // Only a tag the user made can be taken away; a category Valo found is changed by tagging.
+        if (row.categoryId != null && Categories.isUser(row.categoryId)) RemoveTag(payee, onRemove, onDismiss)
         Column(
             Modifier
                 .heightIn(max = OPTIONS_MAX)
@@ -95,6 +99,22 @@ internal fun TagSheet(
 }
 
 @Composable
+private fun RemoveTag(payee: String, onRemove: () -> Unit, onDismiss: () -> Unit) {
+    ValoOutlinedButton(
+        onClick = {
+            onRemove()
+            onDismiss()
+        },
+        modifier = Modifier.fillMaxWidth().testTag(ACTIVITY_TAG_REMOVE_TEST_TAG),
+    ) { Text(stringResource(R.string.activity_tag_remove)) }
+    Text(
+        stringResource(R.string.activity_tag_remove_body, payee),
+        style = ValoTheme.typography.caption,
+        color = ValoTheme.colors.content.tertiary,
+    )
+}
+
+@Composable
 private fun OptionsHeading(text: Int) {
     Text(stringResource(text), style = ValoTheme.typography.labelLg, color = ValoTheme.colors.content.secondary)
 }
@@ -113,3 +133,4 @@ private const val MAX_TAG = 40
 private val OPTIONS_MAX = 320.dp
 
 const val ACTIVITY_TAG_FIELD_TEST_TAG = "activity_tag_field"
+const val ACTIVITY_TAG_REMOVE_TEST_TAG = "activity_tag_remove"

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.data.pipeline.PipelineRepository
+import com.manikant.valo.core.model.TransactionEdit
 import com.manikant.valo.domain.ledger.merchant.Categories
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -21,7 +22,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
@@ -44,11 +47,18 @@ internal class ActivityViewModel(
     private val queryText = MutableStateFlow("")
 
     private val ledgerRows = pipeline.state
-        .map { it.ledger to it.restored }
+        .map { Triple(it.ledger, it.excludedTransactions, it.restored) }
         .distinctUntilChanged()
-        .map { (ledger, restored) ->
+        .map { (ledger, excluded, restored) ->
             val rows = ledger.activityRows()
-            LedgerRows(rows, facetsOf(rows), ledger.homeCurrency, ledger.zone, restored)
+            LedgerRows(
+                rows,
+                ledger.rowsOf(excluded, excluded = true),
+                facetsOf(rows),
+                ledger.homeCurrency,
+                ledger.zone,
+                restored,
+            )
         }
         .flowOn(worker)
 
@@ -56,7 +66,9 @@ internal class ActivityViewModel(
 
     val state: StateFlow<ActivityUiState> = combine(ledgerRows, filter, searched) { ledger, filter, query ->
         val applied = filter.copy(query = query)
-        val kept = ledger.rows.filtered(applied, today(ledger.zone))
+        // Excluded transactions are listed only when the type filter asks for them, to restore one.
+        val pool = if (ActivityFlow.EXCLUDED in applied.flows) ledger.withExcluded() else ledger.rows
+        val kept = pool.filtered(applied, today(ledger.zone))
         ActivityUiState(
             days = kept.byDay(),
             restored = ledger.restored,
@@ -86,6 +98,48 @@ internal class ActivityViewModel(
         viewModelScope.launch { pipeline.tagMerchant(transactionId, id) }
     }
 
+    /** Takes away the tag of [transactionId]'s payee: its payments get what Valo finds for them, or none. */
+    fun untag(transactionId: String) {
+        viewModelScope.launch { pipeline.tagMerchant(transactionId, null) }
+    }
+
+    /**
+     * Saves the user's changes to [row]: a [payee] name, a [note] and a [kind] for any transaction;
+     * an [amount] and a [date] only for one added by hand (the repository keeps a captured one's
+     * as the bank said). Merged with what was edited before.
+     */
+    fun edit(row: ActivityRow, change: RowChange) {
+        val current = editOf(row.id)
+        val zone = pipeline.state.value.ledger.zone
+        val edit = current.copy(
+            payee = change.payee.trim().takeIf { it.isNotEmpty() && it != row.title } ?: current.payee,
+            note = change.note.trim().takeIf { it != row.note.orEmpty() } ?: current.note,
+            kind = change.kind.takeIf { it != row.kind } ?: current.kind,
+            amount = if (row.manual) change.amount?.takeIf { it != row.amount } ?: current.amount else null,
+            occurredAt = if (row.manual) {
+                change.date?.takeIf { it != row.date }?.let { LocalDateTime(it, row.time).toInstant(zone) }
+                    ?: current.occurredAt
+            } else {
+                null
+            },
+        )
+        viewModelScope.launch { pipeline.editTransaction(edit) }
+    }
+
+    /** Leaves [row] out: a captured one is excluded (restorable), one added by hand is deleted. */
+    fun remove(row: ActivityRow) {
+        val hidden = if (row.manual) TransactionEdit.Hidden.DELETED else TransactionEdit.Hidden.EXCLUDED
+        viewModelScope.launch { pipeline.editTransaction(editOf(row.id).copy(hidden = hidden)) }
+    }
+
+    /** Brings an excluded [row] back into the ledger. */
+    fun restore(row: ActivityRow) {
+        viewModelScope.launch { pipeline.editTransaction(editOf(row.id).copy(hidden = TransactionEdit.Hidden.NONE)) }
+    }
+
+    private fun editOf(id: String): TransactionEdit =
+        pipeline.state.value.transactionEdits.firstOrNull { it.transactionId == id } ?: TransactionEdit(id)
+
     /** Clears the search and every filter. */
     fun clear() {
         queryText.value = ""
@@ -94,11 +148,15 @@ internal class ActivityViewModel(
 
     private class LedgerRows(
         val rows: List<ActivityRow>,
+        val excluded: List<ActivityRow>,
         val facets: ActivityFacets,
         val home: Currency,
         val zone: TimeZone,
         val restored: Boolean,
-    )
+    ) {
+        fun withExcluded(): List<ActivityRow> =
+            (rows + excluded).sortedWith(compareByDescending<ActivityRow> { it.date }.thenByDescending { it.time })
+    }
 
     private companion object {
         /** Survives a configuration change without restarting the upstream flow. */

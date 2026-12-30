@@ -11,6 +11,7 @@ import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
+import com.manikant.valo.core.model.TransactionEdit
 import com.manikant.valo.domain.engines.LedgerSnapshot
 import com.manikant.valo.domain.ingest.review.ReviewItem
 import kotlinx.coroutines.flow.Flow
@@ -140,9 +141,18 @@ interface PipelineRepository {
      * user named (`Categories.idFor`): every payment to it, past and future, gets that category,
      * on every screen. Stored as a rule, so it survives a restart and teaches later messages; a
      * new tag for the same payee replaces the old. Nothing happens for a transaction whose kind
-     * fixes its category or gives it none (`MerchantTags.taggable`).
+     * fixes its category or gives it none (`MerchantTags.taggable`). A null [categoryId] takes the
+     * payee's tag away: its payments get what Valo finds for them again, or none.
      */
-    suspend fun tagMerchant(transactionId: String, categoryId: String)
+    suspend fun tagMerchant(transactionId: String, categoryId: String?)
+
+    /**
+     * Saves what the user changed about one transaction ([TransactionEdit]) and shows the ledger
+     * with it at once; it survives rebuilds and restarts. A transaction Valo captured keeps the
+     * bank's amount and date, and a delete of one excludes it (restorable); one the user added by
+     * hand takes them, and can be deleted. An edit that changes nothing is forgotten (a restore).
+     */
+    suspend fun editTransaction(edit: TransactionEdit)
 
     /** Deletes everything: the database (ledger, learned templates, rules) and the messages in memory. */
     suspend fun clearAll()

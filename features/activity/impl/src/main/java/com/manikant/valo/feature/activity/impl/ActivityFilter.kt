@@ -18,8 +18,8 @@ import java.math.BigDecimal
 /** Which days the list covers, counted back from today. */
 internal enum class ActivityPeriod { ALL, THIS_MONTH, LAST_MONTH, LAST_90_DAYS, THIS_YEAR }
 
-/** Which way the money moved, as the amount's colour says. */
-internal enum class ActivityFlow { SPENT, RECEIVED, NOT_COUNTED }
+/** Which way the money moved, as the amount's colour says; or left out by the user. */
+internal enum class ActivityFlow { SPENT, RECEIVED, NOT_COUNTED, EXCLUDED }
 
 /** What the user searched for and filtered by; the default shows everything. */
 @Immutable
@@ -90,10 +90,14 @@ internal data class ActivitySummary(
 internal val ActivityRow.categoryKey: String get() = categoryId ?: ActivityFilter.UNCATEGORISED
 
 internal val ActivityRow.flow: ActivityFlow
-    get() = when (amountKind) {
-        AmountKind.Transfer, AmountKind.Neutral -> ActivityFlow.NOT_COUNTED
-        AmountKind.Credit -> ActivityFlow.RECEIVED
-        AmountKind.Debit -> ActivityFlow.SPENT
+    get() = if (excluded) {
+        ActivityFlow.EXCLUDED
+    } else {
+        when (amountKind) {
+            AmountKind.Transfer, AmountKind.Neutral -> ActivityFlow.NOT_COUNTED
+            AmountKind.Credit -> ActivityFlow.RECEIVED
+            AmountKind.Debit -> ActivityFlow.SPENT
+        }
     }
 
 /** The rows [filter] keeps, in their order; [today] anchors the period. */

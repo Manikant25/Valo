@@ -1,10 +1,13 @@
 package com.manikant.valo.feature.activity.impl
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +24,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -49,12 +53,17 @@ internal fun ActivityList(
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
     onRowClick: (ActivityRow) -> Unit = {},
+    onTagClick: (ActivityRow) -> Unit = onRowClick,
 ) {
     LazyColumn(modifier = modifier.testTag(ACTIVITY_LIST_TEST_TAG), state = state, contentPadding = contentPadding) {
         days.forEach { day ->
             item(key = "day-${day.date}", contentType = "day") { DayHeading(day.date, today) }
             items(day.rows, key = { it.id }, contentType = { "row" }) { row ->
-                ActivityRowItem(row, onClick = if (row.taggable) ({ onRowClick(row) }) else null)
+                ActivityRowItem(
+                    row,
+                    onClick = { onRowClick(row) },
+                    onTagClick = { onTagClick(row) },
+                )
             }
         }
     }
@@ -78,9 +87,15 @@ private fun DayHeading(date: LocalDate, today: LocalDate) {
     )
 }
 
-/** Merchant initial, name, category and channel on the left; the amount on the right. */
+/** Merchant initial, name, tag and channel on the left; the amount on the right. */
+@OptIn(ExperimentalLayoutApi::class) // FlowRow.
 @Composable
-internal fun ActivityRowItem(row: ActivityRow, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+internal fun ActivityRowItem(
+    row: ActivityRow,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    onTagClick: () -> Unit = {},
+) {
     val title = row.title ?: kindName(row.kind)
     Row(
         modifier = modifier
@@ -89,10 +104,10 @@ internal fun ActivityRowItem(row: ActivityRow, modifier: Modifier = Modifier, on
                 if (onClick == null) {
                     Modifier
                 } else {
-                    Modifier.clickable(onClickLabel = stringResource(R.string.activity_tag_action), onClick = onClick)
+                    Modifier.clickable(onClickLabel = stringResource(R.string.activity_edit_title), onClick = onClick)
                 },
             )
-            .alpha(if (row.notCounted) NOT_COUNTED_ALPHA else 1f)
+            .alpha(if (row.notCounted || row.excluded) NOT_COUNTED_ALPHA else 1f)
             .padding(horizontal = ValoTheme.spacing.gutter, vertical = ValoTheme.spacing.sm)
             .testTag(ACTIVITY_ROW_TEST_TAG),
         verticalAlignment = Alignment.CenterVertically,
@@ -110,18 +125,23 @@ internal fun ActivityRowItem(row: ActivityRow, modifier: Modifier = Modifier, on
             Text(
                 text = subtitle(row),
                 style = ValoTheme.typography.caption,
-                // A row with no category asks for a tag, in the accent a link uses.
-                color = if (row.wantsTag) ValoTheme.colors.accent.primary else ValoTheme.colors.content.tertiary,
+                color = ValoTheme.colors.content.tertiary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            row.channel?.let { channel ->
-                ChannelChip(
-                    channel = channel,
-                    label = row.channelLabel ?: stringResource(channel.label),
-                    last4 = row.last4,
-                    modifier = Modifier.padding(top = ValoTheme.spacing.xxs),
-                )
+            FlowRow(
+                modifier = Modifier.padding(top = ValoTheme.spacing.xxs),
+                horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs),
+            ) {
+                if (row.taggable && !row.excluded) TagChip(row, onTagClick)
+                row.channel?.let { channel ->
+                    ChannelChip(
+                        channel = channel,
+                        label = row.channelLabel ?: stringResource(channel.label),
+                        last4 = row.last4,
+                    )
+                }
             }
         }
         AmountColumn(row)
@@ -158,6 +178,35 @@ private fun AmountColumn(row: ActivityRow) {
     }
 }
 
+/**
+ * The row's tag, or, when it has none worth the name, a placeholder asking for one. Tapping it
+ * opens the tag sheet.
+ */
+@Composable
+private fun TagChip(row: ActivityRow, onClick: () -> Unit) {
+    val colors = ValoTheme.colors
+    val tag = row.categoryId?.takeUnless { row.wantsTag }
+    val shape = ValoTheme.shapes.chip
+    val label = tag?.let { categoryName(it) } ?: stringResource(R.string.activity_tag_prompt)
+    Text(
+        text = if (tag == null) "+ $label" else label,
+        style = ValoTheme.typography.labelSm,
+        color = if (tag == null) colors.accent.primary else colors.accent.onContainer,
+        modifier = Modifier
+            .clip(shape)
+            .then(
+                if (tag == null) {
+                    Modifier.border(1.dp, colors.accent.primary, shape)
+                } else {
+                    Modifier.background(colors.accent.container, shape)
+                },
+            )
+            .clickable(onClickLabel = stringResource(R.string.activity_tag_action), onClick = onClick)
+            .padding(horizontal = ValoTheme.spacing.sm, vertical = ValoTheme.spacing.xs)
+            .testTag(ACTIVITY_TAG_CHIP_TEST_TAG),
+    )
+}
+
 @Composable
 private fun Initial(text: String) {
     Box(
@@ -174,14 +223,22 @@ private fun Initial(text: String) {
 @Composable
 private fun subtitle(row: ActivityRow): String {
     val what = when {
+        row.excluded -> stringResource(R.string.activity_excluded_badge)
+
         row.notCounted -> stringResource(R.string.activity_not_counted)
+
         row.kind == TxnKind.REFUND -> stringResource(R.string.activity_badge_refund)
+
         row.kind == TxnKind.EMI -> stringResource(R.string.activity_badge_emi)
-        row.wantsTag -> stringResource(R.string.activity_tag_prompt)
+
+        // The tag (or the placeholder asking for one) is a chip of its own.
+        row.taggable -> null
+
         row.categoryId != null -> categoryName(row.categoryId)
+
         else -> kindName(row.kind)
     }
-    return "$what · ${timeLabel(row.time)}"
+    return listOfNotNull(what, timeLabel(row.time)).joinToString(" · ")
 }
 
 /** "Today", "Yesterday", or "Mon, 28 Dec" in the user's language. */
@@ -254,3 +311,4 @@ private val INITIAL_SIZE = 40.dp
 
 const val ACTIVITY_LIST_TEST_TAG = "activity_list"
 const val ACTIVITY_ROW_TEST_TAG = "activity_row"
+const val ACTIVITY_TAG_CHIP_TEST_TAG = "activity_tag_chip"

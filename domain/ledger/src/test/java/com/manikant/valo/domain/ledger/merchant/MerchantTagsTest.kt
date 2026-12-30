@@ -113,4 +113,21 @@ class MerchantTagsTest {
         assertEquals("vegetable seller", Categories.name("vegetable_seller"))
         assertEquals("groceries", Categories.name("groceries"))
     }
+
+    @Test
+    fun `taking a tag away clears a user category from the payee's payments, and leaves a v1 one`() {
+        val untag = MerchantTags.untagRule(txn("a"), "Iron Works Gym")
+        assertEquals(Rule("tag-k-ironworks", "Iron Works Gym", null, null), untag)
+        val out = MerchantTags.apply(
+            listOf(
+                txn("a", category = "gym"),
+                txn("b", category = "groceries"),
+                txn("c", merchantId = "k-else", category = "gym"),
+            ),
+            listOf(Rule("tag-k-ironworks", "Iron Works Gym", "gym", null), untag!!),
+        ).associate { it.id to it.categoryId }
+        assertNull("the newest rule for the payee is the untag", out["a"])
+        assertEquals("groceries", out["b"])
+        assertEquals("gym", out["c"])
+    }
 }
