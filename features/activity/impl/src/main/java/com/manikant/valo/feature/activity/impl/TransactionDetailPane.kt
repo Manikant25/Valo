@@ -63,6 +63,7 @@ internal fun TransactionDetailPane(detail: TransactionDetail, actions: DetailAct
         if (detail.links.isNotEmpty()) {
             Section(R.string.activity_detail_linked) { detail.links.forEach { LinkLine(it, actions.onOpen) } }
         }
+        detail.receiptPhotoId?.let { ReceiptPhotoThumbnail(it, actions.receiptImage, actions.onOpenReceiptPhoto) }
         Actions(row, actions)
     }
 }

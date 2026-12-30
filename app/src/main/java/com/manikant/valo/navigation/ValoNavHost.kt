@@ -31,6 +31,7 @@ import com.manikant.valo.feature.onboarding.impl.onboardingScreen
 import com.manikant.valo.feature.onboarding.impl.ui.OnboardingHooks
 import com.manikant.valo.feature.plan.impl.planSection
 import com.manikant.valo.feature.settings.api.BrainRoute
+import com.manikant.valo.feature.settings.api.ReceiptPhotoRoute
 import com.manikant.valo.feature.settings.api.RestoreBackupRoute
 import com.manikant.valo.feature.settings.impl.navigateToSendFeedback
 import com.manikant.valo.feature.settings.impl.settingsScreen
@@ -79,7 +80,10 @@ internal fun ValoNavHost(appState: ValoAppState, startAtOnboarding: Boolean, mod
             onOpenSettings = appState::navigateToSettings,
             developerEntry = developerEntry,
         )
-        activitySection(onQuickAdd = { navController.navigate(QuickAddRoute) { launchSingleTop = true } })
+        activitySection(
+            onQuickAdd = { navController.navigate(QuickAddRoute) { launchSingleTop = true } },
+            onOpenReceiptPhoto = { navController.navigate(ReceiptPhotoRoute(it)) { launchSingleTop = true } },
+        )
         assistantSection(
             onOpenWhatValoKnows = navController::navigateToWhatValoKnows,
             onOpenScamCheck = { navController.navigateToScamCheck() },

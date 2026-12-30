@@ -20,12 +20,12 @@ import kotlin.time.Clock
  * Adds Activity to the app's NavHost. It is one of the main sections: `:app` draws the top bar and
  * the bottom bar or rail around it, and switches to it with the section's saved state.
  */
-fun NavGraphBuilder.activitySection(onQuickAdd: () -> Unit = {}) {
-    composable<ActivityRoute> { ActivityRouteContent(onQuickAdd) }
+fun NavGraphBuilder.activitySection(onQuickAdd: () -> Unit = {}, onOpenReceiptPhoto: (String) -> Unit = {}) {
+    composable<ActivityRoute> { ActivityRouteContent(onQuickAdd, onOpenReceiptPhoto) }
 }
 
 @Composable
-private fun ActivityRouteContent(onQuickAdd: () -> Unit) {
+private fun ActivityRouteContent(onQuickAdd: () -> Unit, onOpenReceiptPhoto: (String) -> Unit) {
     val viewModel: ActivityViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -55,6 +55,8 @@ private fun ActivityRouteContent(onQuickAdd: () -> Unit) {
         wrongActions = remember(viewModel) { WrongActions(viewModel::bankMessage, viewModel::looksWrong) },
         detailOf = viewModel::detail,
         onQuickAdd = onQuickAdd,
+        receiptImage = viewModel::receiptImage,
+        onOpenReceiptPhoto = onOpenReceiptPhoto,
     )
 }
 

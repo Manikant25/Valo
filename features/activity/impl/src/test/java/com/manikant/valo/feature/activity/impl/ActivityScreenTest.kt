@@ -1,8 +1,10 @@
 package com.manikant.valo.feature.activity.impl
 
+import android.graphics.Bitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
 
 /** A-01 on a phone: a row opens A-02, which opens Edit payment, which hands over to "This number looks wrong". */
 @RunWith(AndroidJUnit4::class)
@@ -70,4 +73,28 @@ class ActivityScreenTest {
             wrong,
         )
     }
+
+    @Test
+    fun aReceiptPhotoThumbnailOpensThePhoto() {
+        val opened = mutableListOf<String>()
+        compose.setContent {
+            ValoTheme {
+                ReceiptPhotoThumbnail(
+                    id = "receipt-1",
+                    load = { receiptTestJpeg() },
+                    onOpen = { opened += it },
+                )
+            }
+        }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithTag(ACTIVITY_RECEIPT_PHOTO_TEST_TAG).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Receipt photo").assertIsDisplayed()
+        compose.onNodeWithTag(ACTIVITY_RECEIPT_PHOTO_TEST_TAG).performClick()
+        assertEquals(listOf("receipt-1"), opened)
+    }
+
+    private fun receiptTestJpeg(): ByteArray = ByteArrayOutputStream().also {
+        Bitmap.createBitmap(64, 96, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it)
+    }.toByteArray()
 }

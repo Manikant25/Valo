@@ -53,6 +53,8 @@ internal fun ActivityScreen(
     /** A-02's content for a transaction id, read again whenever [state] changes. */
     detailOf: (String) -> TransactionDetail? = { null },
     onQuickAdd: () -> Unit = {},
+    receiptImage: suspend (String) -> ByteArray? = { null },
+    onOpenReceiptPhoto: (String) -> Unit = {},
 ) {
     var tagging by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -87,6 +89,8 @@ internal fun ActivityScreen(
                         onLooksWrong = { wrong = id },
                         onRestore = { detailOf(id)?.row?.let { editActions(it).onRestore() } },
                         onOpen = LocalOpenDetail.current,
+                        receiptImage = receiptImage,
+                        onOpenReceiptPhoto = onOpenReceiptPhoto,
                     )
                 },
             )
