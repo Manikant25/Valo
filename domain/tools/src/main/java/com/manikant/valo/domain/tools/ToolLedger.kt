@@ -6,6 +6,7 @@ import com.manikant.valo.domain.engines.BalanceAnchor
 import com.manikant.valo.domain.engines.LedgerSnapshot
 import com.manikant.valo.domain.engines.Payday
 import com.manikant.valo.domain.engines.PaydayDetector
+import com.manikant.valo.domain.ledger.merchant.Categories
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 
@@ -33,3 +34,14 @@ data class ToolLedger(
     /** The month the region's financial year starts in; January (the calendar year) without a region. */
     val financialYearStart: Month = Month.JANUARY,
 )
+
+/**
+ * The categories the user made by tagging payees ("gym", "vegetable_seller") that the ledger's
+ * transactions carry ([Categories.isUser]). Chat takes them as it takes the v1 categories: in
+ * filters, in the questions' words and in the names it writes.
+ */
+fun ToolLedger.userCategories(): Set<String> =
+    snapshot.transactions.mapNotNullTo(HashSet()) { txn -> txn.categoryId?.takeIf(Categories::isUser) }
+
+/** Every category a filter can name over this ledger: the v1 ones and the user's ([userCategories]). */
+fun ToolLedger.categories(): Set<String> = Categories.ALL.toSet() + userCategories()

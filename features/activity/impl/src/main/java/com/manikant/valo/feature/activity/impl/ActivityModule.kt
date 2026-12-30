@@ -4,7 +4,6 @@ import com.manikant.valo.core.data.quickadd.VoiceLanguages
 import com.manikant.valo.feature.activity.impl.quickadd.QuickAddViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
-import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 import java.util.Locale
 
@@ -13,7 +12,7 @@ import java.util.Locale
  * phone's English (or US English), and A-01's list, read from the pipeline's ledger.
  */
 val activityModule: Module = module {
-    viewModelOf(::ActivityViewModel)
+    viewModel { ActivityViewModel(pipeline = get()) }
     viewModel {
         QuickAddViewModel(
             reader = get(),

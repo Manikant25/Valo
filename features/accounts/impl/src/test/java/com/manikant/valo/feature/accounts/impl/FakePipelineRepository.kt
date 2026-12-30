@@ -60,5 +60,7 @@ class FakePipelineRepository(initial: PipelineState = PipelineState()) : Pipelin
     override suspend fun importStatement(file: PickedFile, password: CharArray?, target: StatementTarget) =
         error("not used") as StatementImportOutcome
 
+    override suspend fun tagMerchant(transactionId: String, categoryId: String) = Unit
+
     override suspend fun clearAll() = Unit
 }

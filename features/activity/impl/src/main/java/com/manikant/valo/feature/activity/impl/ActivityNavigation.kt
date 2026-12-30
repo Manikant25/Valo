@@ -26,9 +26,23 @@ fun NavGraphBuilder.activitySection(onQuickAdd: () -> Unit = {}) {
 private fun ActivityRouteContent(onQuickAdd: () -> Unit) {
     val viewModel: ActivityViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val query by viewModel.query.collectAsStateWithLifecycle()
     // Read again when the screen comes back, so "Today" moves on after midnight.
     val today = remember(state) { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
-    ActivityScreen(state = state, today = today, onQuickAdd = onQuickAdd)
+    ActivityScreen(
+        state = state,
+        today = today,
+        query = query,
+        filterActions = remember(viewModel) {
+            ActivityFilterActions(
+                onQuery = viewModel::search,
+                onFilter = viewModel::setFilter,
+                onClear = viewModel::clear,
+            )
+        },
+        onTag = viewModel::tag,
+        onQuickAdd = onQuickAdd,
+    )
 }
 
 /**
