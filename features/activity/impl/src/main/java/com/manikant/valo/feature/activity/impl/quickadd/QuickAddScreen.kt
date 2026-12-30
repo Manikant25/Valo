@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,6 +23,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manikant.valo.core.data.quickadd.VoiceFailure
+import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
 import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
 import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
@@ -42,7 +44,11 @@ import kotlin.time.Clock
  * tick, said words read into a draft confirm, and voice that fails rejects.
  */
 @Composable
-internal fun QuickAddDestination(onBack: () -> Unit, viewModel: QuickAddViewModel = koinViewModel()) {
+internal fun QuickAddDestination(
+    onBack: () -> Unit,
+    onScanReceipt: () -> Unit = {},
+    viewModel: QuickAddViewModel = koinViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -75,6 +81,10 @@ internal fun QuickAddDestination(onBack: () -> Unit, viewModel: QuickAddViewMode
             onMicNotNow = viewModel::onMicRationaleClosed,
             onSave = viewModel::onSave,
             onDate = viewModel::onDate,
+            onScanReceipt = {
+                viewModel.onLeave()
+                onScanReceipt()
+            },
         ),
         today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) },
     )
@@ -108,6 +118,10 @@ internal fun QuickAddScreen(
                 color = ValoTheme.colors.content.secondary,
             )
             SentenceField(state, actions)
+            ValoOutlinedButton(
+                onClick = actions.onScanReceipt,
+                modifier = Modifier.fillMaxWidth().testTag(QUICK_ADD_SCAN_TEST_TAG),
+            ) { Text(stringResource(R.string.receipt_open)) }
             if (state.askForMic) MicRationale(actions)
             state.problem?.let { VoiceProblemBanner(it, actions) }
             when (val preview = state.preview) {
@@ -140,6 +154,7 @@ const val QUICK_ADD_MIC_TEST_TAG = "quick_add_mic"
 const val QUICK_ADD_DRAFT_TEST_TAG = "quick_add_draft"
 const val QUICK_ADD_RATIONALE_TEST_TAG = "quick_add_rationale"
 const val QUICK_ADD_SAVE_TEST_TAG = "quick_add_save"
+const val QUICK_ADD_SCAN_TEST_TAG = "quick_add_scan"
 
 @ValoPreviews
 @Composable

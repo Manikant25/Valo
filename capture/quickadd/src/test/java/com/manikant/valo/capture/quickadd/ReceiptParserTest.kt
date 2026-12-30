@@ -109,6 +109,18 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun `a photo that reads spaces around the date's separators still gives the date`() {
+        assertEquals(
+            LocalDate(2026, 12, 28),
+            india.parse(listOf("Shop A", "Date: 28 / 12 / 2026", "Total 10.00"), today).date,
+        )
+        assertEquals(
+            LocalDate(2026, 12, 28),
+            india.parse(listOf("Shop A", "2026 - 12 - 28", "Total 10.00"), today).date,
+        )
+    }
+
+    @Test
     fun `a date only month-first can be, reads month-first`() {
         assertEquals(LocalDate(2026, 12, 25), india.parse(listOf("Shop A", "12/25/2026", "Total 10.00"), today).date)
     }
@@ -126,6 +138,22 @@ class ReceiptParserTest {
             today,
         )
         assertEquals("Lotus Bakery", reading.merchant)
+    }
+
+    @Test
+    fun `receipts look like receipts`() {
+        assertTrue(india.parse(listOf("Kestrel Mart", "Grand Total 236.25"), today).looksLikeReceipt)
+        assertTrue(india.parse(listOf("Corner Stall", "Tea 20.00", "Samosa 30.00"), today).looksLikeReceipt)
+        assertTrue(india.parse(listOf("Price ₹499.00"), today).looksLikeReceipt)
+        assertTrue(india.parse(listOf("28/12/2026", "Paid 120.00"), today).looksLikeReceipt)
+    }
+
+    @Test
+    fun `signs, pages of text and lone numbers don't`() {
+        assertFalse(india.parse(listOf("WELCOME TO", "KESTREL PARK", "Open 9 to 6"), today).looksLikeReceipt)
+        assertFalse(india.parse(listOf("Chapter 3", "It was a quiet morning in the valley."), today).looksLikeReceipt)
+        assertFalse(india.parse(listOf("Platform 4", "Train 12.30"), today).looksLikeReceipt)
+        assertFalse(india.parse(emptyList(), today).looksLikeReceipt)
     }
 
     @Test

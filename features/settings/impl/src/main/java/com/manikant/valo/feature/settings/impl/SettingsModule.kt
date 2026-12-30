@@ -8,6 +8,8 @@ import com.manikant.valo.feature.settings.impl.data.ContentResolverDocuments
 import com.manikant.valo.feature.settings.impl.data.DeleteEverythingViewModel
 import com.manikant.valo.feature.settings.impl.data.DocumentStreams
 import com.manikant.valo.feature.settings.impl.data.ExportViewModel
+import com.manikant.valo.feature.settings.impl.data.ReceiptPhotoViewModel
+import com.manikant.valo.feature.settings.impl.data.ReceiptPhotosViewModel
 import com.manikant.valo.feature.settings.impl.data.RestoreViewModel
 import com.manikant.valo.feature.settings.impl.rates.DailyRatesViewModel
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +36,9 @@ val settingsModule: Module = module {
         ExportViewModel(repository = get(), documents = get(), ioDispatcher = Dispatchers.IO)
     }
     viewModel { DeleteEverythingViewModel(wipe = get()) }
+    // Receipt photos (#304): the kept photos, and one by the id in its route.
+    viewModel { ReceiptPhotosViewModel(photos = get()) }
+    viewModel { params -> ReceiptPhotoViewModel(id = params.get(), photos = get()) }
     viewModel {
         RestoreViewModel(repository = get(), documents = get(), ioDispatcher = Dispatchers.IO, listeners = getAll())
     }
