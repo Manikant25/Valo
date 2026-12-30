@@ -34,4 +34,43 @@
     <string name="activity_category_transport">Transport</string>
     <string name="activity_category_travel">Travel</string>
     <string name="activity_category_other">Other</string>
+    <string name="activity_search_hint">Search name, note or amount</string>
+    <string name="activity_search_clear">Clear search</string>
+    <string name="activity_filter_date">Date</string>
+    <string name="activity_filter_category">Category</string>
+    <string name="activity_filter_account">Account</string>
+    <string name="activity_filter_type">Type</string>
+    <string name="activity_filter_amount">Amount</string>
+    <string name="activity_filter_currency">Currency</string>
+    <string name="activity_filter_clear">Clear all</string>
+    <string name="activity_filter_done">Done</string>
+    <string name="activity_filter_apply">Apply</string>
+    <string name="activity_filter_more">%1$s +%2$d</string>
+    <plurals name="activity_filter_accounts">
+        <item quantity="one">%d account</item>
+        <item quantity="other">%d accounts</item>
+    </plurals>
+    <string name="activity_period_all">All time</string>
+    <string name="activity_period_this_month">This month</string>
+    <string name="activity_period_last_month">Last month</string>
+    <string name="activity_period_90_days">Last 90 days</string>
+    <string name="activity_period_this_year">This year</string>
+    <string name="activity_flow_spent">Spent</string>
+    <string name="activity_flow_received">Money in</string>
+    <string name="activity_flow_not_counted">Not counted (transfers, bill payments)</string>
+    <string name="activity_amount_min">At least</string>
+    <string name="activity_amount_max">At most</string>
+    <string name="activity_amount_between">%1$d – %2$d</string>
+    <string name="activity_amount_over">Over %1$d</string>
+    <string name="activity_amount_under">Under %1$d</string>
+    <string name="activity_amount_invalid">"At least" is more than "At most".</string>
+    <string name="activity_category_none">No category</string>
+    <plurals name="activity_summary_count">
+        <item quantity="one">%d transaction</item>
+        <item quantity="other">%d transactions</item>
+    </plurals>
+    <string name="activity_summary_spent">Spent</string>
+    <string name="activity_summary_in">In</string>
+    <string name="activity_no_matches_title">Nothing matches</string>
+    <string name="activity_no_matches_body">No transaction matches your search and filters. Try fewer words, or clear the filters.</string>
 </resources>

@@ -28,14 +28,17 @@ import kotlinx.datetime.LocalDate
 
 /**
  * A-01 Activity (APP_SPEC §8.2): every transaction in the ledger, grouped by day, newest first,
- * with A-04's quick-add button below. Until there is a transaction, Valo rests on its disc with
- * what will appear here. The app shell supplies the title and the navigation around it.
+ * under a search field and filter chips, with A-04's quick-add button below. Until there is a
+ * transaction, Valo rests on its disc with what will appear here. The app shell supplies the
+ * title and the navigation around it.
  */
 @Composable
 internal fun ActivityScreen(
     state: ActivityUiState,
     today: LocalDate,
     modifier: Modifier = Modifier,
+    query: String = state.filter.query,
+    filterActions: ActivityFilterActions = ActivityFilterActions(),
     onQuickAdd: () -> Unit = {},
 ) {
     // Rows don't open a detail yet (A-02): on a wide screen the detail pane says what will appear there.
@@ -45,7 +48,18 @@ internal fun ActivityScreen(
         list = {
             // Under the glass bars (#211), with A-04's button below the list.
             Column(Modifier.fillMaxSize().padding(LocalBarsPadding.current)) {
+                if (!state.isEmpty) ActivityFilterBar(query, state, filterActions)
                 when {
+                    state.noMatches -> EmptyState(
+                        title = stringResource(R.string.activity_no_matches_title),
+                        body = stringResource(R.string.activity_no_matches_body),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        art = EmptyStateArt.ValoOnDisc,
+                    )
+
                     !state.isEmpty -> ActivityList(
                         days = state.days,
                         today = today,
@@ -98,6 +112,12 @@ const val ACTIVITY_QUICK_ADD_TEST_TAG = "activity_quick_add"
 @Composable
 private fun ActivityScreenPreview() {
     ValoPreviewTheme { ActivityScreen(ActivityUiState(restored = true), today = ActivityPreviewData.today) }
+}
+
+@ValoPreviews
+@Composable
+private fun ActivityScreenFilteredPreview() {
+    ValoPreviewTheme { ActivityScreen(ActivityPreviewData.filtered, today = ActivityPreviewData.today) }
 }
 
 @ValoPreviews
