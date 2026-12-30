@@ -20,7 +20,7 @@ import kotlin.time.Clock
  * scanning's (#304), dated in the phone's time zone.
  */
 val activityModule: Module = module {
-    viewModel { ActivityViewModel(pipeline = get(), reports = get()) }
+    viewModel { ActivityViewModel(pipeline = get(), reports = get(), receiptPhotos = get()) }
     viewModel {
         QuickAddViewModel(
             reader = get(),

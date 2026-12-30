@@ -7,9 +7,12 @@ import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.pipeline.LedgerView
 import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.model.Direction
+import com.manikant.valo.core.model.ParsedBy
+import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.core.model.TransactionEdit
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.core.model.TxnSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -78,6 +81,7 @@ class ActivityViewModelTest {
     private fun viewModel() = ActivityViewModel(
         pipeline,
         reports,
+        FakeReceiptPhotos(),
         today = { LocalDate(2026, 12, 24) },
         worker = dispatcher,
     )
@@ -223,4 +227,32 @@ class ActivityViewModelTest {
             assertEquals("something else only reports", 3, pipeline.edited.size)
             assertEquals(TransactionEdit("new"), pipeline.edited[2])
         }
+
+    private fun viewModelWithPhotos(vararg kept: String, sourceRef: String): ActivityViewModel {
+        val source = TxnSource("new", SourceType.QUICK_ADD, sourceRef, ParsedBy.USER)
+        return ActivityViewModel(
+            FakePipelineRepository(PipelineState(ledger = ledger.copy(sources = listOf(source)), restored = true)),
+            reports,
+            FakeReceiptPhotos(*kept),
+            today = { LocalDate(2026, 12, 24) },
+            worker = dispatcher,
+        )
+    }
+
+    @Test
+    fun `a payment from a receipt with a kept photo names the photo`() = runTest(dispatcher) {
+        val vm = viewModelWithPhotos("receipt-1", sourceRef = "receipt-1")
+        backgroundScope.launch { vm.state.collect {} }
+        advanceUntilIdle()
+        assertEquals("receipt-1", vm.detail("new")?.receiptPhotoId)
+    }
+
+    @Test
+    fun `a payment with no kept photo names none`() = runTest(dispatcher) {
+        val vm = viewModelWithPhotos("other", sourceRef = "receipt-1")
+        backgroundScope.launch { vm.state.collect {} }
+        advanceUntilIdle()
+        assertNull(vm.detail("new")?.receiptPhotoId)
+        assertNull(vm.detail("old")?.receiptPhotoId)
+    }
 }

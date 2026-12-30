@@ -5,6 +5,7 @@ import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.quickadd.QuickAddReader
 import com.manikant.valo.core.data.quickadd.QuickAddSaver
 import com.manikant.valo.core.data.quickadd.VoiceInput
+import com.manikant.valo.core.data.receipt.ReceiptPhotos
 import com.manikant.valo.core.data.receipt.ReceiptReader
 import com.manikant.valo.core.data.receipt.ReceiptSaver
 import com.manikant.valo.core.data.time.TimeZoneSource
@@ -32,6 +33,7 @@ class ActivityModuleTest {
                 VoiceInput::class,
                 Function0::class,
                 ReceiptReader::class,
+                ReceiptPhotos::class,
                 ReceiptSaver::class,
                 HomeCurrencySource::class,
                 TimeZoneSource::class,
