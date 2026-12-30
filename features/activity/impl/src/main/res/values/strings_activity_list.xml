@@ -73,4 +73,13 @@
     <string name="activity_summary_in">In</string>
     <string name="activity_no_matches_title">Nothing matches</string>
     <string name="activity_no_matches_body">No transaction matches your search and filters. Try fewer words, or clear the filters.</string>
+    <string name="activity_tag_prompt">Add a tag</string>
+    <string name="activity_tag_action">tag this payee</string>
+    <string name="activity_tag_title">What is %1$s?</string>
+    <string name="activity_tag_body">Every payment to %1$s, past and future, gets this tag, here and on Home.</string>
+    <string name="activity_tag_new">New tag</string>
+    <string name="activity_tag_new_hint">Gym, vegetable seller…</string>
+    <string name="activity_tag_save">Save tag</string>
+    <string name="activity_tag_yours">Your tags</string>
+    <string name="activity_tag_categories">Categories</string>
 </resources>

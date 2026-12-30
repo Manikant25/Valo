@@ -9,6 +9,8 @@ import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.core.ui.money.MoneyChannel
+import com.manikant.valo.domain.ledger.merchant.Categories
+import com.manikant.valo.domain.ledger.merchant.MerchantTags
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.toLocalDateTime
@@ -67,7 +69,12 @@ internal data class ActivityRow(
     val note: String? = null,
     /** The counterparty as printed (a UPI id), searched even when a name was resolved. */
     val counterparty: String? = null,
+    /** A payment the user can tag ([MerchantTags.taggable]): its category comes from its payee. */
+    val taggable: Boolean = false,
 ) {
+    /** No category worth the name yet: the row asks for a tag. */
+    val wantsTag: Boolean get() = taggable && (categoryId == null || categoryId == Categories.OTHER)
+
     /** Internal transfers, card bill payments and top-ups: greyed, with ↔ (APP_SPEC §8.2). */
     val notCounted: Boolean get() = amountKind == AmountKind.Transfer
 
@@ -114,6 +121,7 @@ private fun LedgerView.row(txn: Transaction, time: LocalTime, date: LocalDate): 
         instrumentLabel = instrument?.label?.takeIf { it.isNotBlank() },
         note = txn.note?.takeIf { it.isNotBlank() },
         counterparty = txn.counterparty?.takeIf { it.isNotBlank() },
+        taggable = MerchantTags.taggable(txn),
     )
 }
 

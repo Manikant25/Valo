@@ -29,6 +29,7 @@ import com.manikant.valo.core.model.TransactionSource
 import com.manikant.valo.core.model.fx.FxRateSource
 import com.manikant.valo.core.model.fx.FxRateTable
 import com.manikant.valo.domain.ledger.CapturedTransaction
+import com.manikant.valo.domain.ledger.merchant.MerchantTags
 import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -450,6 +451,19 @@ internal class DefaultPipelineRepository(
     override suspend fun forgetInstrumentChoice(instrumentId: String) = change(ActivityKind.REBUILDING) {
         store.deleteInstrumentChoice(instrumentId)
         applyChoices()
+    }
+
+    override suspend fun tagMerchant(transactionId: String, categoryId: String) = change(ActivityKind.REBUILDING) {
+        val ledger = holder.state.value.ledger
+        val txn = ledger.transaction(transactionId) ?: return@change
+        val rule = MerchantTags.rule(txn, ledger.merchantNames[txn.id], categoryId) ?: return@change
+        store.replaceRules(store.rules().filterNot { it.id == rule.id } + rule)
+        session.rules = store.rules()
+        if (session.kind == SessionKind.FIXTURE || session.kind == SessionKind.REAL) {
+            holder.rebuild(session)
+        } else {
+            holder.applyTags(session)
+        }
     }
 
     /** Rebuilds with the stored choices; a restored ledger, which can't be rebuilt, gets them applied. */

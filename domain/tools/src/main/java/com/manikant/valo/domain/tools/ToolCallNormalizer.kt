@@ -18,7 +18,11 @@ import kotlinx.serialization.json.JsonPrimitive
  *
  * Anything else is left as it was, for the validator to report.
  */
-class ToolCallNormalizer(private val instruments: Set<String>) {
+class ToolCallNormalizer(
+    private val instruments: Set<String>,
+    /** The v1 categories and the user's ([userCategories]): "Vegetable seller" → `vegetable_seller`. */
+    private val categories: Set<String> = ToolEnum.CATEGORY.values.toSet(),
+) {
 
     fun normalize(call: ToolCall): ToolCall {
         val spec = ToolSchemas.tool(call.name) ?: return call
@@ -55,6 +59,12 @@ class ToolCallNormalizer(private val instruments: Set<String>) {
         return JsonObject(lists.mapValues { (_, items) -> JsonArray(items.distinct()) })
     }
 
+    private fun category(value: JsonElement): JsonElement {
+        val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return value
+        val fixed = wireName(text)
+        return if (text !in categories && fixed in categories) JsonPrimitive(fixed) else value
+    }
+
     private fun currency(value: JsonElement): JsonElement {
         val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return value
         val code = text.trim().uppercase()
@@ -63,13 +73,14 @@ class ToolCallNormalizer(private val instruments: Set<String>) {
 
     private fun listValue(key: String, item: JsonElement): JsonElement = if (key == FilterKey.CURRENCIES.wire) {
         currency(item)
+    } else if (key == FilterKey.CATEGORIES.wire) {
+        category(item)
     } else {
         FilterKey.fromWire(key)?.enum?.let { enumValue(item, it) } ?: item
     }
 
     private fun moveCategoriesOutOfInstruments(lists: MutableMap<String, MutableList<JsonElement>>) {
         val wrong = lists[FilterKey.INSTRUMENTS.wire] ?: return
-        val categories = ToolEnum.CATEGORY.values
         val moved = wrong.filter { item ->
             val text = (item as? JsonPrimitive)?.takeIf { it.isString }?.content
             text != null && text !in instruments && wireName(text) in categories

@@ -12,6 +12,7 @@ import com.manikant.valo.domain.tools.QuestionTerms
 import com.manikant.valo.domain.tools.ToolExecutor
 import com.manikant.valo.domain.tools.ToolLedger
 import com.manikant.valo.domain.tools.ToolOutcome
+import com.manikant.valo.domain.tools.userCategories
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -288,6 +289,9 @@ class LocalModelEngine(
     ) {
         private val runs = mutableListOf<ToolOutcome>()
         private val executor by lazy { ToolExecutor(ledger, context.terms, context.period, context.intent) }
+
+        /** The user's own categories in this ledger: the grammar lets a filter name them too. */
+        private val userCategories by lazy { ledger.userCategories() }
         private val periodCheck by lazy { PeriodCheck(ledger) }
         private var retriedPeriod = false
         private var calls = 0
@@ -487,7 +491,7 @@ class LocalModelEngine(
             val check = StreamCheck(GroundingChecker.sources(question, context, runs))
             val options = GenerationOptions(
                 maxOutputTokens = MAX_OUTPUT_TOKENS,
-                jsonSchema = if (constrain) ReplySchema.json else null,
+                jsonSchema = if (constrain) ReplySchema.json(userCategories) else null,
             )
             val started = clock.now()
             var first: Long? = null

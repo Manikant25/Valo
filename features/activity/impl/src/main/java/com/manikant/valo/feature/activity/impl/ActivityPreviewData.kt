@@ -44,6 +44,7 @@ internal object ActivityPreviewData {
         noRate = noRate,
         instrumentId = if (channel == MoneyChannel.Card) "card" else "account",
         instrumentLabel = if (channel == MoneyChannel.Card) "Kestrel Card ••4821" else "Kestrel Savings",
+        taggable = kind == TxnKind.PURCHASE,
     )
 
     private val yesterday = LocalDate(2026, 12, 23)
@@ -52,6 +53,10 @@ internal object ActivityPreviewData {
         Spec(
             "t1", "Green Basket", TxnKind.PURCHASE, "groceries", MoneyChannel.Upi, 640,
             AmountKind.Debit, today, LocalTime(18, 40),
+        ),
+        Spec(
+            "t7", "Ravi Mehra", TxnKind.PURCHASE, null, MoneyChannel.Upi, 80,
+            AmountKind.Debit, today, LocalTime(12, 20),
         ),
         Spec(
             "t2", "Cloudline Music", TxnKind.PURCHASE, "subscriptions", MoneyChannel.Card, 12,

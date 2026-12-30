@@ -1,6 +1,7 @@
 package com.manikant.valo.feature.activity.impl
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +11,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -39,8 +44,10 @@ internal fun ActivityScreen(
     modifier: Modifier = Modifier,
     query: String = state.filter.query,
     filterActions: ActivityFilterActions = ActivityFilterActions(),
+    onTag: (transactionId: String, categoryId: String?, name: String?) -> Unit = { _, _, _ -> },
     onQuickAdd: () -> Unit = {},
 ) {
+    var tagging by rememberSaveable { mutableStateOf<String?>(null) }
     // Rows don't open a detail yet (A-02): on a wide screen the detail pane says what will appear there.
     ValoListDetail(
         // Tags as resource ids: the scroll Macrobenchmark finds the screen with UI Automator.
@@ -49,37 +56,7 @@ internal fun ActivityScreen(
             // Under the glass bars (#211), with A-04's button below the list.
             Column(Modifier.fillMaxSize().padding(LocalBarsPadding.current)) {
                 if (!state.isEmpty) ActivityFilterBar(query, state, filterActions)
-                when {
-                    state.noMatches -> EmptyState(
-                        title = stringResource(R.string.activity_no_matches_title),
-                        body = stringResource(R.string.activity_no_matches_body),
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
-                        art = EmptyStateArt.ValoOnDisc,
-                    )
-
-                    !state.isEmpty -> ActivityList(
-                        days = state.days,
-                        today = today,
-                        contentPadding = PaddingValues(bottom = ValoTheme.spacing.sm),
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                    )
-
-                    // The stored ledger is still being read: no "No transactions yet" flash.
-                    !state.restored -> Spacer(Modifier.weight(1f))
-
-                    else -> EmptyState(
-                        title = stringResource(R.string.activity_empty_title),
-                        body = stringResource(R.string.activity_empty_body),
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
-                        art = EmptyStateArt.ValoOnDisc,
-                    )
-                }
+                ListBody(state, today, onRowClick = { tagging = it.id })
                 // A-04: a cash expense, typed or said, checked, then saved to the ledger.
                 ValoButton(
                     onClick = onQuickAdd,
@@ -101,6 +78,47 @@ internal fun ActivityScreen(
                 art = EmptyStateArt.ValoOnDisc,
             )
         },
+    )
+    // The row may leave the list while its sheet is open (a filter, a rebuild): then the sheet closes.
+    tagging?.let { id -> state.days.firstNotNullOfOrNull { day -> day.rows.firstOrNull { it.id == id } } }?.let { row ->
+        TagSheet(
+            row = row,
+            userCategories = state.facets.userCategories,
+            onTag = { categoryId, name -> onTag(row.id, categoryId, name) },
+            onDismiss = { tagging = null },
+        )
+    }
+}
+
+/** The list, or why there is none: nothing matches, the ledger is still loading, or it is empty. */
+@Composable
+private fun ColumnScope.ListBody(state: ActivityUiState, today: LocalDate, onRowClick: (ActivityRow) -> Unit) {
+    val fill = Modifier.weight(1f).fillMaxWidth()
+    when {
+        state.noMatches -> Message(R.string.activity_no_matches_title, R.string.activity_no_matches_body, fill)
+
+        !state.isEmpty -> ActivityList(
+            days = state.days,
+            today = today,
+            contentPadding = PaddingValues(bottom = ValoTheme.spacing.sm),
+            modifier = fill,
+            onRowClick = onRowClick,
+        )
+
+        // The stored ledger is still being read: no "No transactions yet" flash.
+        !state.restored -> Spacer(fill)
+
+        else -> Message(R.string.activity_empty_title, R.string.activity_empty_body, fill)
+    }
+}
+
+@Composable
+private fun Message(title: Int, body: Int, modifier: Modifier) {
+    EmptyState(
+        title = stringResource(title),
+        body = stringResource(body),
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        art = EmptyStateArt.ValoOnDisc,
     )
 }
 

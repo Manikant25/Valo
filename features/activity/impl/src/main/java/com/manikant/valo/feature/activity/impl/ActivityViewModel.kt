@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.data.pipeline.PipelineRepository
+import com.manikant.valo.domain.ledger.merchant.Categories
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -25,12 +27,12 @@ import kotlin.time.Clock
 
 /**
  * A-01's list, read from the same ledger Home and chat read, so a rebuild (a correction, a new
- * message) shows here as soon as it is published. The rows are built once per rebuild; search
+ * message, a tag) shows here as soon as it is published. The rows are built once per rebuild; search
  * and filters run over them off the main thread, the search a moment after the last keystroke.
  */
 @OptIn(FlowPreview::class)
 internal class ActivityViewModel(
-    pipeline: PipelineRepository,
+    private val pipeline: PipelineRepository,
     private val today: (TimeZone) -> LocalDate = { Clock.System.todayIn(it) },
     worker: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
@@ -73,6 +75,15 @@ internal class ActivityViewModel(
 
     fun setFilter(change: (ActivityFilter) -> ActivityFilter) {
         filter.update { change(it).copy(query = "") }
+    }
+
+    /**
+     * Tags the payee of [transactionId] with the category the user picked, or named ([name]: a new
+     * one like "Gym", or a v1 category's name). Every payment to it, past and future, follows.
+     */
+    fun tag(transactionId: String, categoryId: String? = null, name: String? = null) {
+        val id = categoryId ?: name?.let(Categories::idFor) ?: return
+        viewModelScope.launch { pipeline.tagMerchant(transactionId, id) }
     }
 
     /** Clears the search and every filter. */

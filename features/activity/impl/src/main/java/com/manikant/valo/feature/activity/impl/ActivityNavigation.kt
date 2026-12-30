@@ -40,6 +40,7 @@ private fun ActivityRouteContent(onQuickAdd: () -> Unit) {
                 onClear = viewModel::clear,
             )
         },
+        onTag = viewModel::tag,
         onQuickAdd = onQuickAdd,
     )
 }
