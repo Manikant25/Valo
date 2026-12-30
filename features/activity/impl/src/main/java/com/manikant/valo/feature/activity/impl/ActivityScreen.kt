@@ -47,10 +47,12 @@ internal fun ActivityScreen(
     onTag: (transactionId: String, categoryId: String?, name: String?) -> Unit = { _, _, _ -> },
     onUntag: (transactionId: String) -> Unit = {},
     editActions: (ActivityRow) -> EditActions = { EditActions() },
+    wrongActions: WrongActions = WrongActions(),
     onQuickAdd: () -> Unit = {},
 ) {
     var tagging by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    var wrong by rememberSaveable { mutableStateOf<String?>(null) }
     // Rows don't open a detail yet (A-02): on a wide screen the detail pane says what will appear there.
     ValoListDetail(
         // Tags as resource ids: the scroll Macrobenchmark finds the screen with UI Automator.
@@ -82,17 +84,81 @@ internal fun ActivityScreen(
             )
         },
     )
-    // The row may leave the list while its sheet is open (a filter, a rebuild): then the sheet closes.
-    editing?.let(state::row)?.let { row ->
-        EditSheet(row = row, today = today, actions = editActions(row), onDismiss = { editing = null })
+    Sheets(
+        state,
+        today,
+        SheetIds(editing, wrong, tagging),
+        SheetCallbacks(onTag, onUntag, editActions, wrongActions),
+    ) { closed ->
+        when (closed) {
+            Sheet.EDIT -> editing = null
+
+            Sheet.WRONG -> wrong = null
+
+            Sheet.TAG -> tagging = null
+
+            Sheet.OPEN_WRONG -> {
+                wrong = editing
+                editing = null
+            }
+        }
     }
-    tagging?.let(state::row)?.let { row ->
+}
+
+/** Which sheet closed, or that the edit sheet hands over to "This number looks wrong". */
+private enum class Sheet { EDIT, WRONG, TAG, OPEN_WRONG }
+
+/** The rows whose sheets are open. */
+private data class SheetIds(val editing: String?, val wrong: String?, val tagging: String?)
+
+private class SheetCallbacks(
+    val onTag: (transactionId: String, categoryId: String?, name: String?) -> Unit,
+    val onUntag: (transactionId: String) -> Unit,
+    val editActions: (ActivityRow) -> EditActions,
+    val wrongActions: WrongActions,
+)
+
+/** The open sheets: edit, "This number looks wrong" and tag. */
+@Composable
+private fun Sheets(
+    state: ActivityUiState,
+    today: LocalDate,
+    ids: SheetIds,
+    callbacks: SheetCallbacks,
+    onClose: (Sheet) -> Unit,
+) {
+    // The row may leave the list while its sheet is open (a filter, a rebuild): then the sheet closes.
+    ids.editing?.let(state::row)?.let { row ->
+        val actions = callbacks.editActions(row)
+        EditSheet(
+            row = row,
+            today = today,
+            actions = EditActions(
+                onSave = actions.onSave,
+                onRemove = actions.onRemove,
+                onRestore = actions.onRestore,
+                onLooksWrong = { onClose(Sheet.OPEN_WRONG) },
+                onUndoCorrection = actions.onUndoCorrection,
+            ),
+            onDismiss = { onClose(Sheet.EDIT) },
+        )
+    }
+    ids.wrong?.let(state::row)?.let { row ->
+        WrongNumberSheet(
+            row = row,
+            bankMessage = callbacks.wrongActions.bankMessage(row),
+            today = today,
+            onSave = { callbacks.wrongActions.onSave(row, it) },
+            onDismiss = { onClose(Sheet.WRONG) },
+        )
+    }
+    ids.tagging?.let(state::row)?.let { row ->
         TagSheet(
             row = row,
             userCategories = state.facets.userCategories,
-            onTag = { categoryId, name -> onTag(row.id, categoryId, name) },
-            onDismiss = { tagging = null },
-            onRemove = { onUntag(row.id) },
+            onTag = { categoryId, name -> callbacks.onTag(row.id, categoryId, name) },
+            onDismiss = { onClose(Sheet.TAG) },
+            onRemove = { callbacks.onUntag(row.id) },
         )
     }
 }

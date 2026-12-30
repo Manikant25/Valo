@@ -484,15 +484,15 @@ internal class DefaultPipelineRepository(
             state.ledger.transaction(edit.transactionId)
                 ?: state.excludedTransactions.firstOrNull { it.id == edit.transactionId }
         } ?: return@change
-        val manual = holder.state.value.ledger.isManual(captured.id) ||
-            holder.state.value.transactionEdits.any { it.transactionId == captured.id && it.amount != null }
-        // A captured transaction keeps the bank's amount and date, and can be excluded, not deleted.
+        val manual = holder.state.value.ledger.isManual(captured.id)
+        // A captured transaction keeps the bank's amount and date unless the user corrects them
+        // ("This number looks wrong"), and can be excluded, not deleted.
         val kept = if (manual) {
-            edit
+            edit.copy(correction = false)
         } else {
             edit.copy(
-                amount = null,
-                occurredAt = null,
+                amount = edit.amount.takeIf { edit.correction },
+                occurredAt = edit.occurredAt.takeIf { edit.correction },
                 hidden = if (edit.hidden ==
                     TransactionEdit.Hidden.DELETED
                 ) {

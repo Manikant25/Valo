@@ -238,7 +238,8 @@ private fun subtitle(row: ActivityRow): String {
 
         else -> kindName(row.kind)
     }
-    return listOfNotNull(what, timeLabel(row.time)).joinToString(" · ")
+    val corrected = if (row.corrected) stringResource(R.string.activity_corrected) else null
+    return listOfNotNull(corrected, what, timeLabel(row.time)).joinToString(" · ")
 }
 
 /** "Today", "Yesterday", or "Mon, 28 Dec" in the user's language. */
