@@ -165,6 +165,18 @@ internal object ValoMigrations {
         }
     }
 
+    /** Receipt scanning (#304): photos the user chose to keep, compressed, with the receipt's details. */
+    val MIGRATION_11_12 = object : Migration(11, 12) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `receipt_photos` (`raw_ref` TEXT NOT NULL, `saved_at` INTEGER NOT NULL, " +
+                    "`merchant` TEXT, `amount_minor` INTEGER NOT NULL, `currency` TEXT NOT NULL, " +
+                    "`day` TEXT NOT NULL, " +
+                    "`image` BLOB NOT NULL, PRIMARY KEY(`raw_ref`))",
+            )
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
@@ -176,5 +188,6 @@ internal object ValoMigrations {
         MIGRATION_8_9,
         MIGRATION_9_10,
         MIGRATION_10_11,
+        MIGRATION_11_12,
     )
 }
