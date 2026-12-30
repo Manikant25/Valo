@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A-01 Activity's list: day headings, row labels, categories. English only for now. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="activity_today">Today</string>
+    <string name="activity_yesterday">Yesterday</string>
+    <string name="activity_not_counted">Not counted as spending</string>
+    <string name="activity_no_rate">no rate yet</string>
+    <string name="activity_badge_refund">Refund</string>
+    <string name="activity_badge_emi">EMI</string>
+    <string name="activity_kind_purchase">Payment</string>
+    <string name="activity_kind_income">Money in</string>
+    <string name="activity_kind_transfer">Transfer between your accounts</string>
+    <string name="activity_kind_card_bill">Card bill payment</string>
+    <string name="activity_kind_topup">Wallet top-up</string>
+    <string name="activity_kind_atm">Cash withdrawal</string>
+    <string name="activity_kind_reversal">Reversal</string>
+    <string name="activity_kind_fee">Fee</string>
+    <string name="activity_kind_interest">Interest</string>
+    <string name="activity_kind_failed">Failed payment</string>
+    <string name="activity_category_bills_utilities">Bills and utilities</string>
+    <string name="activity_category_dining_out">Eating out</string>
+    <string name="activity_category_education">Education</string>
+    <string name="activity_category_emi_loans">EMIs and loans</string>
+    <string name="activity_category_entertainment">Entertainment</string>
+    <string name="activity_category_family_p2p">Family and friends</string>
+    <string name="activity_category_fees_interest">Fees and interest</string>
+    <string name="activity_category_food_delivery">Food delivery</string>
+    <string name="activity_category_fuel">Fuel</string>
+    <string name="activity_category_groceries">Groceries</string>
+    <string name="activity_category_health">Health</string>
+    <string name="activity_category_rent">Rent</string>
+    <string name="activity_category_shopping">Shopping</string>
+    <string name="activity_category_subscriptions">Subscriptions</string>
+    <string name="activity_category_transport">Transport</string>
+    <string name="activity_category_travel">Travel</string>
+    <string name="activity_category_other">Other</string>
+</resources>

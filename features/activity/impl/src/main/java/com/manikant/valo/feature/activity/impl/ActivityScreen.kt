@@ -1,6 +1,8 @@
 package com.manikant.valo.feature.activity.impl
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,31 +24,48 @@ import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.ui.adaptive.ValoListDetail
+import kotlinx.datetime.LocalDate
 
 /**
- * A-01 Activity (APP_SPEC §8.2), as a shell: what will be here, and no made-up data. The app shell
- * supplies the title and the navigation around it. Valo rests on its disc and the words, then
- * the quick-add button, rise in (#211).
+ * A-01 Activity (APP_SPEC §8.2): every transaction in the ledger, grouped by day, newest first,
+ * with A-04's quick-add button below. Until there is a transaction, Valo rests on its disc with
+ * what will appear here. The app shell supplies the title and the navigation around it.
  */
 @Composable
-internal fun ActivityScreen(modifier: Modifier = Modifier, onQuickAdd: () -> Unit = {}) {
-    // Nothing to list yet, so nothing opens a detail: on a wide screen the detail pane says what
-    // will appear there.
+internal fun ActivityScreen(
+    state: ActivityUiState,
+    today: LocalDate,
+    modifier: Modifier = Modifier,
+    onQuickAdd: () -> Unit = {},
+) {
+    // Rows don't open a detail yet (A-02): on a wide screen the detail pane says what will appear there.
     ValoListDetail(
         // Tags as resource ids: the scroll Macrobenchmark finds the screen with UI Automator.
         modifier = modifier.semantics { testTagsAsResourceId = true }.testTag(ACTIVITY_TEST_TAG),
         list = {
-            // Under the glass bars (#211), with A-04's button below the empty state.
+            // Under the glass bars (#211), with A-04's button below the list.
             Column(Modifier.fillMaxSize().padding(LocalBarsPadding.current)) {
-                EmptyState(
-                    title = stringResource(R.string.activity_empty_title),
-                    body = stringResource(R.string.activity_empty_body),
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState()),
-                    art = EmptyStateArt.ValoOnDisc,
-                )
+                when {
+                    !state.isEmpty -> ActivityList(
+                        days = state.days,
+                        today = today,
+                        contentPadding = PaddingValues(bottom = ValoTheme.spacing.sm),
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    )
+
+                    // The stored ledger is still being read: no "No transactions yet" flash.
+                    !state.restored -> Spacer(Modifier.weight(1f))
+
+                    else -> EmptyState(
+                        title = stringResource(R.string.activity_empty_title),
+                        body = stringResource(R.string.activity_empty_body),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        art = EmptyStateArt.ValoOnDisc,
+                    )
+                }
                 // A-04: a cash expense, typed or said, checked, then saved to the ledger.
                 ValoButton(
                     onClick = onQuickAdd,
@@ -78,5 +97,11 @@ const val ACTIVITY_QUICK_ADD_TEST_TAG = "activity_quick_add"
 @ValoPreviews
 @Composable
 private fun ActivityScreenPreview() {
-    ValoPreviewTheme { ActivityScreen() }
+    ValoPreviewTheme { ActivityScreen(ActivityUiState(restored = true), today = ActivityPreviewData.today) }
+}
+
+@ValoPreviews
+@Composable
+private fun ActivityScreenListPreview() {
+    ValoPreviewTheme { ActivityScreen(ActivityPreviewData.state, today = ActivityPreviewData.today) }
 }
