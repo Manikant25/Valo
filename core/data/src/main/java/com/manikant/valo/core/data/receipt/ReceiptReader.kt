@@ -6,10 +6,12 @@ import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.money.HomeCurrencySource
 import com.manikant.valo.core.data.quickadd.QuickAddDraft
 import com.manikant.valo.core.data.quickadd.QuickAddSaver
+import com.manikant.valo.core.database.ReceiptPhotoStore
 import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.ParsedBy
+import com.manikant.valo.core.model.ReceiptPhoto
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.core.model.rawMessage
@@ -49,13 +51,17 @@ fun interface ReceiptReader {
     suspend fun read(image: Uri): ReceiptScan
 }
 
-/** What the user confirmed on the draft screen. [note] is what it was for, when they wrote one. */
+/**
+ * What the user confirmed on the draft screen. [note] is what it was for, when they wrote one.
+ * [keepPhoto] is the receipt's photo when the user chose to keep it (asked on every Save), else null.
+ */
 data class ConfirmedReceipt(
     val merchant: String?,
     val amount: Money,
     val date: LocalDate,
     val paidWith: InstrumentType,
     val note: String?,
+    val keepPhoto: Uri? = null,
 )
 
 /** Saves a confirmed receipt to the ledger. */
@@ -98,9 +104,17 @@ internal class DefaultReceiptReader(
  * [ReceiptSaver] through quick add's path ([QuickAddSaver]): a receipt is something the user
  * added by hand. The message says how it was paid in words the ledger reads ("by debit card"),
  * so it lands on the right kind of instrument; cash is what quick add assumes otherwise.
+ *
+ * A photo the user chose to keep is compressed and stored under the receipt's message id, which
+ * is also the payment's source. The payment is saved first: a photo that can't be read never
+ * loses the receipt.
  */
-internal class QuickAddReceiptSaver(private val quickAdd: QuickAddSaver, private val clock: Clock = Clock.System) :
-    ReceiptSaver {
+internal class QuickAddReceiptSaver(
+    private val quickAdd: QuickAddSaver,
+    private val photos: ReceiptPhotoStore,
+    private val compressor: ReceiptPhotoCompressor,
+    private val clock: Clock = Clock.System,
+) : ReceiptSaver {
 
     override suspend fun save(receipt: ConfirmedReceipt) {
         val message = rawMessage(SourceType.QUICK_ADD, SENDER, receiptSentence(receipt), clock.now())
@@ -118,6 +132,18 @@ internal class QuickAddReceiptSaver(private val quickAdd: QuickAddSaver, private
             confidence = CONFIRMED,
         )
         quickAdd.save(QuickAddDraft(message, transaction, receipt.merchant, receipt.note, receipt.paidWith))
+        val image = receipt.keepPhoto?.let { compressor.compress(it) } ?: return
+        photos.save(
+            ReceiptPhoto(
+                id = message.id,
+                savedAt = message.receivedAt,
+                merchant = receipt.merchant,
+                amount = receipt.amount,
+                date = receipt.date,
+                bytes = image.size,
+            ),
+            image,
+        )
     }
 
     private companion object {

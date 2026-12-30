@@ -81,6 +81,20 @@ internal fun ValoDatabase.fillSynthetic(transactions: Int = 50) {
             "INSERT INTO user_notes (id, text, embedding, created_at) VALUES (?, ?, ?, ?)",
             arrayOf("n1", "Rent is due on the 5th", byteArrayOf(0, 1, 2, -1), 1_700_000_000_000L),
         )
+        // A kept receipt photo (#304): its image travels as a blob.
+        sql.execSQL(
+            "INSERT INTO receipt_photos (raw_ref, saved_at, merchant, amount_minor, currency, day, image) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            arrayOf(
+                "raw-receipt-1",
+                1_766_000_000_000L,
+                "Kestrel Mart",
+                23_625L,
+                "INR",
+                "2026-12-28",
+                byteArrayOf(82, 73, 70, 70, 9),
+            ),
+        )
         sql.execSQL("INSERT INTO user_profile (id, body) VALUES (1, ?)", arrayOf("""{"payday":25}"""))
         sql.execSQL("INSERT INTO chat_conversations (id, title, created_at, updated_at) VALUES (1, 'Spend', 1, 2)")
         sql.execSQL("INSERT INTO chat_messages (id, body, conversation_id, text) VALUES (1, '{}', 1, 'How much?')")
