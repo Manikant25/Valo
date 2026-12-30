@@ -6,6 +6,7 @@ import com.manikant.valo.core.data.fx.DailyRates
 import com.manikant.valo.core.data.portability.BackupRepository
 import com.manikant.valo.core.data.portability.DeleteEverything
 import com.manikant.valo.core.data.portability.SpreadsheetExportRepository
+import com.manikant.valo.core.data.receipt.ReceiptPhotos
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.datastore.feedback.FeedbackExporter
 import com.manikant.valo.core.datastore.feedback.NumberReportStore
@@ -39,6 +40,9 @@ class SettingsModuleTest {
                 AppPreferencesRepository::class,
                 DailyRates::class,
                 Flow::class,
+                // Receipt photos (#304): the kept photos, and one photo's id from its route.
+                ReceiptPhotos::class,
+                String::class,
                 // getAll(): a restore may have no listener at all.
                 BackupRestoredListener::class,
             ),
