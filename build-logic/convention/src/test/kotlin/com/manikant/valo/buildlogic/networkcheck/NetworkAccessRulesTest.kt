@@ -38,6 +38,25 @@ class NetworkAccessRulesTest {
     }
 
     @Test
+    fun aUsageStatisticsUploaderIsCaught() {
+        val problems = NetworkAccessRules.checkManifest(
+            manifest(
+                application = """
+                    <application android:networkSecurityConfig="@xml/network_security_config">
+                        <service android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery">
+                            <meta-data
+                                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+                                android:value="cct" />
+                        </service>
+                    </application>
+                """,
+            ),
+        )
+        assertEquals(1, problems.size)
+        assertTrue("CctBackendFactory" in problems.single())
+    }
+
+    @Test
     fun cleartextAndAMissingSecurityConfigAreCaught() {
         val problems = NetworkAccessRules.checkManifest(
             manifest(application = """<application android:usesCleartextTraffic="true" />"""),

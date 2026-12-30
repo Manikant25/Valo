@@ -54,7 +54,19 @@ object NetworkAccessRules {
         "android.googlesource.com",
         "www.tensorflow.org",
         "json-schema.org",
+        // ML Kit's OCR library (receipt scanning, #304): "See http://b/24559754." in an error
+        // message, a Google bug reference, not a host.
+        "b",
     )
+
+    /**
+     * Usage-statistics uploaders that must never be registered (#304): Google's data-transport "CCT"
+     * backend, which ML Kit brings in to send its usage stats to Google. `:core:data`'s manifest
+     * unregisters it (its classes stay, as ML Kit refers to them); this fails the build if a library
+     * update registers it again. Its upload URL is scrambled in the code, so the URL check can't see
+     * it: the manifest registration is what turns it on.
+     */
+    val FORBIDDEN_COMPONENTS = listOf("com.google.android.datatransport.cct")
 
     /** APP_SPEC §5 "Never requested", plus the advertising ID. */
     val FORBIDDEN_PERMISSIONS = setOf(
@@ -101,6 +113,11 @@ object NetworkAccessRules {
         permissions.map { it.getAttributeNS(ANDROID_NS, "name") }
             .filter { it in FORBIDDEN_PERMISSIONS }
             .forEach { add("$it: APP_SPEC §5 says it is never requested") }
+        application.descendants()
+            .flatMap { listOf(it.getAttributeNS(ANDROID_NS, "name"), it.getAttributeNS(ANDROID_NS, "value")) }
+            .filter { value -> FORBIDDEN_COMPONENTS.any { it in value } }
+            .distinct()
+            .forEach { add("$it: a usage-statistics uploader (FORBIDDEN_COMPONENTS)") }
     }
 
     /** Every URL literal's scheme and host in [dexFiles] (name to bytes), by dex file. */
@@ -142,6 +159,11 @@ object NetworkAccessRules {
             isExpandEntityReferences = false
         }
         return factory.newDocumentBuilder().parse(xml.byteInputStream()).documentElement
+    }
+
+    private fun Element.descendants(): List<Element> {
+        val nodes = getElementsByTagName("*")
+        return (0 until nodes.length).mapNotNull { nodes.item(it) as? Element }
     }
 
     private fun Element.children(name: String): List<Element> {
