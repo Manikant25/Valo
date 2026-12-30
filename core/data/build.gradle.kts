@@ -15,6 +15,10 @@ android {
 // interfaces and the domain types; the database and capture modules stay implementation details.
 dependencies {
     api(projects.core.model)
+    // Receipt scanning (#304): ML Kit's bundled OCR reads the photo on the phone. Its usage-stats
+    // uploader (data-transport's CCT backend) is unregistered in this module's manifest, so nothing
+    // is sent to Google; checkNetworkAccess fails if the registration comes back.
+    implementation(libs.mlkit.text.recognition)
     api(projects.domain.ingest)
     api(projects.domain.engines)
     // The on-device model through :ai:llm's interfaces; :app binds the runtime (ExtractionModel).

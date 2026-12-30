@@ -28,3 +28,11 @@ data object ExportRoute
 /** T-10 Delete everything: type to confirm, confirm again, then Valo's data is erased and it closes. */
 @Serializable
 data object DeleteEverythingRoute
+
+/** Receipt photos (#304): the photos kept with scanned receipts, newest first, to view or delete. */
+@Serializable
+data object ReceiptPhotosRoute
+
+/** One kept receipt photo, full size, by the id it was kept under. */
+@Serializable
+data class ReceiptPhotoRoute(val id: String)
