@@ -29,6 +29,7 @@ import com.manikant.valo.core.data.plan.PlanState
 import com.manikant.valo.core.data.quickadd.VoiceEvent
 import com.manikant.valo.core.data.quickadd.VoiceInput
 import com.manikant.valo.core.data.quickadd.VoiceSession
+import com.manikant.valo.core.data.receipt.ReceiptPhotos
 import com.manikant.valo.core.data.speech.ReadAloudSetting
 import com.manikant.valo.core.data.speech.SpeechEvent
 import com.manikant.valo.core.data.speech.SpeechOutput
@@ -37,6 +38,7 @@ import com.manikant.valo.core.datastore.feedback.feedbackModule
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.model.Budget
 import com.manikant.valo.core.model.Goal
+import com.manikant.valo.core.model.ReceiptPhoto
 import com.manikant.valo.core.model.WishStatus
 import com.manikant.valo.feature.accounts.impl.ACCOUNTS_TEST_TAG
 import com.manikant.valo.feature.accounts.impl.accountsModule
@@ -120,6 +122,16 @@ class AppShellScreensTest {
                         }
                     }
                     single { ChatHistory.inMemory() }
+                    // Activity's receipt photo on a payment: none kept.
+                    single<ReceiptPhotos> {
+                        object : ReceiptPhotos {
+                            override val photos = flowOf(emptyList<ReceiptPhoto>())
+
+                            override suspend fun image(id: String): ByteArray? = null
+
+                            override suspend fun delete(id: String) = Unit
+                        }
+                    }
                     // The chat's mic (#304): a phone without on-device speech.
                     single<VoiceInput> {
                         object : VoiceInput {

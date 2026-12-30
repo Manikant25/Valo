@@ -35,4 +35,6 @@
     <string name="receipt_scan_another">Scan another</string>
     <string name="receipt_ok">OK</string>
     <string name="receipt_cancel">Cancel</string>
+    <string name="activity_receipt_photo">Receipt photo</string>
+    <string name="activity_receipt_photo_open">Open the receipt photo full size</string>
 </resources>

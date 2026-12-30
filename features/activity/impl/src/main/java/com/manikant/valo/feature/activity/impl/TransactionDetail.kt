@@ -24,6 +24,8 @@ internal data class TransactionDetail(
     val seenIn: List<SeenIn>,
     val links: List<LinkedItem>,
     val fx: FxDetail?,
+    /** The kept photo of the receipt this payment was saved from; `null` when there is none. */
+    val receiptPhotoId: String? = null,
 )
 
 /** One source that described the transaction. */

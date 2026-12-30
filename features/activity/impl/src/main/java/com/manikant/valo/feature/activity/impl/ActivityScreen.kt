@@ -34,6 +34,19 @@ import com.manikant.valo.core.ui.adaptive.LocalOpenDetail
 import com.manikant.valo.core.ui.adaptive.ValoListDetail
 import kotlinx.datetime.LocalDate
 
+/** A-04: a cash expense, typed or said (or scanned), checked, then saved to the ledger. */
+@Composable
+private fun QuickAddButton(onQuickAdd: () -> Unit) {
+    ValoButton(
+        onClick = onQuickAdd,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(ValoTheme.spacing.gutter)
+            .riseIn(index = 3)
+            .testTag(ACTIVITY_QUICK_ADD_TEST_TAG),
+    ) { Text(stringResource(R.string.activity_quick_add)) }
+}
+
 /**
  * A-01 Activity (APP_SPEC §8.2): every transaction in the ledger, grouped by day, newest first,
  * under a search field and filter chips, with A-04's quick-add button below. Until there is a
@@ -55,6 +68,8 @@ internal fun ActivityScreen(
     detailOf: (String) -> TransactionDetail? = { null },
     onSetRate: (ActivityRow, String?) -> Unit = { _, _ -> },
     onQuickAdd: () -> Unit = {},
+    receiptImage: suspend (String) -> ByteArray? = { null },
+    onOpenReceiptPhoto: (String) -> Unit = {},
 ) {
     var tagging by rememberSaveable { mutableStateOf<String?>(null) }
     var wrong by rememberSaveable { mutableStateOf<String?>(null) }
@@ -80,15 +95,7 @@ internal fun ActivityScreen(
                         tagging = it.id
                     },
                 )
-                // A-04: a cash expense, typed or said, checked, then saved to the ledger.
-                ValoButton(
-                    onClick = onQuickAdd,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(ValoTheme.spacing.gutter)
-                        .riseIn(index = 3)
-                        .testTag(ACTIVITY_QUICK_ADD_TEST_TAG),
-                ) { Text(stringResource(R.string.activity_quick_add)) }
+                QuickAddButton(onQuickAdd)
             }
         },
         detail = { key ->
@@ -101,6 +108,8 @@ internal fun ActivityScreen(
                         onTag = { tagging = id },
                         onLooksWrong = { wrong = id },
                         onOpen = LocalOpenDetail.current,
+                        receiptImage = receiptImage,
+                        onOpenReceiptPhoto = onOpenReceiptPhoto,
                         onSetRate = { text -> detailOf(id)?.row?.let { onSetRate(it, text) } },
                     )
                 },

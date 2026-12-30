@@ -31,6 +31,8 @@ internal data class ActivityUiState(
     val filter: ActivityFilter = ActivityFilter(),
     val facets: ActivityFacets = ActivityFacets(),
     val summary: ActivitySummary? = null,
+    /** Ids of the kept receipt photos (a receipt's raw reference). */
+    val receiptPhotoIds: Set<String> = emptySet(),
 ) {
     /** The ledger has no transaction at all. */
     val isEmpty: Boolean get() = total == 0
@@ -218,6 +220,10 @@ internal class DetailActions(
     val onTag: () -> Unit = {},
     val onLooksWrong: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
+    /** The kept receipt photo's bytes, for the thumbnail. */
+    val receiptImage: suspend (String) -> ByteArray? = { null },
+    /** Opens the kept receipt photo full size. */
+    val onOpenReceiptPhoto: (String) -> Unit = {},
     /** Sets the rate for the amount's currency on its day ("90.5"); `null` forgets the user's rate. */
     val onSetRate: (String?) -> Unit = {},
 )

@@ -8,6 +8,7 @@ import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.data.pipeline.LedgerView
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineState
+import com.manikant.valo.core.data.receipt.ReceiptPhotos
 import com.manikant.valo.core.datastore.feedback.NumberReportStore
 import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.core.model.TransactionEdit
@@ -45,6 +46,7 @@ import kotlin.time.Clock
 internal class ActivityViewModel(
     private val pipeline: PipelineRepository,
     private val reports: NumberReportStore,
+    private val receiptPhotos: ReceiptPhotos,
     private val today: (TimeZone) -> LocalDate = { Clock.System.todayIn(it) },
     worker: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
@@ -73,7 +75,18 @@ internal class ActivityViewModel(
 
     private val searched = queryText.debounce { if (it.isEmpty()) 0L else SEARCH_DEBOUNCE_MILLIS }
 
-    val state: StateFlow<ActivityUiState> = combine(ledgerRows, filter, searched) { ledger, filter, query ->
+    /** Ids of the receipt photos Valo kept, so a payment from a scanned receipt can show its photo. */
+    private val photoIds = receiptPhotos.photos.map { photos -> photos.mapTo(HashSet()) { it.id } as Set<String> }
+
+    /** The kept photo of a receipt's bytes, for a thumbnail or `null` when it is gone. */
+    suspend fun receiptImage(id: String): ByteArray? = receiptPhotos.image(id)
+
+    val state: StateFlow<ActivityUiState> = combine(ledgerRows, filter, searched, photoIds) {
+            ledger,
+            filter,
+            query,
+            photos,
+        ->
         val applied = filter.copy(query = query)
         // Excluded transactions are listed only when the type filter asks for them, to restore one.
         val pool = if (ActivityFlow.EXCLUDED in applied.flows) ledger.withExcluded() else ledger.rows
@@ -85,6 +98,7 @@ internal class ActivityViewModel(
             filter = applied,
             facets = ledger.facets,
             summary = summaryOf(kept, ledger.home).takeIf { !applied.isDefault },
+            receiptPhotoIds = photos,
         )
     }
         .flowOn(worker)
@@ -195,7 +209,14 @@ internal class ActivityViewModel(
     }
 
     /** A-02's content for transaction [id] as the pipeline shows it now; `null` when it is gone. */
-    fun detail(id: String): TransactionDetail? = pipeline.state.value.detailOf(id)
+    fun detail(id: String): TransactionDetail? =
+        pipeline.state.value.detailOf(id)?.copy(receiptPhotoId = receiptPhotoOf(id))
+
+    /** The kept photo of the receipt [id] was saved from: its source's raw reference, when a photo exists. */
+    private fun receiptPhotoOf(id: String): String? {
+        val kept = state.value.receiptPhotoIds
+        return pipeline.state.value.ledger.sourcesOf(id).firstOrNull { it.rawRef in kept }?.rawRef
+    }
 
     /**
      * Sets the rate for [row]'s currency on its day, as 1 of it = [text] of the home currency
