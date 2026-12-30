@@ -6,6 +6,8 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
+import android.speech.RecognitionSupport
+import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.annotation.MainThread
@@ -17,6 +19,11 @@ import androidx.annotation.RequiresApi
  * set as well. Older Android versions, and phones whose system has no on-device recognition
  * service, report [VoiceFailure.NO_RECOGNIZER]: the default recognizer there may send audio to a
  * server, so Valo never uses it.
+ *
+ * On Android 13+ the recognizer is asked first which languages it has on the phone
+ * ([chooseVoiceLanguage]): a phone in British English whose recognizer has only US English listens
+ * in US English instead of failing. With no model of the language yet, the phone is asked to
+ * download one ([VoiceFailure.MODEL_DOWNLOADING]); the audio still never leaves the phone.
  *
  * Nothing is logged: not the words, not the audio level.
  */
@@ -39,8 +46,45 @@ internal class OnDeviceVoiceInput(private val context: Context) : VoiceInput {
         val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
         val session = RecognizerSession(recognizer, onEvent)
         recognizer.setRecognitionListener(session)
-        recognizer.startListening(recognizeIntent(languageTag))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            checkThenListen(recognizer, session, languageTag)
+        } else {
+            recognizer.startListening(recognizeIntent(languageTag))
+        }
         return session
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun checkThenListen(recognizer: SpeechRecognizer, session: RecognizerSession, languageTag: String) {
+        val callback = object : RecognitionSupportCallback {
+            override fun onSupportResult(support: RecognitionSupport) {
+                if (session.isEnded) return
+                val choice = chooseVoiceLanguage(
+                    wanted = languageTag,
+                    installed = support.installedOnDeviceLanguages,
+                    pending = support.pendingOnDeviceLanguages,
+                    supported = support.supportedOnDeviceLanguages,
+                )
+                when (choice) {
+                    is VoiceLanguageChoice.Listen -> recognizer.startListening(recognizeIntent(choice.tag))
+
+                    is VoiceLanguageChoice.Download -> {
+                        recognizer.triggerModelDownload(recognizeIntent(choice.tag))
+                        session.fail(VoiceFailure.MODEL_DOWNLOADING)
+                    }
+
+                    VoiceLanguageChoice.Downloading -> session.fail(VoiceFailure.MODEL_DOWNLOADING)
+
+                    VoiceLanguageChoice.Unavailable -> session.fail(VoiceFailure.LANGUAGE_UNAVAILABLE)
+                }
+            }
+
+            // The recognizer can't say what it has: try the language as asked.
+            override fun onError(error: Int) {
+                if (!session.isEnded) recognizer.startListening(recognizeIntent(languageTag))
+            }
+        }
+        recognizer.checkRecognitionSupport(recognizeIntent(languageTag), context.mainExecutor, callback)
     }
 
     private fun recognizeIntent(languageTag: String): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -58,6 +102,11 @@ private class RecognizerSession(private val recognizer: SpeechRecognizer, privat
     RecognitionListener {
 
     private var ended = false
+
+    val isEnded: Boolean get() = ended
+
+    /** Ends the session without listening, for a language the phone can't hear yet. */
+    fun fail(failure: VoiceFailure) = end(VoiceEvent.Failed(failure))
 
     override fun stop() {
         if (!ended) recognizer.stopListening()

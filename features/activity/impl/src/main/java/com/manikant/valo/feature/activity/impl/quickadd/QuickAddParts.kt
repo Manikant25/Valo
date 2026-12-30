@@ -134,6 +134,13 @@ internal fun VoiceProblemBanner(problem: VoiceFailure, actions: QuickAddActions)
             tone = StatusTone.Info,
         )
 
+        VoiceFailure.MODEL_DOWNLOADING -> Banner(
+            message = stringResource(R.string.quick_add_model_downloading),
+            tone = StatusTone.Info,
+            actionLabel = tryAgain,
+            onAction = actions.onMicTap,
+        )
+
         VoiceFailure.NO_MATCH -> Banner(
             message = stringResource(R.string.quick_add_not_heard),
             tone = StatusTone.Info,

@@ -132,6 +132,18 @@ class DataStoreAppPreferencesRepositoryTest {
     }
 
     @Test
+    fun readingAnswersAloudStaysOffUntilTurnedOn() = runTest {
+        val repo = repository()
+        assertEquals(false, repo.readAnswersAloud.first())
+
+        repo.setReadAnswersAloud(true)
+        assertEquals(true, repo.readAnswersAloud.first())
+
+        repo.setReadAnswersAloud(false)
+        assertEquals(false, repo.preferences.first().readAnswersAloud)
+    }
+
+    @Test
     fun completingOnboardingMovesToTheLastStep() = runTest {
         val repo = repository()
         repo.setOnboardingStep(OnboardingStep.AboutYou)

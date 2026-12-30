@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.manikant.valo.core.data.quickadd.VoiceFailure
+import com.manikant.valo.core.data.speech.SpeechFailure
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.StatusTone
 import com.manikant.valo.core.designsystem.component.ValoButton
@@ -149,6 +150,15 @@ private fun ChatVoiceProblemBanner(problem: VoiceFailure, actions: ChatVoiceActi
             onDismiss = dismiss,
         )
 
+        VoiceFailure.MODEL_DOWNLOADING -> Banner(
+            message = stringResource(R.string.chat_voice_model_downloading),
+            tone = StatusTone.Info,
+            modifier = tagged,
+            actionLabel = tryAgain,
+            onAction = actions.onMicTap,
+            onDismiss = dismiss,
+        )
+
         VoiceFailure.NO_MATCH -> Banner(
             message = stringResource(R.string.chat_voice_not_heard),
             tone = StatusTone.Info,
@@ -178,14 +188,51 @@ private fun ChatVoiceProblemBanner(problem: VoiceFailure, actions: ChatVoiceActi
     }
 }
 
+/** Why an answer couldn't be read aloud (#304); the answer is still on screen. */
+@Composable
+internal fun ReadAloudProblemBanner(problem: SpeechFailure, actions: ReadAloudActions) {
+    val modifier = Modifier
+        .padding(horizontal = ValoTheme.spacing.gutter)
+        .padding(bottom = ValoTheme.spacing.sm)
+        .testTag(CHAT_READ_ALOUD_PROBLEM_TEST_TAG)
+    when (problem) {
+        SpeechFailure.NO_OFFLINE_VOICE -> Banner(
+            message = stringResource(R.string.chat_read_aloud_no_voice),
+            tone = StatusTone.Info,
+            modifier = modifier,
+            actionLabel = stringResource(R.string.chat_read_aloud_voice_settings),
+            onAction = actions.onOpenVoiceSettings,
+            onDismiss = actions.onDismissProblem,
+        )
+
+        SpeechFailure.ENGINE_ERROR -> Banner(
+            message = stringResource(R.string.chat_read_aloud_failed),
+            tone = StatusTone.Caution,
+            modifier = modifier,
+            onDismiss = actions.onDismissProblem,
+        )
+    }
+}
+
 internal fun micAllowed(context: Context): Boolean =
     context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
 internal fun appSettings(context: Context): Intent =
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
 
+/** The phone's text-to-speech settings, where an offline voice can be added; the general settings if it has none. */
+internal fun openVoiceSettings(context: Context) {
+    val tts = Intent(TTS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val opened = runCatching { context.startActivity(tts) }.isSuccess
+    if (!opened) runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+}
+
+/** Not in the SDK's constants, but every Android settings app handles it. */
+private const val TTS_SETTINGS = "com.android.settings.TTS_SETTINGS"
+
 /** The chat's mic button, its hint, rationale and problem banner, for UI tests. */
 const val CHAT_MIC_TEST_TAG = "chat_mic"
 const val CHAT_VOICE_HINT_TEST_TAG = "chat_voice_hint"
 const val CHAT_MIC_RATIONALE_TEST_TAG = "chat_mic_rationale"
 const val CHAT_VOICE_PROBLEM_TEST_TAG = "chat_voice_problem"
+const val CHAT_READ_ALOUD_PROBLEM_TEST_TAG = "chat_read_aloud_problem"
