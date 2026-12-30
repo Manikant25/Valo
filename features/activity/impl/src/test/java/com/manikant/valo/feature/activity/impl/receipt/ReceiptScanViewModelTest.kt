@@ -241,6 +241,16 @@ class ReceiptScanViewModelTest {
     }
 
     @Test
+    fun `a photo that isn't a receipt says so, offers filling in by hand, and deletes a camera photo`() {
+        scan = ReceiptScan.NotAReceipt
+        viewModel.onPhoto(photo, taken = true)
+        assertEquals(ReceiptStep.CHOOSE, state.step)
+        assertEquals(ReceiptProblem.NOT_A_RECEIPT, state.problem)
+        assertNull(state.form)
+        assertEquals(listOf(photo), discarded)
+    }
+
+    @Test
     fun `a phone that can't read receipts and an unreadable photo each say so`() {
         scan = ReceiptScan.Unavailable
         viewModel.onPhoto(photo, taken = false)
