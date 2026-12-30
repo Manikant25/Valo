@@ -179,4 +179,44 @@ class TransactionEditsRepositoryTest {
         again.editTransaction(TransactionEdit(txn.id))
         assertEquals(txn.amount, again.state.value.ledger.transaction(txn.id)!!.amount)
     }
+
+    @Test
+    fun `a rate the user sets converts that day's amounts, stays after a restart, and can be forgotten`() = runTest {
+        val repository = repository()
+        runCurrent()
+        val at = Instant.parse("2026-03-10T09:00:00Z")
+        val message = rawMessage(SourceType.QUICK_ADD, "user", "Paid 12 euros for lunch", at)
+        repository.addQuickAdd(
+            message,
+            ExtractedTransaction(
+                rawMessageId = message.id,
+                kind = TxnKind.PURCHASE,
+                amount = Money.ofMajor(12, Currency.EUR),
+                direction = Direction.DEBIT,
+                accountLast4 = null,
+                merchant = "Cafe",
+                refNo = null,
+                balance = null,
+                date = LocalDate(2026, 3, 10),
+                parsedBy = ParsedBy.USER,
+                confidence = 1f,
+            ),
+        )
+        runCurrent()
+        val day = LocalDate(2026, 3, 10)
+        val euros = Money.ofMajor(12, Currency.EUR)
+        assertNull("no rate yet", repository.state.value.ledger.snapshot.toHome(euros, day))
+
+        val ninety = com.manikant.valo.core.model.fx.FxRate.parse(Currency.EUR, Currency.INR, day, "90")
+        repository.setRate(Currency.EUR, Currency.INR, day, ninety)
+        assertEquals(Money.ofMajor(1_080, Currency.INR), repository.state.value.ledger.snapshot.toHome(euros, day))
+
+        val restarted = repository()
+        runCurrent()
+        assertEquals(Money.ofMajor(1_080, Currency.INR), restarted.state.value.ledger.snapshot.toHome(euros, day))
+
+        restarted.setRate(Currency.EUR, Currency.INR, day, null)
+        assertNull(restarted.state.value.ledger.snapshot.toHome(euros, day))
+        assertTrue(store.manual.isEmpty())
+    }
 }

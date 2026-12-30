@@ -155,4 +155,25 @@ class FxTest {
         assertNull(alone.rate(usd, inr, LocalDate(2026, 3, 11)))
         assertNull(alone.rate(eur, inr, billedDay))
     }
+
+    @Test
+    fun `a rate the user set wins over a reference rate that day, but not over the card's billed rate`() {
+        val day = LocalDate(2026, 3, 12)
+        val billed = listOf(FxRate.parse(usd, inr, LocalDate(2026, 3, 10), "84.2"))
+        val manual = listOf(FxRate.parse(usd, inr, day, "85"), FxRate.parse(usd, inr, LocalDate(2026, 3, 10), "99"))
+        val reference = FxRateTable(listOf(FxRate.parse(usd, inr, day, "83.9")))
+        val rates = LedgerRates(billed, reference, manual)
+
+        assertEquals("the user's rate that day", FxRate.parse(usd, inr, day, "85"), rates.rate(usd, inr, day))
+        assertEquals(
+            "the card's billed rate that day wins",
+            FxRate.parse(usd, inr, LocalDate(2026, 3, 10), "84.2"),
+            rates.rate(usd, inr, LocalDate(2026, 3, 10)),
+        )
+        assertEquals(
+            "only that day: the next day falls back",
+            FxRate.parse(usd, inr, day, "83.9"),
+            rates.rate(usd, inr, LocalDate(2026, 3, 13)),
+        )
+    }
 }

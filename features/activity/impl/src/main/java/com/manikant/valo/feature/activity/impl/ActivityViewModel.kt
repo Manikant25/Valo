@@ -11,6 +11,7 @@ import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.datastore.feedback.NumberReportStore
 import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.core.model.TransactionEdit
+import com.manikant.valo.core.model.fx.FxRate
 import com.manikant.valo.domain.ledger.merchant.Categories
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -195,6 +196,19 @@ internal class ActivityViewModel(
 
     /** A-02's content for transaction [id] as the pipeline shows it now; `null` when it is gone. */
     fun detail(id: String): TransactionDetail? = pipeline.state.value.detailOf(id)
+
+    /**
+     * Sets the rate for [row]'s currency on its day, as 1 of it = [text] of the home currency
+     * ("90.5"); `null` forgets the user's rate. Every amount in that currency that day without a
+     * card-billed rate converts with it.
+     */
+    fun setRate(row: ActivityRow, text: String?) {
+        val home = pipeline.state.value.ledger.homeCurrency
+        val from = row.amount.currency
+        if (from == home) return
+        val rate = text?.let { runCatching { FxRate.parse(from, home, row.date, it) }.getOrNull() ?: return }
+        viewModelScope.launch { pipeline.setRate(from, home, row.date, rate) }
+    }
 
     private fun editOf(id: String): TransactionEdit =
         pipeline.state.value.transactionEdits.firstOrNull { it.transactionId == id } ?: TransactionEdit(id)

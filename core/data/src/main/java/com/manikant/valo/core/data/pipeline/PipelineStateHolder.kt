@@ -4,6 +4,7 @@ import com.manikant.valo.core.data.fixture.PersonaFixtureReader
 import com.manikant.valo.core.data.money.HomeCurrencySource
 import com.manikant.valo.core.database.LedgerStore
 import com.manikant.valo.core.model.TransactionEdit
+import com.manikant.valo.core.model.fx.FxRate
 import com.manikant.valo.core.model.fx.FxRateSource
 import com.manikant.valo.domain.ledger.InstrumentChoices
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,6 +57,16 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
     @Volatile
     private var reference: FxRateSource = FxRateSource.NONE
 
+    /** Rates the user set ("Set a rate"): every ledger published converts with them. */
+    @Volatile
+    private var manual: List<FxRate> = emptyList()
+
+    /** The rates the user set, read from the database: the ledger on show converts with them at once. */
+    fun useManualRates(rates: List<FxRate>) {
+        manual = rates
+        mutableState.update { it.showing(raw) }
+    }
+
     /** A loaded persona's own rates (the traveller's), used in place of [reference] while it is loaded. */
     @Volatile
     private var personaRates: FxRateSource? = null
@@ -77,7 +88,13 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
 
     private fun LedgerView.referenced(): LedgerView {
         val rates = personaRates ?: reference
-        return if (referenceRates === rates) this else copy(referenceRates = rates)
+        return if (referenceRates === rates &&
+            manualRates == manual
+        ) {
+            this
+        } else {
+            copy(referenceRates = rates, manualRates = manual)
+        }
     }
 
     /**

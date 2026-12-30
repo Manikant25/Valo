@@ -87,13 +87,11 @@
     <string name="activity_flow_excluded">Excluded by you</string>
     <string name="activity_date_ok">OK</string>
     <string name="activity_date_cancel">Cancel</string>
-    <string name="activity_edit_title">Edit payment</string>
+    <string name="activity_row_open">open the payment</string>
     <string name="activity_edit_payee">Name</string>
     <string name="activity_edit_note">Note</string>
     <string name="activity_edit_amount">Amount (%1$s)</string>
     <string name="activity_edit_date">Date</string>
-    <string name="activity_edit_captured">The amount, date and account come from your bank, so they stay as it said.</string>
-    <string name="activity_edit_save">Save</string>
     <string name="activity_edit_exclude">Exclude from my money</string>
     <string name="activity_edit_exclude_confirm">Leave this payment out of every total? You can bring it back from Type → Excluded by you.</string>
     <string name="activity_edit_exclude_yes">Yes, exclude it</string>
@@ -136,7 +134,6 @@
     <string name="activity_detail_rate_reference">1 %1$s = %2$s %3$s on %4$s, a reference rate (approx.)</string>
     <string name="activity_detail_seen_in">Seen in</string>
     <string name="activity_detail_linked">Linked</string>
-    <string name="activity_detail_edit">Edit payment</string>
     <string name="activity_seen_sms">An SMS from your bank</string>
     <string name="activity_seen_sms_from">An SMS from %1$s</string>
     <string name="activity_seen_notification">An app notification</string>
@@ -151,4 +148,11 @@
     <string name="activity_link_reversed_by">Reversed by</string>
     <string name="activity_link_pays_bill">Pays the card bill of</string>
     <string name="activity_link_transfer_pair">Other side of the transfer</string>
+    <string name="activity_detail_rate_manual">1 %1$s = %2$s %3$s on %4$s, set by you</string>
+    <string name="activity_rate_set">Set a rate</string>
+    <string name="activity_rate_change">Change my rate</string>
+    <string name="activity_rate_label">1 %1$s on %2$s</string>
+    <string name="activity_rate_applies">Every %1$s amount on %2$s without a rate from your card uses it.</string>
+    <string name="activity_rate_save">Save rate</string>
+    <string name="activity_rate_remove">Remove my rate</string>
 </resources>
