@@ -119,9 +119,10 @@ class ActivityViewModelTest {
         vm.tag("new", name = "Groceries")
         vm.tag("old", categoryId = "gym")
         vm.tag("old", name = "  ")
+        vm.untag("old")
         advanceUntilIdle()
         assertEquals(
-            listOf("new" to "vegetable_seller", "new" to "groceries", "old" to "gym"),
+            listOf("new" to "vegetable_seller", "new" to "groceries", "old" to "gym", "old" to null),
             pipeline.tagged,
         )
     }

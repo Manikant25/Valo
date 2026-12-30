@@ -45,6 +45,7 @@ internal fun ActivityScreen(
     query: String = state.filter.query,
     filterActions: ActivityFilterActions = ActivityFilterActions(),
     onTag: (transactionId: String, categoryId: String?, name: String?) -> Unit = { _, _, _ -> },
+    onUntag: (transactionId: String) -> Unit = {},
     onQuickAdd: () -> Unit = {},
 ) {
     var tagging by rememberSaveable { mutableStateOf<String?>(null) }
@@ -86,6 +87,7 @@ internal fun ActivityScreen(
             userCategories = state.facets.userCategories,
             onTag = { categoryId, name -> onTag(row.id, categoryId, name) },
             onDismiss = { tagging = null },
+            onRemove = { onUntag(row.id) },
         )
     }
 }

@@ -86,6 +86,11 @@ internal class ActivityViewModel(
         viewModelScope.launch { pipeline.tagMerchant(transactionId, id) }
     }
 
+    /** Takes away the tag of [transactionId]'s payee: its payments get what Valo finds for them, or none. */
+    fun untag(transactionId: String) {
+        viewModelScope.launch { pipeline.tagMerchant(transactionId, null) }
+    }
+
     /** Clears the search and every filter. */
     fun clear() {
         queryText.value = ""

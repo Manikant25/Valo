@@ -55,8 +55,12 @@ internal object ActivityPreviewData {
             AmountKind.Debit, today, LocalTime(18, 40),
         ),
         Spec(
-            "t7", "Ravi Mehra", TxnKind.PURCHASE, null, MoneyChannel.Upi, 80,
+            "t7", "Ravi Mehra", TxnKind.PURCHASE, "vegetable_seller", MoneyChannel.Upi, 80,
             AmountKind.Debit, today, LocalTime(12, 20),
+        ),
+        Spec(
+            "t8", "Mohan Lal", TxnKind.PURCHASE, null, MoneyChannel.Upi, 40,
+            AmountKind.Debit, today, LocalTime(8, 10),
         ),
         Spec(
             "t2", "Cloudline Music", TxnKind.PURCHASE, "subscriptions", MoneyChannel.Card, 12,
