@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 12,
-    "identityHash": "d0164cadf0409fdbda1182a339c969a7",
+    "identityHash": "e62d8489701c92edbc70c98ffc7ab49d",
     "entities": [
       {
         "tableName": "instruments",
@@ -1093,7 +1093,7 @@
       },
       {
         "tableName": "transaction_edits",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`transaction_id` TEXT NOT NULL, `payee` TEXT, `note` TEXT, `kind` TEXT, `amount_minor` INTEGER, `currency` TEXT, `occurred_at` INTEGER, `hidden` TEXT NOT NULL, PRIMARY KEY(`transaction_id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`transaction_id` TEXT NOT NULL, `payee` TEXT, `note` TEXT, `kind` TEXT, `amount_minor` INTEGER, `currency` TEXT, `occurred_at` INTEGER, `hidden` TEXT NOT NULL, `correction` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`transaction_id`))",
         "fields": [
           {
             "fieldPath": "transactionId",
@@ -1136,6 +1136,13 @@
             "columnName": "hidden",
             "affinity": "TEXT",
             "notNull": true
+          },
+          {
+            "fieldPath": "correction",
+            "columnName": "correction",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
           }
         ],
         "primaryKey": {
@@ -1144,64 +1151,11 @@
             "transaction_id"
           ]
         }
-      },
-      {
-        "tableName": "receipt_photos",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`raw_ref` TEXT NOT NULL, `saved_at` INTEGER NOT NULL, `merchant` TEXT, `amount_minor` INTEGER NOT NULL, `currency` TEXT NOT NULL, `day` TEXT NOT NULL, `image` BLOB NOT NULL, PRIMARY KEY(`raw_ref`))",
-        "fields": [
-          {
-            "fieldPath": "rawRef",
-            "columnName": "raw_ref",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "savedAt",
-            "columnName": "saved_at",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "merchant",
-            "columnName": "merchant",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "amountMinor",
-            "columnName": "amount_minor",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "currency",
-            "columnName": "currency",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "day",
-            "columnName": "day",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "image",
-            "columnName": "image",
-            "affinity": "BLOB",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "raw_ref"
-          ]
-        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd0164cadf0409fdbda1182a339c969a7')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e62d8489701c92edbc70c98ffc7ab49d')"
     ]
   }
 }

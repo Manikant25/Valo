@@ -1,6 +1,7 @@
 package com.manikant.valo.feature.activity.impl
 
 import androidx.compose.runtime.Immutable
+import com.manikant.valo.core.common.feedback.NumberProblem
 import com.manikant.valo.core.common.money.AmountKind
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.pipeline.LedgerView
@@ -81,6 +82,8 @@ internal data class ActivityRow(
     val manual: Boolean = false,
     /** Excluded by the user: shown only when the type filter asks for excluded ones, to restore. */
     val excluded: Boolean = false,
+    /** Its amount or date is the user's correction of what Valo read ("This number looks wrong"). */
+    val corrected: Boolean = false,
 ) {
     /** No category worth the name yet: the row asks for a tag. */
     val wantsTag: Boolean get() = taggable && (categoryId == null || categoryId == Categories.OTHER)
@@ -177,4 +180,26 @@ internal class EditActions(
     val onSave: (RowChange) -> Unit = {},
     val onRemove: () -> Unit = {},
     val onRestore: () -> Unit = {},
+    /** Opens "This number looks wrong" for a captured transaction. */
+    val onLooksWrong: () -> Unit = {},
+    /** Takes back the user's correction: the bank's amount and date again. */
+    val onUndoCorrection: () -> Unit = {},
+)
+
+/** What the user said is wrong with a captured transaction, and the fix they gave. */
+@Immutable
+internal data class WrongNumber(
+    val problem: NumberProblem,
+    /** What the bank really charged, for [NumberProblem.WRONG_AMOUNT]. */
+    val amount: Money? = null,
+    /** The day it really happened, for [NumberProblem.WRONG_DATE]. */
+    val date: LocalDate? = null,
+    /** Who it really went to, for [NumberProblem.WRONG_MERCHANT]. */
+    val payee: String? = null,
+)
+
+/** What "This number looks wrong" asks of the screen's owner. */
+internal class WrongActions(
+    val bankMessage: (ActivityRow) -> String? = { null },
+    val onSave: (ActivityRow, WrongNumber) -> Unit = { _, _ -> },
 )

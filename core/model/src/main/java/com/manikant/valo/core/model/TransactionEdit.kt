@@ -8,7 +8,8 @@ import kotlin.time.Instant
  * ledger whenever it is shown. A transaction Valo captured (a message, a statement line) keeps the
  * bank's amount, date and account: the user can rename its payee, note it, change its kind or
  * exclude it. One the user added by hand (quick add) can also change its [amount] and
- * [occurredAt], and be deleted. `null` leaves a field as captured.
+ * [occurredAt], and be deleted. A captured one takes them only as a [correction]: the user said
+ * the number looks wrong and gave what the bank really said. `null` leaves a field as captured.
  */
 data class TransactionEdit(
     val transactionId: String,
@@ -23,6 +24,8 @@ data class TransactionEdit(
     /** A hand-added transaction's date and time. */
     val occurredAt: Instant? = null,
     val hidden: Hidden = Hidden.NONE,
+    /** [amount] and [occurredAt] correct what Valo read from the bank ("This number looks wrong"). */
+    val correction: Boolean = false,
 ) {
     init {
         require(amount == null || (!amount.isNegative && !amount.isZero)) { "amount must be positive" }

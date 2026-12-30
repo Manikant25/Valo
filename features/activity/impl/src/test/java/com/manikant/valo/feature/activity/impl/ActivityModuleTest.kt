@@ -8,6 +8,7 @@ import com.manikant.valo.core.data.quickadd.VoiceInput
 import com.manikant.valo.core.data.receipt.ReceiptReader
 import com.manikant.valo.core.data.receipt.ReceiptSaver
 import com.manikant.valo.core.data.time.TimeZoneSource
+import com.manikant.valo.core.datastore.feedback.NumberReportStore
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.test.verify.verify
@@ -25,6 +26,7 @@ class ActivityModuleTest {
         activityModule.verify(
             extraTypes = listOf(
                 PipelineRepository::class,
+                NumberReportStore::class,
                 QuickAddReader::class,
                 QuickAddSaver::class,
                 VoiceInput::class,

@@ -370,14 +370,42 @@ class MigrationTest {
         assertEquals(listOf("n1"), database.userNoteDao().getAll().map { it.id })
     }
 
-    /** Version 11 gains an empty receipt photos table; a photo is kept, read back and deleted, the notes kept. */
+    /** Version 11's edits read back after 12 adds `correction`, as not corrections; a correction is kept. */
     @Test
-    fun version11GainsReceiptPhotos() = runTest {
+    fun version11EditsGainCorrection() = runTest {
         helper.createDatabase(TEST_DB, 11).apply {
-            execSQL("INSERT INTO user_notes (id, text, embedding, created_at) VALUES ('n1', 'Rent is fixed', x'', 5)")
+            execSQL(
+                "INSERT INTO transaction_edits (transaction_id, payee, note, kind, amount_minor, currency, " +
+                    "occurred_at, hidden) VALUES ('t-1', 'Sam', NULL, NULL, NULL, NULL, NULL, 'EXCLUDED')",
+            )
             close()
         }
         helper.runMigrationsAndValidate(TEST_DB, 12, true, ValoMigrations.MIGRATION_11_12).close()
+
+        val database = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            ValoDatabase::class.java,
+            TEST_DB,
+        ).addMigrations(*ValoMigrations.ALL).build().also(opened::add)
+
+        val store = RoomLedgerStore({ database }, Dispatchers.IO)
+        assertEquals(
+            listOf(TransactionEdit("t-1", payee = "Sam", hidden = TransactionEdit.Hidden.EXCLUDED)),
+            store.transactionEdits(),
+        )
+        val corrected = TransactionEdit("t-2", amount = Money(45_000, Currency.INR), correction = true)
+        store.saveTransactionEdit(corrected)
+        assertEquals(corrected, store.transactionEdits().single { it.transactionId == "t-2" })
+    }
+
+    /** Version 12 gains an empty receipt photos table; a photo is kept, read back and deleted, the notes kept. */
+    @Test
+    fun version12GainsReceiptPhotos() = runTest {
+        helper.createDatabase(TEST_DB, 12).apply {
+            execSQL("INSERT INTO user_notes (id, text, embedding, created_at) VALUES ('n1', 'Rent is fixed', x'', 5)")
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB, 13, true, ValoMigrations.MIGRATION_12_13).close()
 
         val database = Room.databaseBuilder(
             ApplicationProvider.getApplicationContext(),

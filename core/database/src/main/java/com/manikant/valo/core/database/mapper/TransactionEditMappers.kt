@@ -16,6 +16,7 @@ fun TransactionEdit.toEntity() = TransactionEditEntity(
     currency = amount?.currency?.code,
     occurredAt = occurredAt?.toEpochMilliseconds(),
     hidden = hidden.name,
+    correction = correction,
 )
 
 /** A row whose kind, currency or hidden state this version doesn't know reads as unchanged there. */
@@ -28,4 +29,5 @@ fun TransactionEditEntity.toModel() = TransactionEdit(
         ?.takeIf { !it.isNegative && !it.isZero },
     occurredAt = occurredAt?.let(Instant::fromEpochMilliseconds),
     hidden = TransactionEdit.Hidden.entries.firstOrNull { it.name == hidden } ?: TransactionEdit.Hidden.NONE,
+    correction = correction,
 )

@@ -1,15 +1,19 @@
 package com.manikant.valo.feature.activity.impl
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,28 +48,34 @@ internal fun EditSheet(row: ActivityRow, today: LocalDate, actions: EditActions,
     var date by rememberSaveable(row.id, stateSaver = LocalDateSaver) { mutableStateOf(row.date) }
     val money = if (row.manual) amount.toMoney(row.amount) else row.amount
     ValoSheet(onDismissRequest = onDismiss, title = stringResource(R.string.activity_edit_title)) {
-        TextInput(payee, { payee = it }, R.string.activity_edit_payee, ACTIVITY_EDIT_PAYEE_TEST_TAG)
-        TextInput(note, { note = it }, R.string.activity_edit_note, ACTIVITY_EDIT_NOTE_TEST_TAG)
-        KindOptions(row, kind) { kind = it }
-        if (row.manual) {
-            Row(horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md)) {
-                OutlinedTextField(
-                    value = amount,
-                    onValueChange = { text -> amount = text.filter { it.isDigit() || it == '.' }.take(MAX_AMOUNT) },
-                    label = { Text(stringResource(R.string.activity_edit_amount, row.amount.currency.code)) },
-                    singleLine = true,
-                    isError = money == null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.weight(1f).testTag(ACTIVITY_EDIT_AMOUNT_TEST_TAG),
-                )
-                DateField(date, { date = it }, stringResource(R.string.activity_edit_date), today, Modifier.weight(1f))
+        // The fields scroll in the space left, so Save stays on screen on a short phone or over the keyboard.
+        Column(
+            Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
+        ) {
+            TextInput(payee, { payee = it }, R.string.activity_edit_payee, ACTIVITY_EDIT_PAYEE_TEST_TAG)
+            TextInput(note, { note = it }, R.string.activity_edit_note, ACTIVITY_EDIT_NOTE_TEST_TAG)
+            KindOptions(row, kind) { kind = it }
+            if (row.manual) {
+                Row(horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md)) {
+                    OutlinedTextField(
+                        value = amount,
+                        onValueChange = { text -> amount = text.filter { it.isDigit() || it == '.' }.take(MAX_AMOUNT) },
+                        label = { Text(stringResource(R.string.activity_edit_amount, row.amount.currency.code)) },
+                        singleLine = true,
+                        isError = money == null,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f).testTag(ACTIVITY_EDIT_AMOUNT_TEST_TAG),
+                    )
+                    DateField(date, {
+                        date = it
+                    }, stringResource(R.string.activity_edit_date), today, Modifier.weight(1f))
+                }
+            } else {
+                CapturedFigures(row, actions, onDismiss)
             }
-        } else {
-            Text(
-                stringResource(R.string.activity_edit_captured),
-                style = ValoTheme.typography.caption,
-                color = ValoTheme.colors.content.tertiary,
-            )
         }
         ValoButton(
             onClick = {
@@ -77,6 +87,30 @@ internal fun EditSheet(row: ActivityRow, today: LocalDate, actions: EditActions,
         ) { Text(stringResource(R.string.activity_edit_save)) }
         RemoveOrRestore(row, actions, onDismiss)
     }
+}
+
+/** A captured payment's figures are the bank's; one that looks wrong is fixed through its own sheet. */
+@Composable
+private fun CapturedFigures(row: ActivityRow, actions: EditActions, onDismiss: () -> Unit) {
+    Text(
+        stringResource(if (row.corrected) R.string.activity_corrected else R.string.activity_edit_captured),
+        style = ValoTheme.typography.caption,
+        color = ValoTheme.colors.content.tertiary,
+    )
+    if (row.corrected) {
+        TextButton(onClick = {
+            actions.onUndoCorrection()
+            onDismiss()
+        }) { Text(stringResource(R.string.activity_undo_correction)) }
+    }
+    TextButton(
+        // Hand over first: the screen opens the next sheet for the row this one shows, then closes it.
+        onClick = {
+            actions.onLooksWrong()
+            onDismiss()
+        },
+        modifier = Modifier.testTag(ACTIVITY_WRONG_OPEN_TEST_TAG),
+    ) { Text(stringResource(R.string.activity_wrong_open)) }
 }
 
 @Composable
@@ -177,3 +211,4 @@ const val ACTIVITY_EDIT_AMOUNT_TEST_TAG = "activity_edit_amount"
 const val ACTIVITY_EDIT_SAVE_TEST_TAG = "activity_edit_save"
 const val ACTIVITY_EDIT_REMOVE_TEST_TAG = "activity_edit_remove"
 const val ACTIVITY_EDIT_CONFIRM_TEST_TAG = "activity_edit_confirm"
+const val ACTIVITY_WRONG_OPEN_TEST_TAG = "activity_wrong_open"
