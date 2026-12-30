@@ -73,6 +73,8 @@ internal class FakePipeline(private val sources: FakeSources, initial: PipelineS
 
     override suspend fun forgetInstrumentChoice(instrumentId: String) = Unit
 
+    override suspend fun editTransaction(edit: com.manikant.valo.core.model.TransactionEdit) = Unit
+
     override suspend fun tagMerchant(transactionId: String, categoryId: String?) = Unit
 
     override suspend fun clearAll() = Unit

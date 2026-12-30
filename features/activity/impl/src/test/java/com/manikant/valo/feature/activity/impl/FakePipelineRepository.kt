@@ -15,6 +15,7 @@ import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
+import com.manikant.valo.core.model.TransactionEdit
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** A repository whose state the test sets, recording the tags the screen asked for. */
@@ -58,6 +59,13 @@ class FakePipelineRepository(initial: PipelineState = PipelineState()) : Pipelin
 
     override suspend fun tagMerchant(transactionId: String, categoryId: String?) {
         tagged += transactionId to categoryId
+    }
+
+    /** The transaction edits the screen asked for. */
+    val edited = mutableListOf<TransactionEdit>()
+
+    override suspend fun editTransaction(edit: TransactionEdit) {
+        edited += edit
     }
 
     override suspend fun clearAll() = Unit
