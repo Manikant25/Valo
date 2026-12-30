@@ -34,8 +34,10 @@ android {
             // (#183). Only the runtime goes: SQLCipher and the other native libraries keep every ABI,
             // so a 32-bit-only phone still installs Valo and runs it as Valo Lite (DeviceGate sends a
             // phone without a 64-bit runtime ABI there). checkReleaseContents fails if any come back.
+            // ML Kit's OCR library (receipt scanning, #304) goes the same way: 32-bit phones say
+            // scanning isn't available instead of shipping about 30 MB they could rarely use.
             excludes += listOf("armeabi-v7a", "armeabi", "x86").flatMap { abi ->
-                listOf("**/$abi/libLiteRt*.so", "**/$abi/liblitert*.so")
+                listOf("**/$abi/libLiteRt*.so", "**/$abi/liblitert*.so", "**/$abi/libmlkit*.so")
             }
         }
     }
