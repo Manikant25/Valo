@@ -20,6 +20,7 @@
     <string name="quick_add_mic_denied">Microphone access is off. You can type instead, or allow it in Settings.</string>
     <string name="quick_add_open_settings">Open Settings</string>
     <string name="quick_add_language_unavailable">This phone has no on-device speech model for your language yet. You can type instead.</string>
+    <string name="quick_add_model_downloading">The phone is getting its speech model for your language. Try again in a few minutes, or type it.</string>
     <string name="quick_add_not_heard">I didn’t catch that. Try again, or type it.</string>
     <string name="quick_add_busy">The phone’s speech service is busy. Try again in a moment, or type it.</string>
     <string name="quick_add_failed">Voice input stopped. Try again, or type it.</string>

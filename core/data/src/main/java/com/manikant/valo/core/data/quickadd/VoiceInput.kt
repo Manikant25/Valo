@@ -62,6 +62,9 @@ enum class VoiceFailure {
     /** The recognizer has no model for the language on this phone. */
     LANGUAGE_UNAVAILABLE,
 
+    /** The phone is downloading its speech model for the language: try again in a few minutes. */
+    MODEL_DOWNLOADING,
+
     /** Nothing was heard, or nothing it could make out. */
     NO_MATCH,
 

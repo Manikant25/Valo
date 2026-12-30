@@ -150,6 +150,15 @@ private fun ChatVoiceProblemBanner(problem: VoiceFailure, actions: ChatVoiceActi
             onDismiss = dismiss,
         )
 
+        VoiceFailure.MODEL_DOWNLOADING -> Banner(
+            message = stringResource(R.string.chat_voice_model_downloading),
+            tone = StatusTone.Info,
+            modifier = tagged,
+            actionLabel = tryAgain,
+            onAction = actions.onMicTap,
+            onDismiss = dismiss,
+        )
+
         VoiceFailure.NO_MATCH -> Banner(
             message = stringResource(R.string.chat_voice_not_heard),
             tone = StatusTone.Info,
