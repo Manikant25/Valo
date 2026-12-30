@@ -21,10 +21,12 @@ import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.Statement
 import com.manikant.valo.core.model.TransactionEdit
 import com.manikant.valo.core.model.TransactionSource
+import com.manikant.valo.core.model.fx.FxRate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asFlow
+import kotlinx.datetime.LocalDate
 import java.io.File
 import kotlin.time.Instant
 
@@ -39,6 +41,7 @@ class FakeLedgerStore : LedgerStore {
     var storedRules = emptyList<Rule>()
     val choices = sortedMapOf<String, InstrumentChoice>()
     val edits = sortedMapOf<String, TransactionEdit>()
+    val manual = mutableListOf<FxRate>()
     val inputs = sortedMapOf<String, StoredInput>()
     var clears = 0
     var ledgerClears = 0
@@ -90,6 +93,19 @@ class FakeLedgerStore : LedgerStore {
 
     override suspend fun instrumentChoices() = choices.values.toList().also { checkOpen() }
 
+    override suspend fun manualRates() = manual.toList().also { checkOpen() }
+
+    override suspend fun saveManualRate(rate: FxRate) {
+        checkOpen()
+        manual.removeAll { it.date == rate.date && setOf(it.from, it.to) == setOf(rate.from, rate.to) }
+        manual += rate
+    }
+
+    override suspend fun deleteManualRate(from: Currency, to: Currency, day: LocalDate) {
+        checkOpen()
+        manual.removeAll { it.date == day && setOf(it.from, it.to) == setOf(from, to) }
+    }
+
     override suspend fun transactionEdits() = edits.values.toList().also { checkOpen() }
 
     override suspend fun saveTransactionEdit(edit: TransactionEdit) {
@@ -140,6 +156,8 @@ class FakeLedgerStore : LedgerStore {
         choices.putAll(other.choices)
         edits.clear()
         edits.putAll(other.edits)
+        manual.clear()
+        manual += other.manual
         inputs.clear()
         inputs.putAll(other.inputs)
     }
@@ -164,6 +182,7 @@ class FakeLedgerStore : LedgerStore {
         choices.clear()
         edits.clear()
         inputs.clear()
+        manual.clear()
     }
 }
 
