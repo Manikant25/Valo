@@ -3,6 +3,7 @@ package com.manikant.valo.core.data.pipeline
 import com.manikant.valo.core.data.fixture.PersonaFixtureReader
 import com.manikant.valo.core.data.money.HomeCurrencySource
 import com.manikant.valo.core.database.LedgerStore
+import com.manikant.valo.core.model.TransactionEdit
 import com.manikant.valo.core.model.fx.FxRateSource
 import com.manikant.valo.domain.ledger.InstrumentChoices
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +21,37 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
 
     val state: StateFlow<PipelineState> = mutableState.asStateFlow()
 
+    /**
+     * The ledger as built and stored, before the user's transaction edits: what rebuilds, choices
+     * and tags change. The state shows it with [edits] applied ([TransactionEdits]).
+     */
+    @Volatile
+    private var raw: LedgerView = LedgerView.EMPTY
+
+    /** What the user changed about transactions; read from the database at restore. */
+    @Volatile
+    var edits: List<TransactionEdit> = emptyList()
+        private set
+
+    /** [view] as the state shows it: with the user's edits, converting with the current rates. */
+    private fun shown(view: LedgerView): LedgerView = TransactionEdits.apply(view, edits).referenced()
+
+    /** Publishes [view] (as built and stored) with the user's edits on it. */
+    private fun PipelineState.showing(view: LedgerView): PipelineState {
+        raw = view
+        return copy(
+            ledger = shown(view),
+            transactionEdits = edits,
+            excludedTransactions = TransactionEdits.excluded(view, edits),
+        )
+    }
+
+    /** New [edits] (saved by the caller): the ledger on show follows at once; nothing is rebuilt. */
+    fun applyEdits(edits: List<TransactionEdit>) {
+        this.edits = edits
+        mutableState.update { it.showing(raw) }
+    }
+
     /** Downloaded reference rates: every ledger published converts with them ([LedgerView.referenceRates]). */
     @Volatile
     private var reference: FxRateSource = FxRateSource.NONE
@@ -31,7 +63,7 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
     /** New reference rates: the ledger on show converts with them from now on. */
     fun useReference(rates: FxRateSource) {
         reference = rates
-        mutableState.update { it.copy(ledger = it.ledger.referenced()) }
+        mutableState.update { it.showing(raw) }
     }
 
     /**
@@ -40,7 +72,7 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
      */
     fun usePersonaRates(rates: FxRateSource?) {
         personaRates = rates
-        mutableState.update { it.copy(ledger = it.ledger.referenced()) }
+        mutableState.update { it.showing(raw) }
     }
 
     private fun LedgerView.referenced(): LedgerView {
@@ -53,17 +85,21 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
      * changed. Nothing stored moves (see [com.manikant.valo.core.data.time.TimeZoneSource]).
      */
     fun rezone(zone: TimeZone) = mutableState.update { state ->
-        if (state.ledger.zone == zone) state else state.copy(ledger = state.ledger.copy(zone = zone))
+        if (raw.zone == zone) state else state.showing(raw.copy(zone = zone))
     }
 
     fun progress(kind: ActivityKind, count: Int) = mutableState.update { it.copy(activity = Activity(kind, count)) }
 
     fun idle() = mutableState.update { it.copy(activity = null) }
 
-    /** Replaces the state; the model's counters carry over, as they count work done in this process. */
-    fun reset(state: PipelineState = PipelineState()) {
+    /**
+     * Replaces the state, its ledger shown with [edits] (none after a clear); the model's counters
+     * carry over, as they count work done in this process.
+     */
+    fun reset(state: PipelineState = PipelineState(), edits: List<TransactionEdit> = emptyList()) {
+        this.edits = edits
         mutableState.update { current ->
-            state.copy(ledger = state.ledger.referenced(), modelQueue = current.modelQueue.copy(waiting = 0))
+            state.copy(modelQueue = current.modelQueue.copy(waiting = 0)).showing(state.ledger)
         }
     }
 
@@ -103,20 +139,33 @@ internal class PipelineStateHolder(private val store: LedgerStore, private val h
      * for a restored ledger, whose messages weren't kept, so it can't be rebuilt.
      */
     suspend fun applyChoices(session: PipelineSession) {
-        val current = state.value.ledger
+        val current = raw
         val view = current.withChoices(InstrumentChoices(session.choices))
         if (view != current) {
             store.replaceLedger(view.stored())
         }
-        mutableState.update { it.copy(ledger = view.referenced()) }
+        mutableState.update { it.showing(view) }
+        publish(session)
+    }
+
+    /**
+     * Applies [session]'s tags to the ledger on show, stores it and publishes it: for a restored
+     * ledger, whose messages weren't kept, so it can't be rebuilt.
+     */
+    suspend fun applyTags(session: PipelineSession) {
+        val current = raw
+        val view = current.withTags(session.rules)
+        if (view != current) {
+            store.replaceLedger(view.stored())
+        }
+        mutableState.update { it.showing(view) }
         publish(session)
     }
 
     /** Publishes [session]'s messages and review queue, with [built] when the ledger changed. */
     fun publish(session: PipelineSession, built: BuiltLedger? = null) = mutableState.update { current ->
-        current.copy(
+        (if (built == null) current else current.showing(built.view)).copy(
             messages = session.traces(),
-            ledger = built?.view?.referenced() ?: current.ledger,
             reviewQueue = session.reviewQueue(),
             statements = built?.statements ?: current.statements,
             owedAnchors = built?.owedAnchors ?: current.owedAnchors,

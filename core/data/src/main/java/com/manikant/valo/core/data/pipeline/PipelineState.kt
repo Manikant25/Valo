@@ -7,6 +7,8 @@ import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.MessageClass
 import com.manikant.valo.core.model.RawMessage
+import com.manikant.valo.core.model.Transaction
+import com.manikant.valo.core.model.TransactionEdit
 import com.manikant.valo.domain.engines.BalanceAnchor
 import com.manikant.valo.domain.ingest.Classification
 import com.manikant.valo.domain.ingest.MessageNotice
@@ -37,6 +39,10 @@ data class PipelineState(
     val liveSkipped: Int = 0,
     /** What the user decided about instruments, including the ones merged away or not theirs. */
     val instrumentChoices: List<InstrumentChoice> = emptyList(),
+    /** What the user changed about transactions; [ledger] shows them applied. */
+    val transactionEdits: List<TransactionEdit> = emptyList(),
+    /** Transactions the user excluded, as captured, so they can be restored; [ledger] leaves them out. */
+    val excludedTransactions: List<Transaction> = emptyList(),
     /** Messages no template read and the on-device model's progress on them. */
     val modelQueue: ModelQueue = ModelQueue(),
     /** The region packs the current messages were read with. */

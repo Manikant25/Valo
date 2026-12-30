@@ -15,7 +15,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * Monsoon" is one cafe, not all of dining out. The merchant is a term of its own, so the model is
  * told `{"merchants": ["Cafe Monsoon"]}` and a category it writes instead is taken out (#165).
  */
-class TermResolver(terms: List<FilterTerm>) {
+class TermResolver(private val terms: List<FilterTerm>) {
 
     private val concepts: Map<String, FilterTerm> = terms.groupBy { it.concept }.mapValues { (concept, entries) ->
         FilterTerm(
@@ -43,13 +43,32 @@ class TermResolver(terms: List<FilterTerm>) {
      */
     fun resolve(question: String, ledger: ToolLedger): QuestionTerms {
         val scope = ToolScope(ledger)
-        return resolve(
+        val tags = ledger.userCategories()
+        return (if (tags.isEmpty()) this else withTags(tags)).resolve(
             question,
             isMerchantName = scope::anyAt,
             seen = scope::anyAt,
             merchantName = scope::merchantNamed,
         )
             .copy(goal = GoalMention.find(question, ledger.goals))
+    }
+
+    /** This resolver with a term for each of [tags], kept for the next question over the same tags. */
+    @Volatile
+    private var tagged: Pair<Set<String>, TermResolver>? = null
+
+    /**
+     * The user's own categories ([userCategories]) as terms: "gym" or "gyms" is `{"categories":
+     * ["gym"]}`, "vegetable seller" is `vegetable_seller`. They come first, so a tag the user named
+     * like a core word ("food") is theirs.
+     */
+    private fun withTags(tags: Set<String>): TermResolver = tagged?.takeIf { it.first == tags }?.second
+        ?: TermResolver(tagTerms(tags) + terms).also { tagged = tags to it }
+
+    private fun tagTerms(tags: Set<String>): List<FilterTerm> = tags.sorted().map { id ->
+        val name = Categories.name(id)
+        val phrases = if (name.endsWith("s")) listOf(name) else listOf(name, name + "s")
+        FilterTerm(TAG_CONCEPT + id, phrases, categories = listOf(id))
     }
 
     /**
@@ -156,6 +175,9 @@ class TermResolver(terms: List<FilterTerm>) {
          * "rent") is too often a term itself to give way to a payee that starts with it.
          */
         const val MERCHANT_WORDS = 2
+
+        /** The concept of a term for one of the user's own categories: `tag:gym`. */
+        const val TAG_CONCEPT = "tag:"
         const val MAX_NAME_WORDS = 4
 
         /** Words a merchant's name follows when typed in lower case. */

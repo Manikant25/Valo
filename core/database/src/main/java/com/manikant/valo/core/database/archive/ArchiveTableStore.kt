@@ -36,6 +36,7 @@ object ArchiveTables {
         "rules",
         "learned_templates",
         "instrument_choices",
+        "transaction_edits",
         "ledger_inputs",
         "goals",
         "goal_contributions",

@@ -219,6 +219,7 @@ private fun Choice(label: String, selected: Boolean, onSelect: () -> Unit, modif
 val NumberProblem.label: Int
     get() = when (this) {
         NumberProblem.WRONG_AMOUNT -> R.string.feedback_problem_wrong_amount
+        NumberProblem.WRONG_DATE -> R.string.feedback_problem_wrong_date
         NumberProblem.WRONG_MERCHANT -> R.string.feedback_problem_wrong_merchant
         NumberProblem.WRONG_CATEGORY -> R.string.feedback_problem_wrong_category
         NumberProblem.DUPLICATE -> R.string.feedback_problem_duplicate

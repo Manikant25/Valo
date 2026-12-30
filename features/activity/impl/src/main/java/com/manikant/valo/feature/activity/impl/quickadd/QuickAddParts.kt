@@ -46,6 +46,7 @@ import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.ui.money.AmountText
 import com.manikant.valo.core.ui.money.ChannelChip
 import com.manikant.valo.core.ui.money.MoneyChannel
+import com.manikant.valo.feature.activity.impl.DateField
 import com.manikant.valo.feature.activity.impl.R
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
@@ -164,9 +165,33 @@ internal fun VoiceProblemBanner(problem: VoiceFailure, actions: QuickAddActions)
     }
 }
 
+/** Where the entry goes: cash unless the sentence said how it was paid. */
+@Composable
+private fun SaveHint(draft: QuickAddDraft) {
+    Text(
+        stringResource(
+            if (draft.paidWith == null || draft.paidWith == InstrumentType.CASH) {
+                R.string.quick_add_save_hint
+            } else {
+                R.string.quick_add_save_hint_other
+            },
+        ),
+        style = ValoTheme.typography.caption,
+        color = ValoTheme.colors.content.secondary,
+    )
+}
+
 /** The confirm step: what was read, for the user to check, and Save to put it in the ledger. */
 @Composable
-internal fun DraftCard(draft: QuickAddDraft, saving: Boolean, onSave: () -> Unit, modifier: Modifier = Modifier) {
+internal fun DraftCard(
+    draft: QuickAddDraft,
+    saving: Boolean,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+    today: LocalDate = PREVIEW_TODAY,
+    picked: LocalDate? = null,
+    onDate: (LocalDate) -> Unit = {},
+) {
     val transaction = draft.transaction
     val credit = transaction.direction == Direction.CREDIT
     ValoCard(modifier.testTag(QUICK_ADD_DRAFT_TEST_TAG)) {
@@ -195,11 +220,14 @@ internal fun DraftCard(draft: QuickAddDraft, saving: Boolean, onSave: () -> Unit
             draft.paidWith?.let {
                 DraftRow(stringResource(R.string.quick_add_paid_with)) { ChannelChip(it.moneyChannel) }
             }
-            transaction.date?.let {
-                DraftRow(stringResource(R.string.quick_add_when)) {
-                    Text(draftDate(it), style = ValoTheme.typography.bodyMd)
-                }
-            }
+            // When it happened: the day the sentence named, else today, and the user can change it.
+            DateField(
+                date = picked ?: transaction.date ?: today,
+                onDate = onDate,
+                label = stringResource(R.string.quick_add_when),
+                latest = today,
+                modifier = Modifier.fillMaxWidth(),
+            )
             if (draft.needsCheck) {
                 Text(
                     stringResource(R.string.quick_add_guessed),
@@ -207,17 +235,7 @@ internal fun DraftCard(draft: QuickAddDraft, saving: Boolean, onSave: () -> Unit
                     color = ValoTheme.colors.status.caution,
                 )
             }
-            Text(
-                stringResource(
-                    if (draft.paidWith == null || draft.paidWith == InstrumentType.CASH) {
-                        R.string.quick_add_save_hint
-                    } else {
-                        R.string.quick_add_save_hint_other
-                    },
-                ),
-                style = ValoTheme.typography.caption,
-                color = ValoTheme.colors.content.secondary,
-            )
+            SaveHint(draft)
             ValoButton(
                 onClick = onSave,
                 enabled = !saving,
@@ -278,12 +296,6 @@ private val InstrumentType.moneyChannel: MoneyChannel
     }
 
 /** "24 Dec 2026" in the user's language. */
-@Composable
-@ReadOnlyComposable
-private fun draftDate(date: LocalDate): String {
-    val locale = LocalConfiguration.current.locales[0]
-    return DateTimeFormatter.ofPattern("d MMM yyyy", locale).format(date.toJavaLocalDate())
-}
 
 internal fun micAllowed(context: Context): Boolean =
     context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
