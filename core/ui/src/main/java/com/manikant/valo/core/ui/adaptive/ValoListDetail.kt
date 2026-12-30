@@ -8,7 +8,9 @@ import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 
@@ -24,7 +26,8 @@ import kotlinx.coroutines.launch
  *   that separates the screen keeps the panes off it.
  *
  * [list] receives `openDetail(key)`; [detail] receives the open item's key, or `null` before one
- * is chosen (shown only when both panes fit). Keys are strings, so the open item survives a fold,
+ * is chosen (shown only when both panes fit), and can open another item through
+ * [LocalOpenDetail] (a refund opening its purchase). Keys are strings, so the open item survives a fold,
  * an unfold and process death.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
@@ -37,16 +40,24 @@ fun ValoListDetail(
     val directive = calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(currentWindowAdaptiveInfo())
     val navigator = rememberListDetailPaneScaffoldNavigator<String>(scaffoldDirective = directive)
     val scope = rememberCoroutineScope()
+    val openDetail: (
+        String,
+    ) -> Unit = { key -> scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, key) } }
     NavigableListDetailPaneScaffold(
         navigator = navigator,
         listPane = {
-            AnimatedPane {
-                list { key -> scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, key) } }
-            }
+            AnimatedPane { list(openDetail) }
         },
         detailPane = {
-            AnimatedPane { detail(navigator.currentDestination?.contentKey) }
+            AnimatedPane {
+                CompositionLocalProvider(LocalOpenDetail provides openDetail) {
+                    detail(navigator.currentDestination?.contentKey)
+                }
+            }
         },
         modifier = modifier,
     )
 }
+
+/** Inside [ValoListDetail]'s detail pane: opens another item's detail. */
+val LocalOpenDetail = staticCompositionLocalOf<(String) -> Unit> { {} }
