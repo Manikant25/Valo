@@ -32,6 +32,8 @@ internal class FakePreferences(lock: AppLockSettings = AppLockSettings()) : AppP
 
     override suspend fun setDailyRates(enabled: Boolean) = Unit
 
+    override suspend fun setReadAnswersAloud(enabled: Boolean) = Unit
+
     override suspend fun setNumberingStyle(style: NumberingStyle?) = Unit
 
     override suspend fun setRegionPacks(ids: Set<String>?) = Unit
