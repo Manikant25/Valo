@@ -60,6 +60,13 @@ class FakePipelineRepository(initial: PipelineState = PipelineState()) : Pipelin
     override suspend fun importStatement(file: PickedFile, password: CharArray?, target: StatementTarget) =
         error("not used") as StatementImportOutcome
 
+    override suspend fun setRate(
+        from: com.manikant.valo.core.common.money.Currency,
+        to: com.manikant.valo.core.common.money.Currency,
+        day: kotlinx.datetime.LocalDate,
+        rate: com.manikant.valo.core.model.fx.FxRate?,
+    ) = Unit
+
     override suspend fun editTransaction(edit: com.manikant.valo.core.model.TransactionEdit) = Unit
 
     override suspend fun tagMerchant(transactionId: String, categoryId: String?) = Unit

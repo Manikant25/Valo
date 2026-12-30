@@ -1,5 +1,6 @@
 package com.manikant.valo.core.data.pipeline
 
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.llm.ModelRunOutcome
 import com.manikant.valo.core.data.llm.ModelStatus
@@ -12,12 +13,14 @@ import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TransactionEdit
+import com.manikant.valo.core.model.fx.FxRate
 import com.manikant.valo.domain.engines.LedgerSnapshot
 import com.manikant.valo.domain.ingest.review.ReviewItem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
 
 /**
  * The whole S2 pipeline behind one interface: messages (a generator persona, the SMS inbox, live
@@ -154,6 +157,13 @@ interface PipelineRepository {
      * hand takes them, and can be deleted. An edit that changes nothing is forgotten (a restore).
      */
     suspend fun editTransaction(edit: TransactionEdit)
+
+    /**
+     * Sets the exchange rate for [from] → [to] on [day] ("Set a rate"): amounts in [from] that day
+     * without a rate their card billed convert with it, on every screen, and it survives restarts.
+     * A null [rate] (1 [from] = [rate] [to]) forgets the user's rate for that day.
+     */
+    suspend fun setRate(from: Currency, to: Currency, day: LocalDate, rate: FxRate?)
 
     /** Deletes everything: the database (ledger, learned templates, rules) and the messages in memory. */
     suspend fun clearAll()

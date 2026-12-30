@@ -1,6 +1,7 @@
 package com.manikant.valo.core.database
 
 import androidx.room.withTransaction
+import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.database.entity.FxRateEntity
 import com.manikant.valo.core.database.entity.LedgerInputEntity
 import com.manikant.valo.core.database.mapper.toEntity
@@ -17,6 +18,7 @@ import com.manikant.valo.core.model.TxnSource
 import com.manikant.valo.core.model.fx.FxRate
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
 
 /** A whole reconciled ledger as the database holds it. */
 data class StoredLedger(
@@ -70,6 +72,15 @@ interface LedgerStore {
 
     /** Forgets what the user decided about [instrumentId]: it is a discovered instrument again. */
     suspend fun deleteInstrumentChoice(instrumentId: String)
+
+    /** Exchange rates the user set ("Set a rate"), one per currency pair and day. */
+    suspend fun manualRates(): List<FxRate>
+
+    /** Saves [rate], replacing the one the user set for the same pair and day (either way round). */
+    suspend fun saveManualRate(rate: FxRate)
+
+    /** Forgets the rate the user set for [from] → [to] on [day] (either way round). */
+    suspend fun deleteManualRate(from: Currency, to: Currency, day: LocalDate)
 
     /** What the user changed about transactions, by transaction id. */
     suspend fun transactionEdits(): List<TransactionEdit>
@@ -180,6 +191,22 @@ class RoomLedgerStore(private val database: () -> ValoDatabase, private val ioDi
 
     override suspend fun deleteInstrumentChoice(instrumentId: String) = withContext(ioDispatcher) {
         database().instrumentChoiceDao().delete(instrumentId)
+    }
+
+    override suspend fun manualRates(): List<FxRate> = withContext(ioDispatcher) {
+        database().fxRateDao().byOrigin(FxRateEntity.MANUAL).map { it.toModel() }
+    }
+
+    override suspend fun saveManualRate(rate: FxRate) = withContext(ioDispatcher) {
+        val dao = database().fxRateDao()
+        dao.delete(FxRateEntity.MANUAL, rate.to.code, rate.from.code, rate.date.toString())
+        dao.upsertAll(listOf(rate.toEntity(FxRateEntity.MANUAL)))
+    }
+
+    override suspend fun deleteManualRate(from: Currency, to: Currency, day: LocalDate) = withContext(ioDispatcher) {
+        val dao = database().fxRateDao()
+        dao.delete(FxRateEntity.MANUAL, from.code, to.code, day.toString())
+        dao.delete(FxRateEntity.MANUAL, to.code, from.code, day.toString())
     }
 
     override suspend fun transactionEdits(): List<TransactionEdit> = withContext(ioDispatcher) {

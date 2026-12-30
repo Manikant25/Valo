@@ -255,4 +255,23 @@ class ActivityViewModelTest {
         assertNull(vm.detail("new")?.receiptPhotoId)
         assertNull(vm.detail("old")?.receiptPhotoId)
     }
+
+    @Test
+    fun `a rate is set for the amount's currency on its day, in the home currency, and can be forgotten`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            val row = ActivityPreviewData.rows.first { it.amount.currency == Currency.EUR }
+            vm.setRate(row, "90.5")
+            vm.setRate(row, "not a number")
+            vm.setRate(row, null)
+            advanceUntilIdle()
+            val key = Triple(Currency.EUR, Currency.INR, row.date)
+            assertEquals(
+                listOf(
+                    key to com.manikant.valo.core.model.fx.FxRate.parse(Currency.EUR, Currency.INR, row.date, "90.5"),
+                    key to null,
+                ),
+                pipeline.rates,
+            )
+        }
 }

@@ -151,7 +151,7 @@ class TransactionDetailTest {
         val fx = state.detailOf("abroad")!!.fx!!
         assertEquals(Money(1_200, Currency.EUR), fx.charged)
         assertEquals(Money(108_000, Currency.INR), fx.home)
-        assertTrue(fx.fromBill)
+        assertEquals(RateSource.BILL, fx.source)
     }
 
     @Test
@@ -167,5 +167,25 @@ class TransactionDetailTest {
         assertTrue(row.excluded)
         assertTrue(row.corrected)
         assertNull(state.detailOf("gone"))
+    }
+
+    @Test
+    fun `a rate the user set is named as theirs, and an amount with no rate has none`() {
+        val day = LocalDate(2026, 12, 12)
+        val manual = state.copy(
+            ledger = ledger.copy(
+                billedRates = emptyList(),
+                manualRates = listOf(FxRate.parse(Currency.EUR, Currency.INR, day, "91")),
+            ),
+        )
+        val fx = manual.detailOf("abroad")!!.fx!!
+        assertEquals(RateSource.MANUAL, fx.source)
+        assertEquals(Money(109_200, Currency.INR), fx.home)
+        assertEquals(day, fx.day)
+
+        val none = state.copy(ledger = ledger.copy(billedRates = emptyList())).detailOf("abroad")!!.fx!!
+        assertNull(none.rate)
+        assertNull(none.home)
+        assertNull(none.source)
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -32,6 +33,19 @@ import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.ui.adaptive.LocalOpenDetail
 import com.manikant.valo.core.ui.adaptive.ValoListDetail
 import kotlinx.datetime.LocalDate
+
+/** A-04: a cash expense, typed or said (or scanned), checked, then saved to the ledger. */
+@Composable
+private fun QuickAddButton(onQuickAdd: () -> Unit) {
+    ValoButton(
+        onClick = onQuickAdd,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(ValoTheme.spacing.gutter)
+            .riseIn(index = 3)
+            .testTag(ACTIVITY_QUICK_ADD_TEST_TAG),
+    ) { Text(stringResource(R.string.activity_quick_add)) }
+}
 
 /**
  * A-01 Activity (APP_SPEC §8.2): every transaction in the ledger, grouped by day, newest first,
@@ -52,12 +66,12 @@ internal fun ActivityScreen(
     wrongActions: WrongActions = WrongActions(),
     /** A-02's content for a transaction id, read again whenever [state] changes. */
     detailOf: (String) -> TransactionDetail? = { null },
+    onSetRate: (ActivityRow, String?) -> Unit = { _, _ -> },
     onQuickAdd: () -> Unit = {},
     receiptImage: suspend (String) -> ByteArray? = { null },
     onOpenReceiptPhoto: (String) -> Unit = {},
 ) {
     var tagging by rememberSaveable { mutableStateOf<String?>(null) }
-    var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var wrong by rememberSaveable { mutableStateOf<String?>(null) }
     // A row opens A-02: full width on a phone (Back returns), beside the list on a tablet or an unfolded Fold.
     ValoListDetail(
@@ -67,30 +81,36 @@ internal fun ActivityScreen(
             // Under the glass bars (#211), with A-04's button below the list.
             Column(Modifier.fillMaxSize().padding(LocalBarsPadding.current)) {
                 if (!state.isEmpty) ActivityFilterBar(query, state, filterActions)
-                ListBody(state, today, onRowClick = { openDetail(it.id) }, onTagClick = { tagging = it.id })
-                // A-04: a cash expense, typed or said, checked, then saved to the ledger.
-                ValoButton(
-                    onClick = onQuickAdd,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(ValoTheme.spacing.gutter)
-                        .riseIn(index = 3)
-                        .testTag(ACTIVITY_QUICK_ADD_TEST_TAG),
-                ) { Text(stringResource(R.string.activity_quick_add)) }
+                // Focus (the search field's) mustn't pass to A-02's first field and open the keyboard there.
+                val focus = LocalFocusManager.current
+                ListBody(
+                    state,
+                    today,
+                    onRowClick = {
+                        focus.clearFocus()
+                        openDetail(it.id)
+                    },
+                    onTagClick = {
+                        focus.clearFocus()
+                        tagging = it.id
+                    },
+                )
+                QuickAddButton(onQuickAdd)
             }
         },
         detail = { key ->
             DetailSlot(
                 detail = remember(state, key) { key?.let(detailOf) },
+                today = today,
                 actions = { id ->
                     DetailActions(
-                        onEdit = { editing = id },
+                        edit = detailOf(id)?.row?.let(editActions) ?: EditActions(),
                         onTag = { tagging = id },
                         onLooksWrong = { wrong = id },
-                        onRestore = { detailOf(id)?.row?.let { editActions(it).onRestore() } },
                         onOpen = LocalOpenDetail.current,
                         receiptImage = receiptImage,
                         onOpenReceiptPhoto = onOpenReceiptPhoto,
+                        onSetRate = { text -> detailOf(id)?.row?.let { onSetRate(it, text) } },
                     )
                 },
             )
@@ -100,27 +120,19 @@ internal fun ActivityScreen(
         { id -> state.row(id) ?: detailOf(id)?.row },
         state.facets.userCategories,
         today,
-        SheetIds(editing, wrong, tagging),
-        SheetCallbacks(onTag, onUntag, editActions, wrongActions),
+        SheetIds(wrong, tagging),
+        SheetCallbacks(onTag, onUntag, wrongActions),
     ) { closed ->
         when (closed) {
-            Sheet.EDIT -> editing = null
-
             Sheet.WRONG -> wrong = null
-
             Sheet.TAG -> tagging = null
-
-            Sheet.OPEN_WRONG -> {
-                wrong = editing
-                editing = null
-            }
         }
     }
 }
 
 /** A-02 for the open transaction, or, before one is chosen beside the list, what will appear there. */
 @Composable
-private fun DetailSlot(detail: TransactionDetail?, actions: @Composable (String) -> DetailActions) {
+private fun DetailSlot(detail: TransactionDetail?, today: LocalDate, actions: @Composable (String) -> DetailActions) {
     if (detail == null) {
         EmptyState(
             title = stringResource(R.string.activity_detail_empty),
@@ -131,24 +143,23 @@ private fun DetailSlot(detail: TransactionDetail?, actions: @Composable (String)
             art = EmptyStateArt.ValoOnDisc,
         )
     } else {
-        TransactionDetailPane(detail = detail, actions = actions(detail.row.id))
+        TransactionDetailPane(detail = detail, actions = actions(detail.row.id), today = today)
     }
 }
 
-/** Which sheet closed, or that the edit sheet hands over to "This number looks wrong". */
-private enum class Sheet { EDIT, WRONG, TAG, OPEN_WRONG }
+/** Which sheet closed. */
+private enum class Sheet { WRONG, TAG }
 
 /** The rows whose sheets are open. */
-private data class SheetIds(val editing: String?, val wrong: String?, val tagging: String?)
+private data class SheetIds(val wrong: String?, val tagging: String?)
 
 private class SheetCallbacks(
     val onTag: (transactionId: String, categoryId: String?, name: String?) -> Unit,
     val onUntag: (transactionId: String) -> Unit,
-    val editActions: (ActivityRow) -> EditActions,
     val wrongActions: WrongActions,
 )
 
-/** The open sheets: edit, "This number looks wrong" and tag. */
+/** The open sheets: "This number looks wrong" and tag. */
 @Composable
 private fun Sheets(
     rowOf: (String) -> ActivityRow?,
@@ -159,21 +170,6 @@ private fun Sheets(
     onClose: (Sheet) -> Unit,
 ) {
     // The row may leave the list while its sheet is open (a filter, a rebuild): then the sheet closes.
-    ids.editing?.let(rowOf)?.let { row ->
-        val actions = callbacks.editActions(row)
-        EditSheet(
-            row = row,
-            today = today,
-            actions = EditActions(
-                onSave = actions.onSave,
-                onRemove = actions.onRemove,
-                onRestore = actions.onRestore,
-                onLooksWrong = { onClose(Sheet.OPEN_WRONG) },
-                onUndoCorrection = actions.onUndoCorrection,
-            ),
-            onDismiss = { onClose(Sheet.EDIT) },
-        )
-    }
     ids.wrong?.let(rowOf)?.let { row ->
         WrongNumberSheet(
             row = row,

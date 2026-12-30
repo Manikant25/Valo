@@ -167,7 +167,16 @@ internal val InstrumentType.moneyChannel: MoneyChannel
         InstrumentType.BANK_ACCOUNT, InstrumentType.UPI_HANDLE -> MoneyChannel.Upi
     }
 
-/** What the edit sheet hands back: [amount] and [date] only for a transaction added by hand. */
+/** [this] row as it is now, as a change to adjust one field of. */
+internal fun ActivityRow.change() = RowChange(
+    payee = title.orEmpty(),
+    note = note.orEmpty(),
+    kind = kind,
+    amount = amount.takeIf { manual },
+    date = date.takeIf { manual },
+)
+
+/** A change made on A-02: [amount] and [date] only for a transaction added by hand. */
 @Immutable
 internal data class RowChange(
     val payee: String,
@@ -179,11 +188,10 @@ internal data class RowChange(
 
 /** What the edit sheet can do with a row. */
 internal class EditActions(
+    /** Saves a change made in place on A-02. */
     val onSave: (RowChange) -> Unit = {},
     val onRemove: () -> Unit = {},
     val onRestore: () -> Unit = {},
-    /** Opens "This number looks wrong" for a captured transaction. */
-    val onLooksWrong: () -> Unit = {},
     /** Takes back the user's correction: the bank's amount and date again. */
     val onUndoCorrection: () -> Unit = {},
 )
@@ -206,15 +214,16 @@ internal class WrongActions(
     val onSave: (ActivityRow, WrongNumber) -> Unit = { _, _ -> },
 )
 
-/** What A-02 can do: the sheets it opens, and another transaction to open. */
+/** What A-02 can do: change the payment in place, open its sheets, open another transaction. */
 internal class DetailActions(
-    val onEdit: () -> Unit = {},
+    val edit: EditActions = EditActions(),
     val onTag: () -> Unit = {},
     val onLooksWrong: () -> Unit = {},
-    val onRestore: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
     /** The kept receipt photo's bytes, for the thumbnail. */
     val receiptImage: suspend (String) -> ByteArray? = { null },
     /** Opens the kept receipt photo full size. */
     val onOpenReceiptPhoto: (String) -> Unit = {},
+    /** Sets the rate for the amount's currency on its day ("90.5"); `null` forgets the user's rate. */
+    val onSetRate: (String?) -> Unit = {},
 )

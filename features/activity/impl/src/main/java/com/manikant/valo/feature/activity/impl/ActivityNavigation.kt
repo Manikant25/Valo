@@ -54,6 +54,7 @@ private fun ActivityRouteContent(onQuickAdd: () -> Unit, onOpenReceiptPhoto: (St
         },
         wrongActions = remember(viewModel) { WrongActions(viewModel::bankMessage, viewModel::looksWrong) },
         detailOf = viewModel::detail,
+        onSetRate = viewModel::setRate,
         onQuickAdd = onQuickAdd,
         receiptImage = viewModel::receiptImage,
         onOpenReceiptPhoto = onOpenReceiptPhoto,

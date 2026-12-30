@@ -203,4 +203,18 @@ class LedgerStoreTest {
         assertEquals(listOf("Rent"), chat.conversations().map { it.conversation.title })
         assertEquals(listOf(reference), db.fxRateDao().byOrigin(FxRateEntity.REFERENCE).map { it.toModel() })
     }
+
+    @Test
+    fun manualRatesAreOnePerPairAndDayEitherWayRoundAndSurviveALedgerClear() = runTest {
+        val day = LocalDate(2026, 3, 12)
+        store.saveManualRate(FxRate.parse(Currency.USD, Currency.INR, day, "85"))
+        store.saveManualRate(FxRate.parse(Currency.INR, Currency.USD, day, "0.0125"))
+        assertEquals(listOf(FxRate.parse(Currency.INR, Currency.USD, day, "0.0125")), store.manualRates())
+
+        store.clearLedger()
+        assertEquals("the user's own rate stays", 1, store.manualRates().size)
+
+        store.deleteManualRate(Currency.USD, Currency.INR, day)
+        assertEquals(emptyList<FxRate>(), store.manualRates())
+    }
 }
