@@ -104,7 +104,7 @@ internal fun ActivityRowItem(
                 if (onClick == null) {
                     Modifier
                 } else {
-                    Modifier.clickable(onClickLabel = stringResource(R.string.activity_edit_title), onClick = onClick)
+                    Modifier.clickable(onClickLabel = stringResource(R.string.activity_row_open), onClick = onClick)
                 },
             )
             .alpha(if (row.notCounted || row.excluded) NOT_COUNTED_ALPHA else 1f)

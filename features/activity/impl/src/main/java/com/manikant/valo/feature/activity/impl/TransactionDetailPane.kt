@@ -1,6 +1,7 @@
 package com.manikant.valo.feature.activity.impl
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,13 +40,24 @@ import java.time.format.FormatStyle
 /**
  * A-02 Transaction detail: the amount, who and what it was, when, on which account; where Valo saw
  * it (each source); what it is linked with; the rate behind an amount in another currency; then
- * the actions: edit, tag, "This number looks wrong" (captured), exclude or delete, restore.
+ * "This number looks wrong" (captured), exclude or delete, restore. What the edit rule allows is
+ * changed in place and saved at once: the name, note and kind, and a hand-added payment's amount
+ * and date.
  */
 @Composable
-internal fun TransactionDetailPane(detail: TransactionDetail, actions: DetailActions, modifier: Modifier = Modifier) {
+internal fun TransactionDetailPane(
+    detail: TransactionDetail,
+    actions: DetailActions,
+    modifier: Modifier = Modifier,
+    today: LocalDate = detail.row.date,
+) {
     val row = detail.row
+    // Opening a payment never lands in a field with the keyboard up: the list-detail layout moves
+    // focus into the pane it shows, to its first focusable node, which is the pane itself, not the
+    // name field.
     Column(
         modifier = modifier
+            .focusable()
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(LocalBarsPadding.current)
@@ -52,7 +65,7 @@ internal fun TransactionDetailPane(detail: TransactionDetail, actions: DetailAct
             .testTag(ACTIVITY_DETAIL_TEST_TAG),
         verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),
     ) {
-        Header(row)
+        Header(row, today, actions.edit)
         Facts(detail, actions)
         detail.fx?.let { Fx(it, actions.onSetRate) }
         if (detail.seenIn.isNotEmpty()) {
@@ -66,18 +79,38 @@ internal fun TransactionDetailPane(detail: TransactionDetail, actions: DetailAct
 }
 
 @Composable
-private fun Header(row: ActivityRow) {
-    Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
-        Text(
-            row.title ?: kindName(row.kind),
-            style = ValoTheme.typography.headlineSm,
-            modifier = Modifier.semantics { heading() },
+private fun Header(row: ActivityRow, today: LocalDate, edit: EditActions) {
+    fun save(change: RowChange.() -> RowChange) = edit.onSave(row.change().change())
+    Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
+        InlineText(
+            value = row.title.orEmpty(),
+            label = stringResource(R.string.activity_edit_payee),
+            onCommit = { save { copy(payee = it) } },
+            style = ValoTheme.typography.titleMd,
+            valid = { it.isNotBlank() },
+            modifier = Modifier.testTag(ACTIVITY_EDIT_PAYEE_TEST_TAG),
         )
-        AmountText(
-            amount = row.amount,
-            kind = if (row.notCounted) AmountKind.Neutral else row.amountKind,
-            style = ValoTheme.typography.amountLg,
-        )
+        if (row.manual) {
+            // Added by hand: the amount and the day are the user's to change.
+            InlineText(
+                value = row.amount.plain(),
+                label = stringResource(R.string.activity_edit_amount, row.amount.currency.code),
+                onCommit = { text -> text.toMoney(row.amount)?.let { money -> save { copy(amount = money) } } },
+                numeric = true,
+                valid = { it.toMoney(row.amount) != null },
+                filter = ::amountText,
+                modifier = Modifier.testTag(ACTIVITY_EDIT_AMOUNT_TEST_TAG),
+            )
+            DateField(row.date, { day ->
+                save { copy(date = day) }
+            }, stringResource(R.string.activity_edit_date), today)
+        } else {
+            AmountText(
+                amount = row.amount,
+                kind = if (row.notCounted) AmountKind.Neutral else row.amountKind,
+                style = ValoTheme.typography.amountLg,
+            )
+        }
         val status = listOfNotNull(
             stringResource(R.string.activity_excluded_badge).takeIf { row.excluded },
             stringResource(R.string.activity_corrected).takeIf { row.corrected },
@@ -112,7 +145,12 @@ private fun Facts(detail: TransactionDetail, actions: DetailActions) {
         } else if (row.categoryId != null) {
             Fact(R.string.activity_detail_category) { Value(categoryName(row.categoryId)) }
         }
-        Fact(R.string.activity_detail_kind) { Value(kindName(row.kind)) }
+        Text(
+            stringResource(R.string.activity_detail_kind),
+            style = ValoTheme.typography.bodyMd,
+            color = ValoTheme.colors.content.secondary,
+        )
+        KindOptions(row) { kind -> actions.edit.onSave(row.change().copy(kind = kind)) }
         row.channel?.let { channel ->
             Fact(R.string.activity_detail_account) {
                 ChannelChip(
@@ -122,9 +160,14 @@ private fun Facts(detail: TransactionDetail, actions: DetailActions) {
                 )
             }
         }
-        Fact(R.string.activity_detail_when) { Value("${longDate(row.date)}, ${timeLabel(row.time)}") }
+        if (!row.manual) Fact(R.string.activity_detail_when) { Value("${longDate(row.date)}, ${timeLabel(row.time)}") }
         detail.refNo?.let { Fact(R.string.activity_detail_ref) { Value(it) } }
-        row.note?.let { Fact(R.string.activity_edit_note) { Value(it) } }
+        InlineText(
+            value = row.note.orEmpty(),
+            label = stringResource(R.string.activity_edit_note),
+            onCommit = { note -> actions.edit.onSave(row.change().copy(note = note)) },
+            modifier = Modifier.testTag(ACTIVITY_EDIT_NOTE_TEST_TAG),
+        )
     }
 }
 
@@ -190,23 +233,18 @@ private fun Section(title: Int, content: @Composable () -> Unit) {
 @Composable
 private fun Actions(row: ActivityRow, actions: DetailActions) {
     Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
-        if (row.excluded) {
-            ValoOutlinedButton(onClick = actions.onRestore, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.activity_edit_restore))
+        if (!row.manual && !row.excluded) {
+            if (row.corrected) {
+                TextButton(onClick = actions.edit.onUndoCorrection) {
+                    Text(stringResource(R.string.activity_undo_correction))
+                }
             }
-            return@Column
+            ValoOutlinedButton(
+                onClick = actions.onLooksWrong,
+                modifier = Modifier.fillMaxWidth().testTag(ACTIVITY_WRONG_OPEN_TEST_TAG),
+            ) { Text(stringResource(R.string.activity_wrong_open)) }
         }
-        ValoOutlinedButton(
-            onClick = actions.onEdit,
-            modifier = Modifier.fillMaxWidth().testTag(ACTIVITY_DETAIL_EDIT_TEST_TAG),
-        ) {
-            Text(stringResource(R.string.activity_detail_edit))
-        }
-        if (!row.manual) {
-            ValoOutlinedButton(onClick = actions.onLooksWrong, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.activity_wrong_open))
-            }
-        }
+        RemoveOrRestore(row, actions.edit)
     }
 }
 
@@ -214,7 +252,6 @@ const val ACTIVITY_DETAIL_TEST_TAG = "activity_detail"
 const val ACTIVITY_DETAIL_TAG_TEST_TAG = "activity_detail_tag"
 const val ACTIVITY_DETAIL_SEEN_TEST_TAG = "activity_detail_seen"
 const val ACTIVITY_DETAIL_LINK_TEST_TAG = "activity_detail_link"
-const val ACTIVITY_DETAIL_EDIT_TEST_TAG = "activity_detail_edit"
 
 @ValoPreviews
 @Composable
