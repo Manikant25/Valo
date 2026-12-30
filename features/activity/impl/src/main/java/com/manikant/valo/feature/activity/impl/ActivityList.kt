@@ -257,7 +257,7 @@ private fun dayLabel(date: LocalDate, today: LocalDate): String = when (date) {
 
 @Composable
 @ReadOnlyComposable
-private fun timeLabel(time: LocalTime): String = time.toJavaLocalTime().format(
+internal fun timeLabel(time: LocalTime): String = time.toJavaLocalTime().format(
     DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(LocalConfiguration.current.locales[0]),
 )
 

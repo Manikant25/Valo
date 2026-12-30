@@ -51,6 +51,7 @@ private fun ActivityRouteContent(onQuickAdd: () -> Unit) {
             )
         },
         wrongActions = remember(viewModel) { WrongActions(viewModel::bankMessage, viewModel::looksWrong) },
+        detailOf = viewModel::detail,
         onQuickAdd = onQuickAdd,
     )
 }

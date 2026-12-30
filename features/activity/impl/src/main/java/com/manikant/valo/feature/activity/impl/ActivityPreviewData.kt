@@ -3,6 +3,8 @@ package com.manikant.valo.feature.activity.impl
 import com.manikant.valo.core.common.money.AmountKind
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.model.LinkType
+import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.core.ui.money.MoneyChannel
 import kotlinx.datetime.LocalDate
@@ -97,6 +99,37 @@ internal object ActivityPreviewData {
             filter = filter,
             facets = facetsOf(rows),
             summary = summaryOf(kept, Currency.INR),
+        )
+    }
+
+    private val monthStart = LocalDate(2026, 12, 1)
+    private val monthEnd = LocalDate(2026, 12, 31)
+    private val refund = Money.ofMajor(40, Currency.INR)
+
+    /** A-02 for [id]: a purchase seen in an SMS and a statement, with a refund linked, made up. */
+    fun detail(id: String): TransactionDetail? = rows.firstOrNull { it.id == id }?.let { row ->
+        TransactionDetail(
+            row = row.copy(note = "Weekly groceries"),
+            refNo = "412233445566",
+            seenIn = listOf(
+                SeenIn(SourceType.SMS, sender = "VM-KESTRL"),
+                SeenIn(
+                    SourceType.STATEMENT,
+                    statementFrom = monthStart,
+                    statementTo = monthEnd,
+                ),
+            ),
+            links = listOf(
+                LinkedItem(
+                    LinkType.REFUND_OF,
+                    outgoing = false,
+                    otherId = "t6",
+                    title = "Green Basket",
+                    amount = refund,
+                    date = today,
+                ),
+            ),
+            fx = null,
         )
     }
 }

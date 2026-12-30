@@ -123,4 +123,32 @@
     <string name="activity_wrong_save">Save</string>
     <string name="activity_corrected">Corrected by you</string>
     <string name="activity_undo_correction">Use the bank\'s figures again</string>
+    <string name="activity_detail_tag">Tag</string>
+    <string name="activity_detail_category">Category</string>
+    <string name="activity_detail_kind">Kind</string>
+    <string name="activity_detail_account">Paid with</string>
+    <string name="activity_detail_when">When</string>
+    <string name="activity_detail_ref">Reference</string>
+    <string name="activity_detail_fx">In another currency</string>
+    <string name="activity_detail_fx_charged">Charged</string>
+    <string name="activity_detail_fx_home">In your currency</string>
+    <string name="activity_detail_rate_bill">1 %1$s = %2$s %3$s on %4$s, from your card\'s bill</string>
+    <string name="activity_detail_rate_reference">1 %1$s = %2$s %3$s on %4$s, a reference rate (approx.)</string>
+    <string name="activity_detail_seen_in">Seen in</string>
+    <string name="activity_detail_linked">Linked</string>
+    <string name="activity_detail_edit">Edit payment</string>
+    <string name="activity_seen_sms">An SMS from your bank</string>
+    <string name="activity_seen_sms_from">An SMS from %1$s</string>
+    <string name="activity_seen_notification">An app notification</string>
+    <string name="activity_seen_notification_from">A notification from %1$s</string>
+    <string name="activity_seen_statement">A statement you imported</string>
+    <string name="activity_seen_statement_period">Your statement for %1$s – %2$s</string>
+    <string name="activity_seen_share">A message you shared to Valo</string>
+    <string name="activity_seen_quick_add">Added by you</string>
+    <string name="activity_link_refund_of">Refund of</string>
+    <string name="activity_link_refunded_by">Refunded by</string>
+    <string name="activity_link_reverses">Reverses</string>
+    <string name="activity_link_reversed_by">Reversed by</string>
+    <string name="activity_link_pays_bill">Pays the card bill of</string>
+    <string name="activity_link_transfer_pair">Other side of the transfer</string>
 </resources>

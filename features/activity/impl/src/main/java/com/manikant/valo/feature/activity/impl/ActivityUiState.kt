@@ -203,3 +203,12 @@ internal class WrongActions(
     val bankMessage: (ActivityRow) -> String? = { null },
     val onSave: (ActivityRow, WrongNumber) -> Unit = { _, _ -> },
 )
+
+/** What A-02 can do: the sheets it opens, and another transaction to open. */
+internal class DetailActions(
+    val onEdit: () -> Unit = {},
+    val onTag: () -> Unit = {},
+    val onLooksWrong: () -> Unit = {},
+    val onRestore: () -> Unit = {},
+    val onOpen: (String) -> Unit = {},
+)

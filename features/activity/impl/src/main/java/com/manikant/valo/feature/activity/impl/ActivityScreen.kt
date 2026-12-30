@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.core.ui.adaptive.LocalOpenDetail
 import com.manikant.valo.core.ui.adaptive.ValoListDetail
 import kotlinx.datetime.LocalDate
 
@@ -48,20 +50,22 @@ internal fun ActivityScreen(
     onUntag: (transactionId: String) -> Unit = {},
     editActions: (ActivityRow) -> EditActions = { EditActions() },
     wrongActions: WrongActions = WrongActions(),
+    /** A-02's content for a transaction id, read again whenever [state] changes. */
+    detailOf: (String) -> TransactionDetail? = { null },
     onQuickAdd: () -> Unit = {},
 ) {
     var tagging by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var wrong by rememberSaveable { mutableStateOf<String?>(null) }
-    // Rows don't open a detail yet (A-02): on a wide screen the detail pane says what will appear there.
+    // A row opens A-02: full width on a phone (Back returns), beside the list on a tablet or an unfolded Fold.
     ValoListDetail(
         // Tags as resource ids: the scroll Macrobenchmark finds the screen with UI Automator.
         modifier = modifier.semantics { testTagsAsResourceId = true }.testTag(ACTIVITY_TEST_TAG),
-        list = {
+        list = { openDetail ->
             // Under the glass bars (#211), with A-04's button below the list.
             Column(Modifier.fillMaxSize().padding(LocalBarsPadding.current)) {
                 if (!state.isEmpty) ActivityFilterBar(query, state, filterActions)
-                ListBody(state, today, onRowClick = { editing = it.id }, onTagClick = { tagging = it.id })
+                ListBody(state, today, onRowClick = { openDetail(it.id) }, onTagClick = { tagging = it.id })
                 // A-04: a cash expense, typed or said, checked, then saved to the ledger.
                 ValoButton(
                     onClick = onQuickAdd,
@@ -73,19 +77,24 @@ internal fun ActivityScreen(
                 ) { Text(stringResource(R.string.activity_quick_add)) }
             }
         },
-        detail = {
-            EmptyState(
-                title = stringResource(R.string.activity_detail_empty),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(LocalBarsPadding.current),
-                art = EmptyStateArt.ValoOnDisc,
+        detail = { key ->
+            DetailSlot(
+                detail = remember(state, key) { key?.let(detailOf) },
+                actions = { id ->
+                    DetailActions(
+                        onEdit = { editing = id },
+                        onTag = { tagging = id },
+                        onLooksWrong = { wrong = id },
+                        onRestore = { detailOf(id)?.row?.let { editActions(it).onRestore() } },
+                        onOpen = LocalOpenDetail.current,
+                    )
+                },
             )
         },
     )
     Sheets(
-        state,
+        { id -> state.row(id) ?: detailOf(id)?.row },
+        state.facets.userCategories,
         today,
         SheetIds(editing, wrong, tagging),
         SheetCallbacks(onTag, onUntag, editActions, wrongActions),
@@ -105,6 +114,23 @@ internal fun ActivityScreen(
     }
 }
 
+/** A-02 for the open transaction, or, before one is chosen beside the list, what will appear there. */
+@Composable
+private fun DetailSlot(detail: TransactionDetail?, actions: @Composable (String) -> DetailActions) {
+    if (detail == null) {
+        EmptyState(
+            title = stringResource(R.string.activity_detail_empty),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(LocalBarsPadding.current),
+            art = EmptyStateArt.ValoOnDisc,
+        )
+    } else {
+        TransactionDetailPane(detail = detail, actions = actions(detail.row.id))
+    }
+}
+
 /** Which sheet closed, or that the edit sheet hands over to "This number looks wrong". */
 private enum class Sheet { EDIT, WRONG, TAG, OPEN_WRONG }
 
@@ -121,14 +147,15 @@ private class SheetCallbacks(
 /** The open sheets: edit, "This number looks wrong" and tag. */
 @Composable
 private fun Sheets(
-    state: ActivityUiState,
+    rowOf: (String) -> ActivityRow?,
+    userCategories: List<String>,
     today: LocalDate,
     ids: SheetIds,
     callbacks: SheetCallbacks,
     onClose: (Sheet) -> Unit,
 ) {
     // The row may leave the list while its sheet is open (a filter, a rebuild): then the sheet closes.
-    ids.editing?.let(state::row)?.let { row ->
+    ids.editing?.let(rowOf)?.let { row ->
         val actions = callbacks.editActions(row)
         EditSheet(
             row = row,
@@ -143,7 +170,7 @@ private fun Sheets(
             onDismiss = { onClose(Sheet.EDIT) },
         )
     }
-    ids.wrong?.let(state::row)?.let { row ->
+    ids.wrong?.let(rowOf)?.let { row ->
         WrongNumberSheet(
             row = row,
             bankMessage = callbacks.wrongActions.bankMessage(row),
@@ -152,10 +179,10 @@ private fun Sheets(
             onDismiss = { onClose(Sheet.WRONG) },
         )
     }
-    ids.tagging?.let(state::row)?.let { row ->
+    ids.tagging?.let(rowOf)?.let { row ->
         TagSheet(
             row = row,
-            userCategories = state.facets.userCategories,
+            userCategories = userCategories,
             onTag = { categoryId, name -> callbacks.onTag(row.id, categoryId, name) },
             onDismiss = { onClose(Sheet.TAG) },
             onRemove = { callbacks.onUntag(row.id) },

@@ -193,6 +193,9 @@ internal class ActivityViewModel(
         }
     }
 
+    /** A-02's content for transaction [id] as the pipeline shows it now; `null` when it is gone. */
+    fun detail(id: String): TransactionDetail? = pipeline.state.value.detailOf(id)
+
     private fun editOf(id: String): TransactionEdit =
         pipeline.state.value.transactionEdits.firstOrNull { it.transactionId == id } ?: TransactionEdit(id)
 
