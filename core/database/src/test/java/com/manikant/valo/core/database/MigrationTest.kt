@@ -17,6 +17,8 @@ import com.manikant.valo.core.model.Goal
 import com.manikant.valo.core.model.GoalPriority
 import com.manikant.valo.core.model.GoalTracking
 import com.manikant.valo.core.model.InstrumentChoice
+import com.manikant.valo.core.model.TransactionEdit
+import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.core.model.UserNote
 import com.manikant.valo.core.model.fx.FxRate
 import kotlinx.coroutines.Dispatchers
@@ -330,6 +332,39 @@ class MigrationTest {
         val rate = FxRate.parse(Currency.USD, Currency.INR, LocalDate(2026, 3, 3), "84.2")
         store.replaceLedger(StoredLedger.EMPTY.copy(billedRates = listOf(rate)))
         assertEquals(listOf(rate), store.loadLedger().billedRates)
+        assertEquals(listOf("n1"), database.userNoteDao().getAll().map { it.id })
+    }
+
+    /** Version 10 gains an empty edits table; edits are saved, read back and deleted, the notes kept. */
+    @Test
+    fun version10GainsTransactionEdits() = runTest {
+        helper.createDatabase(TEST_DB, 10).apply {
+            execSQL("INSERT INTO user_notes (id, text, embedding, created_at) VALUES ('n1', 'Rent is fixed', x'', 5)")
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB, 11, true, ValoMigrations.MIGRATION_10_11).close()
+
+        val database = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            ValoDatabase::class.java,
+            TEST_DB,
+        ).addMigrations(*ValoMigrations.ALL).build().also(opened::add)
+
+        val store = RoomLedgerStore({ database }, Dispatchers.IO)
+        assertEquals(emptyList<TransactionEdit>(), store.transactionEdits())
+        val edit = TransactionEdit(
+            "t-1",
+            payee = "Sam, milkman",
+            note = "weekly",
+            kind = TxnKind.INTERNAL_TRANSFER,
+            amount = Money(45_000, Currency.INR),
+            occurredAt = Instant.fromEpochMilliseconds(UPGRADED_AT),
+            hidden = TransactionEdit.Hidden.EXCLUDED,
+        )
+        store.saveTransactionEdit(edit)
+        assertEquals(listOf(edit), store.transactionEdits())
+        store.deleteTransactionEdit("t-1")
+        assertEquals(emptyList<TransactionEdit>(), store.transactionEdits())
         assertEquals(listOf("n1"), database.userNoteDao().getAll().map { it.id })
     }
 

@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -31,7 +32,11 @@ import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.feature.activity.impl.R
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.time.Clock
 
 /**
  * Quick add with the microphone permission: asked for just in time, after a rationale, on the
@@ -75,17 +80,25 @@ internal fun QuickAddDestination(
             },
             onMicNotNow = viewModel::onMicRationaleClosed,
             onSave = viewModel::onSave,
+            onDate = viewModel::onDate,
             onScanReceipt = {
                 viewModel.onLeave()
                 onScanReceipt()
             },
         ),
+        today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) },
     )
     LaunchedEffect(state.saved) { if (state.saved) onBack() }
 }
 
 @Composable
-internal fun QuickAddScreen(state: QuickAddUiState, actions: QuickAddActions, modifier: Modifier = Modifier) {
+internal fun QuickAddScreen(
+    state: QuickAddUiState,
+    actions: QuickAddActions,
+    modifier: Modifier = Modifier,
+    /** The latest day the date picker offers; fixed in previews so screenshots don't change. */
+    today: LocalDate = PREVIEW_TODAY,
+) {
     ValoScaffold(
         title = stringResource(R.string.quick_add_title),
         onBack = actions.onBack,
@@ -120,7 +133,15 @@ internal fun QuickAddScreen(state: QuickAddUiState, actions: QuickAddActions, mo
                     color = ValoTheme.colors.content.secondary,
                 )
 
-                is QuickAddPreview.Ready -> DraftCard(preview.draft, state.saving, actions.onSave, Modifier.riseIn())
+                is QuickAddPreview.Ready -> DraftCard(
+                    preview.draft,
+                    state.saving,
+                    actions.onSave,
+                    Modifier.riseIn(),
+                    today = today,
+                    picked = state.date,
+                    onDate = actions.onDate,
+                )
             }
         }
     }

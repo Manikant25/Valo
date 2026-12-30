@@ -16,9 +16,11 @@ import kotlin.time.Clock
 
 /**
  * Activity's Koin module, added to the graph by `:app`: quick add's ViewModel, which listens in the
- * phone's English (or US English), and receipt scanning's (#304), dated in the phone's time zone.
+ * phone's English (or US English), A-01's list, read from the pipeline's ledger, and receipt
+ * scanning's (#304), dated in the phone's time zone.
  */
 val activityModule: Module = module {
+    viewModel { ActivityViewModel(pipeline = get()) }
     viewModel {
         QuickAddViewModel(
             reader = get(),

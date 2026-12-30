@@ -1,6 +1,7 @@
 package com.manikant.valo.feature.activity.impl
 
 import com.manikant.valo.core.data.money.HomeCurrencySource
+import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.quickadd.QuickAddReader
 import com.manikant.valo.core.data.quickadd.QuickAddSaver
 import com.manikant.valo.core.data.quickadd.VoiceInput
@@ -17,12 +18,13 @@ class ActivityModuleTest {
     /**
      * The reader, the saver and the recognizer come from `:core:data`'s module when `:app` assembles the graph;
      * the listening language (a `() -> String`) is built in the definition, and so are receipt
-     * scanning's home currency, today and photo clean-up.
+     * scanning's home currency, today and photo clean-up; the list reads the pipeline.
      */
     @Test
     fun activityModuleNeedsOnlyCoreBindings() {
         activityModule.verify(
             extraTypes = listOf(
+                PipelineRepository::class,
                 QuickAddReader::class,
                 QuickAddSaver::class,
                 VoiceInput::class,

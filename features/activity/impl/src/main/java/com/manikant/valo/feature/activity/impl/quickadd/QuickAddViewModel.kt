@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 
 /** Where the microphone is. */
 internal enum class VoiceStatus {
@@ -67,6 +68,8 @@ internal data class QuickAddUiState(
     val saving: Boolean = false,
     /** Saved to the ledger: the screen closes. */
     val saved: Boolean = false,
+    /** The day the user picked; `null` keeps the one the sentence named, else today. */
+    val date: LocalDate? = null,
 )
 
 /**
@@ -139,9 +142,14 @@ internal class QuickAddViewModel(
         }
     }
 
-    /** Saves the checked draft to the ledger, once; the screen closes when it is in. */
+    /** The user picked the day it happened; it stays while they edit the sentence. */
+    fun onDate(date: LocalDate) = _state.update { it.copy(date = date) }
+
+    /** Saves the checked draft to the ledger, once, on the day picked; the screen closes when it is in. */
     fun onSave() {
-        val draft = (_state.value.preview as? QuickAddPreview.Ready)?.draft ?: return
+        val read = (_state.value.preview as? QuickAddPreview.Ready)?.draft ?: return
+        val picked = _state.value.date
+        val draft = if (picked == null) read else read.copy(transaction = read.transaction.copy(date = picked))
         if (_state.value.saving || _state.value.saved) return
         cancelListening()
         _state.update { it.copy(saving = true) }
@@ -224,6 +232,7 @@ internal class QuickAddViewModel(
 /** What the quick-add screen can ask for. */
 internal class QuickAddActions(
     val onBack: () -> Unit = {},
+    val onDate: (LocalDate) -> Unit = {},
     val onTextChange: (String) -> Unit = {},
     val onMicTap: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
