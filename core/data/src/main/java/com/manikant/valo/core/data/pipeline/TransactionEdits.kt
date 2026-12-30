@@ -8,7 +8,8 @@ import com.manikant.valo.domain.ledger.merchant.Categories
 /**
  * The user's [TransactionEdit]s laid over a ledger, as it is shown: the ledger as built and stored
  * stays as captured, so an excluded transaction can always be restored and a rebuild never loses
- * an edit. Only a hand-added transaction ([isManual]) takes an amount or a date.
+ * an edit. A hand-added transaction ([isManual]) takes an amount or a date; a captured one only
+ * as a [TransactionEdit.correction].
  */
 internal object TransactionEdits {
 
@@ -39,14 +40,15 @@ internal object TransactionEdits {
 
     private fun edited(txn: Transaction, edit: TransactionEdit, manual: Boolean): Transaction {
         val kind = edit.kind ?: txn.kind
-        val amount = edit.amount?.takeIf { manual && it.currency == txn.amount.currency } ?: txn.amount
+        val figures = manual || edit.correction
+        val amount = edit.amount?.takeIf { figures && it.currency == txn.amount.currency } ?: txn.amount
         return txn.copy(
             kind = kind,
             // A move between the user's own accounts (or income) has no spending category.
             categoryId = if (Categories.uncategorized(kind, txn.direction)) null else txn.categoryId,
             note = edit.note?.let { it.trim().ifEmpty { null } } ?: txn.note,
             amount = amount,
-            occurredAt = edit.occurredAt?.takeIf { manual } ?: txn.occurredAt,
+            occurredAt = edit.occurredAt?.takeIf { figures } ?: txn.occurredAt,
             balanceAfter = txn.balanceAfter?.takeIf { amount == txn.amount },
         )
     }

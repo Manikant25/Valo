@@ -149,7 +149,8 @@ interface PipelineRepository {
     /**
      * Saves what the user changed about one transaction ([TransactionEdit]) and shows the ledger
      * with it at once; it survives rebuilds and restarts. A transaction Valo captured keeps the
-     * bank's amount and date, and a delete of one excludes it (restorable); one the user added by
+     * bank's amount and date unless the edit is a correction ("This number looks wrong"), and a
+     * delete of one excludes it (restorable); one the user added by
      * hand takes them, and can be deleted. An edit that changes nothing is forgotten (a restore).
      */
     suspend fun editTransaction(edit: TransactionEdit)

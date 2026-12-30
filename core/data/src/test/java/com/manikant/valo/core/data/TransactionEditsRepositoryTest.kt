@@ -153,4 +153,30 @@ class TransactionEditsRepositoryTest {
         runCurrent()
         assertNull(restarted.state.value.ledger.transaction(txn.id))
     }
+
+    @Test
+    fun `a captured amount and date the user corrects are shown, kept after a restart, and can be undone`() = runTest {
+        repository().apply { loadPersona("freelancer", withStatements = false) }
+        store.keepPersonaAsStored()
+        val restarted = repository()
+        runCurrent()
+        val txn = restarted.purchase()
+        val right = Money(txn.amount.minor + 100, txn.amount.currency)
+        val day = Instant.parse("2026-03-01T06:00:00Z")
+
+        restarted.editTransaction(TransactionEdit(txn.id, amount = right, occurredAt = day, correction = true))
+
+        val shown = restarted.state.value.ledger.transaction(txn.id)!!
+        assertEquals(right, shown.amount)
+        assertEquals(day, shown.occurredAt)
+        val stored = store.ledger.transactions.single { it.id == txn.id }
+        assertEquals("the stored ledger keeps the bank's reading", txn.amount, stored.amount)
+
+        val again = repository()
+        runCurrent()
+        assertEquals(right, again.state.value.ledger.transaction(txn.id)!!.amount)
+
+        again.editTransaction(TransactionEdit(txn.id))
+        assertEquals(txn.amount, again.state.value.ledger.transaction(txn.id)!!.amount)
+    }
 }
