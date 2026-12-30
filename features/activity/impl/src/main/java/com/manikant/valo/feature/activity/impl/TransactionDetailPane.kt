@@ -1,0 +1,245 @@
+package com.manikant.valo.feature.activity.impl
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.manikant.valo.core.common.money.AmountKind
+import com.manikant.valo.core.designsystem.component.LocalBarsPadding
+import com.manikant.valo.core.designsystem.component.ValoCard
+import com.manikant.valo.core.designsystem.component.ValoOutlinedButton
+import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
+import com.manikant.valo.core.designsystem.preview.ValoPreviews
+import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.core.model.LinkType
+import com.manikant.valo.core.model.SourceType
+import com.manikant.valo.core.ui.money.AmountText
+import com.manikant.valo.core.ui.money.ChannelChip
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toJavaLocalDate
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+/**
+ * A-02 Transaction detail: the amount, who and what it was, when, on which account; where Valo saw
+ * it (each source); what it is linked with; the rate behind an amount in another currency; then
+ * the actions: edit, tag, "This number looks wrong" (captured), exclude or delete, restore.
+ */
+@Composable
+internal fun TransactionDetailPane(detail: TransactionDetail, actions: DetailActions, modifier: Modifier = Modifier) {
+    val row = detail.row
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(LocalBarsPadding.current)
+            .padding(ValoTheme.spacing.gutter)
+            .testTag(ACTIVITY_DETAIL_TEST_TAG),
+        verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),
+    ) {
+        Header(row)
+        Facts(detail, actions)
+        detail.fx?.let { Fx(it) }
+        if (detail.seenIn.isNotEmpty()) {
+            Section(R.string.activity_detail_seen_in) { detail.seenIn.forEach { SeenInLine(it) } }
+        }
+        if (detail.links.isNotEmpty()) {
+            Section(R.string.activity_detail_linked) { detail.links.forEach { LinkLine(it, actions.onOpen) } }
+        }
+        Actions(row, actions)
+    }
+}
+
+@Composable
+private fun Header(row: ActivityRow) {
+    Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
+        Text(
+            row.title ?: kindName(row.kind),
+            style = ValoTheme.typography.headlineSm,
+            modifier = Modifier.semantics { heading() },
+        )
+        AmountText(
+            amount = row.amount,
+            kind = if (row.notCounted) AmountKind.Neutral else row.amountKind,
+            style = ValoTheme.typography.amountLg,
+        )
+        val status = listOfNotNull(
+            stringResource(R.string.activity_excluded_badge).takeIf { row.excluded },
+            stringResource(R.string.activity_corrected).takeIf { row.corrected },
+            stringResource(R.string.activity_not_counted).takeIf { row.notCounted },
+        )
+        if (status.isNotEmpty()) {
+            Text(
+                status.joinToString(" · "),
+                style = ValoTheme.typography.caption,
+                color = ValoTheme.colors.content.tertiary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Facts(detail: TransactionDetail, actions: DetailActions) {
+    val row = detail.row
+    Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
+        if (row.taggable) {
+            Fact(R.string.activity_detail_tag) {
+                Text(
+                    row.categoryId?.takeUnless { row.wantsTag }?.let { categoryName(it) }
+                        ?: stringResource(R.string.activity_tag_prompt),
+                    style = ValoTheme.typography.bodyMd,
+                    color = ValoTheme.colors.accent.primary,
+                    modifier = Modifier
+                        .clickable(onClickLabel = stringResource(R.string.activity_tag_action), onClick = actions.onTag)
+                        .testTag(ACTIVITY_DETAIL_TAG_TEST_TAG),
+                )
+            }
+        } else if (row.categoryId != null) {
+            Fact(R.string.activity_detail_category) { Value(categoryName(row.categoryId)) }
+        }
+        Fact(R.string.activity_detail_kind) { Value(kindName(row.kind)) }
+        row.channel?.let { channel ->
+            Fact(R.string.activity_detail_account) {
+                ChannelChip(
+                    channel,
+                    label = row.instrumentLabel ?: row.channelLabel ?: stringResource(channel.label),
+                    last4 = row.last4,
+                )
+            }
+        }
+        Fact(R.string.activity_detail_when) { Value("${longDate(row.date)}, ${timeLabel(row.time)}") }
+        detail.refNo?.let { Fact(R.string.activity_detail_ref) { Value(it) } }
+        row.note?.let { Fact(R.string.activity_edit_note) { Value(it) } }
+    }
+}
+
+@Composable
+private fun Fact(label: Int, value: @Composable () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = ValoTheme.spacing.xxl),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
+    ) {
+        Text(
+            stringResource(label),
+            style = ValoTheme.typography.bodyMd,
+            color = ValoTheme.colors.content.secondary,
+            modifier = Modifier.weight(1f),
+        )
+        value()
+    }
+}
+
+@Composable
+private fun Value(text: String) {
+    Text(text, style = ValoTheme.typography.bodyMd, color = ValoTheme.colors.content.primary)
+}
+
+/** "Charged €12.00 · ≈ ₹1,080 at 1 EUR = 90 INR on 12 Dec, from your card's bill". */
+@Composable
+private fun Fx(fx: FxDetail) {
+    ValoCard(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
+            Text(
+                stringResource(R.string.activity_detail_fx),
+                style = ValoTheme.typography.labelLg,
+                color = ValoTheme.colors.content.secondary,
+            )
+            Fact(R.string.activity_detail_fx_charged) { AmountText(fx.charged, style = ValoTheme.typography.amountSm) }
+            Fact(R.string.activity_detail_fx_home) {
+                if (fx.home != null) {
+                    AmountText(fx.home, style = ValoTheme.typography.amountSm)
+                } else {
+                    Value(stringResource(R.string.activity_no_rate))
+                }
+            }
+            fx.rate?.let { rate ->
+                val value = BigDecimal.valueOf(rate.numerator)
+                    .divide(BigDecimal.valueOf(rate.denominator), RATE_DIGITS, RoundingMode.HALF_EVEN)
+                    .stripTrailingZeros().toPlainString()
+                Text(
+                    stringResource(
+                        if (fx.fromBill) {
+                            R.string.activity_detail_rate_bill
+                        } else {
+                            R.string.activity_detail_rate_reference
+                        },
+                        rate.from.code,
+                        value,
+                        rate.to.code,
+                        shortDate(rate.date),
+                    ),
+                    style = ValoTheme.typography.caption,
+                    color = ValoTheme.colors.content.tertiary,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Section(title: Int, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.xs)) {
+        Text(
+            stringResource(title),
+            style = ValoTheme.typography.labelLg,
+            color = ValoTheme.colors.content.secondary,
+            modifier = Modifier.semantics { heading() },
+        )
+        content()
+    }
+}
+
+@Composable
+private fun Actions(row: ActivityRow, actions: DetailActions) {
+    Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
+        if (row.excluded) {
+            ValoOutlinedButton(onClick = actions.onRestore, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.activity_edit_restore))
+            }
+            return@Column
+        }
+        ValoOutlinedButton(
+            onClick = actions.onEdit,
+            modifier = Modifier.fillMaxWidth().testTag(ACTIVITY_DETAIL_EDIT_TEST_TAG),
+        ) {
+            Text(stringResource(R.string.activity_detail_edit))
+        }
+        if (!row.manual) {
+            ValoOutlinedButton(onClick = actions.onLooksWrong, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.activity_wrong_open))
+            }
+        }
+    }
+}
+
+private const val RATE_DIGITS = 4
+
+const val ACTIVITY_DETAIL_TEST_TAG = "activity_detail"
+const val ACTIVITY_DETAIL_TAG_TEST_TAG = "activity_detail_tag"
+const val ACTIVITY_DETAIL_SEEN_TEST_TAG = "activity_detail_seen"
+const val ACTIVITY_DETAIL_LINK_TEST_TAG = "activity_detail_link"
+const val ACTIVITY_DETAIL_EDIT_TEST_TAG = "activity_detail_edit"
+
+@ValoPreviews
+@Composable
+private fun TransactionDetailPreview() {
+    ValoPreviewTheme { TransactionDetailPane(checkNotNull(ActivityPreviewData.detail("t1")), DetailActions()) }
+}

@@ -3,6 +3,7 @@ package com.manikant.valo.feature.activity.impl
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -18,7 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** A-01's sheets on a phone: a row opens Edit payment, which hands over to "This number looks wrong". */
+/** A-01 on a phone: a row opens A-02, which opens Edit payment, which hands over to "This number looks wrong". */
 @RunWith(AndroidJUnit4::class)
 class ActivityScreenTest {
 
@@ -37,6 +38,7 @@ class ActivityScreenTest {
                         bankMessage = { "Rs 640 debited at Green Basket" },
                         onSave = { row, fix -> wrong += row.id to fix },
                     ),
+                    detailOf = ActivityPreviewData::detail,
                 )
             }
         }
@@ -45,8 +47,13 @@ class ActivityScreenTest {
     @Test
     fun aCapturedRowsNumberThatLooksWrongIsCorrected() {
         show()
-        compose.onNodeWithText("Green Basket").performClick()
-        compose.onNodeWithText("Edit payment").assertIsDisplayed()
+        compose.onAllNodesWithText("Green Basket")[0].performClick()
+        // A-02 first: where Valo saw it, what it is linked with.
+        compose.onNodeWithTag(ACTIVITY_DETAIL_TEST_TAG).assertIsDisplayed()
+        compose.onNodeWithText("An SMS from VM-KESTRL", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Refunded by").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(ACTIVITY_DETAIL_EDIT_TEST_TAG).performScrollTo().performClick()
+        compose.onNodeWithTag(ACTIVITY_EDIT_PAYEE_TEST_TAG).assertIsDisplayed()
 
         compose.onNodeWithTag(ACTIVITY_WRONG_OPEN_TEST_TAG).performScrollTo().performClick()
 
