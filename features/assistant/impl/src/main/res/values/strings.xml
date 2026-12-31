@@ -300,4 +300,17 @@
     <string name="assistant_tool_get_avoidable_costs">Looked for fees and interest you could avoid</string>
     <string name="assistant_tool_get_unexplained_outflows">Looked for cash and wallet money not yet accounted for</string>
     <string name="assistant_tool_list_transactions">Listed your transactions</string>
+
+    <!-- Answer ready (#292). The lock screen shows only answer_ready_public: never figures. -->
+    <string name="answer_channel">Answers ready</string>
+    <string name="answer_channel_description">Lets you know when an answer is ready, if you left the chat while Valo was still working on it.</string>
+    <string name="answer_ready_public">Valo has your answer</string>
+    <string name="answer_ready_title">Valo has your answer</string>
+    <string name="answer_failed_title">I couldn\'t finish that answer</string>
+    <string name="answer_failed_text">Tap to ask again.</string>
+    <string name="answer_working_title">Valo is finishing your answer…</string>
+    <string name="answer_offer_title">Want a nudge when an answer\'s ready?</string>
+    <string name="answer_offer_body">If you step away while I\'m still working on an answer, I\'ll let you know when it\'s in. Your figures never show on the lock screen.</string>
+    <string name="answer_offer_allow">Allow</string>
+    <string name="answer_offer_not_now">Not now</string>
 </resources>
