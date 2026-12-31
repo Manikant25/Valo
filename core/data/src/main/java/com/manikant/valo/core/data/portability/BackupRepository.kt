@@ -42,7 +42,8 @@ data class BackupSummary(
  * `SealedArchive` (Argon2id, AES-256-GCM). Streams go through in pieces, so a large ledger never
  * sits in memory whole. Every method takes ownership of its stream and closes it.
  *
- * Restoring replaces what is on this phone, in one database transaction: a wrong passphrase, a
+ * Restoring replaces what is on this phone, in one database transaction (the chat only when the
+ * backup carries one; otherwise this phone's chat stays): a wrong passphrase, a
  * damaged or newer file leaves the phone as it was. The data is written into this phone's
  * encrypted database under its own key. The app should restart afterwards, since in-memory state
  * (the pipeline's session, caches) still describes the old data; until then the pipeline writes
@@ -115,7 +116,9 @@ internal class DefaultBackupRepository(
                 var replaced = false
                 try {
                     // The reader throws on a missing end line, so a cut-short archive rolls back.
-                    tables.replace(reader)
+                    // A backup saved without the chat keeps this phone's chat (#243 QA-63).
+                    val keep = if (reader.manifest.includesChat) emptySet() else ArchiveTables.CHAT.toSet()
+                    tables.replace(reader, keep)
                     replaced = true
                 } finally {
                     if (!replaced) pipeline.resume()

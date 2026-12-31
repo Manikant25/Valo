@@ -156,13 +156,27 @@ class BackupRepositoryTest {
     }
 
     @Test
-    fun chatCanBeLeftOut() = runTest {
+    fun aBackupWithoutTheChatKeepsThisPhonesChat() = runTest {
         oldPhone.fillSynthetic(transactions = 3)
-        newPhone.fillSynthetic(transactions = 3)
+        newPhone.fillSynthetic(transactions = 40)
+        val chatBefore = ArchiveTables.CHAT.associateWith { snapshot(newPhone).getValue(it) }
+        assertTrue(chatBefore.getValue("chat_messages").isNotEmpty())
+
         val summary = into.restore(ByteArrayInputStream(backup(includeChat = false)), passphrase.toCharArray())
+
         assertFalse(summary.includesChat)
         assertEquals(0L, summary.chatMessages)
-        assertTrue(snapshot(newPhone).getValue("chat_messages").isEmpty())
+        // #243 QA-63: the ledger is the backup's, the chat stays this phone's own.
+        assertEquals(3, snapshot(newPhone).getValue("transactions").size)
+        assertEquals(chatBefore, ArchiveTables.CHAT.associateWith { snapshot(newPhone).getValue(it) })
+    }
+
+    @Test
+    fun aBackupWithTheChatReplacesThisPhonesChat() = runTest {
+        oldPhone.fillSynthetic(transactions = 3)
+        newPhone.fillSynthetic(transactions = 40)
+        into.restore(ByteArrayInputStream(backup(includeChat = true)), passphrase.toCharArray())
+        assertEquals(snapshot(oldPhone).getValue("chat_messages"), snapshot(newPhone).getValue("chat_messages"))
     }
 
     @Test

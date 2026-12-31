@@ -43,7 +43,7 @@
     <string name="restore_summary_title">Backup from %1$s</string>
     <string name="restore_summary">%1$s transactions, %2$s accounts, %3$s goals and %4$s notes.</string>
     <string name="restore_summary_chat">Chat history is included.</string>
-    <string name="restore_summary_no_chat">Chat history isn\'t included.</string>
+    <string name="restore_summary_no_chat">Chat history isn\'t included, so the chat on this phone stays as it is.</string>
     <string name="restore_replace_warning">Restoring replaces everything on this phone with the backup. This can\'t be undone.</string>
     <string name="restore_confirm">Replace and restore</string>
     <string name="restore_prompt_title">Confirm it\'s you to restore</string>
