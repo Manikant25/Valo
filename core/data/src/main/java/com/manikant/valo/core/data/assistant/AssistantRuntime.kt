@@ -108,6 +108,13 @@ interface AssistantRuntime {
      * gives way meanwhile, as it does for a question.
      */
     suspend fun prepare() = Unit
+
+    /**
+     * Looks for the model file again while Valo rests without one, so a model downloaded or copied
+     * since shows up without restarting the app (#243 QA-24). Doesn't load it. Called whenever the
+     * chat comes on screen.
+     */
+    suspend fun refreshModel() = Unit
 }
 
 /**
@@ -275,6 +282,10 @@ internal class OnDeviceAssistantRuntime(
     override suspend fun prepare() {
         if (currentStatus is AssistantStatus.Resting) return
         host.inUse { engine()?.prepare() }
+    }
+
+    override suspend fun refreshModel() {
+        if (currentStatus is AssistantStatus.Resting) host.refresh()
     }
 
     override suspend fun onBackground() {

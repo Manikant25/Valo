@@ -291,6 +291,18 @@ class ChatLeftRunningTest {
         assertEquals("clear ${vm.state.value.conversationId}", notices.calls.last())
     }
 
+    /** #243 QA-24: every time the chat comes on screen it looks for a model that arrived meanwhile. */
+    @Test
+    fun `the chat on screen looks for the model again`() = runTest(dispatcher) {
+        runtime.status.value = AssistantStatus.Resting(RestReason.NO_MODEL)
+        val vm = viewModel().also { testScheduler.advanceUntilIdle() }
+
+        vm.onScreenShown()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(1, runtime.refreshed)
+    }
+
     private companion object {
         val TODAY = LocalDate(2026, 12, 19)
     }
