@@ -82,6 +82,21 @@ class ObviousToolTest {
     }
 
     @Test
+    fun `a period said with on or in is the period, not something bought`() {
+        // On 26 December, christmas day is yesterday; the model listed that day's payments without a total.
+        val christmas = "what did i spend on christmas day"
+        val day = plain.copy(today = LocalDate(2026, 12, 26)).let {
+            it.copy(period = PeriodParser(it.today, Month.APRIL).parse(christmas, emptyList()))
+        }
+        val call = checkNotNull(route(christmas, day))
+        assertEquals(ToolSchemas.GET_TOTAL_SPEND, call.name)
+        assertEquals("yesterday", call.args.getValue("range").jsonPrimitive.content)
+        assertNotNull(spendCall("how much did i spend on 14 november"))
+        // Words left after the period still name something the model must work out.
+        assertNull(spendCall("how much did i spend on Ravi on christmas day"))
+    }
+
+    @Test
     fun `one resolved term goes to the tools as the question's filter`() {
         val call = checkNotNull(spendCall("How much did I spend on food this month?", food))
         assertEquals(ToolSchemas.GET_TOTAL_SPEND, call.name)
