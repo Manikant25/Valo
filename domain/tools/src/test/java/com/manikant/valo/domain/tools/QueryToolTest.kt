@@ -58,6 +58,12 @@ class QueryToolTest {
         assertEquals("₹2,500", query("""{"range": "this_month", "metric": "median"}""").text("value"))
         assertEquals("₹9,000", query("""{"range": "this_month", "metric": "max"}""").text("value"))
         assertEquals("₹500", query("""{"range": "this_month", "metric": "min"}""").text("value"))
+        // An even count: halfway between the middle two (₹2,500 and ₹8,500 without the fee), not the upper one.
+        assertEquals(
+            "₹5,500",
+            query("""{"range": "this_month", "metric": "median", "exclude": {"categories": ["fees_interest"]}}""")
+                .text("value"),
+        )
         val top = query("""{"range": "this_month", "sort": "largest", "limit": 2}""").list("rows")
         assertEquals(listOf("₹9,000", "₹8,500"), top.map { it.text("amount") })
         assertEquals("seaview", top.first().text("payee"))
@@ -142,11 +148,15 @@ class QueryToolTest {
     }
 
     @Test
-    fun `a usual month and the period before`() {
-        // September to November: November's ₹2,000 over three months.
+    fun `usual for as many days, and the period before`() {
+        // September to November (91 days) held November's ₹2,000; this month so far is 19 days, so
+        // usual is ₹2,000 × 19 / 91, not a whole usual month against 19 days (#243 QA-01).
         val usual = query("""{"range": "this_month", "vs": "usual"}""")
-        assertEquals("₹666.67", usual.text("usual_month"))
+        assertEquals("₹417.58", usual.text("usual"))
+        assertEquals("19", usual.text("usual_days"))
         assertEquals("1 Sep – 30 Nov", usual.text("usual_from"))
+        assertTrue(usual.text("vs_usual").endsWith("% more"))
+        assertFalse("usual_month" in usual)
         val previous = query("""{"range": "this_month", "vs": "previous"}""")
         assertEquals("12 Nov – 30 Nov", previous.text("previous_period"))
         assertEquals("₹0", previous.text("previous_total"))
@@ -172,5 +182,22 @@ class QueryToolTest {
         val result = query("""{"range": "today", "metric": "max"}""")
         assertEquals("none", result.text("value"))
         assertFalse("rows" in result)
+    }
+
+    @Test
+    fun `the biggest few groups, their share, and how often each instrument is used`() {
+        // Travel ₹9,000 and EMI ₹8,500 of ₹21,300: 82%, where the share of everything said 100%.
+        val share = query("""{"range": "this_month", "metric": "share", "group_by": "category", "limit": 2}""")
+        assertEquals("82%", share.text("value"))
+        assertEquals("₹21,300", share.text("of_total"))
+        val top = query("""{"range": "this_month", "group_by": "category", "sort": "largest", "limit": 2}""")
+        assertEquals(listOf("travel", "emi_loans"), top.list("by_category").map { it.text("name") })
+        // The account paid twice this month (groceries, EMI), the card three times (food, hotel, fee).
+        val least =
+            query("""{"range": "this_month", "metric": "count", "group_by": "instrument", "sort": "smallest"}""")
+        val used = least.list("by_instrument")
+        assertEquals(listOf("2", "3"), used.map { it.text("count") })
+        assertTrue(least.text("least").contains("2 payments"))
+        assertFalse("top" in least)
     }
 }

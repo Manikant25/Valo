@@ -270,8 +270,8 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
             ToolSchemas.GET_UNEXPLAINED_OUTFLOWS to listOf("unexplained_total", NOT_CONVERTED),
             // The figure asked for, and what goes beside it (#270): an average must say it is one.
             ToolSchemas.QUERY_MONEY to listOf(
-                "metric", "value", "usual_month", "previous_total", "money_in", "spent", "weekends", "weekdays",
-                "highest", "lowest", "top", "savings_rate", "rows", "by_month", "by_term", NOT_CONVERTED,
+                "metric", "value", "usual", "vs_usual", "previous_total", "money_in", "spent", "weekends", "weekdays",
+                "highest", "lowest", "top", "least", "savings_rate", "rows", "by_month", "by_term", NOT_CONVERTED,
             ),
         )
 
