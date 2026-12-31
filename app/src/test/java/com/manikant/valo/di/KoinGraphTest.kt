@@ -1,6 +1,7 @@
 package com.manikant.valo.di
 
 import android.content.Context
+import androidx.lifecycle.Lifecycle
 import com.manikant.valo.debug.DeveloperScreens
 import com.manikant.valo.domain.regions.ActiveRegions
 import com.manikant.valo.startup.StartupTask
@@ -79,6 +80,8 @@ class KoinGraphTest {
             // Receipt scanning (#304): the home currency (a suspend getter) and the photo clean-up,
             // built in activityModule.
             Function1::class,
+            // The chat's question runner (#292) follows the app's lifecycle, set in assistantModule.
+            Lifecycle::class,
         )
     }
 }

@@ -6,10 +6,8 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.manikant.valo.ai.assistant.AssistantEvent
 import com.manikant.valo.ai.assistant.AssistantRequest
 import com.manikant.valo.ai.assistant.ChatTurn
-import com.manikant.valo.ai.assistant.FailureReason
 import com.manikant.valo.ai.assistant.PromptBuilder
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.assistant.AssistantRuntime
@@ -17,10 +15,11 @@ import com.manikant.valo.core.data.assistant.ChatHistory
 import com.manikant.valo.core.data.assistant.ChatThread
 import com.manikant.valo.feature.assistant.impl.notify.AnswerNotices
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,7 +27,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * K-01 Chat (APP_SPEC §8.3): sends questions to the [AssistantRuntime] one at a time and turns its
@@ -40,9 +38,11 @@ import kotlinx.coroutines.withContext
  * follow-up keeps its meaning even days later; their figures may be out of date, so the grounding
  * checker never accepts numbers from them.
  *
- * A question left running when the app goes to the background carries on (#292): [answers] keeps
- * Valo alive meanwhile and says when the answer is ready, and the model is freed once it ends. A
- * conversation opened from that notice ([ChatSwitch.pending]) is opened once the chat is restored.
+ * Questions run in [questions], for the whole app, not in this screen (#292): an answer left running
+ * when the app goes to the background carries on, even if this screen goes away (Valo swiped from
+ * recents), and a chat made again picks it back up. [answers] keeps Valo alive meanwhile and says
+ * when the answer is ready. A conversation opened from that notice ([ChatSwitch.pending]) is
+ * opened once the chat is restored.
  */
 @Suppress("TooManyFunctions") // One function per thing the chat screen does, plus the event bookkeeping.
 internal class ChatViewModel(
@@ -56,12 +56,20 @@ internal class ChatViewModel(
     private val trace: ChatTrace = ChatTrace.NONE,
     /** Keeps a question left running alive, and says when its answer is ready (#292). */
     private val answers: AnswerNotices = AnswerNotices.NONE,
+    /** The question being answered, for the whole app; the app passes its one [ChatQuestions]. */
+    private val questions: ChatQuestions = ChatQuestions(
+        runtime = runtime,
+        history = history,
+        appLifecycle = appLifecycle,
+        answers = answers,
+        trace = trace,
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+    ),
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(ChatUiState(status = runtime.currentStatus, ready = false))
     val state: StateFlow<ChatUiState> = mutableState.asStateFlow()
 
-    private var question: Job? = null
     private var nextId = 0L
 
     /** The open conversation's id, once it has been saved; null for a new chat not asked anything yet. */
@@ -69,21 +77,14 @@ internal class ChatViewModel(
 
     /**
      * Unloading the model when the app is backgrounded (PROJECT §8): the runtime frees the model,
-     * unless extraction is using it. A question still running finishes first (#292); the model is
-     * freed when it ends, if the app is still in the background then.
+     * unless extraction is using it. A question still running finishes first (#292); [questions]
+     * frees the model when it ends, if the app is still in the background then.
      */
     private val backgroundWatcher = object : DefaultLifecycleObserver {
         override fun onStop(owner: LifecycleOwner) {
-            if (question?.isActive == true) {
-                mutableState.update { it.copy(leftRunning = true) }
-            } else {
-                viewModelScope.launch { runtime.onBackground() }
-            }
+            if (!questions.running) viewModelScope.launch { runtime.onBackground() }
         }
     }
-
-    /** Whether Valo is on screen: an answer that ends otherwise is announced. */
-    private val visible: Boolean get() = appLifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
 
     init {
         // Undispatched: a history that is already at hand is shown before the first frame.
@@ -98,6 +99,11 @@ internal class ChatViewModel(
         }
         viewModelScope.launch {
             runtime.status.collect { status -> mutableState.update { it.copy(status = status) } }
+        }
+        // The answer being written, as it grows; and whether one was left running (#292).
+        viewModelScope.launch { questions.current.collect { running -> running?.let(::follow) } }
+        viewModelScope.launch {
+            questions.leftRunning.collect { left -> mutableState.update { it.copy(leftRunning = left) } }
         }
         viewModelScope.launch {
             switch.events.collect { event ->
@@ -121,18 +127,42 @@ internal class ChatViewModel(
         show(thread)
     }
 
-    /** Shows [thread] (null: a new chat), ready for the next question. */
+    /**
+     * Shows [thread] (null: a new chat), ready for the next question; with the answer [questions]
+     * is writing into it, if any (a chat made again while it runs, #292), which isn't saved yet.
+     */
     private fun show(thread: ChatThread?) {
         val restored = thread?.records.orEmpty().mapNotNull(ChatRecords::read)
-        nextId = maxOf(nextId, (restored.maxOfOrNull { it.id } ?: -1L) + 1)
+        val running = questions.current.value?.takeIf { thread != null && it.conversation == thread.conversation.id }
+        val messages = running?.let { adopt(restored, it.answer) } ?: restored
+        nextId = maxOf(nextId, (messages.maxOfOrNull { it.id } ?: -1L) + 1)
         conversation = thread?.let { CompletableDeferred(it.conversation.id) }
         thread?.let { answers.clear(it.conversation.id) }
         mutableState.update {
             it.copy(
-                messages = restored,
-                phase = ChatPhase.Idle,
+                messages = messages,
+                phase = running?.takeIf { r -> r.active }?.phase ?: ChatPhase.Idle,
                 ready = true,
                 conversationId = thread?.conversation?.id,
+            )
+        }
+    }
+
+    /** [messages] with [answer] in place of the bubble of its id, or after them. */
+    private fun adopt(messages: List<ChatMessage>, answer: ChatMessage.FromValo): List<ChatMessage> =
+        if (messages.any { it.id == answer.id }) {
+            messages.map { if (it.id == answer.id) answer else it }
+        } else {
+            messages + answer
+        }
+
+    /** The answer [running] is writing, shown in its bubble if this chat has it. */
+    private fun follow(running: ChatQuestions.Running) {
+        mutableState.update { state ->
+            if (state.messages.none { it is ChatMessage.FromValo && it.id == running.answer.id }) return@update state
+            state.copy(
+                messages = adopt(state.messages, running.answer),
+                phase = if (running.active) running.phase else ChatPhase.Idle,
             )
         }
     }
@@ -143,15 +173,9 @@ internal class ChatViewModel(
         show(null)
     }
 
-    /** Stops the answer running, if any, keeping it in its conversation as stopped. */
+    /** Stops the answer running, if any; [questions] keeps it in its conversation as stopped. */
     private fun leave() {
-        question?.cancel()
-        val running = (state.value.messages.lastOrNull() as? ChatMessage.FromValo)?.takeIf { it.streaming }
-        val into = conversation
-        if (running != null && into != null) {
-            val stopped = running.copy(streaming = false, stopped = true)
-            viewModelScope.launch { into.await()?.let { runCatching { history.save(it, ChatRecords.of(stopped)) } } }
-        }
+        questions.stop()
     }
 
     /** Opens conversation [id] from the history to continue it. */
@@ -181,7 +205,7 @@ internal class ChatViewModel(
 
     /** The offer to say when an answer is ready was shown, or isn't needed (#292). */
     fun onLeftRunningSeen() {
-        mutableState.update { it.copy(leftRunning = false) }
+        questions.onLeftRunningSeen()
     }
 
     override fun onCleared() {
@@ -207,7 +231,8 @@ internal class ChatViewModel(
     /** Asks [text] directly: a suggested question. */
     fun ask(text: String, numbering: NumberingStyle) {
         val current = state.value
-        if (!current.ready || current.resting || current.phase.busy) return
+        val busy = current.phase.busy || questions.running
+        if (!current.ready || current.resting || busy) return
         val earlier = turns(current.messages)
         val asked = ChatMessage.FromUser(nextId, text)
         val answerId = nextId + 1
@@ -249,50 +274,17 @@ internal class ChatViewModel(
         run(answerId, AssistantRequest(asked.text, earlier, termEdits = edits), numbering)
     }
 
-    private fun run(answerId: Long, request: AssistantRequest, numbering: NumberingStyle) {
-        val into = conversation
-        answers.working()
-        question = viewModelScope.launch {
-            val traced = trace.begin()
-            try {
-                runtime.ask(request, numbering).collect {
-                    traced.on(it)
-                    onEvent(answerId, it)
-                }
-            } finally {
-                traced.end()
-                // Stopped (or the screen went away) before the end: keep what arrived.
-                finishIfOpen(answerId)
-                // The finished answer replaces any earlier version of it (a filter edit).
-                withContext(NonCancellable) {
-                    saveAnswer(into, answerId)
-                    answers.idle()
-                    if (!visible) leftRunning(into, answerId, request.question)
-                }
-            }
-        }
-    }
-
-    /**
-     * Answer [id] ended while Valo was in the background (#292): say so, unless the user stopped
-     * it, and free the model as the background watcher would have.
-     */
-    private suspend fun leftRunning(into: Deferred<Long?>?, id: Long, asked: String) {
-        val answer = state.value.messages.firstOrNull { it.id == id } as? ChatMessage.FromValo
-        if (answer != null && !answer.stopped) {
-            answers.ready(into?.await(), asked, failed = answer.failure != null)
-        }
-        runtime.onBackground()
-    }
+    private fun run(answerId: Long, request: AssistantRequest, numbering: NumberingStyle) =
+        questions.start(answerId, request, numbering, conversation)
 
     /** The stop button: ends the answer here, keeping the text so far. */
     fun stop() {
-        question?.cancel()
+        questions.stop()
     }
 
     /** "Clear chat": the open conversation goes, on screen and on the phone; the chat starts new. */
     fun clear() {
-        question?.cancel()
+        questions.stop()
         val open = conversation
         show(null)
         if (open != null) viewModelScope.launch { open.await()?.let { runCatching { history.delete(it) } } }
@@ -302,96 +294,6 @@ internal class ChatViewModel(
         val into = conversation ?: return
         viewModelScope.launch { into.await()?.let { runCatching { history.save(it, ChatRecords.of(message)) } } }
     }
-
-    /** Saves answer [id] into conversation [into], if the screen still shows it complete. */
-    private suspend fun saveAnswer(into: Deferred<Long?>?, id: Long) {
-        val answer = state.value.messages.firstOrNull { it.id == id } as? ChatMessage.FromValo ?: return
-        val conversationId = into?.await() ?: return
-        if (!answer.streaming) runCatching { history.save(conversationId, ChatRecords.of(answer)) }
-    }
-
-    private fun onEvent(id: Long, event: AssistantEvent) {
-        when (event) {
-            AssistantEvent.PreparingModel -> setPhase(ChatPhase.Preparing)
-
-            AssistantEvent.RestartingModel -> {
-                // The question starts over on the new process: what came so far goes.
-                updateAnswer(id) { it.copy(text = "", toolRuns = emptyList()) }
-                setPhase(ChatPhase.Restarting)
-            }
-
-            is AssistantEvent.CheckingData -> setPhase(ChatPhase.Checking(event.call.name))
-
-            is AssistantEvent.ToolFinished -> updateAnswer(id) { it.copy(toolRuns = it.toolRuns + event.outcome) }
-
-            is AssistantEvent.AnswerDelta -> {
-                setPhase(ChatPhase.Answering)
-                updateAnswer(id) { it.copy(text = it.text + event.text) }
-            }
-
-            AssistantEvent.AnswerRetracted -> updateAnswer(id) { it.copy(text = "") }
-
-            is AssistantEvent.Answered -> {
-                updateAnswer(id) {
-                    it.copy(
-                        text = event.answer.text,
-                        // An answer with no words would be an empty bubble: it shows the failure's sentence.
-                        failure = FailureReason.EMPTY_ANSWER.takeIf { event.answer.text.isBlank() },
-                        toolRuns = event.answer.toolRuns,
-                        terms = event.answer.context.terms.terms,
-                        grounding = event.answer.grounding,
-                        streaming = false,
-                    )
-                }
-                setPhase(ChatPhase.Idle)
-            }
-
-            is AssistantEvent.Guarded -> {
-                updateAnswer(id) { it.copy(guarded = event.verdict, scamHelp = event.help, streaming = false) }
-                setPhase(ChatPhase.Idle)
-            }
-
-            is AssistantEvent.NoteSaved -> {
-                updateAnswer(id) { it.copy(savedNote = event.text, streaming = false) }
-                setPhase(ChatPhase.Idle)
-            }
-
-            is AssistantEvent.Failed -> {
-                updateAnswer(id) { it.copy(failure = event.reason, toolRuns = event.toolRuns, streaming = false) }
-                setPhase(ChatPhase.Idle)
-            }
-        }
-    }
-
-    private fun finishIfOpen(id: Long) {
-        mutableState.update { state ->
-            val open = state.messages.any { it is ChatMessage.FromValo && it.id == id && it.streaming }
-            if (!open) return@update state
-            state.copy(
-                messages = state.messages.map {
-                    if (it is ChatMessage.FromValo && it.id == id) it.copy(streaming = false, stopped = true) else it
-                },
-                phase = ChatPhase.Idle,
-            )
-        }
-    }
-
-    private fun setPhase(phase: ChatPhase) = mutableState.update { it.copy(phase = phase) }
-
-    private fun updateAnswer(id: Long, change: (ChatMessage.FromValo) -> ChatMessage.FromValo) =
-        mutableState.update { state ->
-            state.copy(
-                messages = state.messages.map {
-                    if (it is ChatMessage.FromValo &&
-                        it.id == id
-                    ) {
-                        change(it)
-                    } else {
-                        it
-                    }
-                },
-            )
-        }
 
     /**
      * The open conversation's last finished exchanges, oldest first, for the prompt's "earlier in
