@@ -6,7 +6,8 @@ import kotlinx.serialization.json.JsonObject
  * A table the user asked for ("…as a table", "in a table", "tabular"), built by the app from the
  * result's groups or rows (#274): a lead sentence with the total, then a GFM table, amounts
  * right-aligned. The small model, asked for a table, wrote a sentence instead; one written by
- * the app is complete and every figure in it is the result's own.
+ * the app is complete and every figure in it is the result's own. A comparison of two periods
+ * (`compare_periods`) has no list: its table is the two periods, their totals and the change.
  */
 internal object AnswerTable {
 
@@ -15,6 +16,7 @@ internal object AnswerTable {
 
     /** The answer for a table request from [result] (category names already in words); null when it has no list. */
     fun of(result: JsonObject, span: String): String? {
+        if (PERIOD_A in result) return comparison(result)
         val (key, items) = list(result) ?: return null
         val lead = lead(result, key, span)
         val table = if (key == ROWS) rows(items) else groups(key, items)
@@ -68,10 +70,45 @@ internal object AnswerTable {
             .joinToString("\n")
     }
 
+    /**
+     * Two periods side by side: each with its total, then the change. Left to the model when some
+     * of it couldn't be converted, which the answer must say. A period still running ("this
+     * month" against last month) is said to cover fewer days so far; two whole months of
+     * different lengths aren't worth a word.
+     */
+    private fun comparison(result: JsonObject): String? {
+        val periodA = result.text(PERIOD_A) ?: return null
+        val periodB = result.text("period_b") ?: return null
+        val totalA = result.text("total_a") ?: return null
+        val totalB = result.text("total_b") ?: return null
+        if (result.keys.any { it.startsWith("not_converted") }) return null
+        val column = if (result.text("view") == "cash_flow") "Money out" else "Spent"
+        val lines = listOfNotNull(
+            "| Period | $column |",
+            "| --- | ---: |",
+            "| ${cell(periodA)} | ${cell(totalA)} |",
+            "| ${cell(periodB)} | ${cell(totalB)} |",
+            result.text("change")?.let { "| Change | ${cell(it)} |" },
+        )
+        val daysA = result.text("days_a")
+        val daysB = result.text("days_b")
+        val running = listOf("range_a", "range_b").any { result.text(it)?.startsWith(RUNNING) == true }
+        val note = if (running && daysA != null && daysB != null) {
+            "\n\nOne of them is still going, so they cover different days so far: $daysA and $daysB."
+        } else {
+            ""
+        }
+        return "Here's how $periodA compares with $periodB:\n\n${lines.joinToString("\n")}$note"
+    }
+
     /** A cell's text on one line, with nothing Markdown would read as formatting. */
     private fun cell(text: String): String = markdownSafe(text.replace('\n', ' ').trim())
 
     private const val BY = "by_"
+    private const val PERIOD_A = "period_a"
+
+    /** Named ranges that are still going: this week, this month, this year, this card cycle. */
+    private const val RUNNING = "this_"
     private const val ROWS = "rows"
     private const val UNKNOWN = "unknown"
 
