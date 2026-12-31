@@ -15,15 +15,29 @@ internal object AnswerTable {
     fun wanted(question: String): Boolean = TABLE.containsMatchIn(question.lowercase())
 
     /** The answer for a table request from [result] (category names already in words); null when it has no list. */
-    fun of(result: JsonObject, span: String): String? =
-        if (PERIOD_A in result) comparison(result) else listed(result, span)
+    fun of(result: JsonObject, span: String, explain: Boolean = false): String? =
+        if (PERIOD_A in result) comparison(result, explain) else listed(result, span, explain)
 
     /** A breakdown's or the rows' table, or null when the result has neither. */
-    private fun listed(result: JsonObject, span: String): String? {
+    private fun listed(result: JsonObject, span: String, explain: Boolean): String? {
         val (key, items) = list(result) ?: return null
         val lead = lead(result, key, span)
         val table = if (key == ROWS) rows(items) else groups(key, items)
-        return table?.let { "$lead\n\n$it" }
+        val note = if (explain && key != ROWS) note(key, items) else null
+        return table?.let { listOfNotNull(lead, it, note).joinToString("\n\n") }
+    }
+
+    /**
+     * What the question asked to be explained: month by month, the highest, lowest and biggest
+     * move; any other breakdown, its biggest groups.
+     */
+    private fun note(key: String, items: List<JsonObject>): String? {
+        val pairs = items.mapNotNull { item ->
+            val name = item.text("name")
+            val amount = item.text("amount")
+            if (name == null || amount == null) null else capitalized(name) to amount
+        }
+        return if (key == BY_MONTH) TableNotes.months(pairs) else TableNotes.biggest(pairs)
     }
 
     /** The first list to draw: a breakdown (`by_…`) before rows. */
@@ -79,7 +93,7 @@ internal object AnswerTable {
      * month" against last month) is said to cover fewer days so far; two whole months of
      * different lengths aren't worth a word.
      */
-    private fun comparison(result: JsonObject): String? {
+    private fun comparison(result: JsonObject, explain: Boolean): String? {
         val shown = listOf(PERIOD_A, "period_b", "total_a", "total_b").map { result.text(it) }
         if (shown.any { it == null } || result.keys.any { it.startsWith("not_converted") }) return null
         val (periodA, periodB, totalA, totalB) = shown.map { it.orEmpty() }
@@ -99,13 +113,18 @@ internal object AnswerTable {
         } else {
             emptyList()
         }
-        return (listOf("Here's how $periodA compares with $periodB:", "") + lines + note).joinToString("\n")
+        val why = result.text("change")?.takeIf {
+            explain
+        }?.let { listOf("", TableNotes.comparison(periodA, periodB, it)) }
+        return (listOf("Here's how $periodA compares with $periodB:", "") + lines + note + why.orEmpty())
+            .joinToString("\n")
     }
 
     /** A cell's text on one line, with nothing Markdown would read as formatting. */
     private fun cell(text: String): String = markdownSafe(text.replace('\n', ' ').trim())
 
     private const val BY = "by_"
+    private const val BY_MONTH = "by_month"
     private const val PERIOD_A = "period_a"
 
     /** Named ranges that are still going: this week, this month, this year, this card cycle. */

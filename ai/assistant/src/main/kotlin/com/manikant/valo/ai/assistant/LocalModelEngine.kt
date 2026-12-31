@@ -330,7 +330,7 @@ class LocalModelEngine(
             val outcomes = SideBySide.calls(question, context)?.map { call ->
                 clock.stage(Stage.TOOL) { withContext(toolDispatcher) { plain.execute(call) } }
             }
-            val built = outcomes?.let { SideBySide.table(context, it) } ?: return false
+            val built = outcomes?.let { SideBySide.table(context, it, TableNotes.wanted(question)) } ?: return false
             outcomes.forEach { outcome ->
                 calls++
                 events.emit(AssistantEvent.CheckingData(outcome.call))

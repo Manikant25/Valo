@@ -16,11 +16,16 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 internal object SideBySide {
 
-    /** The two breakdowns [question] needs, or null when it isn't a two-period breakdown table. */
+    /**
+     * The two breakdowns [question] needs, or null when it isn't a two-period breakdown table. Two
+     * periods compared with an explanation asked for ("…and explain the biggest changes") are
+     * broken down by category: two totals alone can't say what changed.
+     */
     fun calls(question: String, context: TurnContext): List<ToolCall>? {
         val periods = context.period.periods
         val q = question.lowercase()
         val group = GROUPS.entries.firstOrNull { (pattern, _) -> pattern.containsMatchIn(q) }?.value
+            ?: CATEGORY.takeIf { TableNotes.wanted(question) }
         if (!AnswerTable.wanted(question) || periods.size != 2 || group == null) return null
         return periods.map { period ->
             ToolCall(
@@ -38,9 +43,10 @@ internal object SideBySide {
 
     /**
      * The table from the two breakdowns [outcomes] (in the order of the question's periods), or
-     * null when either is missing, unavailable, or has no breakdown.
+     * null when either is missing, unavailable, or has no breakdown. With [explain], what moved
+     * most follows it ([TableNotes.sideBySide]).
      */
-    fun table(context: TurnContext, outcomes: List<ToolOutcome>): String? {
+    fun table(context: TurnContext, outcomes: List<ToolOutcome>, explain: Boolean = false): String? {
         val done = outcomes.filterIsInstance<ToolOutcome.Done>()
         val results = done.map { CategoryNames.of(it.json) }
         val key = results.firstOrNull()?.keys?.firstOrNull { it in COLUMNS }
@@ -54,13 +60,19 @@ internal object SideBySide {
             "| --- | ---: | ---: |",
         ) + names.map { name ->
             "| ${cell(name)} | ${groups.joinToString(" | ") { cell(it[name] ?: NONE) }} |"
-        } + results.map { it.text("total") }.takeIf { totals -> totals.all { it != null } }
-            ?.let { totals -> listOf("| **Total** | ${totals.joinToString(" | ") { "**${cell(it.orEmpty())}**" }} |") }
-            .orEmpty()
+        } + totalRow(totals(results))
         val by = if (key == BY_CATEGORY) "by category" else "by payee"
         val lead = "Here's your spending $by, ${headers[0]} and ${headers[1]} side by side:"
-        return (listOf(lead, "") + lines).joinToString("\n")
+        val note = if (explain) TableNotes.sideBySide(headers, groups, totals(results)) else null
+        return (listOf(lead, "") + lines + listOfNotNull(note?.let { "\n$it" })).joinToString("\n")
     }
+
+    /** Both periods' totals, or null when either has none. */
+    private fun totals(results: List<JsonObject>): List<String>? =
+        results.map { it.text("total") }.takeIf { totals -> totals.all { it != null } }?.map { it.orEmpty() }
+
+    private fun totalRow(totals: List<String>?): List<String> =
+        totals?.let { listOf("| **Total** | ${it.joinToString(" | ") { total -> "**${cell(total)}**" }} |") }.orEmpty()
 
     /** A group's (name, amount); the "5 others" bucket of either period is one "Others" row. */
     private fun group(item: JsonObject): Pair<String, String>? {
@@ -77,7 +89,8 @@ internal object SideBySide {
 
     private const val UNAVAILABLE = "unavailable"
     private const val BY_CATEGORY = "by_category"
-    private const val OTHERS = "Others"
+    private const val OTHERS = TableNotes.OTHERS
+    private const val CATEGORY = "category"
 
     /** A group a period has none of. */
     private const val NONE = "–"

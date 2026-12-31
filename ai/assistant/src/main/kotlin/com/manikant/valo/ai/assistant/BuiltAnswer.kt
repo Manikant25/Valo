@@ -34,7 +34,7 @@ internal object BuiltAnswer {
         val result = CategoryNames.of(outcome.json)
         val span = span(result)
         return when {
-            AnswerTable.wanted(question) -> AnswerTable.of(result, span)
+            AnswerTable.wanted(question) -> AnswerTable.of(result, span, explain = TableNotes.wanted(question))
             topRows(question, context.intent, outcome) -> top(question, context.intent, result, span)
             nothingLeftOut(outcome, result) -> nothingLeftOut(question, context, result, span)
             else -> null
