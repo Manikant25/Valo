@@ -9,6 +9,8 @@ class FakeModelWorkScheduler : ModelWorkScheduler {
     val scheduled = mutableListOf<Pair<ModelWorkRequest, Boolean>>()
     val whenCharging = mutableListOf<ModelWorkRequest>()
     var cancels = 0
+    var pauses = 0
+    var resumes = 0
 
     override fun schedule(request: ModelWorkRequest, replace: Boolean) {
         scheduled += request to replace
@@ -20,5 +22,13 @@ class FakeModelWorkScheduler : ModelWorkScheduler {
 
     override fun cancel() {
         cancels++
+    }
+
+    override fun pause() {
+        pauses++
+    }
+
+    override fun resume() {
+        resumes++
     }
 }
