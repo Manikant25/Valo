@@ -297,6 +297,38 @@ class PromptBuilderTest {
     }
 
     @Test
+    fun `a grouped spend total with earlier refunds still asks for its groups (#359)`() {
+        fun grouped(total: String) = buildJsonObject {
+            put("total", total)
+            put("refunds_of_earlier_purchases", "₹375")
+            putJsonArray("by_category") {
+                addJsonObject {
+                    put("name", "rent")
+                    put("amount", "₹24,000")
+                }
+                addJsonObject {
+                    put("name", "fuel")
+                    put("amount", "₹6,600")
+                }
+            }
+        }
+        val asked = "break it down by category"
+        val call = ToolCall("get_total_spend", buildJsonObject { put("group_by", "category") })
+
+        // Below zero: the refunds are said beside the total, and the groups are still asked for.
+        val negative = builder.toolResult(ToolOutcome.Done(call, grouped("-₹375")), callsLeft = 2, question = asked)
+        assertTrue(negative.contains(""""by_category":[{"name":"rent","amount":"₹24,000"}"""))
+        assertTrue(negative.contains("giving total and refunds_of_earlier_purchases in words"))
+        assertTrue(negative.contains("Length: two or three sentences or a short list on what stands out"))
+
+        // Above zero (the 90-day follow-up of #359): the total, then what stands out among the groups.
+        val positive = builder.toolResult(ToolOutcome.Done(call, grouped("₹30,225")), callsLeft = 2, question = asked)
+        assertTrue(positive.contains("giving total in words"))
+        assertTrue(positive.contains("Length: two or three sentences or a short list on what stands out"))
+        assertFalse(positive.contains("one short, warm sentence"))
+    }
+
+    @Test
     fun `amounts with no exchange rate are asked for beside the total (#243)`() {
         val spend = buildJsonObject {
             put("total", "€1,240")
