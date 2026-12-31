@@ -76,6 +76,45 @@ class DataSourcesViewModelTest {
         assertTrue("nothing to ask for once texts are allowed", state.smsPermissions.isEmpty())
     }
 
+    /** #243 QA-64: a statement import shows, even when the statement list itself isn't at hand. */
+    @Test
+    fun `statement transactions count as an imported statement`() = runTest {
+        val ledger = LedgerView.EMPTY.copy(
+            transactions = listOf(transaction("t1", "2026-11-28T12:00:00Z"), transaction("t2", "2026-11-14T12:00:00Z")),
+            sources = listOf(
+                TxnSource("t1", SourceType.STATEMENT, "row-1", ParsedBy.TEMPLATE),
+                TxnSource("t2", SourceType.STATEMENT, "row-2", ParsedBy.TEMPLATE),
+            ),
+        )
+        val pipeline = FakePipeline(FakeSources(sms = false), PipelineState(ledger = ledger, restored = true))
+        val viewModel = DataSourcesViewModel(pipeline, FakeNotificationApps(), Dispatchers.Main)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+
+        assertEquals(LocalDate(2026, 11, 28), viewModel.state.value.lastStatement)
+    }
+
+    /** #243 QA-64: a persona's transactions dated after today never make "Last captured" a future day. */
+    @Test
+    fun `last captured is never after today`() = runTest {
+        val ledger = LedgerView.EMPTY.copy(
+            transactions = listOf(transaction("t1", "2026-12-18T12:00:00Z"), transaction("t2", "2026-12-31T12:00:00Z")),
+            sources = listOf(
+                TxnSource("t1", SourceType.SMS, "m1", ParsedBy.TEMPLATE),
+                TxnSource("t2", SourceType.SMS, "m2", ParsedBy.TEMPLATE),
+            ),
+        )
+        val pipeline = FakePipeline(FakeSources(sms = true, smsAccess = true), PipelineState(ledger = ledger))
+        val viewModel = DataSourcesViewModel(
+            pipeline,
+            FakeNotificationApps(),
+            Dispatchers.Main,
+            today = { LocalDate(2026, 12, 20) },
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+
+        assertEquals(LocalDate(2026, 12, 18), viewModel.state.value.sms?.lastCaptured)
+    }
+
     @Test
     fun `the Play build has no texts card`() = runTest {
         val viewModel =

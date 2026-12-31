@@ -26,6 +26,8 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.todayIn
+import kotlin.time.Clock
 
 /** A source that captures as money moves (bank texts, app notifications), as C-04 shows it. */
 internal data class LiveSource(
@@ -68,6 +70,8 @@ internal class DataSourcesViewModel(
     private val notificationApps: NotificationApps,
     /** Reads every transaction for the "last captured" days: never on the main thread (QA-15, #249). */
     workDispatcher: CoroutineDispatcher,
+    /** Today in this phone's time zone: nothing dated after it counts as "last captured" (#243 QA-64). */
+    private val today: () -> LocalDate = { Clock.System.todayIn(TimeZone.currentSystemDefault()) },
 ) : ViewModel() {
 
     private val refreshes = MutableStateFlow(0)
@@ -91,7 +95,10 @@ internal class DataSourcesViewModel(
                 pipelineState.liveSource(it)
             },
             notificationApps = apps,
-            lastStatement = pipelineState.statements.maxOfOrNull { it.periodEnd },
+            // The imported statements, or (when their list isn't at hand, as after a restart) the
+            // newest transaction a statement added (#243 QA-64).
+            lastStatement = pipelineState.statements.maxOfOrNull { it.periodEnd }
+                ?: pipelineState.lastCaptured(SourceType.STATEMENT),
             lastQuickAdd = pipelineState.lastCaptured(SourceType.QUICK_ADD),
             importStatus = import,
         )
@@ -129,15 +136,20 @@ internal class DataSourcesViewModel(
     private fun PipelineState.liveSource(status: CaptureSourceStatus) =
         LiveSource(hasAccess = status.hasAccess, lastCaptured = lastCaptured(status.sourceType))
 
-    /** The day of the newest transaction [type] captured, in this phone's time zone (read each time). */
+    /**
+     * The day of the newest transaction [type] captured, in this phone's time zone (read each
+     * time). Days after today (a persona's made-up future, a wrong date in a message) are left out.
+     */
     private fun PipelineState.lastCaptured(type: SourceType): LocalDate? {
         val captured = ledger.sources.filter { it.sourceType == type }.mapTo(HashSet()) { it.transactionId }
         if (captured.isEmpty()) return null
+        val zone = TimeZone.currentSystemDefault()
+        val now = today()
         return ledger.transactions
             .filter { it.id in captured }
-            .maxOfOrNull { it.occurredAt }
-            ?.toLocalDateTime(TimeZone.currentSystemDefault())
-            ?.date
+            .map { it.occurredAt.toLocalDateTime(zone).date }
+            .filter { it <= now }
+            .maxOrNull()
     }
 
     private companion object {
