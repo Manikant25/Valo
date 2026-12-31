@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -31,7 +32,7 @@ class StartupViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel(vararg tasks: StartupTask) =
-        StartupViewModel(tasks.toList(), workDispatcher = dispatcher, logger = { logs += it })
+        StartupViewModel({ tasks.toList() }, workDispatcher = dispatcher, logger = { logs += it })
 
     @Test
     fun readyAfterAllTasksFinish() = runTest(dispatcher) {
@@ -64,6 +65,41 @@ class StartupViewModelTest {
         runCurrent()
 
         assertTrue(vm.isReady.value)
+    }
+
+    /** Making a task makes what it needs (the pipeline, the database): never on the main thread (QA-73). */
+    @Test
+    fun theTasksAreMadeOnTheWorkDispatcherNotTheMainThread() = runTest(dispatcher) {
+        val work = StandardTestDispatcher(TestCoroutineScheduler())
+        var made = false
+        val vm = StartupViewModel(
+            {
+                made = true
+                listOf(StartupTask { })
+            },
+            workDispatcher = work,
+            logger = { logs += it },
+        )
+        runCurrent()
+        assertFalse("nothing made on the main thread", made)
+
+        work.scheduler.advanceUntilIdle()
+        runCurrent()
+        assertTrue(made)
+        assertTrue(vm.isReady.value)
+    }
+
+    @Test
+    fun tasksThatCantBeMadeAreLoggedAndTheSplashStillClears() = runTest(dispatcher) {
+        val vm = StartupViewModel(
+            { throw IllegalStateException("no definition") },
+            workDispatcher = dispatcher,
+            logger = { logs += it },
+        )
+        advanceUntilIdle()
+
+        assertTrue(vm.isReady.value)
+        assertEquals(listOf("Startup tasks couldn't be made: IllegalStateException"), logs)
     }
 
     @Test
