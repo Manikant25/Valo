@@ -347,9 +347,17 @@ class PeriodParser(private val today: LocalDate, private val financialYearStart:
         return AskedPeriod(m.value.trim(), RangeSpec.FinancialYear(startYear))
     }
 
-    /** "the month before", "the week before" ([base]'s), "the 3 before" ([previous]'s, in the same question). */
+    /**
+     * "the month before", "the week before" (the one before [previous], named earlier in the same
+     * question, else [base]'s), "the 3 before" ([previous]'s). "Last month with the month before"
+     * is October against November, not November twice.
+     */
     private fun before(m: MatchResult, base: AskedPeriod?, previous: AskedPeriod?): Pair<AskedPeriod, AskedPeriod?>? =
-        if (m.groupValues[2].isNotEmpty()) beforeCount(m, previous) else beforeUnit(m, base)?.let { it to null }
+        if (m.groupValues[2].isNotEmpty()) {
+            beforeCount(m, previous)
+        } else {
+            beforeUnit(m, previous ?: base)?.let { it to null }
+        }
 
     /** "last 3 months with the 3 before": whole months both, the later ones first, replacing [previous]. */
     private fun beforeCount(m: MatchResult, previous: AskedPeriod?): Pair<AskedPeriod, AskedPeriod?>? {
@@ -368,20 +376,33 @@ class PeriodParser(private val today: LocalDate, private val financialYearStart:
     }
 
     /** The month, week or year before [base], or before this one. */
-    private fun beforeUnit(m: MatchResult, base: AskedPeriod?): AskedPeriod? {
-        val unit = m.groupValues[1]
+    private fun beforeUnit(m: MatchResult, base: AskedPeriod?): AskedPeriod? =
+        oneBefore(m.groupValues[1], base)?.let { AskedPeriod(m.value.trim(), it) }
+
+    /** The [unit] ("month", "week", "year") before [base], or before this one. */
+    private fun oneBefore(unit: String, base: AskedPeriod?): RangeSpec? {
         val from = base?.let { looked(it.spec) } ?: when (unit) {
             "week" -> resolver.resolve(RangeSpec.Named(NamedRange.THIS_WEEK))
             "year" -> resolver.resolve(RangeSpec.Named(NamedRange.THIS_YEAR))
             else -> resolver.resolve(RangeSpec.Named(NamedRange.THIS_MONTH))
         } ?: return null
-        val spec = when (unit) {
+        return when (unit) {
             "month" -> from.start.minus(1, DateTimeUnit.MONTH).let { RangeSpec.CalendarMonth(it.year, it.month) }
             "year" -> RangeSpec.Year(from.start.year - 1)
             "week" -> before(from.start, DAYS_IN_WEEK)
             else -> before(from.start, from.days)
         }
-        return AskedPeriod(m.value.trim(), spec)
+    }
+
+    /**
+     * A named period; "the previous month" right after the same month named in the question ("last
+     * month compared to the previous month") is the one before it, not that month again.
+     */
+    private fun namedAfter(m: MatchResult, previous: AskedPeriod?): AskedPeriod? {
+        val asked = named(m) ?: return null
+        val unit = PREVIOUS_UNIT.find(asked.phrase)?.groupValues?.get(1)
+        val again = previous != null && canonical(previous.spec) == canonical(asked.spec)
+        return unit?.takeIf { again }?.let { oneBefore(it, previous) }?.let { asked.copy(spec = it) } ?: asked
     }
 
     private fun last(m: MatchResult): AskedPeriod? {
@@ -575,6 +596,7 @@ class PeriodParser(private val today: LocalDate, private val financialYearStart:
 
         val THIS = setOf("this", "current")
         val LAST_WORDS = Regex("^(?:the )?(?:last|past|previous|prev|recent)")
+        val PREVIOUS_UNIT = Regex("^prev(?:ious)? (month|week|year)$")
 
         // Longest names first, so "sept" is read before "sep".
         val M = MONTH_WORDS.keys.sortedByDescending { it.length }.joinToString("|")
@@ -683,11 +705,6 @@ class PeriodParser(private val today: LocalDate, private val financialYearStart:
                 },
             ),
             Matcher(
-                Regex("""\b(?:the )?(month|week|year|quarter) before(?: that| last)?\b|\bthe ($N) before\b"""),
-            ) { p, m, base, prev ->
-                p.before(m, base, prev)
-            },
-            Matcher(
                 Regex("""\bon (?:the )?(?:$D(?: of)?(?: ($M))?|($M) $D)\b(?:,? (\d{4}))?"""),
                 single { m ->
                     // "on the 14th" needs its ordinal: "on 500" is an amount.
@@ -712,9 +729,16 @@ class PeriodParser(private val today: LocalDate, private val financialYearStart:
                         """since (?:my )?(?:last )?(?:payday|pay day|salary|i got paid)|""" +
                         """(?:this|current) (?:card |billing |statement )?cycle)\b""",
                 ),
-                single { named(it) },
-            ),
+            ) { p, m, _, prev ->
+                p.namedAfter(m, prev)?.let { it to null }
+            },
             Matcher(Regex("""\b(?:in|for|during|of) (\d{4})\b"""), single { year(it) }),
+            // Last, so the period it counts back from ("last month with the month before") is already read.
+            Matcher(
+                Regex("""\b(?:the )?(month|week|year|quarter) before(?: that| last)?\b|\bthe ($N) before\b"""),
+            ) { p, m, base, prev ->
+                p.before(m, base, prev)
+            },
         )
 
         fun normalize(text: String): String = text.lowercase()
