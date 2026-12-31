@@ -7,6 +7,10 @@ import android.app.NotificationManager
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.manikant.valo.core.data.notify.NoticeSwitches
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -85,6 +89,17 @@ class AndroidAnswerNoticesTest {
     fun withoutThePermissionNothingIsPostedAndNothingBreaks() {
         shadowOf(context).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
         notices.ready(7, "How much?", failed = false)
+        assertTrue(posted().isEmpty())
+    }
+
+    @Test
+    fun withAnswersReadyTurnedOffNothingIsPosted() {
+        val switches = object : NoticeSwitches {
+            override val backgroundReading = flowOf(true)
+            override val answersReady = flowOf(false)
+        }
+        val off = AndroidAnswerNotices(context, switches, CoroutineScope(Dispatchers.Unconfined))
+        off.ready(7, "How much?", failed = false)
         assertTrue(posted().isEmpty())
     }
 }
