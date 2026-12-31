@@ -42,7 +42,7 @@ and total p50 with the committed baseline (`evals/reports/s5/latency/`) and fail
 
 `extract` (#298) asks no questions: it reads `--count` of the spot check's synthetic messages that need
 the model, back to back through the app's extractor, and prints each part's p50/p90 (parent session
-open, fork, first token, the runtime's prefill and decode, parse, close) and whether later messages
+open, first token, the runtime's prefill and decode, parse, close) and whether later messages
 got slower than the first ones. A thermal run with `--backlog on` prints the same for its backlog.
 
 Before a thermal run, let the phone cool (the run waits up to `--cool` seconds for thermal status 0);
@@ -247,9 +247,10 @@ STAGE_ROWS = [
 # An extraction's parts (#298: ExtractionTimings.breakdown), in the order they happen.
 EXTRACTION_ROWS = [
     ("total_ms", "whole extraction"),
-    ("parent_open_ms", "parent session open (system prompt read in)"),
-    ("fork_ms", "fork of the parent"),
-    ("fork_index", "which fork of its parent"),
+    ("session_open_ms", "session open (system prompt read in)"),
+    ("parent_open_ms", "parent session open (fork runs, before #298 step 2)"),
+    ("fork_ms", "fork of the parent (before #298 step 2)"),
+    ("fork_index", "which fork of its parent (before #298 step 2)"),
     ("ttft_ms", "turn: first token"),
     ("prefill_ms", "turn: runtime prefill"),
     ("before_prefill_ms", "turn: first token past prefill (constraint, setup)"),
@@ -259,7 +260,7 @@ EXTRACTION_ROWS = [
     ("decode_tok_s", "turn: decode tok/s"),
     ("turn_ms", "turn: send to last token"),
     ("parse_ms", "JSON parse"),
-    ("close_ms", "fork close"),
+    ("close_ms", "session close"),
     ("other_ms", "rest"),
     ("prompt_chars", "user turn length (chars)"),
     ("examples", "same-sender examples"),

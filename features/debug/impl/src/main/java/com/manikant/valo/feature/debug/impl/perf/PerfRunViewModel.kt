@@ -170,7 +170,7 @@ internal class PerfRunViewModel(
 
     /**
      * `mode=extract` (#298): [PerfRunConfig.count] extractions back to back through the app's own
-     * extractor ([ExtractionModelHost.extractor]: its long-lived parent session, as a backfill reads),
+     * extractor ([ExtractionModelHost.extractor], as a backfill reads),
      * cycling through the subset's messages that need the model, with a heat sample after each.
      */
     private suspend fun extractions(messages: List<SpotMessage>, config: PerfRunConfig, facts: RunFacts) {
