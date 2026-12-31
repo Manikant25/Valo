@@ -1,6 +1,7 @@
 package com.manikant.valo.core.designsystem.character
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -42,6 +43,7 @@ import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoColors
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.sin
@@ -96,10 +98,27 @@ fun ValoCharacter(
     }
 }
 
-/** The clock for [mood]: loops and blinks while animations are on, the still clock otherwise. */
+/**
+ * The clock for [mood]: loops and blinks while animations are on, the still clock otherwise.
+ *
+ * A mood that shows work going on ([loopsWhileShown]: listening, thinking, speaking) loops for as
+ * long as it is shown. Any other plays its loops for about `ValoTheme.motion.characterSettleMillis`
+ * after it appears or changes, then rests on its loops' first frame (#243 QA-17): an endless
+ * breath on Home redrew the screen, and the glass bars' blur over it, about 120 times a second
+ * while nothing changed.
+ */
 @Composable
-private fun rememberValoClock(mood: ValoMood, reduceMotion: Boolean): () -> ValoClock {
-    if (reduceMotion) return { ValoClock.STILL }
+private fun rememberValoClock(mood: ValoMood, reduceMotion: Boolean): () -> ValoClock = when {
+    reduceMotion -> STILL_CLOCK
+    mood.loopsWhileShown -> rememberLoopingClock(mood)
+    else -> rememberSettlingClock(mood)
+}
+
+private val STILL_CLOCK: () -> ValoClock = { ValoClock.STILL }
+
+/** Endless loops and blinks, for a mood that shows work going on. */
+@Composable
+private fun rememberLoopingClock(mood: ValoMood): () -> ValoClock {
     val motion = ValoTheme.motion
     val transition = rememberInfiniteTransition(label = "valo")
     val breath = transition.animateFloat(
@@ -120,16 +139,71 @@ private fun rememberValoClock(mood: ValoMood, reduceMotion: Boolean): () -> Valo
         animationSpec = infiniteRepeatable(tween(SPEECH_MILLIS, easing = LinearEasing)),
         label = "speech",
     )
+    val blink = rememberBlink(window = null)
+    // Read the animated values at draw time, so the loops redraw the canvas without recomposing.
+    return { ValoClock(breath.value, blink.value, cycle.value, speech.value) }
+}
+
+/**
+ * The same loops for about `ValoTheme.motion.characterSettleMillis` after [mood] appears or
+ * changes, each ending on its first frame, where it then rests.
+ */
+@Composable
+private fun rememberSettlingClock(mood: ValoMood): () -> ValoClock {
+    val motion = ValoTheme.motion
+    val window = motion.characterSettleMillis.toLong()
+    val breath = remember { Animatable(0f) }
+    val cycle = remember { Animatable(0f) }
+    val speech = remember { Animatable(0f) }
+    LaunchedEffect(mood) {
+        val breathMillis = motion.characterBreathMillis
+        launch {
+            repeat(loops(window, 2L * breathMillis)) {
+                breath.animateTo(1f, tween(breathMillis))
+                breath.animateTo(0f, tween(breathMillis))
+            }
+        }
+        launch { cycle.loop(loops(window, cycleMillis(mood).toLong()), cycleMillis(mood)) }
+        launch { speech.loop(loops(window, SPEECH_MILLIS.toLong()), SPEECH_MILLIS) }
+    }
+    val blink = rememberBlink(window, key = mood)
+    return { ValoClock(breath.value, blink.value, cycle.value, speech.value) }
+}
+
+/** A blink every few seconds: for as long as shown without a [window], else within it. */
+@Composable
+private fun rememberBlink(window: Long?, key: Any? = null): Animatable<Float, AnimationVector1D> {
+    val motion = ValoTheme.motion
     val blink = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(key) {
+        var elapsed = 0L
         while (true) {
-            delay(Random.nextLong(motion.characterBlinkMinMillis.toLong(), motion.characterBlinkMaxMillis.toLong()))
+            val wait = Random.nextLong(motion.characterBlinkMinMillis.toLong(), motion.characterBlinkMaxMillis.toLong())
+            elapsed += wait
+            if (window != null && elapsed > window) break
+            delay(wait)
             blink.animateTo(1f, tween(BLINK_MILLIS))
             blink.animateTo(0f, tween(BLINK_MILLIS))
         }
     }
-    // Read the animated values at draw time, so the loops redraw the canvas without recomposing.
-    return { ValoClock(breath.value, blink.value, cycle.value, speech.value) }
+    return blink
+}
+
+/** Moods that show work going on: they loop for as long as they are shown. */
+private val ValoMood.loopsWhileShown: Boolean
+    get() = this == ValoMood.Listening || this == ValoMood.Thinking || this == ValoMood.Speaking
+
+/** How many loops of [periodMillis] fill [windowMillis], at least one. */
+private fun loops(windowMillis: Long, periodMillis: Long): Int =
+    ((windowMillis + periodMillis - 1) / periodMillis).toInt().coerceAtLeast(1)
+
+/** [times] linear sweeps 0 → 1 of [millis] each, ending back on 0, where every loop starts. */
+private suspend fun Animatable<Float, AnimationVector1D>.loop(times: Int, millis: Int) {
+    repeat(times) {
+        snapTo(0f)
+        animateTo(1f, tween(millis, easing = LinearEasing))
+    }
+    snapTo(0f)
 }
 
 private fun cycleMillis(mood: ValoMood): Int = when (mood) {
