@@ -39,7 +39,19 @@ class SeedMerchantsTest {
         assertTrue("entries that resolve elsewhere: ${wrong.map { it.id }}", wrong.isEmpty())
     }
 
+    @Test
+    fun `billers say which kind of bill they send, and only billers do`() {
+        val kinds = entries.filter { it.billKind != null }
+        assertTrue("too few billers with a kind: ${kinds.size}", kinds.size >= MIN_BILLERS)
+        assertTrue(kinds.all { it.categoryId == Categories.BILLS_UTILITIES && it.billKind in BillKinds.ALL })
+        val byId = entries.associateBy { it.id }
+        assertEquals(BillKinds.ELECTRICITY, byId.getValue("bescom").billKind)
+        assertEquals(BillKinds.PHONE, byId.getValue("airtel").billKind)
+        assertEquals(BillKinds.GAS, byId.getValue("indane").billKind)
+    }
+
     private companion object {
+        const val MIN_BILLERS = 30
         const val MIN_ENTRIES = 290
     }
 }

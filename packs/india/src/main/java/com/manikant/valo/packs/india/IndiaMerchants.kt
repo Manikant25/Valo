@@ -4,7 +4,8 @@ package com.manikant.valo.packs.india
  * The seed dictionary: common Indian merchants and billers with their category, so most spends
  * are named and categorised before the user corrects anything. Names only: no logos or other
  * marks. One line per merchant: `id|display name|category|aliases`, aliases separated by `;` and
- * written as banks print them (legal names, descriptors, UPI ID local parts). Every name and
+ * written as banks print them (legal names, descriptors, UPI ID local parts). A biller adds
+ * `|kind`, the kind of bill it sends (electricity, water, gas, phone, internet, tv). Every name and
  * alias is cleaned by the core's merchant aliases before matching, so casing and punctuation don't matter.
  */
 internal object IndiaMerchants {
@@ -12,12 +13,13 @@ internal object IndiaMerchants {
     val entries: List<SeedMerchant> by lazy {
         DATA.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { line ->
             val cells = line.split('|')
-            require(cells.size == CELLS) { "seed merchant line needs $CELLS cells: $line" }
+            require(cells.size == CELLS || cells.size == CELLS + 1) { "seed merchant line needs $CELLS cells: $line" }
             SeedMerchant(
                 id = cells[0],
                 displayName = cells[1],
                 categoryId = cells[2],
                 aliases = cells[3].split(';').map { it.trim() }.filter { it.isNotEmpty() },
+                billKind = cells.getOrNull(CELLS),
             )
         }
     }
@@ -187,43 +189,43 @@ internal object IndiaMerchants {
         manyavar|Manyavar|shopping|vedant fashions
         hamleys|Hamleys|shopping|
         crossword|Crossword|shopping|
-        airtel|Airtel|bills_utilities|Bharti Airtel;airtel prepaid;airtel postpaid;airtel xstream
-        jio|Jio|bills_utilities|Reliance Jio;jio prepaid;jio recharge;jiofiber;jio fiber
-        vi|Vi|bills_utilities|Vodafone Idea;vodafone;idea cellular
-        bsnl|BSNL|bills_utilities|Bharat Sanchar Nigam
-        mtnl|MTNL|bills_utilities|
-        actfibernet|ACT Fibernet|bills_utilities|atria convergence
-        hathway|Hathway|bills_utilities|
-        excitel|Excitel|bills_utilities|
-        tataplay|Tata Play|bills_utilities|tata sky
-        dishtv|Dish TV|bills_utilities|
-        airteldth|Airtel Digital TV|bills_utilities|
-        sundirect|Sun Direct|bills_utilities|
-        bescom|BESCOM|bills_utilities|bangalore electricity supply
-        msedcl|MSEDCL|bills_utilities|mahavitaran;maharashtra state electricity
-        tatapower|Tata Power|bills_utilities|tata power ddl;tpddl
-        adanielectricity|Adani Electricity|bills_utilities|adani electricity mumbai
-        bsesrajdhani|BSES Rajdhani|bills_utilities|
-        bsesyamuna|BSES Yamuna|bills_utilities|
-        cesc|CESC|bills_utilities|
-        tangedco|TANGEDCO|bills_utilities|TNEB;tamil nadu electricity
-        kseb|KSEB|bills_utilities|kerala state electricity
-        tsspdcl|TSSPDCL|bills_utilities|
-        apspdcl|APSPDCL|bills_utilities|
-        uppcl|UPPCL|bills_utilities|
-        pspcl|PSPCL|bills_utilities|
-        wbsedcl|WBSEDCL|bills_utilities|
-        torrentpower|Torrent Power|bills_utilities|
-        mgvcl|MGVCL|bills_utilities|
-        bwssb|BWSSB|bills_utilities|bangalore water supply
-        delhijalboard|Delhi Jal Board|bills_utilities|djb
-        mahanagargas|Mahanagar Gas|bills_utilities|mgl
-        igl|Indraprastha Gas|bills_utilities|igl gas
-        adanigas|Adani Total Gas|bills_utilities|adani gas
-        gujaratgas|Gujarat Gas|bills_utilities|
-        hpgas|HP Gas|bills_utilities|
-        bharatgas|Bharat Gas|bills_utilities|
-        indane|Indane Gas|bills_utilities|indane
+        airtel|Airtel|bills_utilities|Bharti Airtel;airtel prepaid;airtel postpaid;airtel xstream|phone
+        jio|Jio|bills_utilities|Reliance Jio;jio prepaid;jio recharge;jiofiber;jio fiber|phone
+        vi|Vi|bills_utilities|Vodafone Idea;vodafone;idea cellular|phone
+        bsnl|BSNL|bills_utilities|Bharat Sanchar Nigam|phone
+        mtnl|MTNL|bills_utilities||phone
+        actfibernet|ACT Fibernet|bills_utilities|atria convergence|internet
+        hathway|Hathway|bills_utilities||internet
+        excitel|Excitel|bills_utilities||internet
+        tataplay|Tata Play|bills_utilities|tata sky|tv
+        dishtv|Dish TV|bills_utilities||tv
+        airteldth|Airtel Digital TV|bills_utilities||tv
+        sundirect|Sun Direct|bills_utilities||tv
+        bescom|BESCOM|bills_utilities|bangalore electricity supply|electricity
+        msedcl|MSEDCL|bills_utilities|mahavitaran;maharashtra state electricity|electricity
+        tatapower|Tata Power|bills_utilities|tata power ddl;tpddl|electricity
+        adanielectricity|Adani Electricity|bills_utilities|adani electricity mumbai|electricity
+        bsesrajdhani|BSES Rajdhani|bills_utilities||electricity
+        bsesyamuna|BSES Yamuna|bills_utilities||electricity
+        cesc|CESC|bills_utilities||electricity
+        tangedco|TANGEDCO|bills_utilities|TNEB;tamil nadu electricity|electricity
+        kseb|KSEB|bills_utilities|kerala state electricity|electricity
+        tsspdcl|TSSPDCL|bills_utilities||electricity
+        apspdcl|APSPDCL|bills_utilities||electricity
+        uppcl|UPPCL|bills_utilities||electricity
+        pspcl|PSPCL|bills_utilities||electricity
+        wbsedcl|WBSEDCL|bills_utilities||electricity
+        torrentpower|Torrent Power|bills_utilities||electricity
+        mgvcl|MGVCL|bills_utilities||electricity
+        bwssb|BWSSB|bills_utilities|bangalore water supply|water
+        delhijalboard|Delhi Jal Board|bills_utilities|djb|water
+        mahanagargas|Mahanagar Gas|bills_utilities|mgl|gas
+        igl|Indraprastha Gas|bills_utilities|igl gas|gas
+        adanigas|Adani Total Gas|bills_utilities|adani gas|gas
+        gujaratgas|Gujarat Gas|bills_utilities||gas
+        hpgas|HP Gas|bills_utilities||gas
+        bharatgas|Bharat Gas|bills_utilities||gas
+        indane|Indane Gas|bills_utilities|indane|gas
         bbmp|BBMP Property Tax|bills_utilities|
         mcgm|MCGM Property Tax|bills_utilities|
         nobroker|NoBroker|rent|nobroker rent;nobroker technologies
@@ -374,4 +376,6 @@ internal data class SeedMerchant(
     val displayName: String,
     val categoryId: String,
     val aliases: List<String>,
+    /** The kind of bill a biller sends: electricity, water, gas, phone, internet or tv. */
+    val billKind: String? = null,
 )
