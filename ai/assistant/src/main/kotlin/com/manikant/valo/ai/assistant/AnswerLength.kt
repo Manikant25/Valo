@@ -54,19 +54,29 @@ enum class AnswerLength(private val guide: String) {
         /** The results' key for a question they can't answer (`:domain:tools` MoneyTools). */
         private const val UNAVAILABLE = "unavailable"
 
+        /** The prefix of a result's breakdown keys (`:domain:tools`: `by_category`, `by_month`…). */
+        private const val BREAKDOWN = "by_"
+
         /** The length for an answer to [question] from [outcome]. */
         fun of(question: String, outcome: ToolOutcome.Done): AnswerLength {
             // An "unavailable" result's message is the answer: said as it is, not padded out.
             if (UNAVAILABLE in outcome.json) return FIGURE
             val byTool = BY_TOOL[outcome.call.name] ?: POINTS
+            // A result split into groups is a breakdown, however the question put it ("break it
+            // down"): asked for one figure, the model gave the total and dropped the groups (#359).
+            val byResult = if (grouped(outcome.json)) POINTS else FIGURE
             val asked = question.lowercase()
             val byQuestion = when {
                 EXPLAIN_WORDS.containsMatchIn(asked) -> EXPLAIN
                 POINTS_WORDS.containsMatchIn(asked) -> POINTS
                 else -> FIGURE
             }
-            return maxOf(byTool, byQuestion)
+            return maxOf(byTool, byResult, byQuestion)
         }
+
+        /** Whether [result] has a breakdown with rows in it. */
+        private fun grouped(result: JsonObject): Boolean =
+            result.any { (key, value) -> key.startsWith(BREAKDOWN) && value is JsonArray && value.isNotEmpty() }
 
         /** The longest list in a result: how many rows the card would show. */
         fun rows(result: JsonObject): Int = result.values.maxOfOrNull(::rows) ?: 0
