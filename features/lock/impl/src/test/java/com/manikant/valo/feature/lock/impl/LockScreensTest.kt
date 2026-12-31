@@ -5,6 +5,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -132,4 +137,31 @@ class LockScreensTest {
 
         assertEquals(listOf("lock=true", "screenshots=false", "timeout=FiveMinutes"), changes)
     }
+
+    /** O-04 and Settings: TalkBack hears each switch's name, not just "switch, off" (#243 QA-48). */
+    @Test
+    fun `each security switch has a name`() {
+        compose.setContent {
+            ValoTheme {
+                SecuritySettingsCard(
+                    settings = AppLockSettings(),
+                    message = null,
+                    onAppLockChange = {},
+                    onTimeoutSelected = {},
+                    onBlockScreenshotsChange = {},
+                )
+            }
+        }
+        compose.onNodeWithTag(SECURITY_APP_LOCK_TAG)
+            .assert(SemanticsMatcher("named App lock") { it.contentDescriptionStartsWith("App lock") })
+        compose.onNodeWithTag(SECURITY_SCREENSHOTS_TAG)
+            .assert(
+                SemanticsMatcher("named Block screenshots") {
+                    it.contentDescriptionStartsWith("Block screenshots")
+                },
+            )
+    }
+
+    private fun SemanticsNode.contentDescriptionStartsWith(prefix: String): Boolean =
+        config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull()?.startsWith(prefix) == true
 }
