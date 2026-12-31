@@ -24,14 +24,16 @@ import kotlin.time.Duration.Companion.seconds
  * The ingest pipeline's [LlmExtractor] on an on-device [LlmEngine] (Gemma 4 E2B on LiteRT-LM,
  * Gate G1): the S1 extraction prompt, grammar-constrained to its JSON Schema.
  *
- * - **One parent session** holds the system prompt, read in once ([SessionOptions.prefillSystemPrompt]);
- *   no turn ever runs on it. Each message runs on a [LlmSession.fork] of it, which is closed after
- *   the answer, so a cancelled or timed-out turn costs that message only (#81).
+ * - **A fresh session per message**, opened with the system prompt read in
+ *   ([SessionOptions.prefillSystemPrompt]) and closed after the answer, so a cancelled or timed-out
+ *   turn costs that message only (#81). Forks of one long-lived parent were tried first: on the
+ *   Fold4 every fork after the second waited ~3 s more for its first token, and making one took
+ *   ~1.7 s, so a message took ~9 s instead of ~6 (#298, as #161 found for the chat).
  * - **Bounded.** [maxOutputTokens] caps the constrained reply and [timeout] the whole turn; a
  *   reply that doesn't finish in time is no answer (`null`), as is one that isn't the schema's JSON.
  * - **Examples.** Verified messages from the same sender go into the turn ahead of the message,
  *   with their answers, as few-shot examples (PROJECT §8).
- * - **Timed.** Each message's parts (parent open, fork, first token, the runtime's prefill and
+ * - **Timed.** Each message's parts (session open, first token, the runtime's prefill and
  *   decode, parse, close) go to [timings] when it ends, however it ended (#298).
  *
  * Runtime errors (the engine was unloaded, the native side failed) are thrown, not turned into
@@ -50,21 +52,15 @@ class OnDeviceLlmExtractor(
     AutoCloseable {
 
     private val lock = Mutex()
-    private var parent: LlmSession? = null
-
-    /** Forks made of [parent] since it opened: #161 saw each new fork of one parent start slower. */
-    private var forks = 0
 
     override suspend fun extract(request: ExtractionRequest): LlmExtraction? = lock.withLock {
         val prompt = ExtractionTurn.of(request)
         val clock = MessageClock(nanoTime, prompt.length, request.examples.size)
-        var fork: LlmSession? = null
+        var session: LlmSession? = null
         try {
-            val parent = clock.part({ clock.parentOpenMs = it }) { parent() }
-            fork = clock.part({ clock.forkMs = it }) { parent.fork() }
-            clock.forkIndex = ++forks
+            val turn = clock.part({ clock.sessionOpenMs = it }) { openSession() }
+            session = turn
             val options = GenerationOptions(maxOutputTokens = maxOutputTokens, jsonSchema = prompts.schema)
-            val turn = fork
             val reply = clock.part({ clock.turnMs = it }) {
                 withTimeoutOrNull(timeout) {
                     val text = StringBuilder()
@@ -91,27 +87,18 @@ class OnDeviceLlmExtractor(
             // Closing waits for a cancelled turn to stop; never on the caller's thread, never skipped.
             // The times are given in here too: back on a cancelled caller, nothing after this runs.
             withContext(NonCancellable + ioDispatcher) {
-                fork?.let { open -> clock.part({ clock.closeMs = it }) { open.close() } }
+                session?.let { open -> clock.part({ clock.closeMs = it }) { open.close() } }
                 timings.extraction(clock.finish())
             }
         }
     }
 
-    /** Closes the parent session. The engine stays loaded; its owner unloads it. */
-    override fun close() {
-        parent?.close()
-        parent = null
-    }
+    /** Nothing is kept between messages: each one's session is closed when it ends. */
+    override fun close() = Unit
 
-    /** The parent session, opened again if it was closed (e.g. the engine reloaded). */
-    private suspend fun parent(): LlmSession {
-        parent?.takeIf { it.isUsable }?.let { return it }
-        parent?.let { withContext(ioDispatcher) { it.close() } }
-        forks = 0
-        return engine.openSession(
-            SessionOptions(systemPrompt = prompts.system, prefillSystemPrompt = true, constrainedOutput = true),
-        ).also { parent = it }
-    }
+    private suspend fun openSession(): LlmSession = engine.openSession(
+        SessionOptions(systemPrompt = prompts.system, prefillSystemPrompt = true, constrainedOutput = true),
+    )
 
     companion object {
         /** What the S1 bench gave one constrained extraction (18/18 parsed on the Fold4). */
@@ -129,9 +116,7 @@ class OnDeviceLlmExtractor(
 private class MessageClock(private val nanoTime: () -> Long, private val promptChars: Int, private val examples: Int) {
     private val started = nanoTime()
     private var turnStarted = 0L
-    var parentOpenMs = 0L
-    var forkMs = 0L
-    var forkIndex = 0
+    var sessionOpenMs = 0L
     var firstTokenMs: Long? = null
     var turnMs = 0L
     var pieces = 0
@@ -158,9 +143,7 @@ private class MessageClock(private val nanoTime: () -> Long, private val promptC
     }
 
     fun finish() = ExtractionTimings(
-        parentOpenMs = parentOpenMs,
-        forkIndex = forkIndex,
-        forkMs = forkMs,
+        sessionOpenMs = sessionOpenMs,
         firstTokenMs = firstTokenMs,
         turnMs = turnMs,
         pieces = pieces,

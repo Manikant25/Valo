@@ -18,8 +18,8 @@ import kotlinx.coroutines.launch
  * after ~22 s instead of ~4.
  *
  * So an extraction starts only while no chat question runs ([chats] is 0), and one that is running
- * when a question comes is stopped and asked again once the chat is done. Its turn runs on a fork
- * of the extraction session, so stopping it costs that message's work only. A message that keeps
+ * when a question comes is stopped and asked again once the chat is done. Its turn runs on its own
+ * session, so stopping it costs that message's work only. A message that keeps
  * being interrupted still gets read: each try starts once the chat is idle.
  */
 internal class ChatFirstExtractor(
