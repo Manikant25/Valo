@@ -14,6 +14,7 @@ import com.manikant.valo.core.model.fx.LedgerRates
 import com.manikant.valo.domain.engines.LedgerSnapshot
 import com.manikant.valo.domain.ledger.key
 import com.manikant.valo.domain.ledger.merchant.MerchantTags
+import com.manikant.valo.domain.regions.ActiveRegions
 import com.manikant.valo.domain.tools.AssistantLedger
 import kotlinx.datetime.TimeZone
 
@@ -28,7 +29,10 @@ data class LedgerView(
     val sources: List<TxnSource>,
     val links: List<TxnLink>,
     val cycles: List<CardCycle>,
-    /** Transaction id → the merchant or payee name the resolver settled on. */
+    /**
+     * Transaction id → the merchant or payee name the resolver settled on. A ledger read back from
+     * the database has none until [withStoredNames] fills them in.
+     */
     val merchantNames: Map<String, String> = emptyMap(),
     /**
      * Former merchant ids → the id now ([AssistantLedger.Resolved.merchantAliases]): what anything
@@ -98,6 +102,27 @@ data class LedgerView(
 
     /** A card cycle by [com.manikant.valo.domain.ledger.key], the target of a bill-payment link. */
     fun cycle(key: String): CardCycle? = cyclesByKey[key]
+
+    /**
+     * This ledger with a name for every transaction that has a merchant but no name yet: a ledger
+     * read back from the database has none, and a rebuild names what it carries over only when it
+     * also rebuilt that merchant ([CarriedLedger]). Without one, the tools knew such a transaction
+     * by what it printed, so a merchant total missed the ones stored with only a UPI ID and payees
+     * read "Citypowerboard" (#243 QA-03, P-6). A merchant this ledger already names keeps that
+     * name; any other is named from what storage kept ([AssistantLedger.storedNames]), with the
+     * active [regions]' dictionary and the user's [rules].
+     */
+    fun withStoredNames(regions: ActiveRegions, rules: List<Rule>): LedgerView {
+        val unnamed = transactions.filter { it.merchantId != null && it.id !in merchantNames }
+        if (unnamed.isEmpty()) return this
+        fun merchant(txn: Transaction): String = txn.merchantId!!.let { merchantAliases[it] ?: it }
+        val named = transactions.filter { it.merchantId != null && it.id in merchantNames }
+            .associate { merchant(it) to merchantNames.getValue(it.id) }
+        val others = unnamed.filter { merchant(it) !in named }.map { it.copy(merchantId = merchant(it)) }
+        val stored = if (others.isEmpty()) emptyMap() else AssistantLedger.storedNames(others, regions, rules, zone)
+        val names = unnamed.mapNotNull { txn -> (named[merchant(txn)] ?: stored[txn.id])?.let { txn.id to it } }
+        return if (names.isEmpty()) this else copy(merchantNames = merchantNames + names)
+    }
 
     /**
      * This ledger with the user's tags ([MerchantTags]) applied, also to transactions no rebuild

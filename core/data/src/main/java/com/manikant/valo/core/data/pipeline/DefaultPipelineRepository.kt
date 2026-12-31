@@ -252,15 +252,18 @@ internal class DefaultPipelineRepository(
                     restoredFixture = marker != null
                     restoredPersona = marker?.let(LedgerInputJson::persona)?.takeIf { it.persona in personas }
                     val home = homeCurrency.homeCurrency()
+                    val rules = store.rules()
+                    val active = regions.activeRegions()
                     session = PipelineSession(
                         kind,
                         store.learnedTemplates(),
-                        store.rules(),
-                        regions.activeRegions(),
+                        rules,
+                        active,
                         home,
                         zones,
                         choices = choices,
                     )
+                    // Merchant names aren't stored: named again, so chat and screens find merchants before a rebuild.
                     val ledger = with(stored) {
                         LedgerView(
                             instruments,
@@ -272,7 +275,7 @@ internal class DefaultPipelineRepository(
                             zone = if (restoredFixture) PersonaFixtureReader.ZONE else zones.zone(),
                             billedRates = billedRates,
                         )
-                    }
+                    }.withStoredNames(if (restoredFixture) fixtureRegions else active, rules)
                     holder.reset(
                         PipelineState(
                             ledger = ledger,
