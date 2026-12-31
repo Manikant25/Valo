@@ -1,4 +1,4 @@
-package com.manikant.valo.feature.onboarding.impl.steps
+package com.manikant.valo.core.data.regions
 
 import android.content.Context
 import android.telephony.TelephonyManager
@@ -9,11 +9,12 @@ import com.manikant.valo.domain.regions.RegionSignals
 import java.util.Locale
 
 /**
- * Where the user may bank (O-01): the countries the phone suggests, which of them a bundled region
- * pack covers, and each country's currency. Every country can be chosen; a pack only means Valo
- * already knows the banks' messages there.
+ * Where the user may bank (onboarding O-01, and Settings → Region and currency, #243 QA-31): the
+ * countries the phone suggests, which of them a bundled region pack covers, and each country's
+ * currency. Every country can be chosen; a pack only means Valo already knows the banks' messages
+ * there.
  */
-internal interface BankingRegions {
+interface BankingRegions {
     /** ISO 3166 codes from the SIM, the network and the locale, most trusted first, upper case. */
     fun suggestedCountries(): List<String>
 

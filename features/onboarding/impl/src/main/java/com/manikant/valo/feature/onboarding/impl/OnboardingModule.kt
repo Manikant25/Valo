@@ -17,9 +17,7 @@ import com.manikant.valo.feature.onboarding.impl.flow.TourViewModel
 import com.manikant.valo.feature.onboarding.impl.sources.DataSourcesViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.AboutYouViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.AlertChoicesViewModel
-import com.manikant.valo.feature.onboarding.impl.steps.BankingRegions
 import com.manikant.valo.feature.onboarding.impl.steps.BrainViewModel
-import com.manikant.valo.feature.onboarding.impl.steps.DeviceBankingRegions
 import com.manikant.valo.feature.onboarding.impl.steps.GoalViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.MoneyFoundViewModel
 import com.manikant.valo.feature.onboarding.impl.steps.NoticedViewModel
@@ -60,7 +58,6 @@ val onboardingModule: Module = module {
     factory { SourceAccess { get<PipelineRepository>().captureSources() } }
     // A restore started from the moving-phones transfer screen resumes at permissions after the restart.
     factory { RestoreMarker(preferences = get(), store = get()) } bind BackupRestoredListener::class
-    factory<BankingRegions> { DeviceBankingRegions(androidContext(), registry = get()) }
 
     viewModelOf(::OnboardingViewModel)
     viewModelOf(::TourViewModel)

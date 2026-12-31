@@ -12,6 +12,7 @@ import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.pipeline.CaptureSourceStatus
 import com.manikant.valo.core.data.profile.UserProfileRepository
+import com.manikant.valo.core.data.regions.BankingRegions
 import com.manikant.valo.core.datastore.AppPreferences
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.datastore.LockTimeout
@@ -23,7 +24,6 @@ import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.core.model.UserProfile
 import com.manikant.valo.feature.alerts.api.AlertPreferences
 import com.manikant.valo.feature.alerts.api.AlertType
-import com.manikant.valo.feature.onboarding.impl.steps.BankingRegions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import java.io.File
