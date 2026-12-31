@@ -247,7 +247,8 @@ STAGE_ROWS = [
 # An extraction's parts (#298: ExtractionTimings.breakdown), in the order they happen.
 EXTRACTION_ROWS = [
     ("total_ms", "whole extraction"),
-    ("session_open_ms", "session open (system prompt read in)"),
+    ("session_open_ms", "session open (system prompt read in; ~0 on an open one)"),
+    ("session_turn", "which message of its session"),
     ("parent_open_ms", "parent session open (fork runs, before #298 step 2)"),
     ("fork_ms", "fork of the parent (before #298 step 2)"),
     ("fork_index", "which fork of its parent (before #298 step 2)"),

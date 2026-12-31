@@ -25,8 +25,10 @@ enum class ExtractionOutcome(val key: String) {
  * one after another; anything not in them is the rest of [totalMs].
  */
 data class ExtractionTimings(
-    /** Opening this message's session: the model reading the system prompt in. */
+    /** Opening a session for this message (the model reading the system prompt in); ~0 on an open one. */
     val sessionOpenMs: Long,
+    /** Which message of its session this was, 1 for the one that opened it. */
+    val sessionTurn: Int,
     /** From sending the turn to its first piece of reply; null when none came. */
     val firstTokenMs: Long?,
     /** From sending the turn to its last piece of reply, or to the timeout. */
@@ -37,7 +39,7 @@ data class ExtractionTimings(
     val stats: GenerationStats?,
     /** Reading the reply's JSON. */
     val parseMs: Long,
-    /** Closing the message's session. */
+    /** Closing the session after this message, when it was the session's last; 0 otherwise. */
     val closeMs: Long,
     val totalMs: Long,
     /** The user turn's length: the message, its sender and any examples. */
@@ -60,6 +62,7 @@ data class ExtractionTimings(
     fun breakdown(): Map<String, Number> = buildMap {
         put("total_ms", totalMs)
         put("session_open_ms", sessionOpenMs)
+        put("session_turn", sessionTurn)
         put("turn_ms", turnMs)
         firstTokenMs?.let {
             put("ttft_ms", it)

@@ -39,8 +39,13 @@ class OnDeviceLlmExtractorTest {
         |"balance": null, "date": "20-Mar-26"}
     """.trimMargin()
 
-    private fun TestScope.extractor(engine: FakeLlmEngine) =
-        OnDeviceLlmExtractor(engine, TestPrompts.s1, StandardTestDispatcher(testScheduler), timeout = 10.seconds)
+    private fun TestScope.extractor(engine: FakeLlmEngine, messagesPerSession: Int = 1) = OnDeviceLlmExtractor(
+        engine,
+        TestPrompts.s1,
+        StandardTestDispatcher(testScheduler),
+        timeout = 10.seconds,
+        messagesPerSession = messagesPerSession,
+    )
 
     @Test
     fun `valid JSON is read, on a fresh prefilled session per message`() = runTest {
@@ -74,6 +79,53 @@ class OnDeviceLlmExtractorTest {
         val options = engine.opened.first().generationOptions.single()
         assertEquals(TestPrompts.s1.schema to 160, options.jsonSchema to options.maxOutputTokens)
         assertTrue(engine.opened.first().prompts.single().endsWith("Message:\n" + message.body))
+    }
+
+    @Test
+    fun `a session reads its messages as turns one after another, then a fresh one opens`() = runTest {
+        val engine = FakeLlmEngine(reply = { listOf(validReply) })
+        val extractor = extractor(engine, messagesPerSession = 3)
+
+        repeat(4) { extractor.extract(request) }
+
+        assertEquals(2, engine.opened.size)
+        val (first, second) = engine.opened
+        assertEquals(3, first.prompts.size)
+        assertEquals("full after three messages", SessionState.Closed, first.state)
+        assertEquals("kept for the next message", SessionState.Ready, second.state)
+        extractor.close()
+        assertEquals(SessionState.Closed, second.state)
+    }
+
+    @Test
+    fun `long messages roll over to a fresh session before the context fills`() = runTest {
+        val engine = FakeLlmEngine(reply = { listOf(validReply) })
+        val extractor = extractor(engine, messagesPerSession = 5)
+        val long = ExtractionRequest(message.copy(body = "x".repeat(3_000)), emptyList())
+
+        repeat(3) { extractor.extract(long) }
+
+        assertEquals("two fit in one session, the third doesn't", 2, engine.opened.size)
+        assertEquals(2, engine.opened.first().prompts.size)
+    }
+
+    @Test
+    fun `invalid JSON keeps the session, a timed-out turn closes it`() = runTest {
+        val engine = FakeLlmEngine(reply = { listOf("not json") })
+        val extractor = extractor(engine, messagesPerSession = 5)
+
+        assertNull(extractor.extract(request))
+        engine.reply = { listOf(validReply) }
+        extractor.extract(request)
+        assertEquals(1, engine.opened.size)
+
+        engine.chunkDelayMillis = 60_000
+        assertNull(extractor.extract(request))
+        assertEquals(SessionState.Closed, engine.opened.single().state)
+
+        engine.chunkDelayMillis = 0
+        assertEquals("35000.00", extractor.extract(request)!!.amount)
+        assertEquals("the next message opens a new session", 2, engine.opened.size)
     }
 
     @Test

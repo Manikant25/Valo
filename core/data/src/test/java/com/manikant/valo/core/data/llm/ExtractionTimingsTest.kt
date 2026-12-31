@@ -37,6 +37,7 @@ class ExtractionTimingsTest {
         TestPrompts.s1,
         StandardTestDispatcher(testScheduler),
         timeout = 10.seconds,
+        messagesPerSession = 2,
         timings = { heard += it },
         nanoTime = { testScheduler.currentTime * 1_000_000 },
     )
@@ -70,14 +71,14 @@ class ExtractionTimingsTest {
     }
 
     @Test
-    fun `every message's own session open is timed`() = runTest {
+    fun `each message says which turn of its session it was`() = runTest {
         val engine = FakeLlmEngine(reply = { listOf(valid) })
         val extractor = extractor(engine)
 
-        repeat(3) { extractor.extract(request) }
+        repeat(5) { extractor.extract(request) }
 
         assertEquals(3, engine.opened.size)
-        assertEquals(List(3) { 0L }, heard.map { it.sessionOpenMs })
+        assertEquals(listOf(1, 2, 1, 2, 1), heard.map { it.sessionTurn })
         assertTrue(heard.all { "session_open_ms" in it.breakdown() && "fork_ms" !in it.breakdown() })
     }
 
