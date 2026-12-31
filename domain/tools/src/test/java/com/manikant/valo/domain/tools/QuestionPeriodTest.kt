@@ -3,6 +3,7 @@ package com.manikant.valo.domain.tools
 import com.manikant.valo.core.common.money.NumberingStyle
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -182,6 +183,21 @@ class QuestionPeriodTest {
             PeriodVerdict.NotCovered("last 2 months (20 Oct – 19 Dec)", listOf("20 Nov – 19 Dec")),
             check.check(period, runs, "You spent ₹21,300 in the last 2 months."),
         )
+    }
+
+    @Test
+    fun `months one after another within the asked period are a breakdown, not another period`() {
+        val period = parser.parse("show my spending month by month for the last three months in a table")
+        val call =
+            call("""{"tool": "query_money", "args": {"range": {"last": 3, "unit": "month"}, "group_by": "month"}}""")
+        val runs = listOf(ToolExecutor(ledger, period = period).execute(call))
+        val months = runs.single().result().getValue("by_month").jsonArray.map { it.jsonObject.text("name") }
+        // A table of each month, as the app writes it for a table request (#274).
+        val table = months.joinToString("\n", prefix = "| Month | Amount |\n| --- | ---: |\n") { "| $it | ₹1 |" }
+        // Not judged mislabelled (the figures check, which the placeholder amounts fail, is separate).
+        assertTrue(check.check(period, runs, table) !is PeriodVerdict.Mislabelled)
+        // One month alone, for the three, is still another period.
+        assertTrue(check.check(period, runs, "You spent ₹1 in ${months.last()}.") is PeriodVerdict.Mislabelled)
     }
 
     @Test

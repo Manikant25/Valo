@@ -84,7 +84,9 @@ class PeriodCheck(ledger: ToolLedger) {
     private fun mislabelled(answer: String, covered: List<DateRange>, askedText: String): PeriodVerdict {
         val named = parser.parse(answer).periods.filter { it.spec !is RangeSpec.Custom }
         val days = named.mapNotNull { parser.looked(it.spec) }
-        return if (days.isNotEmpty() && days.none { it in covered }) {
+        // Months that together span a covered range are a breakdown of it ("Oct 2026 | Nov 2026 |
+        // Dec 2026" in a table of the last three months), not another period.
+        return if (days.isNotEmpty() && days.none { it in covered } && !breakdown(days, covered)) {
             PeriodVerdict.Mislabelled(askedText, named.map { it.phrase })
         } else {
             PeriodVerdict.Fine
@@ -110,6 +112,16 @@ class PeriodCheck(ledger: ToolLedger) {
         return (before?.json?.get("message") as? JsonPrimitive)?.content
             ?: recordsFrom(runs)?.let { "Your records start on $it, so this covers only part of that period." }
     }
+
+    /**
+     * Whether [parts] are a breakdown of a covered range: two or more, each overlapping it, one
+     * after another with no gap between them (months with nothing in them aren't rows, so they
+     * needn't reach its ends). One smaller period alone ("the last 30 days" for two months) is a
+     * relabel, not a breakdown.
+     */
+    private fun breakdown(parts: List<DateRange>, covered: List<DateRange>): Boolean = parts.size > 1 &&
+        covered.any { range -> parts.all { it.start <= range.endInclusive && it.endInclusive >= range.start } } &&
+        parts.sortedBy { it.start }.zipWithNext().all { (before, after) -> after.start <= before.dayAfter }
 
     private companion object {
         /** The snapshot's spend lines (MoneySnapshot). */

@@ -308,6 +308,8 @@ class LocalModelEngine(
 
         suspend fun run(question: String) {
             this.question = question
+            // A breakdown of two periods as a table: the app runs both and writes it (#274).
+            if (routeObvious && sideBySide(question)) return
             val obvious = if (routeObvious) ObviousTool.route(question, context) else null
             var message: String? = if (obvious == null) {
                 prompts.question(question, context)
@@ -316,6 +318,28 @@ class LocalModelEngine(
                 call(ParsedReply.Call(obvious))?.let { result -> prompts.routedAnswer(question, context, result) }
             }
             while (message != null) message = turn(message)
+        }
+
+        /**
+         * Answers a two-period breakdown table ([SideBySide]) with no model turn: both breakdowns
+         * run on the question's filter but not its period (which would turn them into one
+         * comparison), and are shown as tool runs. False, with nothing shown, when it doesn't fit.
+         */
+        private suspend fun sideBySide(question: String): Boolean {
+            val plain = ToolExecutor(ledger, context.terms)
+            val outcomes = SideBySide.calls(question, context)?.map { call ->
+                clock.stage(Stage.TOOL) { withContext(toolDispatcher) { plain.execute(call) } }
+            }
+            val built = outcomes?.let { SideBySide.table(context, it) } ?: return false
+            outcomes.forEach { outcome ->
+                calls++
+                events.emit(AssistantEvent.CheckingData(outcome.call))
+                runs += outcome
+                events.emit(AssistantEvent.ToolFinished(outcome))
+            }
+            events.emit(AssistantEvent.AnswerDelta(built))
+            answered(built, Grounding.FIRST_TRY)
+            return true
         }
 
         /** Sends [message]; returns the next message for the model, or null when the question is over. */
