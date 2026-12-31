@@ -24,6 +24,7 @@ import com.manikant.valo.core.model.GoalPriority
 import com.manikant.valo.core.model.GoalTracking
 import com.manikant.valo.domain.tools.ToolOutcome
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -35,6 +36,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -100,6 +102,41 @@ class OnDeviceAssistantRuntimeTest {
         assertTrue(AssistantEvent.PreparingModel !in second)
         assertEquals(1, model.loads)
         assertTrue("the host and the chat share one engine", host.loadedEngine === model.engine)
+    }
+
+    @Test
+    fun `a question's ledger work runs on the tool dispatcher, not the collector's thread (QA-15)`() = runTest {
+        // The chat collects on the main thread: anything built inside the flow ran there before.
+        val tools = StandardTestDispatcher(testScheduler, name = "tools")
+        val seenOn = mutableListOf<ContinuationInterceptor?>()
+        val model = FakeExtractionModel()
+        model.engine.reply = { prompt ->
+            if (prompt.contains(
+                    "Result of get_owed",
+                )
+            ) {
+                listOf("You owe nothing.")
+            } else {
+                listOf("""{"tool": "get_owed"}""")
+            }
+        }
+        val runtime = OnDeviceAssistantRuntime(
+            host = ExtractionModelHost(model, { TestPrompts.s1 }, StandardTestDispatcher(testScheduler)),
+            pipeline = pipeline,
+            clock = clock,
+            toolDispatcher = tools,
+            // Read while the tools' ledger is built: a stand-in for every transaction being read.
+            goals = GoalSource {
+                seenOn += currentCoroutineContext()[ContinuationInterceptor]
+                emptyList()
+            },
+        )
+
+        val events = runtime.events("What do I owe?")
+
+        assertTrue(events.last() is AssistantEvent.Answered)
+        assertTrue("the ledger was built", seenOn.isNotEmpty())
+        assertTrue("every build ran on the tool dispatcher: $seenOn", seenOn.all { it === tools })
     }
 
     @Test

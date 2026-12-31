@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -192,6 +193,11 @@ internal class OnDeviceAssistantRuntime(
      * model's process was killed instead (the phone needed memory), the model loads again and the
      * question is asked once more ([AssistantEvent.RestartingModel], #287); a second death ends it
      * with "ask me again", and the next question starts the model again.
+     *
+     * Runs on [toolDispatcher], whoever collects it (QA-15, #249): the chat collects on the main
+     * thread, and the gate's patterns, the tools' ledger (it reads every transaction), the context
+     * and the tool runs ran there. Right after a persona load nothing was built yet, so the first
+     * question built the whole ledger on the main thread and the phone reported Valo not responding.
      */
     override fun ask(request: AssistantRequest, numbering: NumberingStyle): Flow<AssistantEvent> = flow {
         // A filter-chip edit works out again an answer that already passed the gate, and is never a note.
@@ -222,7 +228,7 @@ internal class OnDeviceAssistantRuntime(
         } finally {
             asking.decrementAndGet()
         }
-    }
+    }.flowOn(toolDispatcher)
 
     /**
      * [request] on the model. The model's process can be stopped by Android while it answers (low
