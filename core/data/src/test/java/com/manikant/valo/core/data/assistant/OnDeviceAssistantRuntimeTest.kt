@@ -77,6 +77,23 @@ class OnDeviceAssistantRuntimeTest {
         assertEquals(listOf(AssistantEvent.Failed(FailureReason.MODEL_UNAVAILABLE, emptyList())), events)
     }
 
+    /** #243 QA-24: a model copied or downloaded while Valo rests is picked up without a restart. */
+    @Test
+    fun `a model that arrives later wakes Valo when the chat looks again`() = runTest {
+        val model = FakeExtractionModel(availability = ModelAvailability.Missing("/models/x"))
+        val (runtime, host) = runtime(model)
+        host.refresh()
+        testScheduler.advanceUntilIdle()
+        assertEquals(AssistantStatus.Resting(RestReason.NO_MODEL), runtime.currentStatus)
+
+        model.availability = ModelAvailability.Present
+        runtime.refreshModel()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(AssistantStatus.Asleep, runtime.currentStatus)
+        assertEquals("looking doesn't load it", 0, model.loads)
+    }
+
     @Test
     fun `the chat loads the shared model once and answers from a tool`() = runTest {
         val model = FakeExtractionModel()

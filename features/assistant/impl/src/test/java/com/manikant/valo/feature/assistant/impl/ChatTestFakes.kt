@@ -35,6 +35,12 @@ internal class FakeChatRuntime : AssistantRuntime {
     override suspend fun prepare() {
         prepared++
     }
+
+    var refreshed = 0
+
+    override suspend fun refreshModel() {
+        refreshed++
+    }
 }
 
 /** Records what the chat told the system about its questions (#292). */

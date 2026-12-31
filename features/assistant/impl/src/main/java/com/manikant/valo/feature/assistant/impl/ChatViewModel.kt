@@ -198,9 +198,13 @@ internal class ChatViewModel(
         if (all || open in ids) newChat()
     }
 
-    /** The chat is on screen: the open conversation's "answer ready" notice has been seen (#292). */
+    /**
+     * The chat is on screen: the open conversation's "answer ready" notice has been seen (#292),
+     * and a model that arrived meanwhile (downloaded, or copied in) is picked up (#243 QA-24).
+     */
     fun onScreenShown() {
         state.value.conversationId?.let(answers::clear)
+        viewModelScope.launch { runtime.refreshModel() }
     }
 
     /** The offer to say when an answer is ready was shown, or isn't needed (#292). */
