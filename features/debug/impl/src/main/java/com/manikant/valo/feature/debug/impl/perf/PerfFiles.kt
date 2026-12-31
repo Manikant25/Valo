@@ -7,11 +7,15 @@ import java.io.File
 
 /**
  * Where a perf run's files go: `<name>.jsonl` and `<name>.csv` (one line per question, rewritten
- * after each), `<name>.summary.json`, and last `<name>.done`, which the driver script waits for.
+ * after each), `<name>.extraction.jsonl` (one line per extraction, #298), `<name>.summary.json`,
+ * and last `<name>.done`, which the driver script waits for.
  */
 internal interface PerfFiles {
     /** Writes the rows so far: a crash mid-run still leaves them. */
     fun rows(name: String, rows: List<PerfRow>)
+
+    /** Writes the extractions so far. */
+    fun extractions(name: String, rows: List<ExtractionRow>)
 
     /** Writes the summary and then the done marker; returns the directory. */
     fun finish(name: String, summary: JsonObject): String
@@ -31,6 +35,12 @@ internal class ExternalPerfFiles(private val context: Context) : PerfFiles {
             rows.joinToString("") { Json.encodeToString(JsonObject.serializer(), it.toJson()) + "\n" },
         )
         File(dir, "$name.csv").writeText(rows.toCsv())
+    }
+
+    override fun extractions(name: String, rows: List<ExtractionRow>) {
+        File(dir, "$name.extraction.jsonl").writeText(
+            rows.joinToString("") { Json.encodeToString(JsonObject.serializer(), it.toJson()) + "\n" },
+        )
     }
 
     override fun finish(name: String, summary: JsonObject): String {

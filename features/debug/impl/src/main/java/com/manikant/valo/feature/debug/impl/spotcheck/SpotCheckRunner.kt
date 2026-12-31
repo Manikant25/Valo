@@ -19,6 +19,7 @@ import com.manikant.valo.core.data.pipeline.PersonaToolLedgers
 import com.manikant.valo.domain.ingest.IngestConfig
 import com.manikant.valo.domain.ingest.IngestPipeline
 import com.manikant.valo.domain.ingest.IngestResult
+import com.manikant.valo.domain.ingest.llm.ExtractionRequest
 import com.manikant.valo.domain.regions.ActiveRegions
 import com.manikant.valo.domain.tools.ToolLedger
 import kotlinx.coroutines.CancellationException
@@ -186,14 +187,7 @@ internal class SpotCheckRunner(
      * runs next to the questions. Returns nothing; [onExtracted] hears of each model extraction.
      */
     suspend fun backlog(items: List<SpotMessage>, onExtracted: () -> Unit) {
-        val requests = items.mapNotNull { item ->
-            val pipeline = IngestPipeline(
-                IngestConfig(regions = regions, homeCurrency = ledgers.currency, zone = ledgers.zone),
-                deferModel = true,
-            )
-            pipeline.process(item.message)
-            if (item.id in pipeline.awaitingModel()) pipeline.modelRequest(item.id) else null
-        }
+        val requests = modelRequests(items).map { it.second }
         check(requests.isNotEmpty()) { "No spot-check message needs the model" }
         while (true) {
             requests.forEach { request ->
@@ -203,6 +197,18 @@ internal class SpotCheckRunner(
             }
         }
     }
+
+    /** The model requests for the [items] the templates can't read, with their ids, as a backfill sends them. */
+    suspend fun modelRequests(items: List<SpotMessage>): List<Pair<String, ExtractionRequest>> =
+        items.mapNotNull { item ->
+            val pipeline = IngestPipeline(
+                IngestConfig(regions = regions, homeCurrency = ledgers.currency, zone = ledgers.zone),
+                deferModel = true,
+            )
+            pipeline.process(item.message)
+            val request = if (item.id in pipeline.awaitingModel()) pipeline.modelRequest(item.id) else null
+            request?.let { item.id to it }
+        }
 
     /**
      * Closes the spot check's sessions and embedder; the model stays loaded for its owner to unload.
