@@ -10,10 +10,8 @@ import com.manikant.valo.core.data.home.HomeState
 import com.manikant.valo.core.data.home.SafeToSpend
 import com.manikant.valo.core.data.home.SafeToSpendSource
 import com.manikant.valo.core.datastore.AppPreferencesRepository
-import com.manikant.valo.core.datastore.ThemePreference
 import com.manikant.valo.core.datastore.dailyRates
 import com.manikant.valo.core.datastore.feedback.NumberReportStore
-import com.manikant.valo.core.datastore.theme
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -57,12 +55,12 @@ internal sealed interface HomeUiState {
 
 /**
  * Home's state: the money map from [HomeRepository] (already worked out, often during the splash)
- * with safe-to-spend beside it, plus the theme choice, which can be tried here until Settings
- * (T-01) has it. "Does a number look wrong?" saves a beta report through [reports]: the kind of
- * problem and which total, never the amount.
+ * with safe-to-spend beside it (the theme choice is in Settings, #243 QA-45). "Does a number
+ * look wrong?" saves a beta report through [reports]: the kind of problem and which total, never
+ * the amount.
  */
 internal class HomeViewModel(
-    private val preferences: AppPreferencesRepository,
+    preferences: AppPreferencesRepository,
     home: HomeRepository,
     safeToSpend: SafeToSpendSource,
     private val reports: NumberReportStore,
@@ -80,14 +78,6 @@ internal class HomeViewModel(
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
             initialValue = home.home.value.toUiState(SafeToSpend.NotAvailableYet),
         )
-
-    /** `null` until preferences are read, so the picker never shows a wrong selection. */
-    val theme: StateFlow<ThemePreference?> = preferences.theme
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), initialValue = null)
-
-    fun onThemeSelected(theme: ThemePreference) {
-        viewModelScope.launch { preferences.setTheme(theme) }
-    }
 
     fun onReportNumber(subject: ReportSubject, problem: NumberProblem) {
         viewModelScope.launch { reports.record(problem, subject) }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -124,6 +125,7 @@ internal fun PermissionsStep(onContinue: () -> Unit) {
             )
         },
         onNotNow = viewModel::decline,
+        onRetry = viewModel::retry,
         onAppRead = viewModel::setAppRead,
         onContinue = onContinue,
     )
@@ -138,6 +140,7 @@ internal fun PermissionsContent(
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
     onAppRead: (packageName: String, read: Boolean) -> Unit = { _, _ -> },
+    onRetry: (DataSource) -> Unit = {},
 ) {
     when (val ask = state.asking) {
         is PermissionAsk.Runtime -> StepLayout(
@@ -175,15 +178,30 @@ internal fun PermissionsContent(
             Declined(state.declined)
         }
 
+        // "All set" only when nothing was declined; otherwise what's off, and a way to try again.
         null -> StepLayout(
             title = stringResource(R.string.onboarding_permissions_title),
-            body = stringResource(R.string.onboarding_permissions_done),
+            body = stringResource(
+                if (state.declined.isEmpty()) {
+                    R.string.onboarding_permissions_done
+                } else {
+                    R.string.onboarding_permissions_some_off
+                },
+            ),
             primaryLabel = stringResource(R.string.onboarding_continue),
             onPrimary = onContinue,
             modifier = modifier,
         ) {
             if (state.choosingApps) NotificationAppChoice(state.notificationApps, onAppRead)
             Declined(state.declined)
+            state.declined.sortedBy { it.ordinal }.forEach { source ->
+                ValoOutlinedButton(
+                    onClick = { if (source in state.deniedBySystem) onOpenAppInfo() else onRetry(source) },
+                    modifier = Modifier.testTag(permissionRetryTag(source)),
+                ) {
+                    Text(stringResource(source.retry))
+                }
+            }
         }
     }
 }
@@ -198,6 +216,16 @@ private fun Declined(declined: Set<DataSource>) {
         Banner(message = stringResource(R.string.onboarding_permission_notifications_denied), tone = StatusTone.Info)
     }
 }
+
+/** "Allow …" for a declined source. Statements need no permission, so never get here. */
+private val DataSource.retry: Int
+    get() = when (this) {
+        DataSource.Sms -> R.string.onboarding_permission_retry_sms
+        DataSource.Notifications, DataSource.Statements -> R.string.onboarding_permission_retry_notifications
+    }
+
+/** Lets UI tests find a declined source's retry. */
+internal fun permissionRetryTag(source: DataSource) = "onboarding_permission_retry_${source.name}"
 
 private val DataSource.title: Int
     get() = when (this) {
@@ -273,6 +301,21 @@ private fun NotificationAccessPreview() {
                 asking = PermissionAsk.SystemSettings(DataSource.Notifications),
                 declined = setOf(DataSource.Sms),
             ),
+            onAllow = {},
+            onOpenAppInfo = {},
+            onNotNow = {},
+            onContinue = {},
+        )
+    }
+}
+
+/** O-07 after both sources were declined: what fills in, and a retry for each (#243 QA-32). */
+@ValoPreviews
+@Composable
+private fun PermissionsDeclinedPreview() {
+    ValoPreviewTheme {
+        PermissionsContent(
+            state = SourcesUiState(declined = setOf(DataSource.Sms, DataSource.Notifications)),
             onAllow = {},
             onOpenAppInfo = {},
             onNotNow = {},

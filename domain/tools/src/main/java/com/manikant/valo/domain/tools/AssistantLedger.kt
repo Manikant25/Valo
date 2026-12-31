@@ -66,6 +66,19 @@ object AssistantLedger {
     }
 
     /**
+     * Transaction id → its merchant's name, for transactions read back from storage without the
+     * names [resolve] gave them (a restored ledger, or what a rebuild carries over): from what
+     * storage kept, [regions]' dictionary and the user's [rules] ([MerchantResolver.storedNames]).
+     * So the tools find and name a merchant the same before a rebuild as after it.
+     */
+    fun storedNames(
+        transactions: List<Transaction>,
+        regions: ActiveRegions,
+        rules: List<Rule>,
+        zone: TimeZone,
+    ): Map<String, String> = MerchantResolver(MerchantDictionary.of(regions), rules, zone).storedNames(transactions)
+
+    /**
      * Merchant id → the name the resolver settled on, from [merchantNames] (transaction id → name).
      * The resolver gives every transaction of a merchant the same name, the best way the whole
      * ledger printed it ([MerchantResolver.resolveAll]), so it is the same in every period and

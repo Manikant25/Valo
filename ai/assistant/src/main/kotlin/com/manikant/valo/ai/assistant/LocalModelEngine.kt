@@ -321,16 +321,18 @@ class LocalModelEngine(
         }
 
         /**
-         * Answers a two-period breakdown table ([SideBySide]) with no model turn: both breakdowns
-         * run on the question's filter but not its period (which would turn them into one
-         * comparison), and are shown as tool runs. False, with nothing shown, when it doesn't fit.
+         * Answers a breakdown table over several periods ([SideBySide]: two periods, or month by
+         * month) with no model turn: the breakdowns run on the question's filter but not its period
+         * (which would turn them into one comparison or one range), and are shown as tool runs.
+         * False, with nothing shown, when it doesn't fit.
          */
         private suspend fun sideBySide(question: String): Boolean {
             val plain = ToolExecutor(ledger, context.terms)
-            val outcomes = SideBySide.calls(question, context)?.map { call ->
+            val plan = SideBySide.plan(question, context, ledger)
+            val outcomes = plan?.calls?.map { call ->
                 clock.stage(Stage.TOOL) { withContext(toolDispatcher) { plain.execute(call) } }
             }
-            val built = outcomes?.let { SideBySide.table(context, it) } ?: return false
+            val built = outcomes?.let { SideBySide.table(plan, it, TableNotes.wanted(question)) } ?: return false
             outcomes.forEach { outcome ->
                 calls++
                 events.emit(AssistantEvent.CheckingData(outcome.call))

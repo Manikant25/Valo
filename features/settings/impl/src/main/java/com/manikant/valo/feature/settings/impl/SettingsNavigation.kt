@@ -21,6 +21,7 @@ import com.manikant.valo.feature.settings.api.RestoreBackupRoute
 import com.manikant.valo.feature.settings.api.SendFeedbackRoute
 import com.manikant.valo.feature.settings.api.SettingsRoute
 import com.manikant.valo.feature.settings.api.YourDataRoute
+import com.manikant.valo.feature.settings.impl.appearance.AppearanceEntry
 import com.manikant.valo.feature.settings.impl.brain.BrainRouteScreen
 import com.manikant.valo.feature.settings.impl.data.BackupScreenRoute
 import com.manikant.valo.feature.settings.impl.data.DeleteEverythingScreenRoute
@@ -62,6 +63,7 @@ fun NavGraphBuilder.settingsScreen(
             onOpenDataSources = onOpenDataSources,
             onOpenYourData = { onNavigate(YourDataRoute) },
             dailyRatesSection = { DailyRatesEntry() },
+            appearanceSection = { AppearanceEntry() },
             securitySection = securitySection,
             onOpenFeedback = onOpenFeedback,
             developerEntry = developerEntry,

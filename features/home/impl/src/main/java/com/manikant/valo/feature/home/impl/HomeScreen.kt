@@ -8,17 +8,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import com.manikant.valo.core.common.feedback.NumberProblem
 import com.manikant.valo.core.common.feedback.ReportSubject
 import com.manikant.valo.core.data.home.HomeSnapshot
-import com.manikant.valo.core.datastore.ThemePreference
 import com.manikant.valo.core.designsystem.character.LocalValoLandingSpot
 import com.manikant.valo.core.designsystem.character.ValoCharacter
 import com.manikant.valo.core.designsystem.character.ValoCharacterSize
@@ -48,9 +42,6 @@ import com.manikant.valo.core.designsystem.component.EmptyStateArt
 import com.manikant.valo.core.designsystem.component.LocalBarsPadding
 import com.manikant.valo.core.designsystem.component.SkeletonCard
 import com.manikant.valo.core.designsystem.component.StatusTone
-import com.manikant.valo.core.designsystem.component.ValoCard
-import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
-import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
@@ -72,8 +63,6 @@ import com.manikant.valo.feature.onboarding.api.TourTarget
 @Composable
 internal fun HomeScreen(
     state: HomeUiState,
-    theme: ThemePreference?,
-    onThemeSelected: (ThemePreference) -> Unit,
     onOpenCoverage: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenMonthlyReview: (() -> Unit)? = null,
@@ -123,18 +112,8 @@ internal fun HomeScreen(
                     onOpenSettings,
                 )
             }
-            if (state !is HomeUiState.Loading) {
-                ThemeCard(
-                    theme = theme,
-                    onThemeSelected = onThemeSelected,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .riseIn(
-                            index = if (state is HomeUiState.Empty) EMPTY_THEME_CARD_INDEX else READY_THEME_CARD_INDEX,
-                        ),
-                )
-                developerEntry?.invoke()
-            }
+            // The theme lives in Settings (T-01), not here (#243 QA-45).
+            if (state !is HomeUiState.Loading) developerEntry?.invoke()
         }
     }
 }
@@ -291,44 +270,6 @@ private fun PeriodHeader(snapshot: HomeSnapshot, onOpenMonthlyReview: (() -> Uni
     }
 }
 
-/** Temporary: Appearance moves to Settings (T-01) when that screen has it. */
-@Composable
-private fun ThemeCard(
-    theme: ThemePreference?,
-    onThemeSelected: (ThemePreference) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val haptics = LocalValoHaptics.current
-    ValoCard(modifier) {
-        Text(
-            text = stringResource(R.string.home_theme_title),
-            style = ValoTheme.typography.titleMd,
-        )
-        Spacer(Modifier.height(ValoTheme.spacing.lg))
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            THEME_OPTIONS.forEachIndexed { index, (option, label) ->
-                SegmentedButton(
-                    selected = option == theme,
-                    onClick = {
-                        // A selection: the tick, only when it changes.
-                        if (option != theme) haptics.perform(ValoHapticEvent.Tick)
-                        onThemeSelected(option)
-                    },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = THEME_OPTIONS.size),
-                ) {
-                    Text(stringResource(label))
-                }
-            }
-        }
-    }
-}
-
-private val THEME_OPTIONS = listOf(
-    ThemePreference.System to R.string.home_theme_system,
-    ThemePreference.Light to R.string.home_theme_light,
-    ThemePreference.Dark to R.string.home_theme_dark,
-)
-
 /** Used by :benchmarks to detect that Home is on screen. */
 internal const val HOME_TEST_TAG = "home"
 internal const val HOME_EMPTY_TAG = "home-empty"
@@ -337,10 +278,6 @@ internal const val NO_RATE_BANNER_TAG = "home-no-rate"
 
 /** Medium width (600 dp) and up: the Fold4's inner screen, tablets. */
 private val TWO_COLUMN_WIDTH = 600.dp
-
-/** Where the Appearance card comes in the rise-in order: after the empty state's words, or the cards. */
-private const val EMPTY_THEME_CARD_INDEX = 3
-private const val READY_THEME_CARD_INDEX = 6
 
 /** Skeleton lines per card, shaped like the cards they stand in for. */
 private val FIRST_COLUMN_LINES = listOf(4, 5)
@@ -367,6 +304,6 @@ internal class HomePreviewStates : PreviewParameterProvider<HomeUiState> {
 @Composable
 private fun HomeScreenPreview(@PreviewParameter(HomePreviewStates::class) state: HomeUiState) {
     ValoPreviewTheme {
-        HomeScreen(state = state, theme = ThemePreference.System, onThemeSelected = {}, onOpenCoverage = {})
+        HomeScreen(state = state, onOpenCoverage = {})
     }
 }

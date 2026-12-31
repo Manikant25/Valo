@@ -10,7 +10,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.manikant.valo.core.data.home.SafeToSpend
-import com.manikant.valo.core.datastore.ThemePreference
 import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
 import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.designsystem.haptics.ValoHaptics
@@ -22,8 +21,7 @@ import org.junit.runner.RunWith
 
 /**
  * How Home feels (#211): a card tap ticks, a control inside a card keeps its own tap, a scroll
- * plays nothing, and picking a new appearance ticks once. The rolling amounts still read as the
- * final values.
+ * plays nothing. The rolling amounts still read as the final values.
  */
 @RunWith(AndroidJUnit4::class)
 class HomeFeelTest {
@@ -33,7 +31,6 @@ class HomeFeelTest {
 
     private val felt = mutableListOf<ValoHapticEvent>()
     private var coverageOpened = 0
-    private val themes = mutableListOf<ThemePreference>()
 
     private fun show(state: HomeUiState) {
         compose.setContent {
@@ -41,8 +38,6 @@ class HomeFeelTest {
                 CompositionLocalProvider(LocalValoHaptics provides ValoHaptics { felt += it }) {
                     HomeScreen(
                         state = state,
-                        theme = ThemePreference.System,
-                        onThemeSelected = { themes += it },
                         onOpenCoverage = { coverageOpened++ },
                     )
                 }
@@ -78,16 +73,5 @@ class HomeFeelTest {
         compose.onNodeWithTag(REALLY_YOURS_TAG).performTouchInput { swipeUp() }
 
         assertEquals(emptyList<ValoHapticEvent>(), felt)
-    }
-
-    @Test
-    fun pickingANewAppearanceTicksAndTheSameOneDoesNot() {
-        show(HomeUiState.Empty)
-
-        compose.onNodeWithText("System").performClick()
-        compose.onNodeWithText("Dark").performClick()
-
-        assertEquals(listOf(ThemePreference.System, ThemePreference.Dark), themes)
-        assertEquals(listOf(ValoHapticEvent.Tick), felt)
     }
 }

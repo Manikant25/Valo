@@ -92,3 +92,24 @@ def test_by_merchant_is_the_truth_as_of_today(cli, persona, today):
         assert _paise(row["amount"]) == rest.pop(merchant), (row, merchant)
     if last not in shown:
         assert _paise(last["amount"]) == sum(rest.values())
+
+
+def test_a_merchant_some_payments_name_only_by_upi_id_counts_them_all(cli):
+    """#243 QA-03: the salaried persona pays Udupi Tiffin House 11 times in November. Two of those
+    reach the phone only as the bank's SMS, which names the UPI ID; the total still counts them, as
+    known on the QA's day (25 Dec)."""
+    ledger = json.loads((FIXTURES_V1 / "salaried" / "ledger.json").read_text())
+    messages = read_jsonl(FIXTURES_V1 / "salaried" / "messages.jsonl")
+    # Only what a message received by 25 Dec reports: a UPI Lite payment no message mentions can't be known.
+    known = {i for m in messages if m["received_at"][:10] <= "2026-12-25" for i in m["ledger_ids"]}
+    november = [
+        e for e in ledger["transactions"]
+        if e["id"] in known and e["merchant"] == "Udupi Tiffin House" and e["direction"] == "DEBIT"
+        and e["kind"] == "PURCHASE" and e["at"].startswith("2026-11")
+    ]
+    upi_only = [m for m in messages if "VPA udupitiffin@" in m["text"] and m["received_at"].startswith("2026-11")]
+    assert upi_only, "the persona must have November payments the bank's SMS names only by UPI ID"
+    args = {"range": "last_month", "view": "spent", "filter": {"merchants": ["Udupi Tiffin House"]}}
+    result = cli.call("salaried", "get_total_spend", args, today="2026-12-25")["result"]
+    assert _paise(result["total"]) == sum(e["amount_paise"] for e in november) == 212700
+    assert result["transaction_count"] == len(november) == 11

@@ -123,10 +123,6 @@
     <string name="category_other">Other</string>
 
     <!-- Temporary: Appearance moves to Settings (T-01). -->
-    <string name="home_theme_title">Appearance</string>
-    <string name="home_theme_system">System</string>
-    <string name="home_theme_light">Light</string>
-    <string name="home_theme_dark">Dark</string>
 
     <!-- H-04 Monthly review. -->
     <string name="review_title" tools:ignore="MissingTranslation">Monthly review</string>

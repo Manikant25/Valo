@@ -2,6 +2,7 @@ package com.manikant.valo.feature.settings.impl
 
 import android.content.Context
 import com.manikant.valo.core.data.fx.DailyRates
+import com.manikant.valo.feature.settings.impl.appearance.AppearanceViewModel
 import com.manikant.valo.feature.settings.impl.brain.BrainViewModel
 import com.manikant.valo.feature.settings.impl.data.BackupViewModel
 import com.manikant.valo.feature.settings.impl.data.ContentResolverDocuments
@@ -26,7 +27,7 @@ import org.koin.dsl.module
  * the user picks are opened through the app's content resolver; a restore tells every bound
  * `BackupRestoredListener` (none is required). Send feedback over the beta
  * reports (`:core:datastore`'s feedback module). T-12's daily exchange rates over the preference
- * and `dataModule`'s `DailyRates`. The settings' own ViewModel arrives with T-01.
+ * and `dataModule`'s `DailyRates`. Appearance's theme over the same preferences.
  */
 val settingsModule: Module = module {
     viewModel { BrainViewModel(store = get(), ioDispatcher = Dispatchers.IO) }
@@ -43,6 +44,8 @@ val settingsModule: Module = module {
         RestoreViewModel(repository = get(), documents = get(), ioDispatcher = Dispatchers.IO, listeners = getAll())
     }
     viewModelOf(::SendFeedbackViewModel)
+    // T-01 Appearance: the theme preference (#243 QA-45).
+    viewModelOf(::AppearanceViewModel)
     viewModel {
         DailyRatesViewModel(preferences = get(), latestDay = get<DailyRates>().rates.map { it.latestDay })
     }

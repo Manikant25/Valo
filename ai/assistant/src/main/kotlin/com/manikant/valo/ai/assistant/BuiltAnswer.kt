@@ -44,7 +44,7 @@ internal object BuiltAnswer {
         val grouped = TopGroups.of(question, context.intent, result, span)
             .takeIf { outcome.call.name == ToolSchemas.QUERY_MONEY }
         return when {
-            AnswerTable.wanted(question) -> AnswerTable.of(result, span)
+            AnswerTable.wanted(question) -> AnswerTable.of(result, span, explain = TableNotes.wanted(question))
             grouped != null -> grouped
             topRows(question, context.intent, outcome) -> top(question, context.intent, result, span)
             nothingLeftOut(outcome, result) -> nothingLeftOut(question, context, result, span)

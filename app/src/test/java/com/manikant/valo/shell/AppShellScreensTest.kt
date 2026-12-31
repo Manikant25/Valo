@@ -53,6 +53,7 @@ import com.manikant.valo.feature.lock.impl.lockModule
 import com.manikant.valo.feature.plan.impl.PLAN_TEST_TAG
 import com.manikant.valo.feature.plan.impl.planModule
 import com.manikant.valo.feature.settings.impl.SETTINGS_TEST_TAG
+import com.manikant.valo.feature.settings.impl.appearance.AppearanceViewModel
 import com.manikant.valo.feature.settings.impl.rates.DailyRatesViewModel
 import com.manikant.valo.navigation.ValoNavHost
 import com.manikant.valo.navigation.rememberValoAppState
@@ -160,6 +161,8 @@ class AppShellScreensTest {
                 },
                 // Settings' daily exchange rates card: the switch, with no rates downloaded.
                 module { viewModel { DailyRatesViewModel(preferences = get(), latestDay = flowOf(null)) } },
+                // Settings' Appearance card: the theme preference.
+                module { viewModel { AppearanceViewModel(preferences = get()) } },
                 feedbackModule(appVersion = "test"),
                 homeModule,
                 activityModule,
