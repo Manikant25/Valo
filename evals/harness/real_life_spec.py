@@ -216,13 +216,22 @@ def compare(a: Callable[[Ledger], list[Period]], b: Callable[[Ledger], list[Peri
 
 
 def vs_usual(periods_now: Callable[[Ledger], list[Period]], f: Filter = T.NO_FILTER) -> Expect:
-    """This month vs the average month of the three before it."""
+    """This month vs the three full months before it: their average month, or (as #243 QA-01 asks) the
+    same number of days at their daily rate, so a month still running isn't held against a whole one."""
     def build(L: Ledger, _: ToolTruth) -> dict:
         now = periods_now(L)[0]
         before = T.last_months(L.today, 3)[2]  # the three full months before this one
-        avg = round(T.spent(L, before, f) / 3)
-        return figure(T.variant(L, f"{now.label} vs average of {before.label}", [T.spent(L, now, f), avg],
-                                [now, before], f=f, tolerance=0.01), note="this period's figure and the usual one")
+        total = T.spent(L, before, f)
+        spent_now = T.spent(L, now, f)
+        avg = round(total / 3)
+        days_now = now.days()
+        same_days = round(total * days_now / before.days())
+        return figure(
+            T.variant(L, f"{now.label} vs average of {before.label}", [spent_now, avg], [now, before], f=f,
+                      tolerance=0.01),
+            T.variant(L, f"{now.label} vs {days_now} days at the {before.label} rate", [spent_now, same_days],
+                      [now, before], f=f, tolerance=0.01),
+            note="this period's figure and the usual one (a month, or as many days)")
     return build
 
 

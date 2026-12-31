@@ -135,12 +135,24 @@ internal class QueryTool(
         put("count", singles.size)
         when (q.metric) {
             QueryMetric.SUM -> put("value", text.money(total))
+
             QueryMetric.COUNT -> put("value", singles.size)
+
             QueryMetric.AVG -> average(q, total, singles, range)
-            QueryMetric.MEDIAN -> single(singles.sortedBy { it.amount.minor }.let { it.getOrNull(it.size / 2) })
+
+            QueryMetric.MEDIAN -> median(singles)
+
             QueryMetric.MIN -> single(singles.minByOrNull { it.amount.minor })
+
             QueryMetric.MAX -> single(singles.maxByOrNull { it.amount.minor })
-            QueryMetric.SHARE -> share(total, range)
+
+            QueryMetric.SHARE -> if (q.groupBy != null &&
+                q.limit != null
+            ) {
+                topShare(q, rows, total)
+            } else {
+                share(total, range)
+            }
         }
         notConverted(q, range)
     }
@@ -177,6 +189,47 @@ internal class QueryTool(
         val pct = text.percent(total, all)
         if (pct == null) none() else put("value", "$pct%")
         put("of_total", text.money(all))
+    }
+
+    /**
+     * The share of the [Query.limit] biggest groups ("what share of my spending is my top 3
+     * categories"): their total over the whole. Without it the share of everything said 100%.
+     */
+    private fun JsonObjectBuilder.topShare(q: Query, rows: List<Row>, total: Money) {
+        val group = checkNotNull(q.groupBy)
+        val top = rows.groupBy { key(group, it) }.mapValues { (_, items) -> items.sumOf(home) { it.amount } }
+            .values.sortedDescending().take(checkNotNull(q.limit))
+        val pct = text.percent(top.fold(Money.zero(home)) { acc, m -> acc + m }, total)
+        if (pct == null) none() else put("value", "$pct%")
+        put("of_total", text.money(total))
+    }
+
+    /** The middle payment, or the halfway point between the middle two when there's an even number. */
+    private fun JsonObjectBuilder.median(singles: List<Row>) {
+        val sorted = singles.sortedBy { it.amount.minor }
+        if (sorted.isEmpty()) {
+            none()
+            return
+        }
+        val mid = sorted.size / 2
+        val value = if (sorted.size % 2 == 1) {
+            sorted[mid].amount
+        } else {
+            val low = sorted[mid - 1].amount
+            Money(
+                (low.minor + sorted[mid].amount.minor).let {
+                    if (it % 2 ==
+                        0L
+                    ) {
+                        it / 2
+                    } else {
+                        (it + 1) / 2
+                    }
+                },
+                low.currency,
+            )
+        }
+        put("value", text.money(value))
     }
 
     private fun JsonObjectBuilder.none() = put("value", "none")
@@ -216,23 +269,30 @@ internal class QueryTool(
 
     private fun JsonObjectBuilder.groups(q: Query, rows: List<Row>) {
         val group = q.groupBy ?: return
-        val sums = rows.groupBy { key(group, it) }.mapValues { (_, items) -> items.sumOf(home) { it.amount } }
-        val ordered = when {
-            group in TIME_GROUPS && q.sort == null -> sums.toList().sortedBy { it.first }
-            q.sort == QuerySort.SMALLEST -> sums.toList().sortedBy { it.second }
-            else -> sums.toList().sortedByDescending { it.second }
-        }
+        val grouped = rows.groupBy { key(group, it) }
+        val sums = grouped.mapValues { (_, items) -> items.sumOf(home) { it.amount } }
+        // "Which card do I use least": how often, not how much.
+        val counts = grouped.mapValues { (_, items) -> items.count { it.amount.minor > 0 } }
+        val byCount = q.metric == QueryMetric.COUNT
+        val ordered = ordered(q, group, sums, counts)
+        // "My top 5 merchants": the five the question asked for, not every group.
         putJsonArray("by_${group.wire}") {
-            ordered.take(MAX_GROUPS).forEach { (key, amount) ->
+            ordered.take(q.limit ?: MAX_GROUPS).forEach { (key, amount) ->
                 addJsonObject {
                     put("name", name(group, key))
                     put("amount", text.money(amount))
+                    put("count", counts.getValue(key))
                 }
             }
         }
         // Asked for the biggest or smallest group: the first one, said on its own.
         if (q.sort != null && group != QueryGroup.MONTH) {
-            ordered.firstOrNull()?.let { (key, amount) -> put("top", "${said(group, key)}: ${text.money(amount)}") }
+            ordered.firstOrNull()?.let { (key, amount) ->
+                val often = if (byCount) "${counts.getValue(key)} payments, " else ""
+                // The smallest group is "least", never "top": the fallback sentence said "the most:" for it.
+                val first = if (q.sort == QuerySort.SMALLEST) "least" else "top"
+                put(first, "${said(group, key)}: $often${text.money(amount)}")
+            }
         }
         if (group == QueryGroup.MONTH && q.sort != null && ordered.size > 1) {
             val highest = ordered.maxBy { it.second }
@@ -245,6 +305,27 @@ internal class QueryTool(
         if (group == QueryGroup.WEEKDAY) {
             put("weekends", text.money(rows.filter { weekend(it.date) }.sumOf(home) { it.amount }))
             put("weekdays", text.money(rows.filterNot { weekend(it.date) }.sumOf(home) { it.amount }))
+        }
+    }
+
+    /**
+     * The groups in the order asked: time groups in time order unless sorted, by how often for a
+     * count ("which card do I use least"), else by amount.
+     */
+    private fun ordered(
+        q: Query,
+        group: QueryGroup,
+        sums: Map<String, Money>,
+        counts: Map<String, Int>,
+    ): List<Pair<String, Money>> {
+        val all = sums.toList()
+        val smallest = q.sort == QuerySort.SMALLEST
+        return when {
+            group in TIME_GROUPS && q.sort == null -> all.sortedBy { it.first }
+            q.metric == QueryMetric.COUNT && smallest -> all.sortedBy { counts.getValue(it.first) }
+            q.metric == QueryMetric.COUNT -> all.sortedByDescending { counts.getValue(it.first) }
+            smallest -> all.sortedBy { it.second }
+            else -> all.sortedByDescending { it.second }
         }
     }
 
@@ -320,9 +401,18 @@ internal class QueryTool(
                         firstOfMonth.minus(USUAL_MONTHS, DateTimeUnit.MONTH),
                         firstOfMonth.minus(1, DateTimeUnit.DAY),
                     )
-                val total = rows(q, before).sumOf(home) { it.amount }
-                put("usual_month", text.money(divide(total, USUAL_MONTHS.toDouble())))
+                // As much time as this period at the usual daily rate: 25 days of a month against 25
+                // usual days, not against a whole month (#243 QA-01).
+                val usualTotal = rows(q, before).sumOf(home) { it.amount }
+                val usual = divide(usualTotal, before.days.toDouble() / range.days)
+                val now = rows(q, range).sumOf(home) { it.amount }
+                put("usual", text.money(usual))
+                put("usual_days", range.days)
                 put("usual_from", text.period(before))
+                put("usual_is", "what ${range.days} days cost at your ${text.period(before)} rate")
+                text.percent(now - usual, usual)?.let { pct ->
+                    put("vs_usual", if (pct < 0) "${-pct}% less" else "$pct% more")
+                }
             }
 
             QueryVs.PREVIOUS -> {

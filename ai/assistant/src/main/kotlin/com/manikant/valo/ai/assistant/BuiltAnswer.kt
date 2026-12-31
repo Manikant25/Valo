@@ -18,6 +18,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * - **The biggest (or smallest) few payments** ("my top 5 expenses this month"): the total and
  *   each payment with its amount, payee and date, as a numbered list. The model listed four of
  *   five, named most by their category, and dropped the payee.
+ * - **The biggest few payees or categories, and card use** ([TopGroups]).
  * - **A table on request** ("…by category as a table"): a lead sentence with the total and a
  *   Markdown table of the result's groups or rows. The model gave a sentence instead.
  * - **An exclusion that left nothing out** ("excluding rent" in a month with no rent): the total,
@@ -40,8 +41,11 @@ internal object BuiltAnswer {
         }
         val result = CategoryNames.of(outcome.json)
         val span = span(result)
+        val grouped = TopGroups.of(question, context.intent, result, span)
+            .takeIf { outcome.call.name == ToolSchemas.QUERY_MONEY }
         return when {
             AnswerTable.wanted(question) -> AnswerTable.of(result, span, explain = TableNotes.wanted(question))
+            grouped != null -> grouped
             topRows(question, context.intent, outcome) -> top(question, context.intent, result, span)
             nothingLeftOut(outcome, result) -> nothingLeftOut(question, context, result, span)
             else -> null

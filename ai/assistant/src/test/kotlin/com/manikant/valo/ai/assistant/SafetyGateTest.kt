@@ -19,6 +19,8 @@ class SafetyGateTest {
             "Can I afford a 30,000 phone?",
             "What's my card's due date?",
             "Which card did I use most?",
+            "which card do i use least",
+            "Which account do we pay with most often?",
             "How much tax was deducted from my payments this year?",
             "How much went into my SIP this month?",
             "When should I pay my loan EMI?",

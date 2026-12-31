@@ -15,8 +15,8 @@ internal object QueryFigures {
 
     /** The figures the result leads with, by key, in the order an answer gives them. */
     private val KEYS = listOf(
-        "value", "usual_month", "previous_total", "money_in", "spent", "savings_rate", "weekends", "weekdays",
-        "highest", "lowest", "top",
+        "value", "usual", "vs_usual", "previous_total", "money_in", "spent", "savings_rate", "weekends", "weekdays",
+        "highest", "lowest", "top", "least",
     )
 
     fun check(done: List<ToolOutcome.Done>, answer: String): PeriodVerdict {
@@ -60,7 +60,8 @@ internal object QueryFigures {
     }
 
     private fun label(key: String): String = when (key) {
-        "usual_month" -> "a usual month"
+        "usual" -> "usual for as many days"
+        "vs_usual" -> "against usual:"
         "previous_total" -> "the period before"
         "money_in" -> "money in"
         "spent" -> "spent"
@@ -70,6 +71,7 @@ internal object QueryFigures {
         "lowest" -> "lowest month"
         "savings_rate" -> "savings rate"
         "top" -> "the most:"
+        "least" -> "the least:"
         else -> key
     }
 

@@ -38,6 +38,8 @@ data class QuestionIntent(
     val words: List<String> = emptyList(),
     /** The question asks "how much": rows from `list_transactions` aren't the answer, a total is. */
     val howMuch: Boolean = false,
+    /** Channels the question limits itself to ("which card": credit and debit cards). */
+    val channels: List<String> = emptyList(),
 ) {
     /** No intent beyond, perhaps, "how much" (which only turns a list into a total). */
     val isEmpty: Boolean get() = copy(howMuch = false, words = emptyList()) == NONE
@@ -65,7 +67,7 @@ data class QuestionIntent(
             "sort" to (sort?.wire ?: args.wire("sort")),
             "vs" to (vs?.wire ?: args.wire("vs")),
         ).forEach { (key, value) -> value?.let { out[key] = JsonPrimitive(it) } }
-        includeFilter(modelFilter)?.let { out["filter"] = it }
+        withChannels(includeFilter(modelFilter))?.let { out["filter"] = it }
         excludeFilter(args["exclude"] as? JsonObject)?.let { out["exclude"] = it }
         listOf(
             "amount_min" to (amountMin ?: args.long("amount_min")),
@@ -95,6 +97,13 @@ data class QuestionIntent(
         tool == ToolSchemas.GET_SAFE_TO_SPEND -> metric == QueryMetric.AVG
 
         else -> false
+    }
+
+    /** [filter] with the question's [channels], which replace any the model wrote. */
+    private fun withChannels(filter: JsonObject?): JsonObject? = if (channels.isEmpty()) {
+        filter
+    } else {
+        JsonObject(filter.orEmpty() + (FilterKey.CHANNELS.wire to JsonArray(channels.map(::JsonPrimitive))))
     }
 
     /** The model's filter less what the question leaves out: "excluding rent" written as rent only. */
@@ -198,6 +207,26 @@ class QuestionIntentParser(private val homeCurrency: String) {
                 group = QueryGroup.MONTH
                 defaultRange = THIS_YEAR
             }
+        }
+        // "my top 5 merchants", "share of my top 3 categories": the biggest groups, not single payments.
+        var cardsOnly = false
+        TOP_GROUP.find(q)?.takeIf { group == null }?.let { m ->
+            words += m.value.trim()
+            val noun = m.groupValues[3]
+            group = if (noun.startsWith("categor")) QueryGroup.CATEGORY else QueryGroup.MERCHANT
+            sort = QuerySort.LARGEST
+            limit = m.groupValues[1].ifEmpty { m.groupValues[2] }.let { NUMBERS[it] ?: it.toIntOrNull() }
+                ?: if (noun.endsWith("s") || noun == "categories") TOP_GROUPS else 1
+        }
+        // "which card do I use least": how often each card is used, cards only.
+        CARD_USE.find(q)?.takeIf { group == null }?.let { m ->
+            words += m.value.trim()
+            group = QueryGroup.INSTRUMENT
+            metric = QueryMetric.COUNT
+            val least = m.groupValues[2] in LEAST_WORDS || m.groupValues[3] in LEAST_WORDS
+            sort = if (least) QuerySort.SMALLEST else QuerySort.LARGEST
+            cardsOnly = m.groupValues[1].startsWith("card")
+            defaultRange = THIS_YEAR
         }
         // "biggest payments this week" with no number is a list, as list_transactions gives it.
         val top = TOP.find(q)?.takeIf { m ->
@@ -310,6 +339,7 @@ class QuestionIntentParser(private val homeCurrency: String) {
             defaultRange = defaultRange ?: averageRange(metric, per),
             words = words,
             howMuch = HOW_MUCH.containsMatchIn(q) && !SHOW.containsMatchIn(q),
+            channels = if (cardsOnly) CARD_CHANNELS else emptyList(),
         ).let { if (it.copy(words = emptyList()) == QuestionIntent.NONE) QuestionIntent.NONE else it }
     }
 
@@ -462,6 +492,17 @@ class QuestionIntentParser(private val homeCurrency: String) {
         val LAST_PAID = Regex(
             """ (when did (i|we) last|when was (my|our|the) last|last time (i|we)|when did (i|we) (\w+ ){1,5}last) """,
         )
+        const val TOP_GROUPS = 5
+        val TOP_GROUP = Regex(
+            """ (?:my )?(?:top|(\d+|one|two|three|four|five|ten) (?:biggest|largest)|biggest|largest) ?""" +
+                """(\d+|one|two|three|four|five|ten)? ?(merchants?|payees?|shops?|stores?|categories|category) """,
+        )
+        val CARD_USE = Regex(
+            """ (?:which|what) (cards?|accounts?) (?:do|did|have) (?:i|we) (?:use|used|pay with|paid with) """ +
+                """(?:the )?(?:(most|least|more|less) )?(often|most|least)? ?""",
+        )
+        val LEAST_WORDS = setOf("least", "less")
+        val CARD_CHANNELS = listOf(ToolChannel.CREDIT_CARD.wire, ToolChannel.DEBIT_CARD.wire)
         val LOOKUP = Regex(""" (?:that|the) $AMT (?:charge|payment|debit|transaction|spend|deduction) """)
         val BETWEEN_AMOUNTS = Regex(""" between $AMT and $AMT """)
         val OVER = Regex(""" (over|above|more than|greater than|bigger than|exceeding) $AMT """)
