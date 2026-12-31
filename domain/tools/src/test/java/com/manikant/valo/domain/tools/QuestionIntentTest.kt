@@ -2,6 +2,7 @@ package com.manikant.valo.domain.tools
 
 import com.manikant.valo.core.common.money.NumberingStyle
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -49,6 +50,34 @@ class QuestionIntentTest {
         assertEquals(QueryMetric.COUNT, intent("how many times did i eat out last month").metric)
         // "biggest payments this week" with no number is a list, as list_transactions shows it.
         assertTrue(intent("What were my biggest payments this week?").isEmpty)
+    }
+
+    @Test
+    fun `when something was last paid is the latest few payments, looked for over 90 days`() {
+        listOf(
+            "when did i last pay the electricity bill",
+            "when was the last payment to city power board",
+            "last time i paid rent?",
+            "when did i pay my phone bill last",
+        ).forEach { question ->
+            intent(question).let {
+                assertEquals(question, QuerySort.LATEST, it.sort)
+                assertEquals(question, 5, it.limit)
+                assertEquals(question, "last_90_days", it.defaultRange)
+            }
+        }
+        val listed = ToolCall(
+            ToolSchemas.LIST_TRANSACTIONS,
+            JsonObject(mapOf("range" to JsonPrimitive("this_month"), "limit" to JsonPrimitive(1))),
+        )
+        val call = intent("when did i last pay the electricity bill").apply(listed, periodNamed = false)
+        assertEquals(ToolSchemas.QUERY_MONEY, call.name)
+        assertEquals("last_90_days", call.args["range"]?.jsonPrimitive?.content)
+        assertEquals("latest", call.args["sort"]?.jsonPrimitive?.content)
+        assertEquals(5, call.args["limit"]?.jsonPrimitive?.content?.toInt())
+        // A period the question names is kept.
+        val named = intent("when did i last pay rent this year").apply(listed, periodNamed = true)
+        assertEquals("this_month", named.args["range"]?.jsonPrimitive?.content)
     }
 
     @Test
