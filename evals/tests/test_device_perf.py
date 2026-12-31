@@ -23,7 +23,7 @@ def test_perf_config_becomes_string_extras():
     pairs = dict(zip(extras[1::3], extras[2::3]))
     assert set(extras[0::3]) == {"--es"}
     assert pairs == {"out": "t1", "count": "20", "backend": "gpu", "mtp": "off", "delayS": "0", "coolS": "60",
-                     "gapMs": "0", "start": "warm", "grammar": "on", "backlog": "off", "path": "chat", "warmupMs": "0", "contextReady": "on", "model": "m.litertlm"}
+                     "gapMs": "0", "start": "warm", "grammar": "on", "backlog": "off", "path": "chat", "warmupMs": "0", "contextReady": "on", "mode": "questions", "model": "m.litertlm"}
     assert "model" not in dp.PerfConfig(name="t2").extras()
 
 
@@ -138,3 +138,39 @@ def test_stage_table_lists_known_stages_in_order():
     assert headers == ["stage", "key", "n", "p50", "p90"]
     assert [r[1] for r in rows] == ["first_answer_ms", "tool_ms"]
     assert rows[0][3] == "2,500"
+
+
+def test_extract_mode_reaches_the_app():
+    extras = dp.PerfConfig(name="extract-auto", count=60, mode="extract").extras()
+    assert extras[extras.index("mode") + 1] == "extract"
+    assert dp.PerfConfig(name="t").extras()[-1] == "questions"
+
+
+def test_extraction_table_and_lines():
+    summary = {"extraction": {
+        "extractions": 40,
+        "outcomes": {"parsed": 38, "invalid": 1, "timeout": 1, "cancelled": 0, "error": 0},
+        "stages": {"fork_ms": {"n": 40, "p50": 2100.0, "p90": 7900.0},
+                   "total_ms": {"n": 40, "p50": 18000.0, "p90": 24000.0},
+                   "unknown_ms": {"n": 1, "p50": 1, "p90": 1}},
+        "slowdown": {"fork_ms_last5_over_first5": 3.1, "total_ms_last5_over_first5": None},
+    }}
+    headers, rows = dp.extraction_table(summary)
+    assert headers[0] == "extraction part"
+    assert [r[1] for r in rows] == ["total_ms", "fork_ms"]
+    assert rows[1][3] == "2,100"
+    lines = dp.extraction_lines(summary)
+    assert "parsed 38, invalid 1, timeout 1" in lines and "cancelled" not in lines
+    assert "fork_ms 3.1" in lines and "total_ms -" in lines
+    assert dp.extraction_table({}) == (headers, [])
+
+
+def test_summary_prints_a_folder_s_extractions(tmp_path, capsys):
+    (tmp_path / "extract-auto-1.summary.json").write_text(
+        '{"name": "extract-auto-1", "metrics": {"questions": 0}, '
+        '"extraction": {"extractions": 2, "outcomes": {"parsed": 2}, '
+        '"stages": {"ttft_ms": {"n": 2, "p50": 900.0, "p90": 1200.0}}, "slowdown": {}}}')
+    dp.cmd_summary(tmp_path)
+    out = capsys.readouterr().out
+    assert "turn: first token" in out and "extractions: 2 (parsed 2)" in out
+
