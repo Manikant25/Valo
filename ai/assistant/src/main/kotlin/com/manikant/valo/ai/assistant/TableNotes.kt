@@ -19,7 +19,12 @@ internal object TableNotes {
      * ([groups], one map per period; a group a period has none of is missing), then which period
      * came to more ([totals], or none).
      */
-    fun sideBySide(headers: List<String>, groups: List<Map<String, String>>, totals: List<String>?): String? {
+    fun sideBySide(
+        headers: List<String>,
+        groups: List<Map<String, String>>,
+        totals: List<String>?,
+        title: String? = null,
+    ): String? {
         val (first, second) = headers
         val moves = groups.flatMap { it.keys }.distinct().filter { it != OTHERS }.mapNotNull { name ->
             val a = groups[0][name]
@@ -39,7 +44,13 @@ internal object TableNotes {
             "- **${markdownSafe(name)}**: $what"
         }
         val overall = totals?.let { (a, b) -> overall(first, second, a, b) }
-        return (listOf("What changed most:") + lines + listOfNotNull(overall?.let { "\n$it" })).joinToString("\n")
+        return (
+            listOf(title ?: "What changed most:") + lines + listOfNotNull(
+                overall?.let {
+                    "\n$it"
+                },
+            )
+            ).joinToString("\n")
     }
 
     /** Month by month ([months]: name to amount, oldest first): the highest and lowest, and the biggest move. */
