@@ -71,8 +71,10 @@ val appModule = module {
     factoryOf(::LoadAppLockTask) bind StartupTask::class
     factoryOf(::LoadOnboardingTask) bind StartupTask::class
     viewModel {
+        // Made on the work dispatcher, with what each task needs (QA-73): not on the main thread.
+        val scope = this
         StartupViewModel(
-            tasks = getAll<StartupTask>(),
+            tasks = { scope.getAll<StartupTask>() },
             workDispatcher = get(DefaultDispatcher),
             logger = get(),
         )

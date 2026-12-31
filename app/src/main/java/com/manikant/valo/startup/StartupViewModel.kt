@@ -23,11 +23,14 @@ import kotlinx.coroutines.withTimeoutOrNull
  *   through a cancellable join. A task that blocks its thread still can't hold the splash past the cap;
  *   it keeps running in the background and its result arrives late.
  * - A task that throws is logged (exception type only, never data) and skipped. The splash always clears.
+ * - The tasks themselves are made on [workDispatcher] too ([tasks] is called there): making them
+ *   makes what they need (the pipeline, the Home repository, the database provider, WorkManager),
+ *   and that ran on the main thread in `MainActivity.onCreate`, before the first frame (#243 QA-73).
  *
  * Every dependency comes from Koin with no default values, so the graph test checks all of them.
  */
 class StartupViewModel(
-    private val tasks: List<StartupTask>,
+    private val tasks: () -> List<StartupTask>,
     private val workDispatcher: CoroutineDispatcher,
     private val logger: StartupLogger,
 ) : ViewModel() {
@@ -40,7 +43,7 @@ class StartupViewModel(
     init {
         // Side by side: tasks are independent, so one slow task never delays the others.
         val work = viewModelScope.launch(workDispatcher) {
-            tasks.forEach { task -> launch { runSafely(task) } }
+            made()?.forEach { task -> launch { runSafely(task) } }
         }
         viewModelScope.launch {
             try {
@@ -49,6 +52,15 @@ class StartupViewModel(
                 _isReady.value = true
             }
         }
+    }
+
+    /** The tasks; `null` when making them failed, which is logged and clears the splash like a failed task. */
+    @Suppress("TooGenericExceptionCaught") // Whatever a dependency throws as it is made, the splash clears.
+    private fun made(): List<StartupTask>? = try {
+        tasks()
+    } catch (e: Exception) {
+        logger.warn("Startup tasks couldn't be made: ${e::class.java.simpleName}")
+        null
     }
 
     // A failing task must never block the splash or crash the app, whatever it throws.
