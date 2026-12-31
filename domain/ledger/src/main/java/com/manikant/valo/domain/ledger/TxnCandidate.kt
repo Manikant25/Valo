@@ -22,6 +22,11 @@ data class TxnCandidate(
     val counterparties: List<String>,
     /** The kind the parser read from the text. Structure (a matching leg, an own payee) can override it. */
     val kindHint: TxnKind,
+    /**
+     * [kindHint] came from the model alone, which reads a kind less reliably than a template: a
+     * "card bill payment" it reads needs a payee that says so ([KindClassifier]).
+     */
+    val hintByModel: Boolean = false,
 ) {
     init {
         require(!amount.isNegative) { "amount is a magnitude; use direction for the sign" }

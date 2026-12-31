@@ -201,6 +201,8 @@ internal fun SafeToSpendCard(card: ResultCard.SafeToSpend, frame: CardFrame) {
                     StatusPill(stringResource(R.string.assistant_card_shortfall, it.inSentence()), StatusTone.Critical)
                 }
                 AmountLine(stringResource(R.string.assistant_card_held), card.held)
+                card.goalSavings?.let { AmountLine(stringResource(R.string.assistant_card_goal_savings), it) }
+                card.buffer?.let { AmountLine(stringResource(R.string.assistant_card_safety_buffer), it) }
                 if (card.someBalancesUnknown) Caption(stringResource(R.string.assistant_card_some_unknown))
             }
         },

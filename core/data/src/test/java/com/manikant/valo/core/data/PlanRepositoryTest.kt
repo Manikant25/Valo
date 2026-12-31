@@ -35,6 +35,7 @@ import org.junit.Test
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
+import com.manikant.valo.domain.engines.SafeToSpend as EngineSafeToSpend
 
 /** Plan over the generator's salaried persona (synthetic), with the user's plan in memory. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -55,6 +56,7 @@ class PlanRepositoryTest {
 
     private fun TestScope.repository(
         moneyMonth: MoneyMonth = MoneyMonth.CALENDAR,
+        buffer: Money? = null,
     ): Pair<DefaultPipelineRepository, DefaultPlanRepository> {
         val pipeline = DefaultPipelineRepository(
             regions = INDIA_PACKS,
@@ -75,6 +77,7 @@ class PlanRepositoryTest {
             scope = backgroundScope,
             workDispatcher = StandardTestDispatcher(testScheduler),
             moneyMonth = flowOf(moneyMonth),
+            safetyBuffer = flowOf(buffer),
             newId = { "id-${ids++}" },
         )
         return pipeline to plan
@@ -162,6 +165,24 @@ class PlanRepositoryTest {
         )
         // 3,000 is a month at the trip's pace.
         assertEquals(30, answer.goalDelayDays)
+    }
+
+    @Test
+    fun `safe-to-spend keeps back the safety buffer and the goals' savings (QA-16)`() = runTest {
+        val (pipeline, plan) = repository(buffer = Money.ofMajor(20_000, Currency.INR))
+        pipeline.loadPersona("salaried")
+        runCurrent()
+        plan.saveGoal(trip)
+        runCurrent()
+
+        val safe = plan.ready().safeToSpend as EngineSafeToSpend.Available
+        // ₹60,000 by 11 Jun 2027 is six months from 11 Dec: ₹10,000 a month, none put in yet.
+        assertEquals(Money.ofMajor(10_000, Currency.INR), safe.goalSavings)
+        assertEquals(Money.ofMajor(20_000, Currency.INR), safe.buffer)
+        assertEquals(
+            safe.held - safe.cardBillsTotal - safe.billsTotal - Money.ofMajor(30_000, Currency.INR),
+            safe.available,
+        )
     }
 
     @Test
