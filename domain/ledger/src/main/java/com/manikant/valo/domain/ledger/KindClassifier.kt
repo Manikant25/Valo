@@ -61,15 +61,17 @@ class KindClassifier(private val registry: InstrumentRegistry, private val confi
      * - a debit on a card or BNPL account itself: paying the bill credits the card, so the card's
      *   own debit is a charge, whatever the parser called it;
      * - the model's hint on a debit with a payee that names no card bill, bill-pay app or own
-     *   instrument: "spent on your card at Corner Cafe" is a purchase at Corner Cafe. Without a
-     *   payee the hint stays: an account's "paid towards your card" often prints none.
+     *   instrument ("Card ending 4417" names one): "spent on your card at Corner Cafe" is a purchase
+     *   at Corner Cafe. Without a payee the hint stays: an account's "paid towards your card" often
+     *   prints none.
      */
     private fun checkedHint(candidate: TxnCandidate): TxnCandidate {
         if (candidate.direction != Direction.DEBIT || candidate.kindHint != TxnKind.CARD_BILL_PAYMENT) return candidate
         val onCard = typeOf(candidate.instrumentId) in TransferMatcher.LIABILITIES
         val payees = candidate.counterparties
         val shopPayee = candidate.hintByModel && payees.isNotEmpty() && payees.none { payee ->
-            KindCues.isCardBill(payee) || KindCues.isBillPayApp(payee, registry.regions) ||
+            KindCues.isCardBill(payee) || KindCues.namesCard(payee) ||
+                KindCues.isBillPayApp(payee, registry.regions) ||
                 registry.ownParties.instrumentFor(payee) != null || registry.ownParties.isOwner(payee)
         }
         return if (onCard || shopPayee) candidate.copy(kindHint = TxnKind.PURCHASE) else candidate

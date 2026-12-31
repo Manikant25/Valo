@@ -533,10 +533,14 @@ class KindClassifierTest {
         val template = txn("t", "2026-03-16 09:00:00", 2_900_00).paying("KSTRBK CARDS")
             .hinted(TxnKind.CARD_BILL_PAYMENT)
 
-        val result = classifier.classify(listOf(toCardBill, noPayee, template))
+        val toCardNumber = txn("c", "2026-03-17 09:00:00", 1_750_00).paying("Card ending 6603")
+            .hinted(TxnKind.CARD_BILL_PAYMENT).copy(hintByModel = true)
+
+        val result = classifier.classify(listOf(toCardBill, noPayee, template, toCardNumber))
 
         assertEquals(TxnKind.CARD_BILL_PAYMENT, result.kinds["b"])
         assertEquals(TxnKind.CARD_BILL_PAYMENT, result.kinds["n"])
         assertEquals(TxnKind.CARD_BILL_PAYMENT, result.kinds["t"])
+        assertEquals(TxnKind.CARD_BILL_PAYMENT, result.kinds["c"])
     }
 }
