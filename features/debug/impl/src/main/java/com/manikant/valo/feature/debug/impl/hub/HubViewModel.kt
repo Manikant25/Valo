@@ -12,8 +12,10 @@ import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.model.ParsedBy
 import com.manikant.valo.feature.debug.impl.ui.WHILE_SUBSCRIBED
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -70,12 +72,16 @@ internal class HubActions(
     val onRetryModel: () -> Unit = {},
 )
 
-internal class HubViewModel(private val repository: PipelineRepository) : ViewModel() {
+internal class HubViewModel(
+    private val repository: PipelineRepository,
+    /** The counts read every message: worked out here, never on the main thread (QA-15, #249). */
+    workDispatcher: CoroutineDispatcher,
+) : ViewModel() {
 
     val uiState: StateFlow<HubUiState> =
         combine(repository.state, repository.modelStatus, repository.modelWork) { state, status, work ->
             state.toHub(status, work)
-        }.stateIn(
+        }.flowOn(workDispatcher).stateIn(
             viewModelScope,
             WHILE_SUBSCRIBED,
             repository.state.value.toHub(repository.modelStatus.value, ModelWorkState.Idle),

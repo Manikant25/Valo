@@ -9,9 +9,11 @@ import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.feature.debug.impl.ui.WHILE_SUBSCRIBED
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -62,14 +64,21 @@ internal data class SourcesUiState(
 }
 
 /** Data sources: a generator persona, real capture on this phone, and deleting everything. */
-internal class SourcesViewModel(private val repository: PipelineRepository) : ViewModel() {
+internal class SourcesViewModel(
+    private val repository: PipelineRepository,
+    /**
+     * The outcome counts and the persona comparison read every message, and a persona load
+     * publishes progress every few dozen of them: worked out here, never on the main thread (QA-15).
+     */
+    workDispatcher: CoroutineDispatcher,
+) : ViewModel() {
 
     private val choices = MutableStateFlow(SourceChoices())
     private val sources = MutableStateFlow(repository.captureSources())
 
     val uiState: StateFlow<SourcesUiState> = combine(repository.state, choices, sources) { state, choices, sources ->
         state.toUiState(repository.personas, choices, sources)
-    }.stateIn(
+    }.flowOn(workDispatcher).stateIn(
         viewModelScope,
         WHILE_SUBSCRIBED,
         repository.state.value.toUiState(repository.personas, choices.value, sources.value),

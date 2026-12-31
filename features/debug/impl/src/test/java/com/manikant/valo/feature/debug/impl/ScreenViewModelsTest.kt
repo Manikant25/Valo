@@ -20,6 +20,9 @@ import com.manikant.valo.feature.debug.impl.hub.HubViewModel
 import com.manikant.valo.feature.debug.impl.messages.MessageDetailViewModel
 import com.manikant.valo.feature.debug.impl.messages.MessagesViewModel
 import com.manikant.valo.feature.debug.impl.sources.SourcesViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,7 +40,7 @@ class ScreenViewModelsTest {
 
     @Test
     fun `the hub names the dataset and counts what is in it`() = runTest {
-        val state = collect(HubViewModel(repository).uiState)
+        val state = collect(HubViewModel(repository, Dispatchers.Main).uiState)
 
         assertEquals(Dataset.Persona("salaried"), state.value.dataset)
         assertEquals(4, state.value.messages)
@@ -56,7 +59,7 @@ class ScreenViewModelsTest {
     @Test
     fun `the hub shows lite mode, the model's progress and who read the messages, and runs or stops the work`() =
         runTest {
-            val viewModel = HubViewModel(repository)
+            val viewModel = HubViewModel(repository, Dispatchers.Main)
             val state = collect(viewModel.uiState)
 
             assertEquals(ModelStatus.Lite(LiteReason.NoRuntime), state.value.model.status)
@@ -82,7 +85,7 @@ class ScreenViewModelsTest {
 
     @Test
     fun `data sources load a persona with the chosen options and compare it with the truth`() = runTest {
-        val viewModel = SourcesViewModel(repository)
+        val viewModel = SourcesViewModel(repository, Dispatchers.Main)
         val state = collect(viewModel.uiState)
 
         viewModel.setWithStatements(false)
@@ -101,8 +104,26 @@ class ScreenViewModelsTest {
     }
 
     @Test
+    fun `a persona load's progress is counted on the work dispatcher, not the main thread (QA-15)`() = runTest {
+        // Its own scheduler: nothing runs there until the test lets it, whatever the main thread does.
+        val work = StandardTestDispatcher(TestCoroutineScheduler())
+        val pipeline = FakePipelineRepository()
+        val state = collect(SourcesViewModel(pipeline, work).uiState)
+
+        // A persona load publishing progress, as it does every few dozen messages.
+        val loading = Activity(ActivityKind.LOADING_PERSONA, 50)
+        pipeline.state.value = TestLedger.state.copy(activity = loading)
+        testScheduler.advanceUntilIdle()
+        assertNull("nothing is worked out on the main thread", state.value.activity)
+
+        work.scheduler.advanceUntilIdle()
+        testScheduler.advanceUntilIdle()
+        assertEquals(loading, state.value.activity)
+    }
+
+    @Test
     fun `data sources show SMS only when the build has it, and re-read access on return`() = runTest {
-        val viewModel = SourcesViewModel(repository)
+        val viewModel = SourcesViewModel(repository, Dispatchers.Main)
         val state = collect(viewModel.uiState)
         assertNull(state.value.sms)
 
@@ -117,7 +138,7 @@ class ScreenViewModelsTest {
 
     @Test
     fun `clearing all data asks first`() = runTest {
-        val viewModel = SourcesViewModel(repository)
+        val viewModel = SourcesViewModel(repository, Dispatchers.Main)
         val state = collect(viewModel.uiState)
 
         viewModel.askToClear()
@@ -192,7 +213,7 @@ class ScreenViewModelsTest {
 
     @Test
     fun `accounts list each instrument with its balance`() = runTest {
-        val rows = collect(AccountsViewModel(repository).uiState).value.rows
+        val rows = collect(AccountsViewModel(repository, Dispatchers.Main).uiState).value.rows
 
         val account = rows.first { it.instrument.id == "acc" }
         assertEquals(3, account.transactions)

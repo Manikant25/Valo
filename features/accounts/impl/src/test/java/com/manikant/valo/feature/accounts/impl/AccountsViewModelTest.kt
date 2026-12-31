@@ -86,7 +86,7 @@ class AccountsViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = AccountsViewModel(pipeline)
+    private fun viewModel() = AccountsViewModel(pipeline, Dispatchers.Main)
 
     @Test
     fun loadingThenEmptyThenGroupedWithTheOnesToConfirmFirst() = runTest {
