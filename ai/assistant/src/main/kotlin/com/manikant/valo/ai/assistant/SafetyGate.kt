@@ -126,9 +126,11 @@ class SafetyGate(
                 """(?:old|new)\s+(?:or|vs\.?|versus)\s+(?:the\s+)?(?:old|new)\s+(?:tax\s+)?regime|""" +
                 """which\s+(?:tax\s+)?regime""",
         )
+
+        // "Which card do I use least" asks about the user's own payments, not which card to pick.
         val PICK_CUE = words(
             """which\s+(?:\w+\s+)?(?:fund|stock|share|policy|plan|insurance|card|loan|scheme|bank|app)s?\s+""" +
-                """(?:should|to|is|would|do)|recommend\w*|suggest\w*|best""",
+                """(?:should|to|is|would|do(?!\s+(?:i|we)\s+(?:use|pay)))|recommend\w*|suggest\w*|best""",
         )
 
         val CORE_ADVICE: List<Triple<AdviceTopic, Regex, Regex>> = listOf(

@@ -122,18 +122,21 @@ class ArchiveTableStore(private val database: () -> ValoDatabase, private val io
      * schema has; a column it lacks takes its default, which covers every migration so far
      * (columns and tables were only ever added). A future migration that changes data must
      * transform older archives' rows here too, before they are inserted.
+     *
+     * Tables in [keep] stay as they are, and the source's rows for them are skipped: a backup
+     * saved without the chat leaves this phone's chat alone (#243 QA-63).
      */
-    suspend fun replace(source: TableSource) = withContext(ioDispatcher) {
+    suspend fun replace(source: TableSource, keep: Set<String> = emptySet()) = withContext(ioDispatcher) {
         val db = database()
         db.runInTransaction {
             val sql = db.openHelper.writableDatabase
             // Checked at commit instead of per row, so table order inside the archive can't fail it.
             sql.execSQL("PRAGMA defer_foreign_keys = ON")
-            ArchiveTables.INCLUDED.asReversed().forEach { sql.execSQL("DELETE FROM `$it`") }
+            ArchiveTables.INCLUDED.asReversed().filter { it !in keep }.forEach { sql.execSQL("DELETE FROM `$it`") }
             var next = source.nextTable()
             while (next != null) {
                 val (table, columns) = next
-                val kept = if (table in ArchiveTables.INCLUDED) {
+                val kept = if (table in ArchiveTables.INCLUDED && table !in keep) {
                     val current = columnsOf(db, table)
                     columns.withIndex().filter { it.value in current }
                 } else {

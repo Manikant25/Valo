@@ -3,7 +3,7 @@ package com.manikant.valo.ai.assistant
 /**
  * Questions Valo can't answer yet, with a fixed, kind answer that says so plainly and offers the
  * nearest thing it can do (#270 item 4): budgets, month-end projections, credit-limit use, net
- * worth, duplicate charges, when a loan is paid off, and a balance on a past date. Answered before
+ * worth, duplicate charges, unusual spikes, when a loan is paid off, and a balance on a past date. Answered before
  * the model: the model has no tool for them, and given the question anyway it answered with the
  * nearest figure as if it were the one asked for.
  *
@@ -32,8 +32,9 @@ object OutOfReach {
     private fun forecast(text: String): Boolean {
         val monthEnd = MONTH_END.containsMatchIn(text) && SPEND.containsMatchIn(text) &&
             !PAST.containsMatchIn(text) && !DUES.containsMatchIn(text) && !ALLOWED.containsMatchIn(text)
-        // "I'm going to spend 5,000 on a phone, can I afford it?" is a plan Valo checks.
-        return !PLAN.containsMatchIn(text) && (AHEAD.containsMatchIn(text) || monthEnd)
+        // "I'm going to spend 5,000 on a phone, can I afford it?" is a plan Valo checks, and "will I reach my
+        // goal at the current rate" is the goal's own projection, not spending still to come.
+        return !PLAN.containsMatchIn(text) && !GOAL.containsMatchIn(text) && (AHEAD.containsMatchIn(text) || monthEnd)
     }
 
     private val BUDGET = Regex("""\bbudgets?\b""")
@@ -57,6 +58,7 @@ object OutOfReach {
     private val SPEND = Regex("""\b(spend|spending|spent|expenses?|outgoings?)\b""")
     private val PAST = Regex("""\b(did|was|were|had|last month|previous month)\b""")
     private val PLAN = Regex("""\b(afford|what if|if i)\b""")
+    private val GOAL = Regex("""\bgoals?\b""")
 
     /** "How much can I spend till month end" is what's safe to spend, which Valo works out. */
     private val ALLOWED = Regex("""\b(can|could|safe|safely|afford|allowed|left)\b""")
@@ -79,6 +81,9 @@ object OutOfReach {
         Regex("""\b(paid off|pay off|payoff|months until|years until)\b""") to
             "I can't work out when a loan will be paid off yet: I don't know what's left on it or its rate. " +
             "I can show what you've paid in EMIs this year.",
+        Regex("""\b(spikes?|unusual|anomal\w*|outliers?)\b""") to
+            "I can't spot unusual spikes yet: I'd only be guessing which payments stand out. I can show your " +
+            "spending month by month, or your biggest payments in a period.",
         Regex("""\bbalance (on|as of|as on) (the )?\d""") to
             "I can't look up a balance on a past date yet. I can tell you what your accounts hold now, or why a " +
             "balance changed over a period.",

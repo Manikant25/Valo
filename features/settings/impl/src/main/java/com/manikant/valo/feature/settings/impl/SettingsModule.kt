@@ -1,6 +1,7 @@
 package com.manikant.valo.feature.settings.impl
 
 import android.content.Context
+import com.manikant.valo.ai.modelstore.ModelStore
 import com.manikant.valo.core.data.fx.DailyRates
 import com.manikant.valo.feature.settings.impl.appearance.AppearanceViewModel
 import com.manikant.valo.feature.settings.impl.brain.BrainViewModel
@@ -37,7 +38,11 @@ val settingsModule: Module = module {
     viewModel {
         ExportViewModel(repository = get(), documents = get(), ioDispatcher = Dispatchers.IO)
     }
-    viewModel { DeleteEverythingViewModel(wipe = get()) }
+    viewModel {
+        // The model stays unless the user ticks "Also delete Valo's brain" (#243 QA-63).
+        val store = get<ModelStore>()
+        DeleteEverythingViewModel(wipe = get(), modelFile = store::readyFile, ioDispatcher = Dispatchers.IO)
+    }
     // Receipt photos (#304): the kept photos, and one by the id in its route.
     viewModel { ReceiptPhotosViewModel(photos = get()) }
     viewModel { params -> ReceiptPhotoViewModel(id = params.get(), photos = get()) }

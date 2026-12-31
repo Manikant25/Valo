@@ -28,14 +28,16 @@ import org.koin.core.parameter.parametersOf
  * ([onOpenWhatValoKnows], [onOpenScamCheck]) as full screens with a back arrow ([onBack]); K-03
  * also opens when a message is shared to Valo (W-03). [ChatHistoryRoute] opens from the chat's
  * history button ([onOpenChatHistory]); opening a conversation there goes back to the chat.
+ * [onOpenBrain] opens Settings → Valo's brain from Valo Lite's download button (#243 QA-23).
  */
 fun NavGraphBuilder.assistantSection(
     onOpenWhatValoKnows: () -> Unit,
     onOpenScamCheck: () -> Unit,
     onOpenChatHistory: () -> Unit,
     onBack: () -> Unit,
+    onOpenBrain: () -> Unit = {},
 ) {
-    composable<AssistantRoute> { ChatDestination(onOpenWhatValoKnows, onOpenScamCheck, onOpenChatHistory) }
+    composable<AssistantRoute> { ChatDestination(onOpenWhatValoKnows, onOpenScamCheck, onOpenChatHistory, onOpenBrain) }
     chatHistoryScreen(onBack)
     composable<ScamCheckRoute> { entry ->
         val shared = entry.toRoute<ScamCheckRoute>().text
@@ -77,6 +79,7 @@ private fun ChatDestination(
     onOpenWhatValoKnows: () -> Unit,
     onOpenScamCheck: () -> Unit,
     onOpenChatHistory: () -> Unit,
+    onOpenBrain: () -> Unit,
 ) {
     val viewModel: ChatViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -117,6 +120,7 @@ private fun ChatDestination(
             viewModel.newChat()
         },
         onOpenHistory = onOpenChatHistory,
+        onDownloadModel = onOpenBrain,
         speech = speech.ui,
     )
 }

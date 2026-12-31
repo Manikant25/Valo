@@ -50,6 +50,8 @@ class SettingsModuleTest {
                 // Region and currency (#243 QA-31): where the user may bank and their profile.
                 BankingRegions::class,
                 UserProfileRepository::class,
+                // Delete everything reads the model file through a function (#243 QA-63).
+                Function0::class,
             ),
         )
     }

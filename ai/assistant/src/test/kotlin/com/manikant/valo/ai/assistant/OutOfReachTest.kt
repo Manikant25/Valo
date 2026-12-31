@@ -48,8 +48,22 @@ class OutOfReachTest {
             "What if I spend 2000 less on food?",
             "What's my average spend per day this month?",
             "How much did I spend last month excluding rent?",
+            // A goal's own projection is the goal tool's question, not spending still to come.
+            "will i reach my goa trip goal at the current rate",
+            "Am I on track for my emergency fund goal?",
         ).forEach { question ->
             assertNull(question, OutOfReach.answer(question))
+        }
+    }
+
+    @Test
+    fun `unusual spikes get a plain decline instead of payments picked as standing out`() {
+        listOf(
+            "any unusual spikes in my spending this year",
+            "were there any anomalies last month?",
+            "Show me outliers in my spending",
+        ).forEach { question ->
+            assertTrue(question, OutOfReach.answer(question).orEmpty().startsWith("I can't spot unusual spikes yet"))
         }
     }
 
