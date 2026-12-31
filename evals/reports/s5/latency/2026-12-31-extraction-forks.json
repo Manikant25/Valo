@@ -1,0 +1,179 @@
+{
+  "name": "extract-auto-153632",
+  "started_at": "2026-12-31T10:06:34.419402Z",
+  "finished_at": "2026-12-31T10:20:50.180822Z",
+  "complete": true,
+  "error": null,
+  "config": {
+    "backend": "auto",
+    "model": null,
+    "mtp": "default",
+    "count": 60,
+    "delay_s": 0,
+    "cool_s": 300,
+    "gap_ms": 0,
+    "start": "warm",
+    "grammar": "on",
+    "backlog": "off",
+    "path": "chat",
+    "warmup_ms": 0,
+    "context_ready": "on",
+    "mode": "extract"
+  },
+  "backend": "GPU",
+  "model_file": "gemma-4-E2B-it.litertlm",
+  "model_version": "perf/gemma-4-E2B-it.litertlm//2f605f02f6da3f99",
+  "load_ms": 25867,
+  "device": "samsung SM-F936B",
+  "soc": "SM8475",
+  "android": "16",
+  "app_version": "0.1.0",
+  "metrics": {
+    "questions": 0,
+    "answered": 0,
+    "errors": 0,
+    "tool_selection": null,
+    "argument_accuracy": null,
+    "ttft_p50_ms": null,
+    "ttft_p90_ms": null,
+    "total_p50_ms": null,
+    "total_p90_ms": null,
+    "total_sum_ms": 0,
+    "decode_tok_s_p50": null,
+    "decode_tok_s_min": null,
+    "stages": {},
+    "slowdown": {
+      "decode_tok_s_last5_over_first5": null,
+      "total_ms_last5_over_first5": null
+    },
+    "thermal": {
+      "status_start": 0,
+      "status_max": 0,
+      "status_end": 0,
+      "first_throttled_question": null,
+      "headroom_start": 0.85,
+      "headroom_max": 0.85,
+      "headroom_end": 0.85,
+      "battery_temp_start_c": 35.0,
+      "battery_temp_max_c": 35.0,
+      "battery_temp_end_c": 35.0,
+      "battery_pct_start": 53,
+      "battery_pct_end": 53,
+      "plugged_any": true
+    }
+  },
+  "extraction": {
+    "extractions": 60,
+    "outcomes": {
+      "parsed": 60,
+      "invalid": 0,
+      "timeout": 0,
+      "cancelled": 0,
+      "error": 0
+    },
+    "stages": {
+      "total_ms": {
+        "n": 60,
+        "p50": 8903.5,
+        "p90": 9906.2
+      },
+      "parent_open_ms": {
+        "n": 60,
+        "p50": 0.0,
+        "p90": 0.0
+      },
+      "fork_ms": {
+        "n": 60,
+        "p50": 1731.5,
+        "p90": 1860.3
+      },
+      "fork_index": {
+        "n": 60,
+        "p50": 30.5,
+        "p90": 54.1
+      },
+      "turn_ms": {
+        "n": 60,
+        "p50": 7140.0,
+        "p90": 8097.8
+      },
+      "ttft_ms": {
+        "n": 60,
+        "p50": 4430.0,
+        "p90": 4829.1
+      },
+      "decode_ms": {
+        "n": 60,
+        "p50": 2939.0,
+        "p90": 3572.7
+      },
+      "prefill_ms": {
+        "n": 60,
+        "p50": 1584.5,
+        "p90": 1705.4
+      },
+      "before_prefill_ms": {
+        "n": 60,
+        "p50": 2914.5,
+        "p90": 3107.0
+      },
+      "prefill_tokens": {
+        "n": 60,
+        "p50": 94.0,
+        "p90": 108.2
+      },
+      "decode_tokens": {
+        "n": 60,
+        "p50": 108.0,
+        "p90": 124.1
+      },
+      "decode_tok_s": {
+        "n": 60,
+        "p50": 33.7,
+        "p90": 49.8
+      },
+      "parse_ms": {
+        "n": 60,
+        "p50": 1.0,
+        "p90": 1.0
+      },
+      "close_ms": {
+        "n": 60,
+        "p50": 0.0,
+        "p90": 0.0
+      },
+      "prompt_chars": {
+        "n": 60,
+        "p50": 170.0,
+        "p90": 199.9
+      },
+      "examples": {
+        "n": 60,
+        "p50": 0.0,
+        "p90": 0.0
+      },
+      "reply_chars": {
+        "n": 60,
+        "p50": 210.0,
+        "p90": 226.7
+      },
+      "pieces": {
+        "n": 60,
+        "p50": 28.0,
+        "p90": 32.0
+      },
+      "other_ms": {
+        "n": 60,
+        "p50": 2.0,
+        "p90": 3.0
+      }
+    },
+    "slowdown": {
+      "total_ms_last5_over_first5": 1.13,
+      "fork_ms_last5_over_first5": 1.43,
+      "ttft_ms_last5_over_first5": 1.38,
+      "decode_ms_last5_over_first5": 0.98
+    }
+  },
+  "note": "#298 step 1: extraction on main 476a8f4f (a fork of one long-lived parent per message), 60 synthetic messages back to back on the Fold4."
+}

@@ -174,3 +174,39 @@ def test_summary_prints_a_folder_s_extractions(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "turn: first token" in out and "extractions: 2 (parsed 2)" in out
 
+
+
+def _extract_run(p50, p90, parsed=60, total=60):
+    return {"config": {"mode": "extract"},
+            "extraction": {"extractions": total, "outcomes": {"parsed": parsed, "timeout": total - parsed},
+                           "stages": {"total_ms": {"n": total, "p50": p50, "p90": p90}}}}
+
+
+def test_extraction_guard_checks_times_and_parsed_share():
+    baseline = _extract_run(3_500, 6_000)
+    ok, rows = dp.guard_extraction(_extract_run(3_800, 6_500), baseline)
+    assert ok and [r[-1] for r in rows] == ["ok", "ok", "ok"]
+
+    ok, rows = dp.guard_extraction(_extract_run(4_200, 6_000), baseline)
+    assert not ok and rows[0][-1] == "REGRESSED" and rows[0][3] == "+20%"
+
+    ok, rows = dp.guard_extraction(_extract_run(3_500, 6_000, parsed=58), baseline)
+    assert not ok and rows[2][-1] == "REGRESSED"
+
+    ok, rows = dp.guard_extraction({"config": {"mode": "extract"}}, baseline)
+    assert not ok and rows[0][-1] == "no data"
+
+
+def test_guard_picks_the_baseline_by_the_run(tmp_path, capsys):
+    run = tmp_path / "extract.summary.json"
+    run.write_text(__import__("json").dumps(_extract_run(3_000, 5_000)))
+    assert dp.cmd_guard(run, None) == 0
+    assert "extraction total_ms p50" in capsys.readouterr().out
+    assert dp.is_extraction_run(_extract_run(1, 1)) and not dp.is_extraction_run(_summary(1, 1))
+
+
+def test_committed_extraction_baseline_passes_its_own_guard():
+    import json
+    baseline = json.loads(dp.EXTRACTION_BASELINE.read_text())
+    assert dp.is_extraction_run(baseline)
+    assert dp.guard_extraction(baseline, baseline)[0]
