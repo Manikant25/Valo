@@ -124,7 +124,6 @@ data class QuestionIntent(
 
     private fun JsonObject.wire(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
-
     companion object {
         val NONE = QuestionIntent()
 
@@ -457,6 +456,7 @@ class QuestionIntentParser(private val homeCurrency: String) {
                 """ (spends?|spending|spent|purchases?|payments?) (abroad|overseas)|(foreign|international|""" +
                     """overseas) (spends?|spending|purchases?) """,
             )
+
         /** A monthly bill is in it three times; older payments need the question to name a period. */
         const val LAST_PAID_RANGE = "last_90_days"
         val LAST_PAID = Regex(
