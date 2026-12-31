@@ -249,6 +249,23 @@ class PeriodParserTest {
     }
 
     @Test
+    fun `the month before in the same question is the one before the period it names`() {
+        val lastMonth = listOf(named(NamedRange.LAST_MONTH), RangeSpec.CalendarMonth(2026, Month.OCTOBER))
+        assertEquals(lastMonth, specs("compare last month with the month before"))
+        assertEquals(lastMonth, specs("how does last month compare with the month before?"))
+        assertEquals(lastMonth, specs("how does my spending last month compare with the month before that?"))
+        assertEquals(
+            listOf(named(NamedRange.LAST_WEEK), RangeSpec.Custom(LocalDate(2026, 12, 7), LocalDate(2026, 12, 13))),
+            specs("last week vs the week before"),
+        )
+        // With no period of its own, a follow-up's "the month before" still shifts the earlier question's.
+        assertEquals(
+            RangeSpec.CalendarMonth(2026, Month.OCTOBER),
+            spec("compare that with the month before", "how much did i spend last month"),
+        )
+    }
+
+    @Test
     fun `the last 2 months without comparing words stay one period`() {
         assertEquals(RangeSpec.Last(2, PeriodUnit.MONTH), spec("how much did i spend in the last 2 months"))
         assertEquals(RangeSpec.Last(2, PeriodUnit.MONTH), spec("did i spend more than 5000 in the last 2 months"))
