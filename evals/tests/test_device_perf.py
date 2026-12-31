@@ -199,7 +199,7 @@ def test_extraction_guard_checks_times_and_parsed_share():
 
 def test_guard_picks_the_baseline_by_the_run(tmp_path, capsys):
     run = tmp_path / "extract.summary.json"
-    run.write_text(__import__("json").dumps(_extract_run(3_000, 5_000)))
+    run.write_text(__import__("json").dumps(_extract_run(2_500, 4_000)))
     assert dp.cmd_guard(run, None) == 0
     assert "extraction total_ms p50" in capsys.readouterr().out
     assert dp.is_extraction_run(_extract_run(1, 1)) and not dp.is_extraction_run(_summary(1, 1))
