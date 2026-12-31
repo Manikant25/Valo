@@ -16,6 +16,7 @@ class ExtractionPerfTest {
 
     private fun timings(i: Int, outcome: ExtractionOutcome = ExtractionOutcome.PARSED) = ExtractionTimings(
         sessionOpenMs = 100L * i,
+        sessionTurn = 1,
         firstTokenMs = 1_000L * i,
         turnMs = 1_500L * i,
         pieces = 10,
