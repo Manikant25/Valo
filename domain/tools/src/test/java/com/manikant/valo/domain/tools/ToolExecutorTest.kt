@@ -324,4 +324,25 @@ class ToolExecutorTest {
         assertEquals("₹4,500", result.text("spent_in_90_days"))
         assertEquals("₹150", result.text("monthly_saving"))
     }
+
+    @Test
+    fun `cancelling one regular payment saves its price, a month and a year`() {
+        val streamly = listOf("2026-08-11", "2026-09-11", "2026-10-11", "2026-11-11", "2026-12-11").map {
+            val price = DecemberLedger.rupees(499)
+            DecemberLedger.txn("streamly-$it", it, card, TxnKind.PURCHASE, price, "subscriptions", "streamly")
+        }
+        val ledger = ToolLedger(snapshot.copy(transactions = transactions + streamly), today, NumberingStyle.Indian)
+        val call = ToolCall(
+            "simulate_cut",
+            Json.parseToJsonElement("""{"filter": {"merchants": ["streamly"]}, "percent": 100}""").jsonObject,
+        )
+        val result = (ToolExecutor(ledger).execute(call) as ToolOutcome.Done).json
+        assertEquals("₹499", result.text("price"))
+        assertEquals("month", result.text("every"))
+        assertEquals("₹499", result.text("saving_per_month"))
+        assertEquals("₹5,988", result.text("saving_per_year"))
+        // A cut of a category isn't one payment: no price.
+        val groceries = """{"tool": "simulate_cut", "args": {"filter": {"categories": ["groceries"]}, "percent": 10}}"""
+        assertFalse("price" in run(groceries))
+    }
 }

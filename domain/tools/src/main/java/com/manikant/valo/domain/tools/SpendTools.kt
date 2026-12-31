@@ -175,12 +175,16 @@ internal class SpendTools(private val ledger: ToolLedger, private val scope: Too
      */
     fun simulateCut(call: ValidCall): JsonObject {
         val range = checkNotNull(scope.resolve(NamedRange.LAST_90_DAYS))
-        val cut = CutSimulator(scope.filtered(call.filter())).simulate(range, checkNotNull(call.long("percent")))
+        val filter = call.filter()
+        val filtered = scope.filtered(filter)
+        val percent = checkNotNull(call.long("percent"))
+        val cut = CutSimulator(filtered).simulate(range, percent)
         return buildJsonObject {
             put("based_on", "the last 90 days")
             put("spent_in_90_days", text.money(cut.spent))
             put("cut_percent", cut.percent)
             put("monthly_saving", text.money(cut.monthlySaving))
+            RegularPaymentCut.of(ledger, filter, filtered)?.put(this, percent, text)
             // Without the second half, the model answered "goal dates aren't tracked" and left out
             // the saving the question asked for (#165).
             if (call.has("goal_id")) put("goal", CUT_GOAL_NOTE)
