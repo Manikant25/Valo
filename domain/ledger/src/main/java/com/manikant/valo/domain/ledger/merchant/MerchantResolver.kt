@@ -61,6 +61,7 @@ data class MerchantResolution(
  * user's rule. When later printings join two merchants into one, the one seen first keeps its id
  * and [idAliases] maps the other's (and every id one of its printings would have had) to it.
  */
+@Suppress("TooManyFunctions") // Resolving, naming and aliasing one ledger's merchants share the compiled rules.
 class MerchantResolver(
     /** The active region packs' seeds ([MerchantDictionary.of]); its aliases clean every printing. */
     private val dictionary: MerchantDictionary = MerchantDictionary.EMPTY,
@@ -112,6 +113,32 @@ class MerchantResolver(
         return resolutions.mapValues { (_, resolution) ->
             shown[resolution.merchantId]?.let { resolution.copy(displayName = it) } ?: resolution
         }
+    }
+
+    /**
+     * Each transaction's merchant name, by transaction id, for transactions read back from storage
+     * (a restored ledger, or what a rebuild carries over): they keep their merchant id but only one
+     * printing each, the counterparty, where [resolveAll] saw every source's. Without this, a
+     * transaction stored with only its UPI ID (the bank's SMS) was known by that ID: a filter on the
+     * merchant's name missed it, and its payee read "Udupitiffin" (#243 QA-03, P-6).
+     *
+     * A merchant gets the dictionary's name, else the best ([MerchantNames]) of all its
+     * transactions' stored printings and the user's rules that match them, so one written printing
+     * anywhere names all of them. Transactions with no merchant id or no printing get none.
+     */
+    fun storedNames(transactions: List<Transaction>): Map<String, String> {
+        val known = dictionary.merchants.associate { it.id to it.displayName }
+
+        /** The best of [txns]' stored printings and the names of the user's rules that match them. */
+        fun storedName(txns: List<Transaction>): String? {
+            val printed = txns.mapNotNull { txn -> txn.counterparty?.let(aliases::clean) }
+            val named = printed.mapNotNull { name -> rules.firstOrNull { it.matches(name.key) }?.name }
+            return MerchantNames.best(printed + named)?.display
+        }
+        val byMerchant = transactions.filter { it.merchantId != null }.groupBy { it.merchantId!! }
+            .mapNotNull { (merchantId, txns) -> (known[merchantId] ?: storedName(txns))?.let { merchantId to it } }
+            .toMap()
+        return transactions.mapNotNull { txn -> txn.merchantId?.let(byMerchant::get)?.let { txn.id to it } }.toMap()
     }
 
     /**
