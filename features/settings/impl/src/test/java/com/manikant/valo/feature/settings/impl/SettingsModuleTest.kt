@@ -45,6 +45,8 @@ class SettingsModuleTest {
                 String::class,
                 // getAll(): a restore may have no listener at all.
                 BackupRestoredListener::class,
+                // Delete everything reads the model file through a function (#243 QA-63).
+                Function0::class,
             ),
         )
     }

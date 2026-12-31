@@ -20,7 +20,12 @@ enum class WipeOutcome {
  * Files the user saved elsewhere (backups, exports) are theirs and stay where they put them.
  */
 interface DeleteEverything {
-    suspend fun deleteEverything(): WipeOutcome
+    /**
+     * Deletes everything but the files in [keep] (#243 QA-63: the model, unless the user asks for
+     * it to go too). With nothing kept, Android clears the app's data; with something kept, Valo
+     * deletes every other file itself and the caller restarts the app.
+     */
+    suspend fun deleteEverything(keep: Set<File> = emptySet()): WipeOutcome
 }
 
 /**
@@ -35,6 +40,11 @@ interface DeleteEverything {
  *    notifications and kills the process; the next launch is a first launch. If it refuses, every
  *    directory in [dataDirs] is deleted instead and the caller restarts the app.
  *
+ * Keeping a file (the model) rules out step 2, which can't spare one: every file in [dataDirs] but
+ * the kept ones is deleted, and [appCleanup] cancels what Android would have (scheduled jobs and
+ * notifications). Runtime permissions such as SMS can't be revoked by the app itself, so they
+ * stay granted until the user turns them off in system settings; the screen says so.
+ *
  * Nothing is logged.
  */
 internal class AppDataWipe(
@@ -42,21 +52,43 @@ internal class AppDataWipe(
     private val systemClear: () -> Boolean,
     private val dataDirs: () -> List<File>,
     private val workDispatcher: CoroutineDispatcher,
+    /** What Android's clear would also have done: cancel scheduled jobs and notifications. */
+    private val appCleanup: () -> Unit = {},
 ) : DeleteEverything {
 
     @Suppress("TooGenericExceptionCaught", "SwallowedException") // A failed shred must not stop the wipe itself.
-    override suspend fun deleteEverything(): WipeOutcome = withContext(workDispatcher) {
+    override suspend fun deleteEverything(keep: Set<File>): WipeOutcome = withContext(workDispatcher) {
         try {
             keyEraser.erase()
         } catch (e: Exception) {
             // The files go next either way; without them the key protects nothing.
             Unit
         }
-        if (systemClear()) {
+        val kept = keep.filter { it.isFile }.map { it.canonicalFile }.toSet()
+        if (kept.isEmpty() && systemClear()) {
             WipeOutcome.SYSTEM_CLEARING
         } else {
-            dataDirs().forEach { dir -> dir.listFiles()?.forEach { it.deleteRecursively() } }
+            try {
+                appCleanup()
+            } catch (e: Exception) {
+                // Jobs and notifications are tidied best effort; the files go regardless.
+                Unit
+            }
+            dataDirs().forEach { dir -> dir.listFiles()?.forEach { deleteExcept(it, kept) } }
             WipeOutcome.DELETED_BY_APP
+        }
+    }
+
+    /** Deletes [file] (a folder with everything in it), except the [kept] files and the folders leading to them. */
+    private fun deleteExcept(file: File, kept: Set<File>) {
+        val path = file.canonicalFile
+        when {
+            path in kept -> Unit
+
+            file.isDirectory && kept.any { it.path.startsWith(path.path + File.separator) } ->
+                file.listFiles()?.forEach { deleteExcept(it, kept) }
+
+            else -> file.deleteRecursively()
         }
     }
 }

@@ -43,7 +43,7 @@
     <string name="restore_summary_title">Backup from %1$s</string>
     <string name="restore_summary">%1$s transactions, %2$s accounts, %3$s goals and %4$s notes.</string>
     <string name="restore_summary_chat">Chat history is included.</string>
-    <string name="restore_summary_no_chat">Chat history isn\'t included.</string>
+    <string name="restore_summary_no_chat">Chat history isn\'t included, so the chat on this phone stays as it is.</string>
     <string name="restore_replace_warning">Restoring replaces everything on this phone with the backup. This can\'t be undone.</string>
     <string name="restore_confirm">Replace and restore</string>
     <string name="restore_prompt_title">Confirm it\'s you to restore</string>
@@ -77,6 +77,13 @@
     <string name="delete_what_goes">Your transactions, accounts, categories and rules, goals and budgets, notes, chat history, settings, the database key and Valo\'s brain. SMS access is turned off.</string>
     <string name="delete_what_stays_title">What stays</string>
     <string name="delete_what_stays">Backup and export files you saved somewhere else, and the messages in your SMS app.</string>
+    <string name="delete_what_goes_keep_model">Your transactions, accounts, categories and rules, goals and budgets, notes, chat history, settings, alert choices and the database key.</string>
+    <string name="delete_what_stays_keep_model">Valo\'s brain (%1$s), so you don\'t have to download it again. Backup and export files you saved somewhere else, and the messages in your SMS app.</string>
+    <string name="delete_also_model">Also delete Valo\'s brain (%1$s)</string>
+    <string name="delete_also_model_body">Off: the brain stays, and Valo answers with it after the fresh start.</string>
+    <string name="delete_permissions_stay">Permissions you gave Valo, such as SMS access, stay on until you turn them off in system settings. Deleting the brain too turns them off.</string>
+    <string name="delete_open_app_settings">Open Valo\'s app settings</string>
+    <string name="delete_dialog_body_keep_model">All of Valo\'s data on this phone is erased for good, except Valo\'s brain, and Valo restarts. It starts fresh, as on the first day.</string>
     <string name="delete_notification_access">Notification access is a system setting. Turn it off for Valo there before or after deleting.</string>
     <string name="delete_open_notification_access">Open notification access settings</string>
     <string name="delete_backup_first">This can\'t be undone. Make a backup file first if you might want your data back.</string>

@@ -4,6 +4,7 @@ import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.llm.ReadingNotice
 import com.manikant.valo.core.data.notify.NoticeSwitches
 import com.manikant.valo.core.data.pipeline.PipelineRepository
+import com.manikant.valo.core.data.portability.ArchiveSettingsSection
 import com.manikant.valo.core.data.review.MonthlyReviewRepository
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.feature.alerts.api.AlertPreferences
@@ -21,6 +22,7 @@ import com.manikant.valo.feature.alerts.impl.review.MonthlyReviewNotifier
 import com.manikant.valo.feature.alerts.impl.review.MonthlyReviewScheduler
 import com.manikant.valo.feature.alerts.impl.review.ReviewFactsSource
 import com.manikant.valo.feature.alerts.impl.review.WorkManagerMonthlyReviewScheduler
+import com.manikant.valo.feature.alerts.impl.store.AlertsArchiveSection
 import com.manikant.valo.feature.alerts.impl.store.AlertsStore
 import com.manikant.valo.feature.alerts.impl.store.FileAlertsStore
 import com.manikant.valo.feature.alerts.impl.store.StoreAlertPreferences
@@ -56,6 +58,8 @@ val alertsModule: Module = module {
     } bind UnreadAlerts::class
     // The same switches for onboarding's notifications step (O-13).
     single<AlertPreferences> { StoreAlertPreferences(store = get()) }
+    // The alerts' settings travel in backups (#243 QA-63).
+    single { AlertsArchiveSection(store = get()) } bind ArchiveSettingsSection::class
     single<AlertNotifier> {
         val preferences = get<AppPreferencesRepository>()
         AndroidAlertNotifier(androidContext()) { preferences.preferences.first().numberingStyle }

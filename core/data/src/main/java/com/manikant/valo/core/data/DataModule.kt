@@ -1,6 +1,8 @@
 package com.manikant.valo.core.data
 
 import android.app.ActivityManager
+import android.app.NotificationManager
+import android.app.job.JobScheduler
 import com.manikant.valo.ai.assistant.FileExampleVectorStore
 import com.manikant.valo.ai.assistant.review.MonthlyReviewWriter
 import com.manikant.valo.core.data.assistant.AssistantMemoryTrim
@@ -176,6 +178,8 @@ val dataModule = module {
             clock = Clock.System,
             workDispatcher = Dispatchers.IO,
             pipeline = get(),
+            // Features' own settings, such as the alerts' switches (#243 QA-63); none is required.
+            sections = getAll(),
         )
     }
     single<SpreadsheetExportRepository> {
@@ -213,6 +217,11 @@ val dataModule = module {
                 ) + context.getExternalFilesDirs(null).filterNotNull() + context.externalCacheDirs.filterNotNull()
             },
             workDispatcher = Dispatchers.IO,
+            // When the model is kept Android's clear can't run: cancel its jobs and notifications here.
+            appCleanup = {
+                context.getSystemService(JobScheduler::class.java)?.cancelAll()
+                context.getSystemService(NotificationManager::class.java)?.cancelAll()
+            },
         )
     }
     // The device's zone, read each time it is asked for: days, months and cycles follow it (QA-25).
