@@ -6,9 +6,11 @@ import com.manikant.valo.core.database.archive.ArchiveTables
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.security.archive.Argon2idParams
 import com.manikant.valo.core.security.archive.SealedArchive
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -76,6 +78,8 @@ internal class DefaultBackupRepository(
     private val kdf: Argon2idParams = Argon2idParams.DEFAULT,
     /** The pipeline's gate, closed from just before the restore's commit until the restart. */
     private val pipeline: PipelineGate = PipelineGate(),
+    /** Features' own settings that travel too, such as the alerts' ([ArchiveSettingsSection]). */
+    private val sections: List<ArchiveSettingsSection> = emptyList(),
 ) : BackupRepository {
 
     override suspend fun create(out: OutputStream, passphrase: CharArray, includeChat: Boolean): BackupSummary =
@@ -93,7 +97,7 @@ internal class DefaultBackupRepository(
                 includesChat = includeChat,
                 counts = tables.counts(included),
             )
-            val settings = ArchiveSettings.snapshot(preferences.preferences.first())
+            val settings = withSections(ArchiveSettings.snapshot(preferences.preferences.first()))
             ArchiveWriter(SealedArchive.seal(out, passphrase, kdf)).use { writer ->
                 writer.manifest(manifest)
                 writer.settings(settings)
@@ -123,10 +127,39 @@ internal class DefaultBackupRepository(
                 } finally {
                     if (!replaced) pipeline.resume()
                 }
-                reader.settings?.let { ArchiveSettings.apply(it, preferences) }
+                reader.settings?.let { settings ->
+                    ArchiveSettings.apply(settings, preferences)
+                    restoreSections(settings)
+                }
                 BackupSummary.of(reader.manifest)
             }
         }
+
+    /** [settings] with every section's own settings added under its key. */
+    private suspend fun withSections(settings: JsonObject): JsonObject = if (sections.isEmpty()) {
+        settings
+    } else {
+        JsonObject(
+            settings + sections.mapNotNull { section ->
+                section.export()?.let { json -> section.key to ValoArchive.json.parseToJsonElement(json) }
+            },
+        )
+    }
+
+    /** Hands each section what the archive holds under its key; one that can't read it is skipped. */
+    @Suppress("TooGenericExceptionCaught") // The data is already restored: a section's settings are a bonus.
+    private suspend fun restoreSections(settings: JsonObject) {
+        sections.forEach { section ->
+            val value = settings[section.key] as? JsonObject ?: return@forEach
+            try {
+                section.restore(value.toString())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                Unit
+            }
+        }
+    }
 
     private fun open(input: InputStream, passphrase: CharArray): ArchiveReader {
         val plain = try {

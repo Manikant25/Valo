@@ -46,18 +46,37 @@ class BackupRepositoryTest {
     /** The new phone's pipeline gate: a restore closes it until the restart. */
     private val pipeline = PipelineGate()
 
-    private fun repository(db: ValoDatabase, preferences: MemoryPreferences, gate: PipelineGate = PipelineGate()) =
-        DefaultBackupRepository(
-            tables = ArchiveTableStore({ db }, Dispatchers.IO),
-            preferences = preferences,
-            clock = clock,
-            workDispatcher = Dispatchers.IO,
-            kdf = fast,
-            pipeline = gate,
-        )
+    /** A feature's own settings, as the alerts keep theirs (#243 QA-63). */
+    private class Section(var json: String?) : ArchiveSettingsSection {
+        override val key = "alerts"
 
-    private val from = repository(oldPhone, oldPreferences)
-    private val into = repository(newPhone, newPreferences, pipeline)
+        override suspend fun export() = json
+
+        override suspend fun restore(json: String) {
+            this.json = json
+        }
+    }
+
+    private val oldAlerts = Section("""{"dues":true,"quiet_from":1380}""")
+    private val newAlerts = Section(null)
+
+    private fun repository(
+        db: ValoDatabase,
+        preferences: MemoryPreferences,
+        gate: PipelineGate = PipelineGate(),
+        section: Section,
+    ) = DefaultBackupRepository(
+        tables = ArchiveTableStore({ db }, Dispatchers.IO),
+        preferences = preferences,
+        clock = clock,
+        workDispatcher = Dispatchers.IO,
+        kdf = fast,
+        pipeline = gate,
+        sections = listOf(section),
+    )
+
+    private val from = repository(oldPhone, oldPreferences, section = oldAlerts)
+    private val into = repository(newPhone, newPreferences, pipeline, section = newAlerts)
 
     @After
     fun tearDown() {
@@ -125,6 +144,13 @@ class BackupRepositoryTest {
         // The new phone sets up its own lock; onboarding progress is its own too.
         assertFalse(restored.appLock.enabled)
         assertEquals(AppPreferences().onboarding, restored.onboarding)
+    }
+
+    @Test
+    fun aFeaturesOwnSettingsTravelToo() = runTest {
+        oldPhone.fillSynthetic(transactions = 3)
+        into.restore(ByteArrayInputStream(backup()), passphrase.toCharArray())
+        assertEquals("""{"dues":true,"quiet_from":1380}""", newAlerts.json)
     }
 
     @Test

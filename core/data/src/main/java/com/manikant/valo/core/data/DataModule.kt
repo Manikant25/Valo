@@ -178,6 +178,8 @@ val dataModule = module {
             clock = Clock.System,
             workDispatcher = Dispatchers.IO,
             pipeline = get(),
+            // Features' own settings, such as the alerts' switches (#243 QA-63); none is required.
+            sections = getAll(),
         )
     }
     single<SpreadsheetExportRepository> {
