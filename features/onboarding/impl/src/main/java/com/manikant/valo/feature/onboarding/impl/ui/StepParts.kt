@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -32,18 +31,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.IntState
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -75,9 +72,10 @@ internal val LocalStepGlass = staticCompositionLocalOf<GlassState?> { null }
 
 /**
  * The shape every onboarding screen shares: a heading and optional body at the top, the screen's
- * own content below, and its buttons pinned at the bottom on a glass bar (primary first, full
- * width) that the content scrolls under. Inside the step frame the content also scrolls under the
- * frame's top bar (`LocalBarsPadding`).
+ * own content below, and its buttons pinned at the bottom on a bar (primary first, full width).
+ * The content scrolls above that bar and stops at its top edge, never under it, at any font size
+ * (#243 QA-47). Inside the step frame the content still scrolls under the frame's top bar
+ * (`LocalBarsPadding`).
  *
  * Hero, heading, body and each piece of [content] rise in one after another. The primary button
  * plays [primaryHaptic]: a tick where it only steps on, the confirm for a step's real action. The
@@ -99,30 +97,29 @@ internal fun StepLayout(
 ) {
     val glass = LocalStepGlass.current
     val spacing = ValoTheme.spacing
-    // The button bar's height, read while laying out the scroll's end: no recomposition.
-    val barHeight = remember { mutableIntStateOf(0) }
     val bars = LocalBarsPadding.current
     val topBar = with(LocalDensity.current) { bars.calculateTopPadding().toPx() }
 
     @OptIn(ExperimentalFoundationApi::class)
     val defaultSpec = LocalBringIntoViewSpec.current
-    // A focused field or a screen reader's focus is brought into view clear of both bars.
-    val clearOfBars = remember(defaultSpec, topBar) { ClearOfBarsSpec(defaultSpec, topBar, barHeight) }
-    Box(modifier.fillMaxSize()) {
-        @OptIn(ExperimentalFoundationApi::class)
-        CompositionLocalProvider(LocalBringIntoViewSpec provides clearOfBars) {
-            // Scrollables inside the step (the brain's cards) keep the default.
-            StepScroll(glass, bars, title, body, hero, barHeight) {
-                CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec, content = content)
+    // A focused field or a screen reader's focus is brought into view clear of the top bar.
+    val clearOfBars = remember(defaultSpec, topBar) { ClearOfBarsSpec(defaultSpec, topBar) }
+    Column(modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            @OptIn(ExperimentalFoundationApi::class)
+            CompositionLocalProvider(LocalBringIntoViewSpec provides clearOfBars) {
+                // Scrollables inside the step (the brain's cards) keep the default.
+                StepScroll(glass, bars, title, body, hero) {
+                    CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec, content = content)
+                }
             }
         }
         GlassPanel(
             state = glass,
             edge = GlassEdge.Top,
             modifier = Modifier
-                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .onSizeChanged { barHeight.intValue = it.height },
+                .testTag(STEP_BUTTON_BAR_TAG),
         ) {
             Column(
                 modifier = Modifier
@@ -147,7 +144,7 @@ internal fun StepLayout(
     }
 }
 
-/** The step's scrolling content, under both bars: hero, heading, body, [content], then room for the button bar. */
+/** The step's scrolling content, under the frame's top bar and above the button bar: hero, heading, body, [content]. */
 @Composable
 private fun StepScroll(
     glass: GlassState?,
@@ -155,7 +152,6 @@ private fun StepScroll(
     title: String,
     body: String?,
     hero: (@Composable () -> Unit)?,
-    barHeight: IntState,
     content: @Composable () -> Unit,
 ) {
     val spacing = ValoTheme.spacing
@@ -182,23 +178,17 @@ private fun StepScroll(
             }
             content()
         }
-        // Room to scroll the last of the content clear of the button bar.
-        Spacer(Modifier.layout { _, _ -> layout(0, barHeight.intValue) {} })
     }
 }
 
 /**
- * Brings things into view as [default] does, but within the part of the viewport the bars leave
- * clear: below the frame's top bar ([topBar] px) and above the button bar ([bottomBar] px).
+ * Brings things into view as [default] does, but within the part of the viewport the frame's top
+ * bar ([topBar] px) leaves clear. The button bar is outside the viewport, so it needs no room.
  */
 @OptIn(ExperimentalFoundationApi::class)
-private class ClearOfBarsSpec(
-    private val default: BringIntoViewSpec,
-    private val topBar: Float,
-    private val bottomBar: IntState,
-) : BringIntoViewSpec {
+private class ClearOfBarsSpec(private val default: BringIntoViewSpec, private val topBar: Float) : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
-        default.calculateScrollDistance(offset - topBar, size, containerSize - topBar - bottomBar.intValue)
+        default.calculateScrollDistance(offset - topBar, size, containerSize - topBar)
 }
 
 /**
@@ -352,7 +342,11 @@ internal fun <T> ChipChoices(
     }
 }
 
-/** A row with a title, a line of explanation and a switch; the whole row toggles, with a tick. */
+/**
+ * A row with a title, a line of explanation and a switch; the whole row toggles, with a tick. The
+ * row is one switch for TalkBack, named by its title and explanation (#243 QA-48), with its on or
+ * off state read out by the role.
+ */
 @Composable
 internal fun SwitchRow(
     title: String,
@@ -362,13 +356,15 @@ internal fun SwitchRow(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalValoHaptics.current
+    val label = listOfNotNull(title, body).joinToString(". ")
     Row(
         modifier = modifier
             .fillMaxWidth()
             .toggleable(value = checked, role = Role.Switch) {
                 haptics.perform(ValoHapticEvent.Tick)
                 onCheckedChange(it)
-            },
+            }
+            .semantics { contentDescription = label },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
     ) {
@@ -379,6 +375,9 @@ internal fun SwitchRow(
         Switch(checked = checked, onCheckedChange = null)
     }
 }
+
+/** The step's button bar, under the scrolling content. */
+internal const val STEP_BUTTON_BAR_TAG = "onboarding_step_buttons"
 
 /** A bulleted line. */
 @Composable
