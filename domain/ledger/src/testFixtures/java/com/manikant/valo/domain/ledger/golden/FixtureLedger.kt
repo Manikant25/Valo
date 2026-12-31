@@ -6,6 +6,7 @@ import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.ledger.CapturedTransaction
 import com.manikant.valo.domain.ledger.InstrumentRegistry
 import com.manikant.valo.domain.ledger.ReconciledLedger
 import com.manikant.valo.domain.ledger.Reconciler
@@ -42,12 +43,15 @@ class FixtureLedger private constructor(
     companion object {
         /**
          * Reconciles [fixture]'s transaction messages, the card cycles its statement messages
-         * announce and [statements]. [kindOf] can hide what only structure should decide.
+         * announce and [statements]. [kindOf] can hide what only structure should decide. Each
+         * transaction message is [read] as a perfect extractor would by default; a caller can read
+         * it as the app does instead (tools-cli reads through the region packs' templates).
          */
         fun reconcile(
             fixture: PersonaFixture,
             statements: List<FixtureStatement> = emptyList(),
             kindOf: (TxnKind, Direction) -> TxnKind = { kind, _ -> kind },
+            read: (PersonaFixture.FixtureMessage) -> CapturedTransaction = { it.captured(kindOf) },
         ): FixtureLedger {
             val registry = InstrumentRegistry(regions = INDIA)
             val cycleIds = mutableMapOf<String, String>()
@@ -70,7 +74,7 @@ class FixtureLedger private constructor(
                 statement.toStatement(picked)
             }
             val messages = fixture.messages.filter { it.isTransaction }
-            val ledger = Reconciler(registry).reconcile(messages.map { it.captured(kindOf) }, imported, cycles)
+            val ledger = Reconciler(registry).reconcile(messages.map(read), imported, cycles)
             val sources = messages.associate { it.id to it.ledgerIds } +
                 statements.flatMap { it.lines }.associate { it.id to listOf(it.truthId) }
             return FixtureLedger(fixture, ledger, cycleIds, sources)

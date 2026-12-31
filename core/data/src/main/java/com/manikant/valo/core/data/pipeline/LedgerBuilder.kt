@@ -97,8 +97,10 @@ internal object LedgerBuilder {
             zone = inputs.zone,
             billedRates = billedRates(resolved.ledger.billedRates, inputs.carried.billedRates),
         )
-        // Tags reach what the carried ledger keeps too: the resolver only sees what was rebuilt.
-        val view = CarriedLedger.merge(built, inputs.carried, registry.choices, inputs.notMoney).withTags(inputs.rules)
+        // Names and tags reach what the carried ledger keeps too: the resolver only sees what was rebuilt.
+        val view = CarriedLedger.merge(built, inputs.carried, registry.choices, inputs.notMoney)
+            .withStoredNames(inputs.regions, inputs.rules)
+            .withTags(inputs.rules)
         val rejected = reconciled.rejectedStatements.toSet()
         val summaries = statements.map { (pending, statement) -> summarize(pending, statement, view, rejected) }
         val anchors = AssistantLedger.owedAnchors(statements.map { it.second }, view.instruments, rejected)

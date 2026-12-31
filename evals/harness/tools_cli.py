@@ -8,8 +8,9 @@ a failed request answers `{"ok": false, "error": ...}` and the process carries o
 
 Ops that read a ledger take `persona` (salaried, freelancer, student, family: generator v1) and
 an optional `today` (ISO date, default the persona's last day, 2026-12-31). The ledger is the
-persona's inbox up to `today` read as a perfect extractor would, through the real reconciler,
-merchant resolver and engines, with the India pack active.
+persona's inbox up to `today` read as the app reads it, through the India pack's templates (what
+no template reads stands in for the model, read as a perfect extractor would), then the real
+reconciler, merchant resolver and engines.
 
 - `call`: `tool`, `args`, optional `question` (its fuzzy terms set the filter, as in the app)
   -> `status` (done | rejected), `call` (as run, after normalising), `result` (the JSON the model reads)

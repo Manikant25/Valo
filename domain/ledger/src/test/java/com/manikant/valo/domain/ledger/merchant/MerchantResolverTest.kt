@@ -212,6 +212,42 @@ class MerchantResolverTest {
     }
 
     @Test
+    fun `stored transactions are named by their merchant's best stored printing, rule or dictionary name`() {
+        // As read back from storage: a merchant id and one printing each, the counterparty.
+        fun stored(id: String, merchantId: String?, counterparty: String?) =
+            txn(id, listOf("x")).first.second.copy(merchantId = merchantId, counterparty = counterparty)
+        val transactions = listOf(
+            stored("t1", "k-udupitiffin", "udupitiffin@paykite"),
+            stored("t2", "k-udupitiffin", "Udupi Tiffin House"),
+            stored("t3", "k-udupitiffin", "UDUPITIFFINHOU*JPR"),
+            stored("t4", "k-citypowerboard", "citypowerboard@zenora"),
+            stored("t5", "swiggy", "SWIGGY*BLR"),
+            stored("t6", null, "Someone"),
+            stored("t7", "k-nothing", null),
+        )
+        val names = resolver.storedNames(transactions)
+        assertEquals(
+            mapOf(
+                "t1" to "Udupi Tiffin House",
+                "t2" to "Udupi Tiffin House",
+                "t3" to "Udupi Tiffin House",
+                "t4" to "Citypowerboard",
+                "t5" to "Swiggy",
+            ),
+            names,
+        )
+        val rule =
+            MerchantResolver.ruleFromCorrection(
+                "r1",
+                "City Power Board",
+                Categories.BILLS_UTILITIES,
+                aliases = INDIA_ALIASES,
+            )
+        val withRule = MerchantResolver(MerchantDictionary.of(INDIA), listOf(rule))
+        assertEquals("City Power Board", withRule.storedNames(transactions)["t4"])
+    }
+
+    @Test
     fun `unknown merchants and payees become label requests, and an accepted label becomes a rule`() = runBlocking {
         val ledger = ledger(
             txn("t1", listOf("Ravi Kumar", "ravikumar.rent@zenora"), paise = 24_000_00, at = "2026-01-05 09:00:00"),
