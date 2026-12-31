@@ -25,7 +25,7 @@ internal object TableNotes {
         totals: List<String>?,
         title: String? = null,
     ): String? {
-        val (first, second) = headers
+        val (first, second) = headers.map(::inSentence)
         val moves = groups.flatMap { it.keys }.distinct().filter { it != OTHERS }.mapNotNull { name ->
             val a = groups[0][name]
             val b = groups[1][name]
@@ -91,8 +91,18 @@ internal object TableNotes {
     }
 
     /** Two totals compared, from [change] as the result wrote it ("₹3,000 more (33%)"). */
-    fun comparison(first: String, second: String, change: String): String =
-        if (change == "the same") "$first and $second came to the same." else "$first was $change than $second."
+    fun comparison(first: String, second: String, change: String): String = if (change == "the same") {
+        "$first and ${inSentence(second)} came to the same."
+    } else {
+        "$first was $change than ${inSentence(second)}."
+    }
+
+    /**
+     * A period's name inside a sentence: "This month" → "this month", "Last week" → "last week".
+     * A month's or a day's name keeps its capital ("October", "1 Dec – 31 Dec").
+     */
+    fun inSentence(name: String): String =
+        if (name.substringBefore(' ') in COMMON_WORDS) name.replaceFirstChar { it.lowercase() } else name
 
     private fun overall(first: String, second: String, a: String, b: String): String? {
         val x = amount(a)
@@ -108,6 +118,9 @@ internal object TableNotes {
     /** The number in a display amount, for ranking only ("₹2,35,792.04" → 235792.04); null for none or "–". */
     private fun amount(shown: String?): BigDecimal? =
         shown?.filter { it.isDigit() || it == '.' }?.trim('.')?.takeIf { it.isNotEmpty() }?.toBigDecimalOrNull()
+
+    /** First words of a period's name that are ordinary words, not names. */
+    private val COMMON_WORDS = setOf("This", "Last", "The", "Past", "Previous", "Prev", "Current", "Next", "Recent")
 
     /** The rows a note names at most. */
     private const val MOST = 3

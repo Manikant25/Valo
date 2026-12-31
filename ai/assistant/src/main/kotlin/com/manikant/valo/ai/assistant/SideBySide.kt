@@ -62,7 +62,8 @@ internal object SideBySide {
         val periods = if (first != null && second != null && second < first) asked.reversed() else asked
         val headers = periods.map { capitalized(it.phrase) }
         return Plan(periods.map { call(it.spec, group) }, headers) {
-            "Here's your spending ${BY_WORDS.getValue(group)}, ${headers[0]} and ${headers[1]} side by side:"
+            val (first, second) = headers.map(TableNotes::inSentence)
+            "Here's your spending ${BY_WORDS.getValue(group)}, $first and $second side by side:"
         }
     }
 

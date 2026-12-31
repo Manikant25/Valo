@@ -61,4 +61,23 @@ class TableNotesTest {
         assertEquals("Oct was ₹3,000 more (33%) than Nov.", TableNotes.comparison("Oct", "Nov", "₹3,000 more (33%)"))
         assertEquals("Oct and Nov came to the same.", TableNotes.comparison("Oct", "Nov", "the same"))
     }
+
+    @Test
+    fun `a period named in ordinary words is lower-case inside a sentence, a month keeps its capital`() {
+        val note = TableNotes.sideBySide(
+            listOf("Last month", "This month"),
+            listOf(mapOf("Rent" to "₹2,000"), mapOf("Rent" to "₹1,000", "Fuel" to "₹500")),
+            listOf("₹2,000", "₹1,500"),
+        ).orEmpty()
+        assertTrue(note, "- **Fuel**: none in last month, ₹500 in this month" in note)
+        assertTrue(note, "Overall you spent less in this month: ₹1,500, against ₹2,000 in last month." in note)
+        assertEquals("this month", TableNotes.inSentence("This month"))
+        assertEquals("October", TableNotes.inSentence("October"))
+        assertEquals("Oct 2026", TableNotes.inSentence("Oct 2026"))
+        assertEquals("1 Dec – 31 Dec", TableNotes.inSentence("1 Dec – 31 Dec"))
+        assertEquals(
+            "This month was ₹1 more (1%) than last month.",
+            TableNotes.comparison("This month", "Last month", "₹1 more (1%)"),
+        )
+    }
 }
