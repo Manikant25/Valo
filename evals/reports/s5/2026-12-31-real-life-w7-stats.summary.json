@@ -8,9 +8,9 @@
   "set": "real_life.jsonl",
   "questions": 175,
   "today": "2026-12-26",
-  "started": "2026-12-31 21:44:38",
-  "wall_s": 290,
-  "commit": "d3282051",
+  "started": "2026-12-31 22:12:57",
+  "wall_s": 317,
+  "commit": "54b4e80b",
   "machine": "Darwin arm64",
   "load_before": null,
   "server": "llama-server -np 1 -c 8192 -ngl 99 --jinja --reasoning off --temp 0 --seed 42"
@@ -193,10 +193,10 @@
   "simulate_cut": 1
  },
  "latency": {
-  "tool_pick_p50_ms": 854.0,
-  "tool_pick_p90_ms": 1490.5,
-  "answer_p50_ms": 1532.0,
-  "answer_p90_ms": 3104.1,
-  "answer_max_ms": 4775
+  "tool_pick_p50_ms": 928.5,
+  "tool_pick_p90_ms": 1674.5,
+  "answer_p50_ms": 1651.0,
+  "answer_p90_ms": 3406.6,
+  "answer_max_ms": 5424
  }
 }
