@@ -11,6 +11,7 @@
     python -m evals.harness.device_perf thermal --start nosession --grammar off --backlog on   # #282 variants
     python -m evals.harness.device_perf thermal --path playground   # same questions the Playground's way
     python -m evals.harness.device_perf guard RUN.summary.json [--baseline FILE]   # latency regression check
+                                                              # (chat or extraction, from the run)
     python -m evals.harness.device_perf extract --count 60    # #298: extractions only, part by part
 
 Every command checks adb first and prints a summary table at the end. Results are pulled to
@@ -38,7 +39,9 @@ What runs where:
 Every thermal/sweep run also times each question's stages (#282): context, waiting for the session,
 model load, session open, the pick turn (first token, runtime prefill, decode), the tool, the answer
 turn, retries and checks. `thermal` prints their p50/p90. `guard` compares a run's time to first answer
-and total p50 with the committed baseline (`evals/reports/s5/latency/`) and fails past +15%.
+and total p50 with the committed baseline (`evals/reports/s5/latency/`) and fails past +15%. For an
+`extract` run it compares the whole extraction's p50 and p90 with `extraction-baseline.json` instead,
+and also fails when fewer messages parsed than in the baseline.
 
 `extract` (#298) asks no questions: it reads `--count` of the spot check's synthetic messages that need
 the model, back to back through the app's extractor, and prints each part's p50/p90 (parent session
@@ -326,6 +329,47 @@ def guard(run: dict, baseline: dict, tolerance: float = GUARD_TOLERANCE) -> tupl
     return ok, rows
 
 
+# The extraction guard (#298 step 3): p50 is a typical message, p90 the one that opens a session.
+EXTRACTION_GUARD_KEYS = (("total_ms", "p50"), ("total_ms", "p90"))
+EXTRACTION_BASELINE = ROOT / "evals" / "reports" / "s5" / "latency" / "extraction-baseline.json"
+
+
+def is_extraction_run(run: dict) -> bool:
+    return run.get("config", {}).get("mode") == "extract"
+
+
+def parsed_share(run: dict) -> float | None:
+    extraction = run.get("extraction", {})
+    total = extraction.get("extractions")
+    return extraction.get("outcomes", {}).get("parsed", 0) / total if total else None
+
+
+def guard_extraction(run: dict, baseline: dict, tolerance: float = GUARD_TOLERANCE) -> tuple[bool, list[list]]:
+    """Compares an extract run with the extraction baseline: each part's time within the tolerance,
+    and no lower share of messages parsed. True when nothing regressed."""
+    ok = True
+    rows = []
+    run_stages = run.get("extraction", {}).get("stages", {})
+    base_stages = baseline.get("extraction", {}).get("stages", {})
+    for key, stat in EXTRACTION_GUARD_KEYS:
+        label = f"extraction {key} {stat}"
+        now = (run_stages.get(key) or {}).get(stat)
+        then = (base_stages.get(key) or {}).get(stat)
+        if now is None or then is None or then <= 0:
+            rows.append([label, fmt(then), fmt(now), "-", "no data"])
+            ok = False
+            continue
+        change = now / then - 1
+        passed = change <= tolerance
+        ok = ok and passed
+        rows.append([label, fmt(then), fmt(now), f"{change * 100:+.0f}%", "ok" if passed else "REGRESSED"])
+    now, then = parsed_share(run), parsed_share(baseline)
+    passed = now is not None and then is not None and now >= then
+    ok = ok and passed
+    rows.append(["extraction parsed", pct(then), pct(now), "-", "ok" if passed else "REGRESSED"])
+    return ok, rows
+
+
 def fmt(value) -> str:
     if value is None:
         return "-"
@@ -606,11 +650,12 @@ def cmd_summary(directory: Path) -> None:
             print_extraction(s)
 
 
-def cmd_guard(run_path: Path, baseline_path: Path) -> int:
+def cmd_guard(run_path: Path, baseline_path: Path | None) -> int:
     run = json.loads(run_path.read_text())
-    baseline = json.loads(baseline_path.read_text())
-    ok, rows = guard(run, baseline)
-    print(render(["p50", "baseline", "run", "change", f"within +{GUARD_TOLERANCE * 100:.0f}%"], rows))
+    extracting = is_extraction_run(run)
+    baseline = json.loads((baseline_path or (EXTRACTION_BASELINE if extracting else BASELINE)).read_text())
+    ok, rows = guard_extraction(run, baseline) if extracting else guard(run, baseline)
+    print(render(["check", "baseline", "run", "change", f"within +{GUARD_TOLERANCE * 100:.0f}%"], rows))
     return 0 if ok else 1
 
 
@@ -624,7 +669,8 @@ def main(argv: list[str] | None = None) -> int:
                                             "summary", "guard", "extract"])
     parser.add_argument("directory", nargs="?", type=Path,
                         help="summary: a folder of pulled results; guard: a run's .summary.json")
-    parser.add_argument("--baseline", type=Path, default=BASELINE, help="guard: the baseline summary")
+    parser.add_argument("--baseline", type=Path,
+                        help="guard: the baseline summary; default the chat or extraction one, by the run")
     parser.add_argument("--start", default="warm", choices=["warm", "nosession", "cold"],
                         help="thermal: warm (session prepared), nosession (model loaded, no session) or cold "
                              "(model unloaded before each question)")
