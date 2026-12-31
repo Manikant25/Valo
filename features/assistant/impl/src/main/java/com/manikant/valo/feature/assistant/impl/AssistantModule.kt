@@ -1,10 +1,14 @@
 package com.manikant.valo.feature.assistant.impl
 
+import androidx.lifecycle.ProcessLifecycleOwner
 import com.manikant.valo.core.data.notify.NoticeSwitches
 import com.manikant.valo.core.data.quickadd.VoiceLanguages
 import com.manikant.valo.feature.assistant.api.ChatThreadOpener
 import com.manikant.valo.feature.assistant.impl.notify.AndroidAnswerNotices
 import com.manikant.valo.feature.assistant.impl.notify.AnswerNotices
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidApplication
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
@@ -26,8 +30,27 @@ val assistantModule: Module = module {
     single<AnswerNotices> {
         AndroidAnswerNotices(androidApplication(), switches = getOrNull<NoticeSwitches>() ?: NoticeSwitches.ON)
     }
+    // The question being answered lives with the app, not the chat screen: swiping Valo from
+    // recents doesn't stop it (#292).
+    single {
+        ChatQuestions(
+            runtime = get(),
+            history = get(),
+            appLifecycle = ProcessLifecycleOwner.get().lifecycle,
+            answers = get(),
+            trace = SystemChatTrace,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+        )
+    }
     viewModel {
-        ChatViewModel(runtime = get(), history = get(), switch = get(), trace = SystemChatTrace, answers = get())
+        ChatViewModel(
+            runtime = get(),
+            history = get(),
+            switch = get(),
+            trace = SystemChatTrace,
+            answers = get(),
+            questions = get(),
+        )
     }
     viewModel { ChatVoiceViewModel(voice = get(), languageTag = { VoiceLanguages.tagFor(Locale.getDefault()) }) }
     // Answers are English for now: read in the phone's English voice, or US English.
