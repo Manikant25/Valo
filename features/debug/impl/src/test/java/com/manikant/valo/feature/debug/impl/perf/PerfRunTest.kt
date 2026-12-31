@@ -78,6 +78,8 @@ class PerfRunTest {
         assertTrue(defaults.grammar)
         assertFalse(defaults.backlog)
         assertEquals(PerfRunConfig.Path.CHAT, defaults.path)
+        assertEquals(PerfRunConfig.Mode.QUESTIONS, defaults.mode)
+        assertEquals(PerfRunConfig.Mode.EXTRACT, PerfRunConfig.parse(mapOf("mode" to "Extract")).mode)
     }
 
     @Test
@@ -125,6 +127,7 @@ class PerfRunTest {
             mapOf("grammar" to "maybe"),
             mapOf("backlog" to "yes"),
             mapOf("path" to "fast"),
+            mapOf("mode" to "both"),
         ).forEach { extras ->
             assertThrows(IllegalArgumentException::class.java) { PerfRunConfig.parse(extras) }
         }

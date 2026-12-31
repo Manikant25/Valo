@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.manikant.valo.ai.llm.LlmEngine
 import com.manikant.valo.core.data.llm.ExtractionModelHost
+import com.manikant.valo.core.data.llm.ExtractionTimingSink
+import com.manikant.valo.core.data.llm.ExtractionTimings
 import com.manikant.valo.core.data.llm.ModelStatus
 import com.manikant.valo.feature.debug.impl.playground.BackendSettings
 import com.manikant.valo.feature.debug.impl.playground.EngineState
@@ -53,7 +55,8 @@ internal data class PerfRunUiState(
  * A perf run (#41), started by [PerfRunActivity] with the run's extras ([PerfRunConfig]): load the
  * model as asked ([PerfModelOverride]), then ask N of the spot check's questions back to back
  * through its runner, logging time to first token, decode speed, total time, tool selection and
- * the phone's thermal state per question. When it ends, the app's own model setup is restored and
+ * the phone's thermal state per question; or, with `mode=extract`, reads synthetic messages through
+ * the app's extractor and times each one's parts (#298). When it ends, the app's own model setup is restored and
  * `<name>.done` is written, also when the run failed (the summary says why).
  */
 @Suppress("LongParameterList") // The run's inputs, its model, its probe and where its results go.
@@ -107,8 +110,9 @@ internal class PerfRunViewModel(
 
     private suspend fun execute(config: PerfRunConfig, facts: RunFacts) {
         val subset = withContext(ioDispatcher) { assets.read(SpotCheckSubset.FILE)?.let(SpotCheckSubset::parse) }
-        val questions = PerfQuestions.pick(subset?.questions.orEmpty(), config.count)
-        check(questions.isNotEmpty()) { "No spot-check questions packaged: a debug build carries them" }
+        val extracting = config.mode == PerfRunConfig.Mode.EXTRACT
+        val questions = if (extracting) emptyList() else PerfQuestions.pick(subset?.questions.orEmpty(), config.count)
+        check(extracting || questions.isNotEmpty()) { "No spot-check questions packaged: a debug build carries them" }
         val modelOverride = checkNotNull(override) { "This build has no model override" }
 
         if (config.delaySeconds > 0) delay(config.delaySeconds * MILLIS_PER_SECOND)
@@ -145,6 +149,11 @@ internal class PerfRunViewModel(
         facts.start = start
 
         phase(PerfPhase.Running)
+        host.timings = ExtractionTimingSink(facts::extracted)
+        if (extracting) {
+            extractions(subset?.messages.orEmpty(), config, facts)
+            return
+        }
         coroutineScope {
             val backlog = if (config.backlog) startBacklog(subset?.messages.orEmpty(), facts) else null
             try {
@@ -156,6 +165,25 @@ internal class PerfRunViewModel(
             } finally {
                 backlog?.cancelAndJoin()
             }
+        }
+    }
+
+    /**
+     * `mode=extract` (#298): [PerfRunConfig.count] extractions back to back through the app's own
+     * extractor ([ExtractionModelHost.extractor]: its long-lived parent session, as a backfill reads),
+     * cycling through the subset's messages that need the model, with a heat sample after each.
+     */
+    private suspend fun extractions(messages: List<SpotMessage>, config: PerfRunConfig, facts: RunFacts) {
+        val requests = runner.modelRequests(messages)
+        check(requests.isNotEmpty()) { "No spot-check message needs the model" }
+        repeat(config.count) { i ->
+            val (id, request) = requests[i % requests.size]
+            facts.extractingId = id
+            val extractor = checkNotNull(host.extractor()) { "No model for extraction" }
+            extractor.extract(request)
+            facts.heatAfterLast(probe.sample())
+            withContext(ioDispatcher) { files.extractions(config.out, facts.extractionRows()) }
+            mutableState.update { it.copy(done = i + 1) }
         }
     }
 
@@ -204,6 +232,9 @@ internal class PerfRunViewModel(
     @Suppress("TooGenericExceptionCaught") // Restoring is best effort; the run's result is written anyway.
     private suspend fun finish(facts: RunFacts) {
         try {
+            host.timings = ExtractionTimingSink.NONE
+            val extractions = facts.extractionRows()
+            if (extractions.isNotEmpty()) withContext(ioDispatcher) { files.extractions(facts.config.out, extractions) }
             runner.close()
             if (facts.playground) playground?.unload()?.join()
             if (facts.overridden) {
@@ -241,7 +272,8 @@ internal class PerfRunViewModel(
             put("name", config.out)
             put("started_at", facts.started.toString())
             put("finished_at", clock.now().toString())
-            put("complete", facts.error == null && facts.rows.size == config.count)
+            val done = if (config.mode == PerfRunConfig.Mode.EXTRACT) facts.extractionRows().size else facts.rows.size
+            put("complete", facts.error == null && done == config.count)
             put("error", facts.error)
             putJsonObject("config") {
                 put("backend", config.backendLabel)
@@ -257,6 +289,7 @@ internal class PerfRunViewModel(
                 put("path", config.path.key)
                 put("warmup_ms", config.warmupMillis)
                 put("context_ready", if (config.contextReady) "on" else "off")
+                put("mode", config.mode.key)
             }
             if (config.backlog) {
                 put("backlog_extractions", facts.backlogExtractions)
@@ -272,6 +305,9 @@ internal class PerfRunViewModel(
             put("app_version", info.appVersion)
             putJsonObject("metrics") {
                 PerfSummary(facts.rows, facts.start).toJson().forEach { (key, value) -> put(key, value) }
+            }
+            facts.extractionRows().takeIf { it.isNotEmpty() }?.let { rows ->
+                put("extraction", ExtractionSummary(rows).toJson())
             }
         }
     }
@@ -295,6 +331,23 @@ internal class PerfRunViewModel(
 
         @Volatile
         var backlogError: String? = null
+
+        /** The message `mode=extract` is reading; null for the backlog's. */
+        @Volatile
+        var extractingId: String? = null
+
+        private val extractions = mutableListOf<ExtractionRow>()
+
+        /** The extractor's sink: on its own thread, next to the questions for the backlog. */
+        fun extracted(timings: ExtractionTimings) = synchronized(extractions) {
+            extractions += ExtractionRow(extractions.size + 1, extractingId, timings)
+        }
+
+        fun heatAfterLast(sample: ThermalSample) = synchronized(extractions) {
+            extractions.lastOrNull()?.let { extractions[extractions.lastIndex] = it.copy(after = sample) }
+        }
+
+        fun extractionRows(): List<ExtractionRow> = synchronized(extractions) { extractions.toList() }
     }
 
     private companion object {

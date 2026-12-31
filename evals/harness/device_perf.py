@@ -11,6 +11,7 @@
     python -m evals.harness.device_perf thermal --start nosession --grammar off --backlog on   # #282 variants
     python -m evals.harness.device_perf thermal --path playground   # same questions the Playground's way
     python -m evals.harness.device_perf guard RUN.summary.json [--baseline FILE]   # latency regression check
+    python -m evals.harness.device_perf extract --count 60    # #298: extractions only, part by part
 
 Every command checks adb first and prints a summary table at the end. Results are pulled to
 `evals/reports/s5/device/<date>/` (gitignored: they come from a real phone).
@@ -38,6 +39,11 @@ Every thermal/sweep run also times each question's stages (#282): context, waiti
 model load, session open, the pick turn (first token, runtime prefill, decode), the tool, the answer
 turn, retries and checks. `thermal` prints their p50/p90. `guard` compares a run's time to first answer
 and total p50 with the committed baseline (`evals/reports/s5/latency/`) and fails past +15%.
+
+`extract` (#298) asks no questions: it reads `--count` of the spot check's synthetic messages that need
+the model, back to back through the app's extractor, and prints each part's p50/p90 (parent session
+open, fork, first token, the runtime's prefill and decode, parse, close) and whether later messages
+got slower than the first ones. A thermal run with `--backlog on` prints the same for its backlog.
 
 Before a thermal run, let the phone cool (the run waits up to `--cool` seconds for thermal status 0);
 for off-cable numbers use `--delay 60` and pull the cable after starting. Only one run at a time.
@@ -110,13 +116,14 @@ class PerfConfig:
     path: str = "chat"
     warmup_ms: int = 0
     context_ready: str = "on"
+    mode: str = "questions"
 
     def extras(self) -> list[str]:
         args = ["--es", "out", self.name, "--es", "count", str(self.count), "--es", "backend", self.backend,
                 "--es", "mtp", self.mtp, "--es", "delayS", str(self.delay_s), "--es", "coolS", str(self.cool_s),
                 "--es", "gapMs", str(self.gap_ms), "--es", "start", self.start, "--es", "grammar", self.grammar,
                 "--es", "backlog", self.backlog, "--es", "path", self.path, "--es", "warmupMs", str(self.warmup_ms),
-                "--es", "contextReady", self.context_ready]
+                "--es", "contextReady", self.context_ready, "--es", "mode", self.mode]
         if self.model:
             args += ["--es", "model", self.model]
         return args
@@ -235,6 +242,52 @@ STAGE_ROWS = [
     ("check_ms", "grounding and period checks"),
     ("other_ms", "rest (events, flow overhead)"),
 ]
+
+
+# An extraction's parts (#298: ExtractionTimings.breakdown), in the order they happen.
+EXTRACTION_ROWS = [
+    ("total_ms", "whole extraction"),
+    ("parent_open_ms", "parent session open (system prompt read in)"),
+    ("fork_ms", "fork of the parent"),
+    ("fork_index", "which fork of its parent"),
+    ("ttft_ms", "turn: first token"),
+    ("prefill_ms", "turn: runtime prefill"),
+    ("before_prefill_ms", "turn: first token past prefill (constraint, setup)"),
+    ("prefill_tokens", "turn: prefill tokens"),
+    ("decode_ms", "turn: decode"),
+    ("decode_tokens", "turn: decode tokens"),
+    ("decode_tok_s", "turn: decode tok/s"),
+    ("turn_ms", "turn: send to last token"),
+    ("parse_ms", "JSON parse"),
+    ("close_ms", "fork close"),
+    ("other_ms", "rest"),
+    ("prompt_chars", "user turn length (chars)"),
+    ("examples", "same-sender examples"),
+    ("reply_chars", "reply length (chars)"),
+]
+
+
+def extraction_table(summary: dict) -> tuple[list[str], list[list]]:
+    stages = summary.get("extraction", {}).get("stages", {})
+    rows = [[label, key, fmt(stages[key].get("n")), fmt(stages[key].get("p50")), fmt(stages[key].get("p90"))]
+            for key, label in EXTRACTION_ROWS if key in stages]
+    return ["extraction part", "key", "n", "p50", "p90"], rows
+
+
+def extraction_lines(summary: dict) -> str:
+    """Outcomes and slowdowns of a run's extractions, one line each."""
+    extraction = summary.get("extraction", {})
+    outcomes = ", ".join(f"{k} {v}" for k, v in extraction.get("outcomes", {}).items() if v)
+    slowdown = ", ".join(f"{k.removesuffix('_last5_over_first5')} {fmt(v)}"
+                         for k, v in extraction.get("slowdown", {}).items())
+    return (f"extractions: {fmt(extraction.get('extractions'))} ({outcomes or 'none'})\n"
+            f"last 5 over first 5: {slowdown or '-'}")
+
+
+def print_extraction(summary: dict) -> None:
+    if summary.get("extraction", {}).get("stages"):
+        print("\n" + render(*extraction_table(summary)))
+        print(extraction_lines(summary))
 
 
 def stage_table(summary: dict) -> tuple[list[str], list[list]]:
@@ -415,7 +468,8 @@ def perf_run(phone: Phone, pkg: str, config: PerfConfig, out: Path, timeout_s: i
     phone.shell(f"rm -f {perf}/{config.name}.*", check=False)
     phone.shell(shlex.join(["am", "force-stop", *USER, pkg]))
     phone.shell(shlex.join(["am", "start", *USER, "-n", f"{pkg}/{PERF_ACTIVITY}", *config.extras()]))
-    print(f"  {config.name}: started ({config.count} questions, backend {config.backend}, model "
+    what = "extractions" if config.mode == "extract" else "questions"
+    print(f"  {config.name}: started ({config.count} {what}, backend {config.backend}, model "
           f"{config.model or 'default'}, mtp {config.mtp}); waiting for {config.name}.done")
     deadline = time.monotonic() + timeout_s
     while not phone.dry_run:
@@ -425,7 +479,7 @@ def perf_run(phone: Phone, pkg: str, config: PerfConfig, out: Path, timeout_s: i
             raise DeviceError(f"{config.name} didn't finish within {timeout_s} s")
         time.sleep(10)
     summary = {}
-    for suffix in ("jsonl", "csv", "summary.json"):
+    for suffix in ("jsonl", "csv", "extraction.jsonl", "summary.json"):
         phone.adb("pull", f"{perf}/{config.name}.{suffix}", str(out / f"{config.name}.{suffix}"), check=False)
     path = out / f"{config.name}.summary.json"
     if path.exists():
@@ -497,6 +551,19 @@ def cmd_thermal(phone: Phone, args, out: Path) -> list[dict]:
     print(render(PERF_HEADERS, [perf_row(summary)]))
     if summary.get("metrics", {}).get("stages"):
         print("\n" + render(*stage_table(summary)))
+    print_extraction(summary)
+    return [summary]
+
+
+def cmd_extract(phone: Phone, args, out: Path) -> list[dict]:
+    pkg = install_debug(phone, args.flavor, build=not args.no_build) if not args.no_install else package(args.flavor)
+    config = PerfConfig(name=f"extract-{args.backend.replace(',', '+')}-{stamp()}", count=args.count,
+                        backend=args.backend, model=args.model, mtp=args.mtp, delay_s=args.delay, cool_s=args.cool,
+                        mode="extract")
+    summary = perf_run(phone, pkg, config, out, args.timeout)
+    print(f"{summary.get('name')}: backend {summary.get('backend') or '-'}, load {fmt(summary.get('load_ms'))} ms"
+          + (f", error {summary['error']}" if summary.get("error") else ""))
+    print_extraction(summary)
     return [summary]
 
 
@@ -532,6 +599,9 @@ def cmd_summary(directory: Path) -> None:
     for s in perf:
         if s.get("metrics", {}).get("stages"):
             print(f"\n{s.get('name')}\n" + render(*stage_table(s)))
+        if s.get("extraction", {}).get("stages"):
+            print(f"\n{s.get('name')}")
+            print_extraction(s)
 
 
 def cmd_guard(run_path: Path, baseline_path: Path) -> int:
@@ -549,7 +619,7 @@ def stamp() -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["check", "startup", "scroll", "thermal", "first-token", "sweep", "all",
-                                            "summary", "guard"])
+                                            "summary", "guard", "extract"])
     parser.add_argument("directory", nargs="?", type=Path,
                         help="summary: a folder of pulled results; guard: a run's .summary.json")
     parser.add_argument("--baseline", type=Path, default=BASELINE, help="guard: the baseline summary")
@@ -575,7 +645,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-build", action="store_true", help="install the APKs already built")
     parser.add_argument("--no-install", action="store_true", help="thermal/sweep/first-token: use the app as installed")
     parser.add_argument("--dry-run", action="store_true", help="print the adb and Gradle commands only")
-    parser.add_argument("--count", type=int, default=20, help="questions per thermal/sweep run (default 20)")
+    parser.add_argument("--count", type=int, default=20,
+                        help="questions per thermal/sweep run, extractions per extract run (default 20)")
     parser.add_argument("--backend", default="auto", help="thermal: auto (the app's GPU→CPU), cpu, gpu or npu")
     parser.add_argument("--model", help="thermal: a model file in the app's files/models/ instead of the app's")
     parser.add_argument("--mtp", default="default", choices=["default", "on", "off"], help="thermal: MTP on GPU")
@@ -605,8 +676,9 @@ def main(argv: list[str] | None = None) -> int:
         info = cmd_check(phone, args)
         (out / "check.json").write_text(json.dumps(info, indent=2) + "\n")
         steps = {"startup": cmd_startup, "scroll": cmd_scroll, "thermal": cmd_thermal, "first-token": cmd_first_token,
-                 "sweep": cmd_sweep}
-        order = list(steps) if args.command == "all" else [] if args.command == "check" else [args.command]
+                 "sweep": cmd_sweep, "extract": cmd_extract}
+        everything = [name for name in steps if name != "extract"]
+        order = everything if args.command == "all" else [] if args.command == "check" else [args.command]
         for name in order:
             print(f"\n== {name}")
             steps[name](phone, args, out)

@@ -63,6 +63,13 @@ class ExtractionModelHost(
     @Volatile
     private var lost = false
 
+    /**
+     * Hears each message's extraction times (#298). Perf runs set it; the app leaves it silent.
+     * Read at every extraction, so setting it reaches an extractor that already exists.
+     */
+    @Volatile
+    var timings: ExtractionTimingSink = ExtractionTimingSink.NONE
+
     /** The answer cache's key part for this model and prompt. */
     val version: String get() = model.version + "/" + (texts?.version ?: "none")
 
@@ -79,7 +86,13 @@ class ExtractionModelHost(
     /** The extractor, loading the model first if needed; `null` in lite mode. */
     suspend fun extractor(): LlmExtractor? = lock.withLock {
         shared ?: loadLocked()?.let { model ->
-            val onDevice = OnDeviceLlmExtractor(model.engine, checkNotNull(texts), ioDispatcher, timeout)
+            val onDevice = OnDeviceLlmExtractor(
+                model.engine,
+                checkNotNull(texts),
+                ioDispatcher,
+                timeout,
+                timings = { timings.extraction(it) },
+            )
             extractor = onDevice
             ChatFirstExtractor(onDevice, users).also { shared = it }
         }

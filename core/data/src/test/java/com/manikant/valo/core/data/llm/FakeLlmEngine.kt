@@ -31,6 +31,8 @@ class FakeLlmEngine(
     var failOnce: Exception? = null,
     /** Turns that kill the model's process instead of replying: the engine unloads, the turn throws. */
     var deaths: Int = 0,
+    /** What every session reports for its last turn, as a runtime with its counters on would. */
+    var stats: GenerationStats? = null,
 ) : LlmEngine {
 
     val opened = mutableListOf<FakeSession>()
@@ -107,7 +109,7 @@ class FakeLlmEngine(
 
         override suspend fun tokenCount(): Int = 0.also { usable() }
 
-        override fun lastStats(): GenerationStats? = null
+        override fun lastStats(): GenerationStats? = engine.stats
 
         override fun close() {
             state = SessionState.Closed

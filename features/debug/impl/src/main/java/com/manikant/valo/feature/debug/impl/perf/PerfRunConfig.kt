@@ -28,6 +28,9 @@ package com.manikant.valo.feature.debug.impl.perf
  *   on the Playground's own in-process engine, with the chat's model unloaded first)
  * - `backlog`: `on` to keep the app's extractor reading the subset's messages on the same model
  *   all through the questions, as a backfill would; default `off`
+ * - `mode`: `questions` (default) asks the questions; `extract` asks none and reads `count` of the
+ *   subset's messages that need the model, back to back through the app's extractor, timing each
+ *   one's parts (#298)
  */
 internal data class PerfRunConfig(
     val out: String,
@@ -45,7 +48,11 @@ internal data class PerfRunConfig(
     val path: Path = Path.CHAT,
     val warmupMillis: Long = 0,
     val contextReady: Boolean = true,
+    val mode: Mode = Mode.QUESTIONS,
 ) {
+    /** What the run times: chat questions, or extractions only. */
+    enum class Mode(val key: String) { QUESTIONS("questions"), EXTRACT("extract") }
+
     /** Which way the questions are asked. */
     enum class Path(val key: String) { CHAT("chat"), BARE("bare"), PLAYGROUND("playground") }
 
@@ -93,6 +100,7 @@ internal data class PerfRunConfig(
                 path = path(extras["path"]),
                 warmupMillis = int(extras, "warmupMs", 0).toLong().also { require(it >= 0) { "warmupMs: $it" } },
                 contextReady = onOff(extras, "contextReady", default = true),
+                mode = mode(extras["mode"]),
             )
         }
 
@@ -100,6 +108,13 @@ internal data class PerfRunConfig(
             val key = value?.trim()?.lowercase()?.takeUnless { it.isEmpty() } ?: return Start.WARM
             return requireNotNull(Start.entries.firstOrNull { it.key == key }) {
                 "start must be warm, nosession or cold: $value"
+            }
+        }
+
+        private fun mode(value: String?): Mode {
+            val key = value?.trim()?.lowercase()?.takeUnless { it.isEmpty() } ?: return Mode.QUESTIONS
+            return requireNotNull(Mode.entries.firstOrNull { it.key == key }) {
+                "mode must be questions or extract: $value"
             }
         }
 
