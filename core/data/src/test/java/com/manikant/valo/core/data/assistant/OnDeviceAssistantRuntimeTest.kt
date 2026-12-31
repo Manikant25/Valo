@@ -67,14 +67,31 @@ class OnDeviceAssistantRuntimeTest {
         ask(AssistantRequest(question), NumberingStyle.Indian).toList()
 
     @Test
-    fun `without a model the question fails as unavailable and Valo rests`() = runTest {
+    fun `without a model a question Lite can't answer fails as unavailable and Valo rests`() = runTest {
         val (runtime, host) = runtime(FakeExtractionModel(availability = ModelAvailability.Missing("/models/x")))
         host.refresh()
         testScheduler.advanceUntilIdle()
 
         assertEquals(AssistantStatus.Resting(RestReason.NO_MODEL), runtime.currentStatus)
-        val events = runtime.events("How much did I spend?")
+        val events = runtime.events("Am I spending more on food than usual?")
         assertEquals(listOf(AssistantEvent.Failed(FailureReason.MODEL_UNAVAILABLE, emptyList())), events)
+    }
+
+    /** #243 QA-23: with no model, a plain question gets Valo Lite's answer, written from the tool's result. */
+    @Test
+    fun `without a model a plain question gets Valo Lite's answer`() = runTest {
+        val (runtime, host) = runtime(FakeExtractionModel(availability = ModelAvailability.Missing("/models/x")))
+        host.refresh()
+        testScheduler.advanceUntilIdle()
+
+        val events = runtime.events("How much did I spend this month?")
+
+        assertTrue(events[0] is AssistantEvent.CheckingData)
+        val finished = events[1] as AssistantEvent.ToolFinished
+        assertTrue(finished.outcome is ToolOutcome.Done)
+        val answer = (events.last() as AssistantEvent.Answered).answer
+        assertEquals("I haven't seen any spending this month yet.", answer.text)
+        assertEquals(listOf(finished.outcome), answer.toolRuns)
     }
 
     /** #243 QA-24: a model copied or downloaded while Valo rests is picked up without a restart. */
