@@ -254,6 +254,9 @@ class PeriodParserTest {
         assertEquals(lastMonth, specs("compare last month with the month before"))
         assertEquals(lastMonth, specs("how does last month compare with the month before?"))
         assertEquals(lastMonth, specs("how does my spending last month compare with the month before that?"))
+        assertEquals(lastMonth, specs("how much did i spend last month compared to the previous month?"))
+        // On its own, "the previous month" is still last month.
+        assertEquals(named(NamedRange.LAST_MONTH), spec("how much did i spend in the previous month"))
         assertEquals(
             listOf(named(NamedRange.LAST_WEEK), RangeSpec.Custom(LocalDate(2026, 12, 7), LocalDate(2026, 12, 13))),
             specs("last week vs the week before"),
