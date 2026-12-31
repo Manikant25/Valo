@@ -162,6 +162,155 @@ class TableAnswersTest {
     }
 
     @Test
+    fun `asked to explain, a side-by-side table says what moved most and which period came to more`() = runTest {
+        val llm = ScriptedLlm()
+        val answer = engine(llm).answer(
+            "Compare my spending by category for October and November in a table, and explain the biggest changes.",
+        )
+        assertTrue(
+            answer.text,
+            answer.text.startsWith("Here's your spending by category, October and November side by side:"),
+        )
+        assertTrue(
+            answer.text,
+            answer.text.endsWith(
+                listOf(
+                    "| **Total** | **₹12,000** | **₹9,000** |",
+                    "",
+                    "What changed most:",
+                    "- **Fuel**: ₹3,000 in October, none in November",
+                    "- **Groceries**: down from ₹9,000 to ₹7,000",
+                    "- **Travel**: none in October, ₹2,000 in November",
+                    "",
+                    "Overall you spent less in November: ₹9,000, against ₹12,000 in October.",
+                ).joinToString("\n"),
+            ),
+        )
+        assertEquals(0, llm.prompts.size)
+    }
+
+    @Test
+    fun `the later period asked first still comes second, so a note's change goes the right way`() = runTest {
+        val llm = ScriptedLlm()
+        val answer = engine(llm).answer(
+            "Compare November with October by category in a table and explain the biggest changes.",
+        )
+        assertTrue(answer.text, "| Category | October | November |" in answer.text)
+        assertTrue(answer.text, "- **Groceries**: down from ₹9,000 to ₹7,000" in answer.text)
+        val overall = "Overall you spent less in November: ₹9,000, against ₹12,000 in October."
+        assertTrue(answer.text, overall in answer.text)
+        assertEquals(0, llm.prompts.size)
+    }
+
+    @Test
+    fun `two periods compared with an explanation are broken down by category, to say what changed`() = runTest {
+        val llm = ScriptedLlm()
+        val answer = engine(llm).answer("Compare October and November in a table and explain the biggest changes.")
+        assertTrue(answer.text, "| Category | October | November |" in answer.text)
+        assertTrue(answer.text, "What changed most:" in answer.text)
+        assertEquals(0, llm.prompts.size)
+    }
+
+    @Test
+    fun `asked to explain, a month-by-month table gives the highest, the lowest and the biggest change`() = runTest {
+        val call = """{"tool": "query_money", "args": {"range": {"last": 3, "unit": "month"}, "group_by": "month"}}"""
+        val llm = ScriptedLlm(call, "You spent a lot, mostly in October.")
+        val answer = engine(llm)
+            .answer("Show my spending month by month for the last three months in a table and explain the changes.")
+        val note = "Your highest month was Oct 2026 at ₹12,000, and your lowest was Dec 2026 at ₹7,000. " +
+            "The biggest change came from Oct 2026 to Nov 2026, down from ₹12,000 to ₹9,000."
+        assertTrue(answer.text, answer.text.endsWith("| Dec 2026 | ₹7,000 |\n\n$note"))
+        assertEquals(1, llm.prompts.size)
+    }
+
+    @Test
+    fun `asked to explain, one period's breakdown names the biggest groups`() = runTest {
+        val call = """{"tool": "get_total_spend", "args": """ +
+            """{"range": {"month": 10, "year": 2026}, "view": "spent", "group_by": "category"}}"""
+        val llm = ScriptedLlm(call, "Mostly groceries.")
+        val answer = engine(llm).answer("Show my October spending by category as a table and explain it.")
+        assertTrue(answer.text, answer.text.endsWith("\n\nGroceries was the biggest at ₹9,000, then Fuel at ₹3,000."))
+    }
+
+    @Test
+    fun `without an explanation asked for, a table comes alone`() = runTest {
+        val call = """{"tool": "query_money", "args": {"range": {"last": 3, "unit": "month"}, "group_by": "month"}}"""
+        val answer = engine(ScriptedLlm(call, "Prose."))
+            .answer("Show my spending month by month for the last three months in a table.")
+        assertTrue(answer.text, answer.text.endsWith("| Dec 2026 | ₹7,000 |"))
+    }
+
+    @Test
+    fun `month by month by category is one table, a column per month, with no model turn`() = runTest {
+        val llm = ScriptedLlm()
+        val answer = engine(
+            llm,
+        ).answer("Show my spending by category month by month for the last three months in a table.")
+        assertEquals(
+            listOf(
+                "Here's your spending by category, month by month from 1 Oct to 31 Dec:",
+                "",
+                "| Category | Oct 2026 | Nov 2026 | Dec 2026 |",
+                "| --- | ---: | ---: | ---: |",
+                "| Groceries | ₹9,000 | ₹7,000 | ₹6,000 |",
+                "| Fuel | ₹3,000 | – | ₹1,000 |",
+                "| Travel | – | ₹2,000 | – |",
+                "| **Total** | **₹12,000** | **₹9,000** | **₹7,000** |",
+            ).joinToString("\n"),
+            answer.text,
+        )
+        assertEquals(0, llm.prompts.size)
+        assertEquals(3, answer.toolRuns.size)
+    }
+
+    @Test
+    fun `asked to explain, month by month by category says what changed from the first month to the last`() = runTest {
+        val answer = engine(ScriptedLlm()).answer(
+            "Give me a month by month breakdown of my spending for the last three months by category " +
+                "in a table, and explain each big change.",
+        )
+        val note = listOf(
+            "From Oct 2026 to Dec 2026, what changed most:",
+            "- **Groceries**: down from ₹9,000 to ₹6,000",
+            "- **Fuel**: down from ₹3,000 to ₹1,000",
+            "",
+            "Overall you spent less in Dec 2026: ₹7,000, against ₹12,000 in Oct 2026.",
+        ).joinToString("\n")
+        assertTrue(answer.text, answer.text.endsWith(note))
+    }
+
+    @Test
+    fun `a rolling range cuts its first and last months to it`() = runTest {
+        // The last two months on 19 December: 20 October to 19 December. October's spends were on the 5th and 9th.
+        val answer = engine(ScriptedLlm(), today = LocalDate(2026, 12, 19))
+            .answer("Show my spending by category month by month for the last two months in a table.")
+        val lead = "Here's your spending by category, month by month from 20 Oct to 19 Dec:"
+        assertTrue(answer.text, answer.text.startsWith(lead))
+        assertTrue(answer.text, "| Category | Oct 2026 | Nov 2026 | Dec 2026 |" in answer.text)
+        assertTrue(answer.text, "| Groceries | – | ₹7,000 | ₹6,000 |" in answer.text)
+    }
+
+    @Test
+    fun `a month wholly before the records has no column`() = runTest {
+        // The last three months on 19 December start on 20 September; the records start in October.
+        val answer = engine(ScriptedLlm(), today = LocalDate(2026, 12, 19))
+            .answer("Show my spending by category month by month for the last three months in a table.")
+        assertTrue(
+            answer.text,
+            answer.text.startsWith("Here's your spending by category, month by month from 1 Oct to 19 Dec:"),
+        )
+        assertTrue(answer.text, "| Category | Oct 2026 | Nov 2026 | Dec 2026 |" in answer.text)
+    }
+
+    @Test
+    fun `more months than a phone can show are left to the month table`() = runTest {
+        val call = """{"tool": "query_money", "args": {"range": {"last": 12, "unit": "month"}, "group_by": "month"}}"""
+        val llm = ScriptedLlm(call, "Prose.")
+        engine(llm).answer("Show my spending by category month by month for the last 12 months in a table.")
+        assertEquals(1, llm.prompts.size)
+    }
+
+    @Test
     fun `two periods without a breakdown are left to the tool loop`() = runTest {
         val call = """{"tool": "compare_periods", "args": {"range_a": {"month": 10, "year": 2026}, """ +
             """"range_b": {"month": 11, "year": 2026}, "view": "spent"}}"""

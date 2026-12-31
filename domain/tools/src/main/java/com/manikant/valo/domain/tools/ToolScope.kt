@@ -147,3 +147,10 @@ internal class ToolScope(private val ledger: ToolLedger) {
         const val LAST_DAY_OF_DECEMBER = 31
     }
 }
+
+/**
+ * [spec] as the dates a look back over this ledger covers (a period still running ends today), as
+ * the tools resolve it; null when it can't be worked out. For the chat's own tables, which split a
+ * period into months (#274).
+ */
+fun ToolLedger.datesOf(spec: RangeSpec): DateRange? = ToolScope(this).resolve(spec)

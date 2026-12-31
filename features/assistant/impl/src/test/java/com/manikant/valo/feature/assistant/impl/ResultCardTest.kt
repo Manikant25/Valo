@@ -151,6 +151,27 @@ class ResultCardTest {
         assertNull(ResultCard.of(listOf(rejected)))
     }
 
+    @Test
+    fun `a breakdown over several periods has no card, since its table shows every one`() {
+        fun breakdown(range: String) = done(
+            "get_total_spend",
+            """{"currency": "INR", "view": "spent", "period": "$range", "total": "₹100",
+               "by_category": [{"name": "rent", "amount": "₹100"}]}""",
+            """{"range": "$range", "view": "spent", "group_by": "category"}""",
+        )
+        assertNull(ResultCard.of(listOf(breakdown("2026-10"), breakdown("2026-11"), breakdown("2026-12"))))
+        // The same breakdown run twice is still one period, and keeps its card.
+        assertTrue(ResultCard.of(listOf(breakdown("2026-12"), breakdown("2026-12"))) is ResultCard.Spend)
+        // A total and a breakdown aren't a table over periods.
+        val total =
+            done(
+                "get_total_spend",
+                """{"currency": "INR", "view": "spent", "total": "₹100"}""",
+                """{"range": "2026-11"}""",
+            )
+        assertTrue(ResultCard.of(listOf(total, breakdown("2026-12"))) is ResultCard.Spend)
+    }
+
     private val owed = CardFixtures.owed
     private val dues = CardFixtures.dues
     private val safe = CardFixtures.safe
