@@ -9,5 +9,9 @@
         <receiver
             android:name=".notify.AlertActionReceiver"
             android:exported="false" />
+        <!-- Pause on the background-reading notification (#292); only Valo's own notification sends it. -->
+        <receiver
+            android:name=".reading.ReadingPauseReceiver"
+            android:exported="false" />
     </application>
 </manifest>

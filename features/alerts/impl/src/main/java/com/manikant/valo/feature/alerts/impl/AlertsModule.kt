@@ -1,6 +1,7 @@
 package com.manikant.valo.feature.alerts.impl
 
 import com.manikant.valo.core.common.money.NumberingStyle
+import com.manikant.valo.core.data.llm.ReadingNotice
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.review.MonthlyReviewRepository
 import com.manikant.valo.core.datastore.AppPreferencesRepository
@@ -12,6 +13,7 @@ import com.manikant.valo.feature.alerts.impl.notify.AlertsWatcher
 import com.manikant.valo.feature.alerts.impl.notify.AndroidAlertNotifier
 import com.manikant.valo.feature.alerts.impl.notify.DailyCheckScheduler
 import com.manikant.valo.feature.alerts.impl.notify.WorkManagerDailyCheckScheduler
+import com.manikant.valo.feature.alerts.impl.reading.AndroidReadingNotice
 import com.manikant.valo.feature.alerts.impl.review.AndroidMonthlyReviewNotifier
 import com.manikant.valo.feature.alerts.impl.review.MonthlyReviewChecker
 import com.manikant.valo.feature.alerts.impl.review.MonthlyReviewNotifier
@@ -59,6 +61,8 @@ val alertsModule: Module = module {
     single { AlertsChecker(store = get(), notifier = get(), clock = Clock.System) }
     single<DailyCheckScheduler> { WorkManagerDailyCheckScheduler(androidContext(), Clock.System) }
     single<MonthlyReviewNotifier> { AndroidMonthlyReviewNotifier(androidContext()) }
+    // The ongoing notification of background reading (#292), next to the alert channels.
+    single<ReadingNotice> { AndroidReadingNotice(androidContext()) }
     single<ReviewFactsSource> {
         val pipeline = get<PipelineRepository>()
         val reviews = get<MonthlyReviewRepository>()

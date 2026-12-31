@@ -87,4 +87,14 @@
     <string name="alert_settings_blocked_title">Notifications are off</string>
     <string name="alert_settings_blocked">Valo can\'t post notifications. Allow them in the system settings to get these alerts.</string>
     <string name="alert_settings_open_system">Open settings</string>
+
+    <!-- Background reading (#292): the ongoing notification while the model reads new messages. Counts only. -->
+    <string name="reading_channel">Background reading</string>
+    <string name="reading_channel_description">Shows while Valo reads your new messages on your phone, so the work isn\'t cut short.</string>
+    <string name="reading_title">Valo is reading your new messages…</string>
+    <plurals name="reading_progress">
+        <item quantity="one">%1$d of %2$d message</item>
+        <item quantity="other">%1$d of %2$d messages</item>
+    </plurals>
+    <string name="reading_pause">Pause</string>
 </resources>
