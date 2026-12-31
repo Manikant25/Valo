@@ -137,11 +137,15 @@ class ModelExtractionWorker(context: Context, params: WorkerParameters) :
 /**
  * Turns the pipeline's [ModelQueue] into a run's progress (#292): messages read since the run
  * began, of those plus the ones still waiting; at most [maxMessages] when the run stops there.
- * The total never shrinks within a run, since a message counts as read a moment before it stops
- * waiting.
+ *
+ * The pipeline counts a message as read a moment before it leaves the waiting list, so for that
+ * moment "read + waiting" is one too many. The total therefore only grows when two updates in a
+ * row agree on more: that brief +1 is gone by the next update, while a message that really
+ * arrived stays. It never shrinks within a run, and never falls below what was read.
  */
 internal class ReadingCounter(private val maxMessages: Int?) {
     private var start: Int? = null
+    private var previous: Int? = null
     private var total = 0
 
     /** The progress to show, or `null` while the model has nothing to read. */
@@ -149,9 +153,12 @@ internal class ReadingCounter(private val maxMessages: Int?) {
         val started = start
         if (!queue.running || (started == null && queue.waiting == 0)) return null
         val done = queue.read - (started ?: queue.read.also { start = it })
-        val wanted = done + queue.waiting
-        total = maxOf(total, maxMessages?.let { minOf(it, wanted) } ?: wanted)
-        return ReadingProgress(done = minOf(done, total), total = total)
+        val seen = done + queue.waiting
+        val agreed = previous?.let { minOf(it, seen) } ?: seen
+        previous = seen
+        total = maxOf(total, agreed, done)
+        val shown = maxMessages?.let { minOf(it, total) } ?: total
+        return ReadingProgress(done = minOf(done, shown), total = shown)
     }
 }
 
