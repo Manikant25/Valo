@@ -174,16 +174,54 @@ class PeriodParser(private val today: LocalDate, private val financialYearStart:
             matcher.regex.findAll(text).filter { match -> found.none { it.range.overlaps(match.range) } }
                 .forEach { match -> read(matcher, match, base, found) }
         }
-        val periods = found.sortedBy { it.range.first }.map { found ->
-            val spec = canonical(found.period.spec)
-            val phrase = found.period.phrase.removePrefix("the ")
-            found.period.copy(phrase = phrase, spec = spec, dates = looked(spec)?.let(::period))
-        }
+        val read = found.sortedBy { it.range.first }.map { it.period }
+        // "compare last 2 months" is last month against the one before, not 2 months against one of them.
+        val periods = (read.singleOrNull()?.takeIf { SIDE_BY_SIDE.containsMatchIn(text) }?.let(::lastTwo) ?: read)
+            .map(::finished)
         val compare = COMPARE.containsMatchIn(text)
         return when {
             periods.isNotEmpty() -> QuestionPeriod(periods, compare)
             base != null && followUp(text) -> QuestionPeriod(listOf(base), compare, carried = true)
             else -> QuestionPeriod.NONE
+        }
+    }
+
+    /** [period] as the result gives it: its named range when it has one, and its days. */
+    private fun finished(period: AskedPeriod): AskedPeriod {
+        val spec = canonical(period.spec)
+        val phrase = period.phrase.removePrefix("the ")
+        return period.copy(phrase = phrase, spec = spec, dates = looked(spec)?.let(::period))
+    }
+
+    /**
+     * "the last 2 months" in a question that compares, as the two whole months before this one,
+     * the later first; weeks and years the same. Null for any other period.
+     */
+    private fun lastTwo(asked: AskedPeriod): List<AskedPeriod>? {
+        val spec = asked.spec as? RangeSpec.Last
+        if (spec?.count != 2) return null
+        return when (spec.unit) {
+            PeriodUnit.MONTH -> {
+                val before = today.minus(2, DateTimeUnit.MONTH)
+                listOf(
+                    AskedPeriod("last month", RangeSpec.Named(NamedRange.LAST_MONTH)),
+                    AskedPeriod("the month before", RangeSpec.CalendarMonth(before.year, before.month)),
+                )
+            }
+
+            PeriodUnit.WEEK -> resolver.resolve(RangeSpec.Named(NamedRange.LAST_WEEK))?.let { lastWeek ->
+                listOf(
+                    AskedPeriod("last week", RangeSpec.Named(NamedRange.LAST_WEEK)),
+                    AskedPeriod("the week before", before(lastWeek.start, DAYS_IN_WEEK)),
+                )
+            }
+
+            PeriodUnit.YEAR -> listOf(
+                AskedPeriod("last year", RangeSpec.Year(today.year - 1)),
+                AskedPeriod("the year before", RangeSpec.Year(today.year - 2)),
+            )
+
+            PeriodUnit.DAY -> null
         }
     }
 
@@ -547,6 +585,8 @@ class PeriodParser(private val today: LocalDate, private val financialYearStart:
         val WORD = Regex("""[a-z0-9']+""")
         val ORDINAL_DAY = Regex("""\d(?:st|nd|rd|th)\b""")
 
+        /** Words that set two periods side by side; "than" and "or" alone don't ("more than 5000"). */
+        val SIDE_BY_SIDE = Regex("""\b(?:vs|versus|compare[ds]?|comparison|going (?:up|down)|gone (?:up|down))\b""")
         val COMPARE = Regex("""\b(?:vs|versus|compare[ds]?|comparison|compared|than|or|against)\b""")
         val FOLLOW_UP = Regex(
             """^(?:and|what about|how about|only|just|same|without|except|excluding|now|also|then|but|ok|okay|so)""" +
