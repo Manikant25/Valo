@@ -38,7 +38,8 @@ merchant resolver and engines, with the India pack active.
   `extraction` or `notice`, amounts as {minor, currency}, and `model_asked`. Templates only by
   default; with `model: true`, a message the templates leave for the model goes to the S1
   extractor on the model at `VALO_LLM_URL` and the pipeline validates its answer (`model_ms`).
-  Each message runs on a fresh pipeline: no same-sender examples, no balance chain.
+  With `answer` (a model reply from an earlier run), that reply is read and validated instead,
+  with no server. Each message runs on a fresh pipeline: no same-sender examples, no balance chain.
 """
 
 from __future__ import annotations
@@ -150,9 +151,11 @@ class ToolsCli:
         return self.request("scam", text=text, from_phone=from_phone)["rule"]
 
     def extract(self, text: str, sender: str, received_at: str, *, channel: str = "sms",
-                model: bool = False) -> dict:
+                model: bool = False, answer: str | None = None) -> dict:
+        """`answer`: a model reply from an earlier run, read as the app reads one (no server needed)."""
+        fields = {"answer": answer} if answer is not None else {}
         return self.request("extract", text=text, sender=sender, received_at=received_at, channel=channel,
-                            model=model)
+                            model=model, **fields)
 
 
 def _some(**fields: Any) -> dict:

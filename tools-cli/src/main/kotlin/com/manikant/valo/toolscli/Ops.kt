@@ -19,6 +19,9 @@ import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.domain.ingest.IngestPipeline
 import com.manikant.valo.domain.ingest.IngestResult
 import com.manikant.valo.domain.ingest.MessageNotice
+import com.manikant.valo.domain.ingest.llm.ExtractionJson
+import com.manikant.valo.domain.ingest.llm.ExtractionRequest
+import com.manikant.valo.domain.ingest.llm.LlmExtraction
 import com.manikant.valo.domain.ledger.golden.PersonaFixture
 import com.manikant.valo.domain.tools.MoneySnapshot
 import com.manikant.valo.domain.tools.QuestionTerms
@@ -247,17 +250,23 @@ class Ops(
             body = request.string("text"),
             receivedAt = parse("received_at", request.string("received_at"), Instant::parse),
         )
-        val withModel = request["model"]?.jsonPrimitive?.boolean ?: false
+        // A model reply given with the request (an earlier run's) is read as the app reads one, with no server.
+        val given = request.optString("answer")
+        val withModel = given != null || (request["model"]?.jsonPrimitive?.boolean ?: false)
         val pipeline = IngestPipeline(region.ingest, deferModel = withModel)
         val first = pipeline.process(message)
         val modelRequest = if (withModel) pipeline.modelRequest(message.id) else null
-        val result = modelRequest?.let { pipeline.applyModelAnswer(message.id, extractor.extract(it)) } ?: first
+        val result = modelRequest?.let { pipeline.applyModelAnswer(message.id, answerFor(it, given)) } ?: first
         return buildJsonObject {
             put("model_asked", modelRequest != null)
-            if (modelRequest != null) put("model_ms", extractor.lastWallMs)
+            if (modelRequest != null && given == null) put("model_ms", extractor.lastWallMs)
             ingestResult(result).forEach { (key, value) -> put(key, value) }
         }
     }
+
+    /** [given], an earlier run's model reply, read as the app reads one; else the model's answer now. */
+    private suspend fun answerFor(request: ExtractionRequest, given: String?): LlmExtraction? =
+        if (given != null) ExtractionJson.parse(given) else extractor.extract(request)
 
     private fun today(request: JsonObject): LocalDate? =
         request.optString("today")?.let { parse("today", it, LocalDate::parse) }
