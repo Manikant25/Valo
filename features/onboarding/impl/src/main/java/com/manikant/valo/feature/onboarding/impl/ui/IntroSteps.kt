@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -88,7 +87,11 @@ private fun PromiseRow(promise: Promise) {
 
 private val PROMISE_ICON = 22.dp
 
-/** O-03 Privacy promise and terms. Agreeing covers the terms only; each source is asked for in O-07. */
+/**
+ * O-03 Privacy promise and terms. Agreeing covers the terms only; each source is asked for in
+ * O-07. The policy and terms open in dialogs: a plain-language draft, marked as one, until a
+ * lawyer reviews the final text before launch (#243 QA-46, decision D2).
+ */
 @Composable
 internal fun PrivacyStep(onAgree: () -> Unit, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -128,23 +131,7 @@ internal fun PrivacyStep(onAgree: () -> Unit, modifier: Modifier = Modifier) {
         }
         Banner(message = stringResource(R.string.onboarding_privacy_tip), tone = StatusTone.Info)
     }
-    open?.let { body ->
-        AlertDialog(
-            onDismissRequest = { open = null },
-            confirmButton = {
-                TextButton(onClick = { open = null }) { Text(stringResource(R.string.onboarding_close)) }
-            },
-            title = {
-                val title = if (body == R.string.onboarding_privacy_policy_body) {
-                    R.string.onboarding_privacy_policy
-                } else {
-                    R.string.onboarding_privacy_terms
-                }
-                Text(stringResource(title))
-            },
-            text = { Text(stringResource(body)) },
-        )
-    }
+    open?.let { body -> LegalDialog(body, onDismiss = { open = null }) }
 }
 
 /**
