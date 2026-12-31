@@ -83,6 +83,12 @@
     <string name="alert_settings_refunds_body">When a failed payment still has no refund after five days.</string>
     <string name="alert_settings_lock_screen">Show amounts on the lock screen</string>
     <string name="alert_settings_lock_screen_body">Off: the lock screen only says \"Valo has an update\".</string>
+    <!-- #292: the notifications of Valo's own work, under their own heading. -->
+    <string name="alert_settings_work_heading">While Valo works</string>
+    <string name="alert_settings_reading">Background reading</string>
+    <string name="alert_settings_reading_body">A quiet notice while Valo reads your new messages, so your phone doesn\'t cut the work short. Counts only, never amounts.</string>
+    <string name="alert_settings_answers">Answers ready</string>
+    <string name="alert_settings_answers_body">If you leave the chat while Valo is still answering, it lets you know when the answer is in.</string>
     <string name="alert_settings_limit">Apart from scam warnings, Valo sends at most three notifications a day. The rest wait in the inbox.</string>
     <string name="alert_settings_blocked_title">Notifications are off</string>
     <string name="alert_settings_blocked">Valo can\'t post notifications. Allow them in the system settings to get these alerts.</string>

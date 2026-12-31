@@ -15,6 +15,7 @@ import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.assistant.AssistantRuntime
 import com.manikant.valo.core.data.assistant.ChatHistory
 import com.manikant.valo.core.data.assistant.ChatThread
+import com.manikant.valo.feature.assistant.impl.notify.AnswerNotices
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -24,6 +25,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -37,6 +39,10 @@ import kotlinx.coroutines.withContext
  * The open conversation's last finished exchanges go back to the model as history, so a
  * follow-up keeps its meaning even days later; their figures may be out of date, so the grounding
  * checker never accepts numbers from them.
+ *
+ * A question left running when the app goes to the background carries on (#292): [answers] keeps
+ * Valo alive meanwhile and says when the answer is ready, and the model is freed once it ends. A
+ * conversation opened from that notice ([ChatSwitch.pending]) is opened once the chat is restored.
  */
 @Suppress("TooManyFunctions") // One function per thing the chat screen does, plus the event bookkeeping.
 internal class ChatViewModel(
@@ -48,6 +54,8 @@ internal class ChatViewModel(
     private val switch: ChatSwitch = ChatSwitch(),
     /** Trace sections for the first-token benchmark; the app passes [SystemChatTrace]. */
     private val trace: ChatTrace = ChatTrace.NONE,
+    /** Keeps a question left running alive, and says when its answer is ready (#292). */
+    private val answers: AnswerNotices = AnswerNotices.NONE,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(ChatUiState(status = runtime.currentStatus, ready = false))
@@ -60,19 +68,34 @@ internal class ChatViewModel(
     private var conversation: Deferred<Long?>? = null
 
     /**
-     * Unloading the model when the app is backgrounded (PROJECT §8): stop the answer and let the
-     * runtime free the model, unless extraction is using it.
+     * Unloading the model when the app is backgrounded (PROJECT §8): the runtime frees the model,
+     * unless extraction is using it. A question still running finishes first (#292); the model is
+     * freed when it ends, if the app is still in the background then.
      */
     private val backgroundWatcher = object : DefaultLifecycleObserver {
         override fun onStop(owner: LifecycleOwner) {
-            question?.cancel()
-            viewModelScope.launch { runtime.onBackground() }
+            if (question?.isActive == true) {
+                mutableState.update { it.copy(leftRunning = true) }
+            } else {
+                viewModelScope.launch { runtime.onBackground() }
+            }
         }
     }
 
+    /** Whether Valo is on screen: an answer that ends otherwise is announced. */
+    private val visible: Boolean get() = appLifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+
     init {
         // Undispatched: a history that is already at hand is shown before the first frame.
-        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { restore() }
+        val restoring = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { restore() }
+        // A conversation an "answer ready" notice asked for, once the restored one is shown.
+        viewModelScope.launch {
+            restoring.join()
+            switch.pending.filterNotNull().collect { id ->
+                switch.take(id)
+                open(id)
+            }
+        }
         viewModelScope.launch {
             runtime.status.collect { status -> mutableState.update { it.copy(status = status) } }
         }
@@ -103,6 +126,7 @@ internal class ChatViewModel(
         val restored = thread?.records.orEmpty().mapNotNull(ChatRecords::read)
         nextId = maxOf(nextId, (restored.maxOfOrNull { it.id } ?: -1L) + 1)
         conversation = thread?.let { CompletableDeferred(it.conversation.id) }
+        thread?.let { answers.clear(it.conversation.id) }
         mutableState.update {
             it.copy(
                 messages = restored,
@@ -132,7 +156,10 @@ internal class ChatViewModel(
 
     /** Opens conversation [id] from the history to continue it. */
     fun open(id: Long) {
-        if (id == state.value.conversationId) return
+        if (id == state.value.conversationId) {
+            answers.clear(id)
+            return
+        }
         leave()
         mutableState.update { it.copy(ready = false) }
         viewModelScope.launch {
@@ -145,6 +172,16 @@ internal class ChatViewModel(
     fun onDeleted(ids: Set<Long>, all: Boolean = false) {
         val open = state.value.conversationId ?: return
         if (all || open in ids) newChat()
+    }
+
+    /** The chat is on screen: the open conversation's "answer ready" notice has been seen (#292). */
+    fun onScreenShown() {
+        state.value.conversationId?.let(answers::clear)
+    }
+
+    /** The offer to say when an answer is ready was shown, or isn't needed (#292). */
+    fun onLeftRunningSeen() {
+        mutableState.update { it.copy(leftRunning = false) }
     }
 
     override fun onCleared() {
@@ -214,6 +251,7 @@ internal class ChatViewModel(
 
     private fun run(answerId: Long, request: AssistantRequest, numbering: NumberingStyle) {
         val into = conversation
+        answers.working()
         question = viewModelScope.launch {
             val traced = trace.begin()
             try {
@@ -226,9 +264,25 @@ internal class ChatViewModel(
                 // Stopped (or the screen went away) before the end: keep what arrived.
                 finishIfOpen(answerId)
                 // The finished answer replaces any earlier version of it (a filter edit).
-                withContext(NonCancellable) { saveAnswer(into, answerId) }
+                withContext(NonCancellable) {
+                    saveAnswer(into, answerId)
+                    answers.idle()
+                    if (!visible) leftRunning(into, answerId, request.question)
+                }
             }
         }
+    }
+
+    /**
+     * Answer [id] ended while Valo was in the background (#292): say so, unless the user stopped
+     * it, and free the model as the background watcher would have.
+     */
+    private suspend fun leftRunning(into: Deferred<Long?>?, id: Long, asked: String) {
+        val answer = state.value.messages.firstOrNull { it.id == id } as? ChatMessage.FromValo
+        if (answer != null && !answer.stopped) {
+            answers.ready(into?.await(), asked, failed = answer.failure != null)
+        }
+        runtime.onBackground()
     }
 
     /** The stop button: ends the answer here, keeping the text so far. */

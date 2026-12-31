@@ -12,6 +12,9 @@ import androidx.window.core.layout.WindowSizeClass
 import com.manikant.valo.core.designsystem.spotlight.LocalSpotlightTargets
 import com.manikant.valo.core.designsystem.spotlight.SpotlightTargets
 import com.manikant.valo.feature.alerts.impl.openAlert
+import com.manikant.valo.feature.assistant.api.AssistantRoute
+import com.manikant.valo.feature.assistant.api.AssistantThreadLink
+import com.manikant.valo.feature.assistant.api.ChatThreadOpener
 import com.manikant.valo.feature.assistant.impl.navigateToScamCheck
 import com.manikant.valo.feature.onboarding.api.OnboardingState
 import com.manikant.valo.feature.onboarding.api.OnboardingStatus
@@ -25,7 +28,8 @@ import org.koin.compose.viewmodel.koinViewModel
  * Everything after the splash: the shell around the app's NavHost. A message shared to Valo
  * ([sharedText], W-03) opens scam check (K-03) with it, once: [onSharedTextOpened] clears it.
  * A [deepLink] route (from the widget, W-01, or an app shortcut, W-02) opens its screen once, and
- * [onDeepLinkOpened] clears it.
+ * [onDeepLinkOpened] clears it. A chat thread's link ([AssistantThreadLink], #292) hands the
+ * conversation to the chat ([chatOpener]) and opens the chat.
  * A tapped alert notification ([openAlert]) opens its scam warning or the inbox the same way.
  */
 @Composable
@@ -37,6 +41,7 @@ internal fun ValoApp(
     openAlert: String? = null,
     onAlertOpened: () -> Unit = {},
     shellViewModel: ShellViewModel = koinViewModel(),
+    chatOpener: ChatThreadOpener = koinInject(),
     onboarding: OnboardingStatus = koinInject(),
 ) {
     val onboardingState by onboarding.state.collectAsStateWithLifecycle()
@@ -55,7 +60,13 @@ internal fun ValoApp(
     }
     LaunchedEffect(deepLink, setUp) {
         if (deepLink != null && setUp) {
-            appState.navigateToRoute(deepLink)
+            val route = if (deepLink is AssistantThreadLink) {
+                chatOpener.open(deepLink.conversationId)
+                AssistantRoute
+            } else {
+                deepLink
+            }
+            appState.navigateToRoute(route)
             onDeepLinkOpened()
         }
     }

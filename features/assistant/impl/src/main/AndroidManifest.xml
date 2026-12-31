@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- "Answer ready" (#292); asked for on Android 13+, and nothing breaks when refused. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- A question left running finishes under a short foreground service (#292). shortService
+         needs no type-specific permission. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+
+    <application>
+        <service
+            android:name=".notify.AnswerService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
+    </application>
+</manifest>

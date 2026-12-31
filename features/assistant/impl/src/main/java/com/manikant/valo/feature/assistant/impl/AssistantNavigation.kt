@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -16,6 +17,7 @@ import com.manikant.valo.feature.assistant.api.AssistantRoute
 import com.manikant.valo.feature.assistant.api.ChatHistoryRoute
 import com.manikant.valo.feature.assistant.api.ScamCheckRoute
 import com.manikant.valo.feature.assistant.api.WhatValoKnowsRoute
+import com.manikant.valo.feature.assistant.impl.notify.AnswerPermissionOffer
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -79,6 +81,13 @@ private fun ChatDestination(
     val viewModel: ChatViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val speech = chatSpeech(viewModel, state)
+    // On screen: the open conversation's "answer ready" notice has been seen (#292).
+    LifecycleResumeEffect(state.conversationId) {
+        viewModel.onScreenShown()
+        onPauseOrDispose {}
+    }
+    // Back after leaving a question running: offer, once, to say when answers are ready.
+    AnswerPermissionOffer(state.leftRunning, onSeen = viewModel::onLeftRunningSeen)
     // Tool results are written in the numbering the user reads everywhere else.
     val numbering = LocalNumberingStyle.current
     AssistantScreen(

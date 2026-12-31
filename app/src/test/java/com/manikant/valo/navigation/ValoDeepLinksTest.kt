@@ -1,5 +1,7 @@
 package com.manikant.valo.navigation
 
+import com.manikant.valo.feature.assistant.api.AssistantRoute
+import com.manikant.valo.feature.assistant.api.AssistantThreadLink
 import com.manikant.valo.feature.assistant.api.ScamCheckRoute
 import com.manikant.valo.feature.home.api.HomeRoute
 import com.manikant.valo.shortcuts.AppShortcuts
@@ -33,6 +35,19 @@ class ValoDeepLinksTest {
         assertNull(ValoDeepLinks.resolve("valo://home/extra"))
         assertNull(ValoDeepLinks.resolve("https://home"))
         assertNull(ValoDeepLinks.resolve(null))
+    }
+
+    /** #292: an "answer ready" notification opens its chat thread; nothing else parses as one. */
+    @Test
+    fun aChatThreadAddressResolvesToItsThread() {
+        assertEquals(AssistantThreadLink(42), ValoDeepLinks.resolve("valo://assistant/42"))
+        assertEquals("valo://assistant/42", AssistantThreadLink.address(42))
+        assertEquals(AssistantRoute, ValoDeepLinks.resolve("valo://assistant"))
+        assertNull(ValoDeepLinks.resolve("valo://assistant/"))
+        assertNull(ValoDeepLinks.resolve("valo://assistant/-1"))
+        assertNull(ValoDeepLinks.resolve("valo://assistant/12x"))
+        assertNull(ValoDeepLinks.resolve("valo://assistant/99999999999999999999"))
+        assertNull(ValoDeepLinks.resolve("https://assistant/42"))
     }
 
     /** W-02: every app shortcut opens a screen in the table. */
