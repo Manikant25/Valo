@@ -14,10 +14,12 @@ import com.manikant.valo.core.model.SourceType
 import com.manikant.valo.feature.onboarding.impl.steps.ImportStatus
 import com.manikant.valo.feature.onboarding.impl.steps.NewAccount
 import com.manikant.valo.feature.onboarding.impl.steps.StatementImporter
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -64,6 +66,8 @@ internal data class DataSourcesUiState(
 internal class DataSourcesViewModel(
     private val pipeline: PipelineRepository,
     private val notificationApps: NotificationApps,
+    /** Reads every transaction for the "last captured" days: never on the main thread (QA-15, #249). */
+    workDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val refreshes = MutableStateFlow(0)
@@ -91,7 +95,9 @@ internal class DataSourcesViewModel(
             lastQuickAdd = pipelineState.lastCaptured(SourceType.QUICK_ADD),
             importStatus = import,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), DataSourcesUiState())
+    }.flowOn(
+        workDispatcher,
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), DataSourcesUiState())
 
     /** Re-reads access, after a dialog or on coming back from system settings. */
     fun refresh() = refreshes.update { it + 1 }

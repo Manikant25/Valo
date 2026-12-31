@@ -7,7 +7,9 @@ import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.feature.debug.impl.ui.WHILE_SUBSCRIBED
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -22,9 +24,9 @@ internal data class InstrumentRow(
 internal data class AccountsUiState(val rows: List<InstrumentRow> = emptyList())
 
 /** The instruments the registry found, with what each holds. */
-internal class AccountsViewModel(repository: PipelineRepository) : ViewModel() {
+internal class AccountsViewModel(repository: PipelineRepository, workDispatcher: CoroutineDispatcher) : ViewModel() {
 
-    val uiState: StateFlow<AccountsUiState> = repository.state.map { it.accounts() }
+    val uiState: StateFlow<AccountsUiState> = repository.state.map { it.accounts() }.flowOn(workDispatcher)
         .stateIn(viewModelScope, WHILE_SUBSCRIBED, repository.state.value.accounts())
 }
 

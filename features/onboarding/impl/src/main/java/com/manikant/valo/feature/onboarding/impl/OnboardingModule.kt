@@ -72,5 +72,7 @@ val onboardingModule: Module = module {
     viewModelOf(::AboutYouViewModel)
     viewModel { GoalViewModel(plan = get()) }
     viewModelOf(::AlertChoicesViewModel)
-    viewModel { DataSourcesViewModel(pipeline = get(), notificationApps = get()) }
+    viewModel {
+        DataSourcesViewModel(pipeline = get(), notificationApps = get(), workDispatcher = Dispatchers.Default)
+    }
 }

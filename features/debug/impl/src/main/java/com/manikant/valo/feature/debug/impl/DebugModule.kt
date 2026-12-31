@@ -49,12 +49,12 @@ import java.io.File
  * The LLM playground also needs a `PlaygroundRuntime`, which `:app` binds to LiteRT-LM.
  */
 val debugModule = module {
-    viewModelOf(::HubViewModel)
-    viewModelOf(::SourcesViewModel)
+    viewModel { HubViewModel(get(), Dispatchers.Default) }
+    viewModel { SourcesViewModel(get(), Dispatchers.Default) }
     viewModelOf(::ImportViewModel)
     viewModelOf(::ReviewViewModel)
     viewModel { MonthViewModel(get(), Dispatchers.Default) }
-    viewModelOf(::AccountsViewModel)
+    viewModel { AccountsViewModel(get(), Dispatchers.Default) }
     viewModel { (id: String) -> AccountLedgerViewModel(id, get()) }
     viewModelOf(::MessagesViewModel)
     viewModel { (id: String) -> MessageDetailViewModel(id, get()) }

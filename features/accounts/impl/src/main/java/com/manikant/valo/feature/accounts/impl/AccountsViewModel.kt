@@ -6,9 +6,11 @@ import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.model.Instrument
 import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.InstrumentType
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -60,11 +62,16 @@ internal data class InstrumentEdit(
  * which stores it in the encrypted database and rebuilds the ledger with it, so the totals on
  * every screen follow; the list updates from the rebuilt ledger.
  */
-internal class AccountsViewModel(private val pipeline: PipelineRepository) : ViewModel() {
+internal class AccountsViewModel(
+    private val pipeline: PipelineRepository,
+    /** Where the list is worked out from each new ledger: never the main thread (QA-15, #249). */
+    worker: CoroutineDispatcher,
+) : ViewModel() {
 
     val state: StateFlow<AccountsUiState> = pipeline.state
         .map { it.toAccountsUiState() }
         .distinctUntilChanged()
+        .flowOn(worker)
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),

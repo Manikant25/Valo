@@ -64,7 +64,7 @@ class DataSourcesViewModelTest {
             sources,
             PipelineState(ledger = ledger, statements = listOf(statement(LocalDate(2026, 11, 30)))),
         )
-        val viewModel = DataSourcesViewModel(pipeline, FakeNotificationApps())
+        val viewModel = DataSourcesViewModel(pipeline, FakeNotificationApps(), Dispatchers.Main)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
         val state = viewModel.state.value
 
@@ -78,7 +78,8 @@ class DataSourcesViewModelTest {
 
     @Test
     fun `the Play build has no texts card`() = runTest {
-        val viewModel = DataSourcesViewModel(FakePipeline(FakeSources(sms = false)), FakeNotificationApps())
+        val viewModel =
+            DataSourcesViewModel(FakePipeline(FakeSources(sms = false)), FakeNotificationApps(), Dispatchers.Main)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
         val state = viewModel.state.value
         assertNull(state.sms)
@@ -89,7 +90,7 @@ class DataSourcesViewModelTest {
     @Test
     fun `access is re-read on coming back, and a refused dialog switches to App info`() = runTest {
         val sources = FakeSources(sms = true, smsAccess = false)
-        val viewModel = DataSourcesViewModel(FakePipeline(sources), FakeNotificationApps())
+        val viewModel = DataSourcesViewModel(FakePipeline(sources), FakeNotificationApps(), Dispatchers.Main)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
         assertEquals(listOf(FakeSources.READ_SMS), viewModel.state.value.smsPermissions)
 
@@ -108,7 +109,12 @@ class DataSourcesViewModelTest {
             NotificationApp("com.example.kestrelbank", "Kestrel Bank", known = true, read = true),
             NotificationApp("com.example.chat", "Chat", known = false, read = false),
         )
-        val viewModel = DataSourcesViewModel(FakePipeline(FakeSources(sms = false, notificationAccess = true)), apps)
+        val viewModel =
+            DataSourcesViewModel(
+                FakePipeline(FakeSources(sms = false, notificationAccess = true)),
+                apps,
+                Dispatchers.Main,
+            )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
         assertEquals(1, viewModel.state.value.appsRead)
 
@@ -119,7 +125,7 @@ class DataSourcesViewModelTest {
     @Test
     fun `a locked statement asks for its password, then imports`() = runTest {
         val pipeline = FakePipeline(FakeSources(sms = false))
-        val viewModel = DataSourcesViewModel(pipeline, FakeNotificationApps())
+        val viewModel = DataSourcesViewModel(pipeline, FakeNotificationApps(), Dispatchers.Main)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
         val file = PickedFile("content://statement", "statement.pdf", isPdf = true)
 
