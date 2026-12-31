@@ -4,6 +4,7 @@ import com.manikant.valo.core.common.money.NumberingStyle
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -78,6 +79,44 @@ class QuestionIntentTest {
         // A period the question names is kept.
         val named = intent("when did i last pay rent this year").apply(listed, periodNamed = true)
         assertEquals("this_month", named.args["range"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun `the biggest few merchants or categories are groups, and card use counts each card`() {
+        intent("top 5 merchants this year").let {
+            assertEquals(QueryGroup.MERCHANT, it.groupBy)
+            assertEquals(QuerySort.LARGEST, it.sort)
+            assertEquals(5, it.limit)
+            assertNull(it.metric)
+        }
+        assertEquals(5, intent("who are my top merchants this year").limit)
+        intent("what share of my spending is my top 3 categories").let {
+            assertEquals(QueryGroup.CATEGORY, it.groupBy)
+            assertEquals(QueryMetric.SHARE, it.metric)
+            assertEquals(3, it.limit)
+        }
+        intent("which card do i use least").let {
+            assertEquals(QueryGroup.INSTRUMENT, it.groupBy)
+            assertEquals(QueryMetric.COUNT, it.metric)
+            assertEquals(QuerySort.SMALLEST, it.sort)
+            assertEquals(listOf("credit_card", "debit_card"), it.channels)
+            assertEquals("this_year", it.defaultRange)
+        }
+        assertEquals(QuerySort.LARGEST, intent("which card do i use most often").sort)
+        // Single payments stay rows.
+        intent("my top 5 expenses this month").let {
+            assertNull(it.groupBy)
+            assertEquals(5, it.limit)
+        }
+        // The cards filter is the question's, whatever channel the model wrote.
+        val call = intent("which card do i use least").apply(
+            ToolCall(ToolSchemas.QUERY_MONEY, JsonObject(mapOf("range" to JsonPrimitive("this_month")))),
+            periodNamed = false,
+        )
+        assertEquals(
+            listOf("credit_card", "debit_card"),
+            call.args["filter"]?.jsonObject?.get("channels")?.jsonArray?.map { it.jsonPrimitive.content },
+        )
     }
 
     @Test
