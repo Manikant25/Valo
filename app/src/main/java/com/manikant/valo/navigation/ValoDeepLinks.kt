@@ -5,6 +5,7 @@ import com.manikant.valo.feature.activity.api.ActivityRoute
 import com.manikant.valo.feature.activity.api.QuickAddRoute
 import com.manikant.valo.feature.alerts.api.AlertsRoute
 import com.manikant.valo.feature.assistant.api.AssistantRoute
+import com.manikant.valo.feature.assistant.api.AssistantThreadLink
 import com.manikant.valo.feature.assistant.api.ScamCheckRoute
 import com.manikant.valo.feature.home.api.HomeRoute
 import com.manikant.valo.feature.plan.api.PlanRoute
@@ -19,6 +20,9 @@ import com.manikant.valo.feature.settings.api.SettingsRoute
  * manifest intent filter and no NavHost destination registers the scheme, so a web page or an
  * implicit intent can't open them. An address only picks the screen inside the app, the same way
  * the bottom bar would, so app lock (L-01) covers these screens like every other.
+ *
+ * One address carries a value: `valo://assistant/<thread id>` ([AssistantThreadLink], #292), from
+ * an "answer ready" notification, opens the chat at that conversation.
  */
 internal object ValoDeepLinks {
 
@@ -37,8 +41,12 @@ internal object ValoDeepLinks {
         DeepLink(uriPattern = "$SCHEME://settings", route = SettingsRoute),
     )
 
-    /** The route [address] opens, or `null` for anything not in the table (exact match only). */
-    fun resolve(address: String?): Any? = table.firstOrNull { it.uriPattern == address }?.route
+    /**
+     * The route [address] opens, or `null` for anything not in the table (exact match only); a
+     * chat thread's address gives its [AssistantThreadLink].
+     */
+    fun resolve(address: String?): Any? =
+        table.firstOrNull { it.uriPattern == address }?.route ?: AssistantThreadLink.parse(address)
 }
 
 /** A screen's external address and the type-safe route it opens. */

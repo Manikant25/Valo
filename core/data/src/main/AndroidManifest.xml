@@ -6,6 +6,11 @@
          Speech is turned into text by the phone's on-device recognizer only (OnDeviceVoiceInput). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- Background reading (#292): ModelExtractionWorker runs as a foreground data-sync job while the
+         model reads a backlog, with an ongoing notification, so the system doesn't kill it. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
     <!-- Lets SpeechRecognizer.isOnDeviceRecognitionAvailable see the system's recognition service
          (package visibility, Android 11+). -->
     <queries>
@@ -15,6 +20,12 @@
     </queries>
 
     <application>
+        <!-- WorkManager's foreground service, typed for ModelExtractionWorker's setForeground (#292). -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+
         <!-- Receipt scanning (#304): ML Kit reports its usage stats to Google through data-transport's
              CCT backend. Unregistering the backend leaves its events nowhere to go, so they are dropped
              on the phone. The classes stay (ML Kit refers to them), only the registration goes;

@@ -17,6 +17,7 @@ import com.manikant.valo.core.data.assistant.AssistantStatus
 import com.manikant.valo.core.data.assistant.ChatHistory
 import com.manikant.valo.core.data.assistant.RestReason
 import com.manikant.valo.domain.tools.QuestionTerms
+import com.manikant.valo.feature.assistant.impl.notify.AnswerNotices
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -184,21 +185,139 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `the app going to the background stops the answer and frees the model`() = runTest(dispatcher) {
-        runtime.script = {
-            flow {
-                emit(AssistantEvent.AnswerDelta("Most of it"))
-                awaitCancellation()
-            }
-        }
-        val vm = viewModel()
-        vm.ask("Why?", NumberingStyle.Indian)
-        testScheduler.advanceUntilIdle()
-
+    fun `the app going to the background with no question frees the model at once`() = runTest(dispatcher) {
+        viewModel()
         app.registry.currentState = Lifecycle.State.CREATED
         testScheduler.advanceUntilIdle()
         assertEquals(1, runtime.backgrounded)
-        assertTrue((vm.state.value.messages.last() as ChatMessage.FromValo).stopped)
+    }
+
+    @Test
+    fun `a question left running finishes in the background, says so, then frees the model`() = runTest(dispatcher) {
+        val done = CompletableDeferred<Unit>()
+        runtime.script = {
+            flow {
+                emit(AssistantEvent.AnswerDelta("Most of it"))
+                done.await()
+                emit(
+                    AssistantEvent.Answered(
+                        AssistantAnswer("Most of it went on rent.", emptyList(), TurnContext(TODAY)),
+                    ),
+                )
+            }
+        }
+        val notices = FakeAnswerNotices()
+        val history = ChatHistory.inMemory()
+        val vm = ChatViewModel(runtime, app.lifecycle, history, answers = notices)
+            .also { testScheduler.advanceUntilIdle() }
+        vm.ask("Where did it go?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("working"), notices.calls)
+
+        app.registry.currentState = Lifecycle.State.CREATED
+        testScheduler.advanceUntilIdle()
+        // Still running: the model stays for it.
+        assertEquals(0, runtime.backgrounded)
+        assertTrue((vm.state.value.messages.last() as ChatMessage.FromValo).streaming)
+
+        done.complete(Unit)
+        testScheduler.advanceUntilIdle()
+        val answer = vm.state.value.messages.last() as ChatMessage.FromValo
+        assertEquals("Most of it went on rent.", answer.text)
+        val id = checkNotNull(vm.state.value.conversationId)
+        assertEquals(listOf("working", "idle", "ready $id Where did it go? false"), notices.calls)
+        assertEquals(1, runtime.backgrounded)
+        // Saved, so the notification's thread opens at it.
+        assertEquals(2, history.open(id)?.records?.size)
+    }
+
+    @Test
+    fun `an answer that ends while the chat is visible posts nothing`() = runTest(dispatcher) {
+        answering()
+        val notices = FakeAnswerNotices()
+        val vm = ChatViewModel(runtime, app.lifecycle, answers = notices).also { testScheduler.advanceUntilIdle() }
+        vm.ask("How much?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("working", "idle"), notices.calls)
+        assertEquals(0, runtime.backgrounded)
+    }
+
+    @Test
+    fun `an answer that fails in the background says so kindly`() = runTest(dispatcher) {
+        val done = CompletableDeferred<Unit>()
+        runtime.script = {
+            flow {
+                done.await()
+                emit(AssistantEvent.Failed(FailureReason.MODEL_UNAVAILABLE, emptyList()))
+            }
+        }
+        val notices = FakeAnswerNotices()
+        val vm = ChatViewModel(runtime, app.lifecycle, ChatHistory.inMemory(), answers = notices)
+            .also { testScheduler.advanceUntilIdle() }
+        vm.ask("How much?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        app.registry.currentState = Lifecycle.State.CREATED
+        done.complete(Unit)
+        testScheduler.advanceUntilIdle()
+        val id = checkNotNull(vm.state.value.conversationId)
+        assertEquals("ready $id How much? true", notices.calls.last())
+    }
+
+    @Test
+    fun `an answer the user stopped before leaving posts nothing`() = runTest(dispatcher) {
+        runtime.script = {
+            flow {
+                emit(AssistantEvent.AnswerDelta("Most"))
+                awaitCancellation()
+            }
+        }
+        val notices = FakeAnswerNotices()
+        val vm = ChatViewModel(runtime, app.lifecycle, answers = notices).also { testScheduler.advanceUntilIdle() }
+        vm.ask("Why?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        app.registry.currentState = Lifecycle.State.CREATED
+        vm.stop()
+        testScheduler.advanceUntilIdle()
+        assertTrue(notices.calls.none { it.startsWith("ready") })
+        assertEquals(1, runtime.backgrounded)
+    }
+
+    @Test
+    fun `a notification opens its conversation once the chat is restored, and clears`() = runTest(dispatcher) {
+        val history = ChatHistory.inMemory()
+        val switch = ChatSwitch()
+        answering()
+        // An earlier session's chat, with its own switch (it is gone by the cold start).
+        val first = ChatViewModel(runtime, app.lifecycle, history).also { testScheduler.advanceUntilIdle() }
+        first.ask("Rent?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        val rent = checkNotNull(first.state.value.conversationId)
+        first.newChat()
+        first.ask("Food?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+
+        // A cold start: the notification's link arrives before the chat exists.
+        switch.opener.open(rent)
+        val notices = FakeAnswerNotices()
+        val vm = ChatViewModel(runtime, app.lifecycle, history, switch, answers = notices)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(rent, vm.state.value.conversationId)
+        assertEquals("Rent?", (vm.state.value.messages.first() as ChatMessage.FromUser).text)
+        assertEquals(null, switch.pending.value)
+        assertEquals("clear $rent", notices.calls.last())
+    }
+
+    @Test
+    fun `the chat on screen clears its conversation's notice`() = runTest(dispatcher) {
+        answering()
+        val notices = FakeAnswerNotices()
+        val vm = ChatViewModel(runtime, app.lifecycle, ChatHistory.inMemory(), answers = notices)
+            .also { testScheduler.advanceUntilIdle() }
+        vm.ask("Rent?", NumberingStyle.Indian)
+        testScheduler.advanceUntilIdle()
+        vm.onScreenShown()
+        assertEquals("clear ${vm.state.value.conversationId}", notices.calls.last())
     }
 
     @Test
@@ -526,6 +645,26 @@ class ChatViewModelTest {
         assertEquals(ChatPhase.Idle, vm.state.value.phase)
         assertEquals(listOf(run), answer.toolRuns)
         assertEquals("You've spent ₹21,300.", answer.text)
+    }
+
+    private class FakeAnswerNotices : AnswerNotices {
+        val calls = mutableListOf<String>()
+
+        override fun working() {
+            calls += "working"
+        }
+
+        override fun idle() {
+            calls += "idle"
+        }
+
+        override fun ready(conversationId: Long?, question: String, failed: Boolean) {
+            calls += "ready $conversationId $question $failed"
+        }
+
+        override fun clear(conversationId: Long) {
+            calls += "clear $conversationId"
+        }
     }
 
     private class FakeRuntime : AssistantRuntime {

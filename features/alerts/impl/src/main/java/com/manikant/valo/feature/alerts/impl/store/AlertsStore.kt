@@ -33,6 +33,10 @@ data class AlertSettings(
     val quietUntil: Int = DEFAULT_QUIET_UNTIL,
     /** The monthly review's notification on the 1st (H-04). */
     val monthlyReview: Boolean = false,
+    /** The ongoing notification while Valo reads new messages in the background (#292); starts on. */
+    val backgroundReading: Boolean = true,
+    /** "Valo has your answer" for a question left running (#292); starts on. */
+    val answersReady: Boolean = true,
 ) {
     /** Whether [minuteOfDay] falls in quiet hours; a window may run past midnight. */
     fun isQuiet(minuteOfDay: Int): Boolean = when {

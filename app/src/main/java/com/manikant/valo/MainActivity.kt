@@ -27,6 +27,10 @@ import androidx.core.animation.doOnEnd
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.splashscreen.SplashScreenViewProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.manikant.valo.core.data.llm.ModelWorkScheduler
 import com.manikant.valo.core.designsystem.character.LocalValoLandingSpot
 import com.manikant.valo.core.designsystem.character.ValoLandingSpot
 import com.manikant.valo.core.designsystem.component.LocalPrivacyMode
@@ -42,7 +46,10 @@ import com.manikant.valo.shell.ValoApp
 import com.manikant.valo.startup.StartupViewModel
 import com.manikant.valo.startup.splashFlight
 import com.manikant.valo.theme.DisplayPreferences
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -50,6 +57,7 @@ class MainActivity : ComponentActivity() {
 
     private val startupViewModel: StartupViewModel by viewModel()
     private val displayPreferences: DisplayPreferences by inject()
+    private val modelWork: ModelWorkScheduler by inject()
 
     /** Where the splash's coin lands: Valo in Home's header, or on the lock screen. */
     private val landingSpot = ValoLandingSpot()
@@ -71,6 +79,11 @@ class MainActivity : ComponentActivity() {
             sharedText.value = intent.sharedText()
             deepLink.value = intent.deepLinkRoute()
             openedAlert.value = intent.getStringExtra(AlertLaunch.EXTRA_ALERT_ID)
+        }
+
+        // Each time Valo is opened, background reading the user paused from its notification carries on (#292).
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { withContext(Dispatchers.IO) { modelWork.resume() } }
         }
 
         // Read here, not lazily in the condition, so the startup tasks begin before the first frame.

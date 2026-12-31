@@ -97,6 +97,11 @@ internal data class ChatUiState(
     val ready: Boolean = true,
     /** The open conversation, once saved; null for a new chat. */
     val conversationId: Long? = null,
+    /**
+     * A question was left running when Valo went to the background (#292): back in the chat, Valo
+     * may offer, once, to say when an answer is ready.
+     */
+    val leftRunning: Boolean = false,
 ) {
     val resting: Boolean get() = status is AssistantStatus.Resting
 

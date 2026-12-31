@@ -1,5 +1,6 @@
 package com.manikant.valo.core.data.llm
 
+import android.app.Notification
 import com.manikant.valo.core.model.SourceType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -44,6 +45,31 @@ interface ModelWorkScheduler {
     fun continueWhenCharging(request: ModelWorkRequest)
 
     fun cancel()
+
+    /**
+     * The user paused reading from its notification (#292): the run stops now, and nothing starts
+     * it again (a new message, a backfill) until [resume]. What it would have read keeps waiting.
+     */
+    fun pause()
+
+    /** Valo was opened: if reading was paused, it carries on with the last work it was given. */
+    fun resume()
+}
+
+/**
+ * How far a run of background reading is (#292): [done] of [total] messages. Counts only, so its
+ * notification can never show an amount or a merchant.
+ */
+data class ReadingProgress(val done: Int, val total: Int)
+
+/**
+ * The ongoing notification of background reading (#292), built where the app's notification
+ * channels and texts live. While a run with model work is going, [ModelExtractionWorker] makes
+ * itself a foreground service with it, so Android keeps the app, and the model's process bound
+ * to it, alive.
+ */
+fun interface ReadingNotice {
+    fun notification(progress: ReadingProgress): Notification
 }
 
 /** No background work (builds without a model): what no template reads stays in review. */
@@ -55,4 +81,8 @@ object NoModelWorkScheduler : ModelWorkScheduler {
     override fun continueWhenCharging(request: ModelWorkRequest) = Unit
 
     override fun cancel() = Unit
+
+    override fun pause() = Unit
+
+    override fun resume() = Unit
 }
