@@ -147,6 +147,21 @@ class HomeScreenTest {
     }
 
     @Test
+    fun whileTheModelReadsHomeSaysHowManyMessagesAreLeft() {
+        show(HomeUiState.Ready(HomePreviewData.snapshot, SafeToSpend.NotAvailableYet, stillReading = 42))
+
+        compose.onNodeWithText("Still reading 42 messages, so these figures may change", useUnmergedTree = true)
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun withNothingLeftToReadTheLineIsGone() {
+        show(HomeUiState.Ready(HomePreviewData.snapshot, SafeToSpend.NotAvailableYet))
+
+        compose.onNodeWithTag(STILL_READING_TAG).assertDoesNotExist()
+    }
+
+    @Test
     fun aPastMonthSaysSo() {
         show(HomeUiState.Ready(HomePreviewData.pastMonthSnapshot, SafeToSpend.NotAvailableYet))
 

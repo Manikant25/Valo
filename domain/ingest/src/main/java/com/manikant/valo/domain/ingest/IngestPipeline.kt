@@ -24,6 +24,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 /**
  * The understand step of the pipeline (PROJECT §4): a [RawMessage] in; a [CapturedTransaction]
@@ -103,10 +104,12 @@ class IngestPipeline(
 
     /**
      * Ids of the messages waiting for the model ([deferModel]), newest first: a backfill reads the
-     * newest first, so the recent ledger fills in first.
+     * newest first, so the recent ledger fills in first. With [since], only those received then
+     * or later: older ones stay in the review queue for the user (#243 QA-33).
      */
-    suspend fun awaitingModel(): List<String> = lock.withLock {
+    suspend fun awaitingModel(since: Instant? = null): List<String> = lock.withLock {
         awaiting.values
+            .filter { since == null || it.message.receivedAt >= since }
             .sortedWith(compareByDescending<Awaiting> { it.message.receivedAt }.thenBy { it.message.id })
             .map { it.message.id }
     }

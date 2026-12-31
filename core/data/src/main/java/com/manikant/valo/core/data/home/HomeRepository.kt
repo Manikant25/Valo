@@ -5,10 +5,12 @@ import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.pipeline.PipelineState
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -20,6 +22,12 @@ interface HomeRepository {
 
     /** [HomeState.Loading] until the stored ledger has been read. */
     val home: StateFlow<HomeState>
+
+    /**
+     * How many messages the on-device model is still reading, while it reads them; 0 otherwise.
+     * The figures on show can still change meanwhile (#243 QA-33).
+     */
+    val stillReading: Flow<Int> get() = flowOf(0)
 
     /** Suspends until [home] is no longer loading (the splash waits on this, under its cap). */
     suspend fun awaitLoaded() {
@@ -45,6 +53,10 @@ internal class DefaultHomeRepository(
         .map { it.toHomeState() }
         .flowOn(workDispatcher)
         .stateIn(scope, SharingStarted.Eagerly, HomeState.Loading)
+
+    override val stillReading: Flow<Int> = pipeline.state
+        .map { state -> state.modelQueue.let { if (it.running) it.waiting else 0 } }
+        .distinctUntilChanged()
 
     private fun Inputs.toHomeState(): HomeState = if (restoring) {
         HomeState.Loading

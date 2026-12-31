@@ -2,6 +2,7 @@ package com.manikant.valo.core.data
 
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.data.home.DefaultHomeRepository
 import com.manikant.valo.core.data.llm.ExtractionModel
 import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.FakeExtractionModel
@@ -26,12 +27,14 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 /** The repository with the on-device model: templates at once, the model in the background, lite mode without it. */
@@ -75,7 +78,11 @@ class ModelExtractionRepositoryTest {
         )
     }
 
-    private fun TestScope.repository(model: ExtractionModel, vararg sources: FakeSource): DefaultPipelineRepository {
+    private fun TestScope.repository(
+        model: ExtractionModel,
+        vararg sources: FakeSource,
+        clock: Clock? = null,
+    ): DefaultPipelineRepository {
         val dispatcher = StandardTestDispatcher(testScheduler)
         return DefaultPipelineRepository(
             regions = INDIA_PACKS,
@@ -90,6 +97,7 @@ class ModelExtractionRepositoryTest {
             model = ExtractionModelHost(model, { TestPrompts.s1 }, dispatcher),
             answers = answers,
             modelWorkScheduler = scheduler,
+            clock = clock,
         )
     }
 
@@ -109,6 +117,53 @@ class ModelExtractionRepositoryTest {
         assertEquals(listOf(ModelWorkRequest(SourceType.SMS, null) to true), scheduler.scheduled)
         assertEquals("the model loads only when the work runs", 0, model.loads)
         assertEquals(ModelStatus.Unloaded, repository.modelStatus.value)
+    }
+
+    @Test
+    fun `Home says how many messages are still being read while the model reads them (QA-33)`() = runTest {
+        val repository =
+            repository(FakeExtractionModel(FakeLlmEngine(reply = ::reply)), FakeSource(SourceType.SMS, history = inbox))
+        val home =
+            DefaultHomeRepository(repository, Clock.System, backgroundScope, StandardTestDispatcher(testScheduler))
+        val shown = mutableListOf<Int>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { home.stillReading.collect { shown += it } }
+
+        repository.backfill(SourceType.SMS)
+        assertEquals("waiting for the background work, nothing is being read yet", listOf(0), shown)
+        repository.runModelWork(ModelWorkRequest(SourceType.SMS))
+
+        assertEquals("counts down while reading, then goes", listOf(0, 2, 1, 0), shown)
+    }
+
+    @Test
+    fun `the model reads only the last few months - older messages wait for the user in review (QA-33)`() = runTest {
+        val engine = FakeLlmEngine(reply = ::reply)
+        val recent = rawMessage(
+            SourceType.SMS,
+            "AX-TIDEBK-T",
+            "Rs.35000.00 paid from A/c XX9363 to ARJUN MEHTA via NetBanking on 20-Jun-26. Ref 600210721191. " +
+                "Avl Bal Rs.61500.00",
+            Instant.parse("2026-06-20T09:00:00+05:30"),
+        )
+        // The inbox's March messages are over three months old by then.
+        val now = object : Clock {
+            override fun now() = Instant.parse("2026-06-30T12:00:00Z")
+        }
+        val repository =
+            repository(FakeExtractionModel(engine), FakeSource(SourceType.SMS, history = inbox + recent), clock = now)
+
+        repository.backfill(SourceType.SMS)
+        assertEquals("only the recent message waits for the model", 1, repository.state.value.modelQueue.waiting)
+        assertEquals(ModelRunOutcome.Done, repository.runModelWork(ModelWorkRequest(SourceType.SMS)))
+
+        val asked = engine.opened.flatMap { it.prompts }
+        assertTrue("the recent one was asked about", asked.any { "600210721191" in it })
+        assertFalse("the old ones weren't", asked.any { "600210721189" in it || "600210721190" in it })
+        listOf(older, newer).forEach {
+            assertEquals(MessageOutcome.NEEDS_REVIEW, repository.trace(it).outcome)
+            assertEquals(setOf(ReviewReason.NO_PARSER), repository.trace(it).reviewReasons)
+        }
+        assertEquals(0, repository.state.value.modelQueue.waiting)
     }
 
     @Test

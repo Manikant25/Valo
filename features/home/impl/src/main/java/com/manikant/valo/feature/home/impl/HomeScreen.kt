@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -152,6 +153,7 @@ private fun ReadyCards(
     onOpenSettings: () -> Unit,
 ) {
     PeriodHeader(state.snapshot, onOpenMonthlyReview)
+    StillReading(state.stillReading)
     NoRateBanner(state, onOpenSettings)
     Cards(
         twoColumns,
@@ -178,6 +180,20 @@ private fun ReadyCards(
         CategoriesCard(state.snapshot.spent, Modifier.fillMaxWidth().riseIn(index = 4), shareable = true)
     }
     HomeNumberReport(state, onReportNumber, Modifier.fillMaxWidth().riseIn(index = 5))
+}
+
+/**
+ * While the on-device model reads what the templates couldn't, a quiet line says how many
+ * messages are left, so figures that move meanwhile aren't a surprise (#243 QA-33). It goes when
+ * the reading is done. Not a live region: the count changes every few seconds.
+ */
+@Composable
+private fun StillReading(count: Int) {
+    if (count <= 0) return
+    Caption(
+        text = pluralStringResource(R.plurals.home_still_reading, count, count),
+        modifier = Modifier.testTag(STILL_READING_TAG),
+    )
 }
 
 /**
@@ -316,6 +332,7 @@ private val THEME_OPTIONS = listOf(
 /** Used by :benchmarks to detect that Home is on screen. */
 internal const val HOME_TEST_TAG = "home"
 internal const val HOME_EMPTY_TAG = "home-empty"
+internal const val STILL_READING_TAG = "home-still-reading"
 internal const val NO_RATE_BANNER_TAG = "home-no-rate"
 
 /** Medium width (600 dp) and up: the Fold4's inner screen, tablets. */
