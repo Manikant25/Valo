@@ -78,4 +78,44 @@ class DeleteEverythingTest {
         val wipe = AppDataWipe(eraser, systemClear = { false }, dataDirs = { absent }, workDispatcher = Dispatchers.IO)
         assertEquals(WipeOutcome.DELETED_BY_APP, wipe.deleteEverything())
     }
+
+    @Test
+    fun keepingTheModelDeletesEverythingElseWithoutAndroidsClear() = runTest {
+        val dirs = appData()
+        val model = File(dirs[0], "models/model.litertlm")
+        File(dirs[0], "models/model.litertlm.part").writeBytes(ByteArray(8))
+        File(dirs[0], "chat_backups").mkdirs()
+        File(dirs[0], "chat_backups/auto.valo").writeText("sealed")
+        var cleaned = false
+        val wipe = AppDataWipe(
+            eraser,
+            systemClear = {
+                events += "system clear"
+                true
+            },
+            dataDirs = { dirs },
+            workDispatcher = Dispatchers.IO,
+            appCleanup = { cleaned = true },
+        )
+
+        assertEquals(WipeOutcome.DELETED_BY_APP, wipe.deleteEverything(keep = setOf(model)))
+        // Android's clear would take the model too, so it is never asked.
+        assertEquals(listOf("key erased"), events)
+        assertTrue("jobs and notifications cancelled", cleaned)
+        assertTrue(model.exists())
+        assertEquals(1024L, model.length())
+        assertEquals(listOf("model.litertlm"), File(dirs[0], "models").list()?.toList())
+        assertEquals(listOf("models"), dirs[0].list()?.toList())
+        dirs.drop(1).forEach { dir -> assertTrue("${dir.name} emptied", dir.listFiles().isNullOrEmpty()) }
+    }
+
+    @Test
+    fun aKeptFileThatIsNotThereFallsBackToAndroidsClear() = runTest {
+        val dirs = appData()
+        val wipe = AppDataWipe(eraser, systemClear = { true }, dataDirs = { dirs }, workDispatcher = Dispatchers.IO)
+
+        val outcome = wipe.deleteEverything(keep = setOf(File(dirs[0], "models/absent.litertlm")))
+
+        assertEquals(WipeOutcome.SYSTEM_CLEARING, outcome)
+    }
 }
