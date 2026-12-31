@@ -19,6 +19,7 @@ import com.manikant.valo.core.data.pipeline.PipelineState
 import com.manikant.valo.core.data.pipeline.fixtureGapAnchors
 import com.manikant.valo.core.data.regions.RegionPackSource
 import com.manikant.valo.core.model.Goal
+import com.manikant.valo.core.model.Merchant
 import com.manikant.valo.domain.tools.AssistantLedger
 import com.manikant.valo.domain.tools.ToolLedger
 import kotlinx.coroutines.CancellationException
@@ -309,12 +310,14 @@ internal class OnDeviceAssistantRuntime(
     internal suspend fun pipelineLedger(): ToolLedger {
         val state = pipeline.value
         val snapshot = state.ledger.snapshot
+        val active = regions?.activeRegions()
         val inputs = LedgerInputs(
             state = state,
             today = clock.todayIn(snapshot.zone),
             style = numbering,
             goals = goals.goals(),
-            financialYearStart = regions?.activeRegions()?.financialYearStart ?: Month.JANUARY,
+            financialYearStart = active?.financialYearStart ?: Month.JANUARY,
+            merchantSeeds = active?.merchantSeeds.orEmpty(),
         )
         return ledgerLock.withLock {
             built?.takeIf { (last, _) -> last.sameAs(inputs) }?.second
@@ -329,12 +332,15 @@ internal class OnDeviceAssistantRuntime(
         val style: NumberingStyle,
         val goals: List<Goal>,
         val financialYearStart: Month,
+        /** The active packs' merchants and billers, for the kind of each bill ([AssistantLedger.billKinds]). */
+        val merchantSeeds: List<Merchant>,
     ) {
         /** The pipeline's ledger, anchors and fixture by identity (new on every change), the rest by value. */
         fun sameAs(other: LedgerInputs): Boolean =
             state.ledger === other.state.ledger && state.owedAnchors === other.state.owedAnchors &&
                 state.fixture === other.state.fixture && today == other.today && style == other.style &&
-                goals == other.goals && financialYearStart == other.financialYearStart
+                goals == other.goals && financialYearStart == other.financialYearStart &&
+                merchantSeeds == other.merchantSeeds
 
         // Built as the evals build it (AssistantLedger), so they measure what the phone runs.
         fun build(): ToolLedger = AssistantLedger.toolLedger(
@@ -347,6 +353,7 @@ internal class OnDeviceAssistantRuntime(
             goals = goals,
             merchantAliases = state.ledger.merchantAliases,
             financialYearStart = financialYearStart,
+            merchantSeeds = merchantSeeds,
         )
     }
 }

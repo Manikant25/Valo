@@ -3,12 +3,16 @@ package com.manikant.valo.domain.tools
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.model.Goal
 import com.manikant.valo.core.model.Instrument
+import com.manikant.valo.core.model.Merchant
 import com.manikant.valo.core.model.Rule
 import com.manikant.valo.core.model.Statement
 import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.domain.engines.BalanceAnchor
 import com.manikant.valo.domain.engines.LedgerSnapshot
+import com.manikant.valo.domain.engines.Payees
 import com.manikant.valo.domain.ledger.ReconciledLedger
+import com.manikant.valo.domain.ledger.merchant.BillKinds
+import com.manikant.valo.domain.ledger.merchant.Categories
 import com.manikant.valo.domain.ledger.merchant.MerchantDictionary
 import com.manikant.valo.domain.ledger.merchant.MerchantResolver
 import com.manikant.valo.domain.regions.ActiveRegions
@@ -115,6 +119,7 @@ object AssistantLedger {
         goals: List<Goal> = emptyList(),
         merchantAliases: Map<String, String> = emptyMap(),
         financialYearStart: Month = Month.JANUARY,
+        merchantSeeds: List<Merchant> = emptyList(),
     ): ToolLedger = ToolLedger(
         snapshot = snapshot,
         today = today,
@@ -125,5 +130,28 @@ object AssistantLedger {
         names = payeeNames,
         merchantAliases = merchantAliases,
         financialYearStart = financialYearStart,
+        billKinds = billKinds(snapshot.transactions, payeeNames, merchantSeeds),
     )
+
+    /**
+     * The kind of bill each bill payee sends ([BillKinds]), by merchant id: the kind the region
+     * packs' [merchantSeeds] give the biller, else the one its name says ([BillKinds.fromName]).
+     * Only payees with a payment in bills and utilities: one the user tagged into a category of
+     * their own has left it. Payees of no known kind are left out.
+     */
+    fun billKinds(
+        transactions: List<Transaction>,
+        payeeNames: Map<String, String>,
+        merchantSeeds: List<Merchant>,
+    ): Map<String, String> {
+        val known = merchantSeeds.mapNotNull { seed -> seed.billKind?.let { seed.id to it } }.toMap()
+        return transactions.asSequence()
+            .filter { it.categoryId == Categories.BILLS_UTILITIES }
+            .mapNotNull { it.merchantId?.let { id -> id to it } }
+            .distinctBy { it.first }
+            .mapNotNull { (id, txn) ->
+                (known[id] ?: BillKinds.fromName(payeeNames[id] ?: Payees.name(txn) ?: id))?.let { id to it }
+            }
+            .toMap()
+    }
 }

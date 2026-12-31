@@ -1,5 +1,6 @@
 package com.manikant.valo.domain.tools
 
+import com.manikant.valo.domain.ledger.merchant.BillKinds
 import com.manikant.valo.domain.ledger.merchant.Categories
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -33,6 +34,9 @@ data class FilterTerm(
     companion object {
         /** The concept of words that leave something out ("except", "not counting"). */
         const val EXCEPT = "except"
+
+        /** The concept of a kind of bill: `bill:electricity` ([BillKinds]). */
+        const val BILL_CONCEPT = "bill:"
     }
 }
 
@@ -41,6 +45,10 @@ data class FilterTerm(
  * words before a shorter, fuzzier term can ("food delivery" is not all "food").
  */
 object CoreTerms {
+    /** A term for one [BillKinds] kind: bills and utilities, until [TermResolver] knows the payees. */
+    private fun billTerm(kind: String, vararg phrases: String) =
+        FilterTerm(FilterTerm.BILL_CONCEPT + kind, phrases.toList(), listOf(Categories.BILLS_UTILITIES))
+
     val ALL: List<FilterTerm> = with(Categories) {
         listOf(
             FilterTerm("food", listOf("food", "foods", "meals"), listOf(FOOD_DELIVERY, DINING_OUT, GROCERIES)),
@@ -68,7 +76,22 @@ object CoreTerms {
             FilterTerm("car", listOf("car", "cars", "vehicle", "vehicles", "driving"), listOf(FUEL)),
             FilterTerm("fuel", listOf("fuel", "petrol", "diesel"), listOf(FUEL)),
             FilterTerm("transport", listOf("transport", "commute", "cab", "cabs", "taxi", "taxis"), listOf(TRANSPORT)),
-            FilterTerm("bills", listOf("bills", "utilities", "electricity"), listOf(BILLS_UTILITIES)),
+            FilterTerm("bills", listOf("bills", "utilities"), listOf(BILLS_UTILITIES)),
+            // One kind of bill each: [TermResolver] narrows them to the user's payees of that kind.
+            billTerm(BillKinds.ELECTRICITY, "electricity", "electric bill", "power bill", "light bill"),
+            billTerm(BillKinds.WATER, "water bill", "water bills"),
+            billTerm(BillKinds.GAS, "gas bill", "gas bills", "cooking gas", "lpg"),
+            billTerm(
+                BillKinds.PHONE,
+                "phone bill",
+                "phone bills",
+                "mobile bill",
+                "mobile bills",
+                "recharge",
+                "recharges",
+            ),
+            billTerm(BillKinds.INTERNET, "internet", "broadband", "wifi", "wi fi", "internet bill", "broadband bill"),
+            billTerm(BillKinds.TV, "dth", "tv bill", "cable bill"),
             FilterTerm("rent", listOf("rent"), listOf(RENT)),
             FilterTerm("emi", listOf("emi", "emis", "loan", "loans"), listOf(EMI_LOANS)),
             FilterTerm("subscriptions", listOf("subscription", "subscriptions", "streaming"), listOf(SUBSCRIPTIONS)),
@@ -114,6 +137,11 @@ data class ResolvedTerm(
     val categories: List<String>,
     val merchants: List<String>,
     val excluded: Set<String> = emptySet(),
+    /**
+     * The kind of bill the term names when the ledger has no payee of that kind ([BillKinds]):
+     * "electricity" on a ledger with only phone and internet bills. The tools say none was found.
+     */
+    val noneOfKind: String? = null,
 ) {
     /** Every value the term stands for, excluded or not, categories first. */
     val values: List<String> get() = categories + merchants

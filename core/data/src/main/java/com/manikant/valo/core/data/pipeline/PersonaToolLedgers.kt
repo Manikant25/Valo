@@ -88,6 +88,7 @@ class PersonaToolLedgers(files: FixtureFiles, regions: FixtureRegions) {
             owedAnchors = built.owedAnchors,
             goals = fixture.goals,
             merchantAliases = built.view.merchantAliases,
+            merchantSeeds = active.merchantSeeds,
         )
         val instrumentIds = fixture.truth.instruments.mapNotNull { truth -> ids.ours(truth.id)?.let { truth.id to it } }
         return PersonaToolLedger(ledger, instrumentIds.toMap())

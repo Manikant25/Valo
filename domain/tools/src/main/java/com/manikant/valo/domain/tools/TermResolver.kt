@@ -44,13 +44,19 @@ class TermResolver(private val terms: List<FilterTerm>) {
     fun resolve(question: String, ledger: ToolLedger): QuestionTerms {
         val scope = ToolScope(ledger)
         val tags = ledger.userCategories()
-        return (if (tags.isEmpty()) this else withTags(tags)).resolve(
+        val found = (if (tags.isEmpty()) this else withTags(tags)).resolve(
             question,
             isMerchantName = scope::anyAt,
             seen = scope::anyAt,
             merchantName = scope::merchantNamed,
         )
-            .copy(goal = GoalMention.find(question, ledger.goals))
+        // A kind of bill ("electricity") is the ledger's payees of that kind (BillKindTerms).
+        return found.copy(
+            terms = found.terms.map {
+                it.ofKind(ledger)
+            },
+            goal = GoalMention.find(question, ledger.goals),
+        )
     }
 
     /** This resolver with a term for each of [tags], kept for the next question over the same tags. */
