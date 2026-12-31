@@ -17,6 +17,9 @@
     <string name="home_safe_unavailable_body">I\'ll work this out once I know your bills, dues and payday.</string>
     <!-- %1$s is a date, e.g. "31 Dec". -->
     <string name="home_safe_until_payday">Until payday on %1$s</string>
+    <!-- Kept back from safe to spend (#243 QA-16): what the goals still need this pay period, and the user's safety buffer. -->
+    <string name="home_safe_goal_savings" tools:ignore="MissingTranslation">Kept for goals</string>
+    <string name="home_safe_buffer" tools:ignore="MissingTranslation">Safety buffer</string>
 
     <!-- Spent card. %1$s is a month name. -->
     <string name="home_spent_title_current">Spent this month</string>
