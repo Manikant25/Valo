@@ -4,7 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.repeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,9 +33,10 @@ import kotlinx.coroutines.launch
 
 /**
  * A slow, quiet pulse for a warning icon on a scam surface (#211): the icon swells to 112% and
- * dims a little, then settles, every 2.4 s. Calm rather than alarming, so it draws the eye
- * without shouting. Read in the graphics layer: a frame redraws the layer only. Under reduced
- * motion, and on the Basic visual tier, the icon stays still.
+ * dims a little, then settles, every 2.4 s, [PULSES] times, then rests (#243 QA-17: a screen
+ * with nothing changing draws nothing). Calm rather than alarming, so it draws the eye without
+ * shouting. Read in the graphics layer: a frame redraws the layer only. Under reduced motion, and
+ * on the Basic visual tier, the icon stays still.
  */
 fun Modifier.gentlePulse(): Modifier = this then GentlePulseElement
 
@@ -77,7 +78,8 @@ private class GentlePulseNode :
         coroutineScope.launch {
             animatable.animateTo(
                 1f,
-                infiniteRepeatable(tween(PULSE_HALF_MILLIS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                // Out and back for each pulse: an even count ends at rest.
+                repeatable(PULSES * 2, tween(PULSE_HALF_MILLIS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
             )
         }
     }
@@ -96,6 +98,9 @@ private class GentlePulseNode :
         }
     }
 }
+
+/** Pulses before the icon rests. */
+private const val PULSES = 3
 
 /** Half a pulse: out in 1.2 s, back in 1.2 s. */
 private const val PULSE_HALF_MILLIS = 1_200

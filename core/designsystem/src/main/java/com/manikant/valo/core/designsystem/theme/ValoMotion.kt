@@ -40,6 +40,11 @@ data class ValoMotion(
     val characterBlinkMinMillis: Int = 3_000,
     val characterBlinkMaxMillis: Int = 6_000,
     /**
+     * How long Valo's loops play after a calm mood appears or changes, before it rests on a still
+     * frame, so a screen with nothing changing draws nothing (#243 QA-17).
+     */
+    val characterSettleMillis: Int = 6_000,
+    /**
      * True when system animations are off. Character loops stop (still poses), content appears
      * in place, numbers jump to their value, and transitions become [fastMillis] fades.
      */
