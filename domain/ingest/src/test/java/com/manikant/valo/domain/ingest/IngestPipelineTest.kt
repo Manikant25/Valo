@@ -103,7 +103,8 @@ class IngestPipelineTest {
         val pipeline = IngestPipeline(config = INDIA_CONFIG, llmExtractor = llm)
         val first = pipeline.process(netbanking("35000.00", "600210721189", "61500.00")) as IngestResult.Accepted
         assertEquals(ParsedBy.LLM to 0.8f, first.captured.extraction.let { it.parsedBy to it.confidence })
-        assertEquals(TxnKind.INTERNAL_TRANSFER, first.captured.extraction.kind)
+        // The model said INTERNAL_TRANSFER; whether ARJUN MEHTA is the user is the ledger's to find (ModelKinds).
+        assertEquals(TxnKind.PURCHASE, first.captured.extraction.kind)
         assertEquals(emptyList<Any>(), llm.requests.single().examples)
     }
 

@@ -5,7 +5,6 @@ import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.ParsedBy
 import com.manikant.valo.core.model.RawMessage
-import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.domain.ingest.text.AmountText
 import com.manikant.valo.domain.ingest.text.DateText
 import com.manikant.valo.domain.ingest.text.MessageCurrencies
@@ -15,8 +14,9 @@ import kotlinx.datetime.LocalDate
 /**
  * Turns the model's printed values into an [ExtractedTransaction]: amounts through [AmountText]
  * (integer only) in the currency the message prints with them ([MessageCurrencies]), the date
- * through [DateText], the account through its digits. Nothing is
- * repaired or guessed: a value that doesn't read makes the whole answer [Result.Unreadable].
+ * through [DateText], the account through its digits, and the kind settled by the words the message
+ * prints ([ModelKinds]). Nothing is repaired or guessed: a value that doesn't read makes the whole
+ * answer [Result.Unreadable].
  */
 object LlmExtractionReader {
 
@@ -77,7 +77,7 @@ object LlmExtractionReader {
             else -> Result.Read(
                 ExtractedTransaction(
                     rawMessageId = message.id,
-                    kind = answer.kind ?: if (direction == Direction.DEBIT) TxnKind.PURCHASE else TxnKind.INCOME,
+                    kind = ModelKinds.settle(answer.kind, direction, text, answer.merchant?.trim()?.ifEmpty { null }),
                     amount = amount,
                     direction = direction,
                     accountLast4 = last4.value,
