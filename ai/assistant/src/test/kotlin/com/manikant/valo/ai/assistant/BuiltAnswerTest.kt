@@ -210,6 +210,21 @@ class BuiltAnswerTest {
     }
 
     @Test
+    fun `a kind of bill with no payee gets the tools' own sentence, without the model`() = runTest {
+        // No bills at all in this ledger: the model's "you haven't paid one yet" said more than the records.
+        val list = """{"tool": "list_transactions", "args": {"range": "this_month",
+            "filter": {"categories": ["bills_utilities"]}, "limit": 5}}"""
+        val llm = ScriptedLlm(list, "You haven't paid an electricity bill yet.")
+        val events = engine(llm, contexts = SnapshotContextSource()).events("When did I last pay the electricity bill?")
+
+        assertEquals(
+            "I couldn't find any electricity bills in your records.",
+            (events.last() as AssistantEvent.Answered).answer.text,
+        )
+        assertEquals(1, llm.prompts.size)
+    }
+
+    @Test
     fun `a closing line that only restates the answer is dropped`() = runTest {
         val llm =
             ScriptedLlm(spendCall, "You've spent ₹2,500 this month. That's what the spending was for that period.")

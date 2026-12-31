@@ -132,7 +132,9 @@ object IndiaPack : RegionPack {
 
     override val merchants: MerchantRules by lazy {
         MerchantRules(
-            seeds = IndiaMerchants.entries.map { Merchant(it.id, it.displayName, it.aliases, it.categoryId) },
+            seeds = IndiaMerchants.entries.map {
+                Merchant(it.id, it.displayName, it.aliases, it.categoryId, it.billKind)
+            },
             businessWords = setOf("kirana", "dhaba", "tapri", "chai", "mandi", "tiffin", "fastag", "bazaar", "bazar"),
             gateways = setOf(
                 "razorpay", "rzp", "ccavenue", "billdesk", "cashfree", "bharatpe", "mswipe", "pinelabs", "ezetap",

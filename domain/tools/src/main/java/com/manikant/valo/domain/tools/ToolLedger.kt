@@ -7,6 +7,7 @@ import com.manikant.valo.domain.engines.LedgerSnapshot
 import com.manikant.valo.domain.engines.Payday
 import com.manikant.valo.domain.engines.PaydayDetector
 import com.manikant.valo.domain.engines.SetAsides
+import com.manikant.valo.domain.ledger.merchant.BillKinds
 import com.manikant.valo.domain.ledger.merchant.Categories
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
@@ -34,6 +35,11 @@ data class ToolLedger(
     val merchantAliases: Map<String, String> = emptyMap(),
     /** The month the region's financial year starts in; January (the calendar year) without a region. */
     val financialYearStart: Month = Month.JANUARY,
+    /**
+     * Bill payees' merchant ids → the kind of bill they send ([BillKinds]): "electricity" for
+     * City Power Board. Only payees whose payments are bills and utilities ([AssistantLedger.billKinds]).
+     */
+    val billKinds: Map<String, String> = emptyMap(),
     /** The goals' savings and the safety buffer safe-to-spend keeps back (#243 QA-16). */
     val setAsides: SetAsides = SetAsides.NONE,
 )

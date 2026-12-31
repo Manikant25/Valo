@@ -81,6 +81,7 @@ def test_the_set_covers_every_family_and_says_what_a_right_answer_needs():
         "how much I spent in last 6 months", "what is my average spend weekwise",
         "what are my top 5 expenses this month", "show my spending by category this month as a table",
         "how much did i spend last month excluding rent", "how much will i spend by the end of this month",
+        "when did i last pay the electricity bill",
     }
 
 

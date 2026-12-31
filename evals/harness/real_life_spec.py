@@ -666,6 +666,11 @@ ITEMS: list[Item] = [
       tags=["phone"]),
     Q("rl-acct-16", "family", "accounts_plans", "no", "am i on track to spend more than last month", "projection",
       no("no projection tool")),
+    Q("rl-acct-17", "student", "accounts_plans", "no", "when did i last pay the electricity bill", "last_paid_none",
+      no("the student pays no electricity bill: only phone recharges"),
+      note="asked on the phone, main a913e21c: listed phone bills instead of saying none", tags=["phone"]),
+    Q("rl-acct-18", "family", "accounts_plans", "no", "how much did i spend on electricity this year", "bill_kind",
+      spent_in(named("this_year"), at("City Power Board")), note="electricity only, not gas or broadband"),
 
     # ---- follow-ups: two and three turns ----------------------------------------------------
     Q("rl-fu-01", "salaried", "follow_ups", "partly", ["how much did i spend on food this month", "and last month?"],

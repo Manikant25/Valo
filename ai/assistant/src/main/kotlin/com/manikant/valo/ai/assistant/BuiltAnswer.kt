@@ -23,6 +23,9 @@ import kotlinx.serialization.json.JsonPrimitive
  * - **An exclusion that left nothing out** ("excluding rent" in a month with no rent): the total,
  *   and plainly that none of it was found, so the total is the same. The model gave the total as
  *   if something had been taken out, with a filler line after it.
+ * - **A kind of bill the records have no payee of** ("when did I last pay the electricity bill"
+ *   with only phone bills): the tools' own sentence, that none was found. The model wrote "you
+ *   haven't paid an electricity bill yet", more than the records say.
  *
  * Every figure is copied from the result as it is written, so the answer is grounded by
  * construction. Anything else (or a result that doesn't fit) is left to the model: null.
@@ -30,7 +33,11 @@ import kotlinx.serialization.json.JsonPrimitive
 internal object BuiltAnswer {
 
     fun of(question: String, context: TurnContext, outcome: ToolOutcome.Done): String? {
-        if (UNAVAILABLE in outcome.json) return null
+        if (UNAVAILABLE in outcome.json) {
+            // A kind of bill with no payee: the tools' own sentence. Any other unavailable is the model's.
+            val reason = (outcome.json[UNAVAILABLE] as? JsonPrimitive)?.content
+            return (outcome.json["message"] as? JsonPrimitive)?.content?.takeIf { reason == NONE_OF_KIND }
+        }
         val result = CategoryNames.of(outcome.json)
         val span = span(result)
         return when {
@@ -154,6 +161,7 @@ internal object BuiltAnswer {
     /** A number of rows in words, so the answer adds no digits of its own. */
     private fun words(n: Int): String = NUMBER_WORDS.getOrNull(n) ?: n.toString()
 
+    private const val NONE_OF_KIND = "none_of_kind"
     private const val UNAVAILABLE = "unavailable"
     private const val ROWS = "rows"
     private const val LEFT_OUT = "left_out"
