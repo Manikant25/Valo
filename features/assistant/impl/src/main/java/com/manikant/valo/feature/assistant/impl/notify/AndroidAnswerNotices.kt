@@ -15,8 +15,13 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.manikant.valo.core.data.notify.NoticeSwitches
 import com.manikant.valo.feature.assistant.api.AssistantThreadLink
 import com.manikant.valo.feature.assistant.impl.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import com.manikant.valo.core.designsystem.R as DesignR
 
 /**
@@ -32,8 +37,15 @@ import com.manikant.valo.core.designsystem.R as DesignR
  * stacked, on the "Answers ready" channel. Private on the lock screen: the public version only
  * says "Valo has your answer"; the private one may show the question, never the answer's figures.
  * Tapping it opens `valo://assistant/<id>` in Valo.
+ *
+ * Both follow the user's "Answers ready" switch ([NoticeSwitches.answersReady]): off, nothing is
+ * posted and no service starts; the answer simply waits in the chat.
  */
-internal class AndroidAnswerNotices(private val application: Application) : AnswerNotices {
+internal class AndroidAnswerNotices(
+    private val application: Application,
+    switches: NoticeSwitches = NoticeSwitches.ON,
+    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+) : AnswerNotices {
 
     private val manager = NotificationManagerCompat.from(application)
 
@@ -46,7 +58,17 @@ internal class AndroidAnswerNotices(private val application: Application) : Answ
     @Volatile
     private var serviceOn = false
 
+    /** The switch, followed for as long as the app runs; on until it is read. */
+    @Volatile
+    private var switchedOn = true
+
     init {
+        scope.launch {
+            switches.answersReady.collect { on ->
+                switchedOn = on
+                if (!on) stopService()
+            }
+        }
         application.registerActivityLifecycleCallbacks(
             object : Application.ActivityLifecycleCallbacks {
                 override fun onActivityResumed(activity: Activity) {
@@ -83,7 +105,7 @@ internal class AndroidAnswerNotices(private val application: Application) : Answ
 
     @Suppress("MissingPermission") // allowed() checks POST_NOTIFICATIONS first; posting can still be refused.
     override fun ready(conversationId: Long?, question: String, failed: Boolean) {
-        if (!allowed()) return
+        if (!switchedOn || !allowed()) return
         createChannel(application)
         try {
             manager.notify(tag(conversationId), NOTIFICATION_ID, readyNotification(conversationId, question, failed))
@@ -127,7 +149,7 @@ internal class AndroidAnswerNotices(private val application: Application) : Answ
     }
 
     private fun startService() {
-        if (serviceOn) return
+        if (serviceOn || !switchedOn) return
         serviceOn = AnswerService.start(application)
     }
 

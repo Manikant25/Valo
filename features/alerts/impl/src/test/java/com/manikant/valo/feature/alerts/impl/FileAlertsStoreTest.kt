@@ -44,6 +44,18 @@ class FileAlertsStoreTest {
         assertFalse("no message text is kept", file.readText().contains("synthetic"))
     }
 
+    /** #292: settings stored before the switches for Valo's own work existed read them as on. */
+    @Test
+    fun `an older file gets the background-work switches on`() = runTest {
+        val file = folder.newFile("old.json").apply { writeText("""{"settings":{"scams":true}}""") }
+
+        val settings = store(file).state.first().settings
+
+        assertEquals(true, settings.scams)
+        assertEquals(true, settings.backgroundReading)
+        assertEquals(true, settings.answersReady)
+    }
+
     @Test
     fun `an unreadable file starts afresh`() = runTest {
         val file = folder.newFile("state.json").apply { writeText("{not json") }

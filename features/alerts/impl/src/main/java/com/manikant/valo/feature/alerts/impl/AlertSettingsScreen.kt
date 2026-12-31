@@ -100,6 +100,13 @@ internal fun AlertSettingsRoute(onBack: () -> Unit, viewModel: AlertSettingsView
         onAmountsOnLockScreen = viewModel::setAmountsOnLockScreen,
         onQuietHours = { viewModel.setQuietHours(it.quietHours, it.quietFrom, it.quietUntil) },
         onOpenSystemSettings = { context.startActivity(systemNotificationSettings(context)) },
+        onBackgroundReading = viewModel::setBackgroundReading,
+        onAnswersReady = { on ->
+            viewModel.setAnswersReady(on)
+            if (on && !allowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        },
     )
 }
 
@@ -115,6 +122,8 @@ internal fun AlertSettingsScreen(
     onOpenSystemSettings: () -> Unit,
     modifier: Modifier = Modifier,
     onMonthlyReview: (Boolean) -> Unit = {},
+    onBackgroundReading: (Boolean) -> Unit = {},
+    onAnswersReady: (Boolean) -> Unit = {},
 ) {
     ValoScaffold(
         title = stringResource(R.string.alert_settings_title),
@@ -150,12 +159,21 @@ internal fun AlertSettingsScreen(
             if (settings != null) {
                 SettingRows(settings, onToggle, onMonthlyReview, onQuietHours, onAmountsOnLockScreen)
             }
+            // The daily limit is about the alerts above, so it comes before Valo's own work.
             Text(
                 stringResource(R.string.alert_settings_limit),
                 modifier = Modifier.riseIn(SETTING_ROWS.size + ROWS_AFTER + EXTRA_ROWS),
                 style = ValoTheme.typography.caption,
                 color = ValoTheme.colors.content.secondary,
             )
+            if (settings != null) {
+                WhileValoWorks(
+                    settings,
+                    onBackgroundReading,
+                    onAnswersReady,
+                    Modifier.riseIn(SETTING_ROWS.size + ROWS_AFTER + EXTRA_ROWS + 1),
+                )
+            }
         }
     }
 }
@@ -195,6 +213,38 @@ private fun SettingRows(
         Modifier.riseIn(next + 2),
         onAmountsOnLockScreen,
     )
+}
+
+/**
+ * The notifications of Valo's own background work (#292), under their heading: reading new
+ * messages, and an answer that's ready after the user left the chat.
+ */
+@Composable
+private fun WhileValoWorks(
+    settings: AlertSettings,
+    onBackgroundReading: (Boolean) -> Unit,
+    onAnswersReady: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg)) {
+        Text(
+            stringResource(R.string.alert_settings_work_heading),
+            style = ValoTheme.typography.titleSm,
+            color = ValoTheme.colors.content.secondary,
+        )
+        SwitchRow(
+            stringResource(R.string.alert_settings_reading),
+            stringResource(R.string.alert_settings_reading_body),
+            settings.backgroundReading,
+            onChange = onBackgroundReading,
+        )
+        SwitchRow(
+            stringResource(R.string.alert_settings_answers),
+            stringResource(R.string.alert_settings_answers_body),
+            settings.answersReady,
+            onChange = onAnswersReady,
+        )
+    }
 }
 
 /** A setting with its switch; flipping it ticks, and the thumb springs across (Material's own). */

@@ -2,6 +2,7 @@ package com.manikant.valo.feature.alerts.impl
 
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.llm.ReadingNotice
+import com.manikant.valo.core.data.notify.NoticeSwitches
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.review.MonthlyReviewRepository
 import com.manikant.valo.core.datastore.AppPreferencesRepository
@@ -23,6 +24,7 @@ import com.manikant.valo.feature.alerts.impl.review.WorkManagerMonthlyReviewSche
 import com.manikant.valo.feature.alerts.impl.store.AlertsStore
 import com.manikant.valo.feature.alerts.impl.store.FileAlertsStore
 import com.manikant.valo.feature.alerts.impl.store.StoreAlertPreferences
+import com.manikant.valo.feature.alerts.impl.store.StoreNoticeSwitches
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -63,6 +65,8 @@ val alertsModule: Module = module {
     single<MonthlyReviewNotifier> { AndroidMonthlyReviewNotifier(androidContext()) }
     // The ongoing notification of background reading (#292), next to the alert channels.
     single<ReadingNotice> { AndroidReadingNotice(androidContext()) }
+    // The switches for it and for "answer ready", on the alert settings screen (#292).
+    single<NoticeSwitches> { StoreNoticeSwitches(store = get()) }
     single<ReviewFactsSource> {
         val pipeline = get<PipelineRepository>()
         val reviews = get<MonthlyReviewRepository>()

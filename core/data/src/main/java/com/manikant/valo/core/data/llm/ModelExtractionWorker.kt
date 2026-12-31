@@ -14,6 +14,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.manikant.valo.core.data.notify.NoticeSwitches
 import com.manikant.valo.core.data.pipeline.ModelQueue
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.model.SourceType
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.takeWhile
@@ -42,7 +44,8 @@ import java.util.concurrent.TimeUnit
  * process with it, since it is bound `BIND_IMPORTANT` (#287). Android 12+ only allows that while
  * Valo is in the foreground, so a run started in the background (on the charger) stays plain
  * background work. Android 15+ gives `dataSync` services 6 hours a day; at the limit WorkManager
- * stops the run, and the next one carries on from the stored answers.
+ * stops the run, and the next one carries on from the stored answers. The user can turn the
+ * notification off ([NoticeSwitches.backgroundReading]); the run is then plain background work.
  */
 class ModelExtractionWorker(context: Context, params: WorkerParameters) :
     CoroutineWorker(context, params),
@@ -53,6 +56,9 @@ class ModelExtractionWorker(context: Context, params: WorkerParameters) :
 
     /** Absent in builds without the app's notifications: the run is then plain background work. */
     private val notice: ReadingNotice? by lazy { getKoin().getOrNull<ReadingNotice>() }
+
+    /** The user's switch for the notification, in Alerts' settings; on when there is none. */
+    private val switches: NoticeSwitches by lazy { getKoin().getOrNull<NoticeSwitches>() ?: NoticeSwitches.ON }
 
     @Suppress("TooGenericExceptionCaught") // Background work never crashes the app; it tries again later.
     override suspend fun doWork(): Result {
@@ -84,10 +90,11 @@ class ModelExtractionWorker(context: Context, params: WorkerParameters) :
     /**
      * Keeps the notification up to date while the model reads. The first update makes the run a
      * foreground service; when Android refuses that (Valo is in the background), it stops trying
-     * and the run carries on without it.
+     * and the run carries on without it. With its switch off, the run stays plain background work.
      */
     private suspend fun showProgress(maxMessages: Int?) {
         val notice = notice ?: return
+        if (!switches.backgroundReading.first()) return
         val counter = ReadingCounter(maxMessages)
         var allowed = true
         repository.state
