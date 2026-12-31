@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -141,7 +142,9 @@ private fun SwitchRow(title: String, body: String, checked: Boolean, onCheckedCh
             .toggleable(value = checked, role = Role.Switch) {
                 haptics.perform(ValoHapticEvent.Tick)
                 onCheckedChange(it)
-            },
+            }
+            // One switch for TalkBack, named by its title and explanation (#243 QA-48).
+            .semantics { contentDescription = "$title. $body" },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.md),
     ) {
