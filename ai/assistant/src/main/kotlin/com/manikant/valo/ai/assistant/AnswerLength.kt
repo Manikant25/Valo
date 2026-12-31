@@ -35,8 +35,11 @@ enum class AnswerLength(private val guide: String) {
      * The line the result message gives the model, with a hint about a long result's rows. A
      * caveat is allowed only for what the question asked and the result lacks ([Caveat]).
      */
-    fun line(rows: Int, missing: String? = null): String = buildString {
-        append("Length: ").append(guide).append(". ").append(STYLE)
+    fun line(rows: Int, missing: String? = null, grouped: Boolean = false): String = buildString {
+        // A breakdown's answer opened with "You spent a total of", which STYLE rules out; named
+        // beside the bold figure, the model drops it (#359).
+        val said = if (grouped) guide.replaceFirst(BOLD, "$BOLD (never \"a total of\")") else guide
+        append("Length: ").append(said).append(". ").append(STYLE)
         if (rows >= LONG_RESULT) append(" The card lists all the rows; name only the two or three that matter.")
         if (missing != null) append(' ').append(Caveat.line(missing))
     }
@@ -57,6 +60,8 @@ enum class AnswerLength(private val guide: String) {
         /** The prefix of a result's breakdown keys (`:domain:tools`: `by_category`, `by_month`…). */
         private const val BREAKDOWN = "by_"
 
+        private const val BOLD = "in **bold**"
+
         /** The length for an answer to [question] from [outcome]. */
         fun of(question: String, outcome: ToolOutcome.Done): AnswerLength {
             // An "unavailable" result's message is the answer: said as it is, not padded out.
@@ -75,7 +80,7 @@ enum class AnswerLength(private val guide: String) {
         }
 
         /** Whether [result] has a breakdown with rows in it. */
-        private fun grouped(result: JsonObject): Boolean =
+        fun grouped(result: JsonObject): Boolean =
             result.any { (key, value) -> key.startsWith(BREAKDOWN) && value is JsonArray && value.isNotEmpty() }
 
         /** The longest list in a result: how many rows the card would show. */

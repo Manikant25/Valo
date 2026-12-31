@@ -44,6 +44,18 @@ class AnswerLengthTest {
     }
 
     @Test
+    fun `a breakdown's answer is told not to say a total of beside its figure (#359)`() {
+        assertTrue(
+            AnswerLength.POINTS.line(2, grouped = true)
+                .startsWith(
+                    """Length: two or three sentences or a short list on what stands out, the key figure in """ +
+                        """**bold** (never "a total of");""",
+                ),
+        )
+        assertFalse(AnswerLength.POINTS.line(2).contains("""(never "a total of")"""))
+    }
+
+    @Test
     fun `an unavailable result is said as it is`() {
         val noPayday = done("check_affordability", """{"unavailable":"no_payday","message":"No payday yet."}""")
         assertEquals(AnswerLength.FIGURE, AnswerLength.of("Can I afford a phone?", noPayday))

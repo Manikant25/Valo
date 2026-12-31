@@ -326,6 +326,11 @@ class PromptBuilderTest {
         assertTrue(positive.contains("giving total in words"))
         assertTrue(positive.contains("Length: two or three sentences or a short list on what stands out"))
         assertFalse(positive.contains("one short, warm sentence"))
+        assertTrue(positive.contains("""the key figure in **bold** (never "a total of")"""))
+
+        // Other tools' grouped results keep their prompt as it was.
+        val query = ToolOutcome.Done(ToolCall("query_money"), grouped("₹30,225"))
+        assertFalse(builder.toolResult(query, callsLeft = 2, question = asked).contains("""(never "a total of")"""))
     }
 
     @Test
