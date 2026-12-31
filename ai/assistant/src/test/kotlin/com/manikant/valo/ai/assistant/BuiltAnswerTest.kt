@@ -225,6 +225,22 @@ class BuiltAnswerTest {
     }
 
     @Test
+    fun `the top few categories are written by the app, biggest first, with their amounts`() = runTest {
+        // The model gave the five biggest single payments for "top 5 merchants" (#243 QA-01).
+        val call = """{"tool": "query_money", "args": {"range": "this_month", "group_by": "category",
+            "sort": "largest", "limit": 3}}"""
+        val llm = ScriptedLlm(call, "Your top merchant is the ₹12,000 payment.")
+        val text = (
+            engine(llm, contexts = SnapshotContextSource()).events("what are my top 3 categories this month")
+                .last() as AssistantEvent.Answered
+            ).answer.text
+        val lines = text.lines()
+        assertEquals("You've spent **₹29,650** this month. Here are your top 3 categories:", lines.first())
+        assertEquals(listOf("**₹12,000**", "**₹8,500**", "**₹4,200**"), lines.drop(2).map { it.substringAfter(": ") })
+        assertEquals(1, llm.prompts.size)
+    }
+
+    @Test
     fun `a closing line that only restates the answer is dropped`() = runTest {
         val llm =
             ScriptedLlm(spendCall, "You've spent ₹2,500 this month. That's what the spending was for that period.")
