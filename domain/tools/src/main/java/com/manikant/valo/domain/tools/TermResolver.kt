@@ -120,7 +120,8 @@ class TermResolver(private val terms: List<FilterTerm>) {
         taken: BooleanArray,
         merchantName: (text: String, exact: Boolean) -> String?,
     ): List<Pair<Int, ResolvedTerm>> = words.mapIndexedNotNull { index, word ->
-        val named = word.text.first().isUpperCase() || words.getOrNull(index - 1)?.lower in BEFORE_A_NAME
+        val named = word.text.first().isUpperCase() || words.getOrNull(index - 1)?.lower in BEFORE_A_NAME ||
+            bare(word.lower)
         val name = word.text.takeIf {
             !taken[index] && named && word.lower !in phraseWords
         }?.let { merchantName(it, true) }
@@ -129,6 +130,14 @@ class TermResolver(private val terms: List<FilterTerm>) {
             index to merchantTerm(word.text, it)
         }
     }
+
+    /**
+     * A lower-case word that may be a payee's whole name wherever it stands ("cancelling streamly"):
+     * long enough not to be a short word, not a common question word, and not a number. It is a
+     * payee only when [merchantName] finds one the user paid named exactly that.
+     */
+    private fun bare(word: String): Boolean =
+        word.length >= MIN_BARE_NAME && word !in COMMON_WORDS && word.any(Char::isLetter)
 
     /** The runs of words that name a merchant, longest names first, marked in [taken]. */
     private fun merchantNames(words: List<Word>, seen: (String) -> Boolean, taken: BooleanArray): List<IntRange> {
@@ -182,6 +191,26 @@ class TermResolver(private val terms: List<FilterTerm>) {
 
         /** Words a merchant's name follows when typed in lower case. */
         val BEFORE_A_NAME = setOf("with", "at", "on", "from", "to", "via", "through", "vs", "versus", "or", "and")
+
+        /** The shortest lower-case word read as a payee's name with no word before it that says so. */
+        const val MIN_BARE_NAME = 4
+
+        /**
+         * Words common in money questions that are never read as a payee's whole name, even when a
+         * payee has that name: months, periods, and the words people ask with.
+         */
+        val COMMON_WORDS = setOf(
+            "much", "many", "what", "when", "where", "which", "were", "have", "will", "would", "could", "should",
+            "does", "your", "this", "that", "those", "these", "them", "they", "with", "from", "into", "over",
+            "under", "than", "more", "less", "most", "last", "next", "past", "since", "until", "before", "after",
+            "spend", "spent", "spending", "paid", "paying", "save", "saved", "saving", "savings", "cost", "costs",
+            "money", "total", "average", "every", "each", "only", "just", "also", "about", "show", "list", "tell",
+            "today", "yesterday", "week", "weeks", "month", "months", "year", "years", "days", "weekend", "weekends",
+            "january", "february", "march", "april", "june", "july", "august", "september", "october",
+            "november", "december", "christmas", "cancel", "cancelling", "canceling", "stop", "stopping",
+            "bill", "bills", "payment", "payments", "transaction", "transactions", "card", "cards", "account",
+            "accounts", "cash", "income", "salary", "refund", "refunds", "biggest", "largest", "send", "sent",
+        )
 
         /** A merchant term's concept: the prefix and the merchant's name. */
         const val MERCHANT_CONCEPT = "merchant:"

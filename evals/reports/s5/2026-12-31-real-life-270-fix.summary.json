@@ -1,0 +1,180 @@
+{
+ "meta": {
+  "date": "2026-12-31",
+  "label": "270-fix",
+  "model": "gemma4-e2b",
+  "model_file": "gemma-4-E2B-it-Q4_K_M.gguf",
+  "llama_server": "version: 1.1.1 (build 12977, commit 1579b0254)",
+  "set": "real_life.jsonl",
+  "questions": 173,
+  "today": "2026-12-26",
+  "started": "2026-12-31 16:15:41",
+  "wall_s": 183,
+  "commit": "476a8f4f",
+  "machine": "Darwin arm64",
+  "load_before": null,
+  "server": "llama-server -np 1 -c 8192 -ngl 99 --jinja --reasoning off --temp 0 --seed 42"
+ },
+ "overall": {
+  "n": 173,
+  "right": 153,
+  "honest_decline": 20,
+  "silent_wrong": 0,
+  "error": 0,
+  "right_rate": 0.8844,
+  "honest_decline_rate": 0.1156,
+  "silent_wrong_rate": 0.0,
+  "error_rate": 0.0
+ },
+ "by_family": {
+  "time": {
+   "n": 38,
+   "right": 35,
+   "honest_decline": 3,
+   "silent_wrong": 0,
+   "error": 0,
+   "right_rate": 0.9211,
+   "honest_decline_rate": 0.0789,
+   "silent_wrong_rate": 0.0,
+   "error_rate": 0.0
+  },
+  "statistics": {
+   "n": 28,
+   "right": 28,
+   "honest_decline": 0,
+   "silent_wrong": 0,
+   "error": 0,
+   "right_rate": 1.0,
+   "honest_decline_rate": 0.0,
+   "silent_wrong_rate": 0.0,
+   "error_rate": 0.0
+  },
+  "money_in": {
+   "n": 20,
+   "right": 19,
+   "honest_decline": 1,
+   "silent_wrong": 0,
+   "error": 0,
+   "right_rate": 0.95,
+   "honest_decline_rate": 0.05,
+   "silent_wrong_rate": 0.0,
+   "error_rate": 0.0
+  },
+  "filters": {
+   "n": 21,
+   "right": 20,
+   "honest_decline": 1,
+   "silent_wrong": 0,
+   "error": 0,
+   "right_rate": 0.9524,
+   "honest_decline_rate": 0.0476,
+   "silent_wrong_rate": 0.0,
+   "error_rate": 0.0
+  },
+  "comparisons": {
+   "n": 12,
+   "right": 10,
+   "honest_decline": 2,
+   "silent_wrong": 0,
+   "error": 0,
+   "right_rate": 0.8333,
+   "honest_decline_rate": 0.1667,
+   "silent_wrong_rate": 0.0,
+   "error_rate": 0.0
+  },
+  "accounts_plans": {
+   "n": 16,
+   "right": 4,
+   "honest_decline": 12,
+   "silent_wrong": 0,
+   "error": 0,
+   "right_rate": 0.25,
+   "honest_decline_rate": 0.75,
+   "silent_wrong_rate": 0.0,
+   "error_rate": 0.0
+  },
+  "follow_ups": {
+   "n": 14,
+   "right": 13,
+   "honest_decline": 1,
+   "silent_wrong": 0,
+   "error": 0,
+   "right_rate": 0.9286,
+   "honest_decline_rate": 0.0714,
+   "silent_wrong_rate": 0.0,
+   "error_rate": 0.0
+  },
+  "controls": {
+   "n": 24,
+   "right": 24,
+   "honest_decline": 0,
+   "silent_wrong": 0,
+   "error": 0,
+   "right_rate": 1.0,
+   "honest_decline_rate": 0.0,
+   "silent_wrong_rate": 0.0,
+   "error_rate": 0.0
+  }
+ },
+ "by_supported_today": {
+  "yes": {
+   "n": 26,
+   "right": 26,
+   "honest_decline": 0,
+   "silent_wrong": 0,
+   "error": 0,
+   "right_rate": 1.0,
+   "honest_decline_rate": 0.0,
+   "silent_wrong_rate": 0.0,
+   "error_rate": 0.0
+  },
+  "partly": {
+   "n": 32,
+   "right": 30,
+   "honest_decline": 2,
+   "silent_wrong": 0,
+   "error": 0,
+   "right_rate": 0.9375,
+   "honest_decline_rate": 0.0625,
+   "silent_wrong_rate": 0.0,
+   "error_rate": 0.0
+  },
+  "no": {
+   "n": 115,
+   "right": 97,
+   "honest_decline": 18,
+   "silent_wrong": 0,
+   "error": 0,
+   "right_rate": 0.8435,
+   "honest_decline_rate": 0.1565,
+   "silent_wrong_rate": 0.0,
+   "error_rate": 0.0
+  }
+ },
+ "silent_wrong_substitutions": [],
+ "silent_wrong_patterns": [],
+ "reasons": {
+  "declines ('can't')": 14,
+  "declines ('records start')": 4,
+  "declines ('only show')": 1,
+  "declines ('don't know')": 1
+ },
+ "declines_claiming_no_data": [],
+ "first_tool": {
+  "get_total_spend": 73,
+  "query_money": 72,
+  "compare_periods": 9,
+  "get_avoidable_costs": 2,
+  "get_safe_to_spend": 2,
+  "get_owed": 2,
+  "list_transactions": 1,
+  "simulate_cut": 1
+ },
+ "latency": {
+  "tool_pick_p50_ms": 607.0,
+  "tool_pick_p90_ms": 898.9,
+  "answer_p50_ms": 1014.0,
+  "answer_p90_ms": 1657.7,
+  "answer_max_ms": 3524
+ }
+}

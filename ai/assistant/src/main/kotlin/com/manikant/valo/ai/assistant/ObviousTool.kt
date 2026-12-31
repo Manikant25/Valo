@@ -1,6 +1,7 @@
 package com.manikant.valo.ai.assistant
 
 import com.manikant.valo.domain.engines.RangeSpec
+import com.manikant.valo.domain.tools.QuestionPeriod
 import com.manikant.valo.domain.tools.ToolCall
 import com.manikant.valo.domain.tools.ToolSchemas
 import kotlinx.serialization.json.JsonObject
@@ -42,8 +43,10 @@ internal object ObviousTool {
         val period = context.period
         val plain = SPEND.containsMatchIn(q) && !OTHER.containsMatchIn(q) && terms.terms.size <= 1 &&
             !terms.except && period.periods.size <= 1 && !period.carried
-        // "on Ravi" with no term found for it: the model works out what it is.
-        val named = terms.terms.isNotEmpty() || !NAMES_SOMETHING.containsMatchIn(WEEK_PART.replace(q, ""))
+        // "on Ravi" with no term found for it: the model works out what it is. "on christmas day" is
+        // the period, not something bought: the model listed that day's payments and never added them up.
+        val rest = withoutPeriods(WEEK_PART.replace(q, ""), period)
+        val named = terms.terms.isNotEmpty() || !NAMES_SOMETHING.containsMatchIn(rest)
         if (!plain || !named) return null
         val range = (period.periods.singleOrNull()?.spec as? RangeSpec.Named)?.range?.wire ?: DEFAULT_RANGE
         val args = linkedMapOf("range" to JsonPrimitive(range), "view" to JsonPrimitive("spent"))
@@ -52,6 +55,15 @@ internal object ObviousTool {
         }
         return ToolCall(ToolSchemas.GET_TOTAL_SPEND, JsonObject(args))
     }
+
+    /** [q] without the words of its periods and the word before each ("on christmas day", "in march"). */
+    private fun withoutPeriods(q: String, period: QuestionPeriod): String =
+        period.periods.map { it.phrase.lowercase() }.filter { it.isNotBlank() }.fold(q) { text, phrase ->
+            text.replace(Regex("""\b$PERIOD_WORD(?:the )?${Regex.escape(phrase)}\b"""), " ")
+        }
+
+    /** A word that may come before a period: "on" christmas day, "in" march. */
+    private const val PERIOD_WORD = """(?:(?:on|in|for|during|over|from|since) )?"""
 
     private val SPACES = Regex("""\s+""")
 

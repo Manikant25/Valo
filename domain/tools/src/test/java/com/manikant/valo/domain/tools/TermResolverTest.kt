@@ -73,7 +73,7 @@ class TermResolverTest {
         val named = { text: String, exact: Boolean -> "RideRoo".takeIf { exact && text == "RideRoo" } }
         val terms = resolver.resolve("What if I halve RideRoo?", seen = { false }, merchantName = named).terms
         assertEquals(listOf("RideRoo"), terms.single().merchants)
-        // A word a phrase uses stays a term, and a lower-case word is never a merchant.
+        // A word a phrase uses stays a term; a lower-case word is a merchant only when one has that name.
         val any = { _: String, _: Boolean -> "Food Hub" }
         assertEquals(
             "food",
@@ -82,6 +82,18 @@ class TermResolverTest {
             }, merchantName = any).terms.single().concept,
         )
         assertTrue(resolver.resolve("what if i halve rideroo?", seen = { false }, merchantName = named).terms.isEmpty())
+    }
+
+    @Test
+    fun `a lower-case word that is exactly a paid payee's name is that payee, wherever it stands`() {
+        val paid = { text: String, exact: Boolean -> "Streamly".takeIf { exact && text.lowercase() == "streamly" } }
+        val question = "how much would i save by cancelling streamly"
+        val terms = resolver.resolve(question, seen = { false }, merchantName = paid)
+        assertEquals(listOf("Streamly"), terms.terms.single().merchants)
+        // Short and common words aren't looked up as names, even if a payee had that name.
+        val everything = { text: String, _: Boolean -> text }
+        val common = resolver.resolve("how much did i spend last month", seen = { false }, merchantName = everything)
+        assertTrue(common.terms.isEmpty())
     }
 
     @Test

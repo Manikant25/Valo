@@ -226,4 +226,32 @@ class PeriodParserTest {
         assertTrue(parser.parse("what's due next month").isEmpty)
         assertFalse(parser.parse("food vs shopping last month").periods.size > 1)
     }
+
+    @Test
+    fun `comparing the last 2 months, weeks or years is the last whole one against the one before`() {
+        val months = parser.parse("is my grocery spend going up? compare last 2 months")
+        assertTrue(months.compare)
+        assertEquals(
+            listOf(named(NamedRange.LAST_MONTH), RangeSpec.CalendarMonth(2026, Month.OCTOBER)),
+            months.periods.map { it.spec },
+        )
+        assertEquals(
+            listOf(named(NamedRange.LAST_WEEK), RangeSpec.Custom(LocalDate(2026, 12, 7), LocalDate(2026, 12, 13))),
+            specs("compare my last two weeks"),
+        )
+        assertEquals(listOf(RangeSpec.Year(2025), RangeSpec.Year(2024)), specs("last 2 years vs each other"))
+        // January: the month before last month is last year's November.
+        val january = PeriodParser(LocalDate(2027, 1, 10))
+        assertEquals(
+            listOf(named(NamedRange.LAST_MONTH), RangeSpec.CalendarMonth(2026, Month.NOVEMBER)),
+            january.parse("compare the last 2 months").periods.map { it.spec },
+        )
+    }
+
+    @Test
+    fun `the last 2 months without comparing words stay one period`() {
+        assertEquals(RangeSpec.Last(2, PeriodUnit.MONTH), spec("how much did i spend in the last 2 months"))
+        assertEquals(RangeSpec.Last(2, PeriodUnit.MONTH), spec("did i spend more than 5000 in the last 2 months"))
+        assertEquals(RangeSpec.Last(3, PeriodUnit.MONTH), spec("compare the last 3 months"))
+    }
 }

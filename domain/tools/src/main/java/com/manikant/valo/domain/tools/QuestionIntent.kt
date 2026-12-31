@@ -75,6 +75,8 @@ data class QuestionIntent(
         return ToolCall(ToolSchemas.QUERY_MONEY, JsonObject(out))
     }
 
+    private fun JsonObject.long(key: String): Long? = (this[key] as? JsonPrimitive)?.content?.toLongOrNull()
+
     /** Whether a call to [tool] becomes `query_money` for this intent. */
     private fun converts(call: ToolCall): Boolean = converts(call.name, "filter" in call.args)
 
@@ -121,8 +123,6 @@ data class QuestionIntent(
     }
 
     private fun JsonObject.wire(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-
-    private fun JsonObject.long(key: String): Long? = (this[key] as? JsonPrimitive)?.content?.toLongOrNull()
 
     companion object {
         val NONE = QuestionIntent()
@@ -252,6 +252,13 @@ class QuestionIntentParser(private val homeCurrency: String) {
             }
             sort = QuerySort.LATEST
             limit = LOOKUP_ROWS
+        }
+        // "when did I last pay the electricity bill": the latest few payments, each with its payee, date
+        // and amount as the app writes them; the model's list of one "this month" gave a phone recharge.
+        if (sort == null && has(LAST_PAID)) {
+            sort = QuerySort.LATEST
+            limit = LOOKUP_ROWS
+            defaultRange = LAST_PAID_RANGE
         }
         if (amountMin == null) {
             BETWEEN_AMOUNTS.find(q)?.let { m ->
@@ -449,6 +456,12 @@ class QuestionIntentParser(private val homeCurrency: String) {
                 """ (spends?|spending|spent|purchases?|payments?) (abroad|overseas)|(foreign|international|""" +
                     """overseas) (spends?|spending|purchases?) """,
             )
+
+        /** A monthly bill is in it three times; older payments need the question to name a period. */
+        const val LAST_PAID_RANGE = "last_90_days"
+        val LAST_PAID = Regex(
+            """ (when did (i|we) last|when was (my|our|the) last|last time (i|we)|when did (i|we) (\w+ ){1,5}last) """,
+        )
         val LOOKUP = Regex(""" (?:that|the) $AMT (?:charge|payment|debit|transaction|spend|deduction) """)
         val BETWEEN_AMOUNTS = Regex(""" between $AMT and $AMT """)
         val OVER = Regex(""" (over|above|more than|greater than|bigger than|exceeding) $AMT """)
