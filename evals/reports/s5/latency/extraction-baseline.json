@@ -1,7 +1,7 @@
 {
-  "name": "extract-auto-170211",
-  "started_at": "2026-12-31T11:32:13.163402Z",
-  "finished_at": "2026-12-31T11:36:18.462663Z",
+  "name": "extract-auto-202232",
+  "started_at": "2026-12-31T14:52:34.056443Z",
+  "finished_at": "2026-12-31T14:55:35.402461Z",
   "complete": true,
   "error": null,
   "config": {
@@ -23,7 +23,7 @@
   "backend": "GPU",
   "model_file": "gemma-4-E2B-it.litertlm",
   "model_version": "perf/gemma-4-E2B-it.litertlm//2f605f02f6da3f99",
-  "load_ms": 5398,
+  "load_ms": 7983,
   "device": "samsung SM-F936B",
   "soc": "SM8475",
   "android": "16",
@@ -51,14 +51,14 @@
       "status_max": 0,
       "status_end": 0,
       "first_throttled_question": null,
-      "headroom_start": 0.77,
-      "headroom_max": 0.77,
-      "headroom_end": 0.77,
-      "battery_temp_start_c": 33.0,
-      "battery_temp_max_c": 33.0,
-      "battery_temp_end_c": 33.0,
-      "battery_pct_start": 92,
-      "battery_pct_end": 92,
+      "headroom_start": 0.55,
+      "headroom_max": 0.55,
+      "headroom_end": 0.55,
+      "battery_temp_start_c": 25.7,
+      "battery_temp_max_c": 25.7,
+      "battery_temp_end_c": 25.7,
+      "battery_pct_start": 91,
+      "battery_pct_end": 91,
       "plugged_any": true
     }
   },
@@ -74,13 +74,13 @@
     "stages": {
       "total_ms": {
         "n": 60,
-        "p50": 3562.5,
-        "p90": 6168.8
+        "p50": 2551.0,
+        "p90": 4116.7
       },
       "session_open_ms": {
         "n": 60,
         "p50": 0.0,
-        "p90": 2596.1
+        "p90": 1700.2
       },
       "session_turn": {
         "n": 60,
@@ -89,28 +89,28 @@
       },
       "turn_ms": {
         "n": 60,
-        "p50": 3373.5,
-        "p90": 4075.3
+        "p50": 2464.5,
+        "p90": 2737.8
       },
       "ttft_ms": {
         "n": 60,
-        "p50": 397.5,
-        "p90": 441.2
+        "p50": 281.0,
+        "p90": 327.6
       },
       "decode_ms": {
         "n": 60,
-        "p50": 2998.5,
-        "p90": 3658.2
+        "p50": 2172.0,
+        "p90": 2438.3
       },
       "prefill_ms": {
         "n": 60,
-        "p50": 214.0,
-        "p90": 244.1
+        "p50": 142.5,
+        "p90": 200.5
       },
       "before_prefill_ms": {
         "n": 60,
-        "p50": 181.0,
-        "p90": 204.2
+        "p50": 133.0,
+        "p90": 152.2
       },
       "prefill_tokens": {
         "n": 60,
@@ -124,8 +124,8 @@
       },
       "decode_tok_s": {
         "n": 60,
-        "p50": 34.7,
-        "p90": 39.4
+        "p50": 48.0,
+        "p90": 51.5
       },
       "parse_ms": {
         "n": 60,
@@ -164,11 +164,11 @@
       }
     },
     "slowdown": {
-      "total_ms_last5_over_first5": 1.43,
-      "session_open_ms_last5_over_first5": 1.2,
-      "ttft_ms_last5_over_first5": 1.01,
-      "decode_ms_last5_over_first5": 1.56
+      "total_ms_last5_over_first5": 0.85,
+      "session_open_ms_last5_over_first5": 0.45,
+      "ttft_ms_last5_over_first5": 0.62,
+      "decode_ms_last5_over_first5": 1.04
     }
   },
-  "note": "Baseline for device_perf guard on extraction (#298): device_perf extract --count 60, up to five messages per session (#336), 60 synthetic messages back to back."
+  "note": "Baseline for device_perf guard on extraction (#298): device_perf extract --count 60, up to five messages per session (#336), 60 synthetic messages back to back. Re-measured after the phone's decode got faster (same code, about 48 tok/s, was about 35); the earlier baseline is 2026-12-31-extraction-five-per-session.json."
 }
