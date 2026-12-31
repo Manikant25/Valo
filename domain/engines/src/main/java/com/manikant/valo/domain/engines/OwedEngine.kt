@@ -14,7 +14,7 @@ data class OwedLine(
     val opening: Money,
     /** Spends, EMIs, fees and interest charged in the range. */
     val charged: Money,
-    /** Bill payments received in the range. */
+    /** Bill payments received in the range, and account payments matched to its cycles (#243 QA-13). */
     val repaid: Money,
     val refunded: Money,
     /** Other credits (cashback, a payee's reversal): rare, but they lower what is owed. */
@@ -73,7 +73,9 @@ data class OwedView(
  * *Owed*: card and BNPL spending stays here from the day it is made until the bill is paid.
  *
  * Outstanding = a known balance ([BalanceAnchor], e.g. a statement's opening balance) + what was
- * charged − bill payments − refunds − other credits since then. Failed debits and their reversals
+ * charged − bill payments − refunds − other credits since then. A bill payment is the card's own
+ * "payment received" credit or, when that never arrived, the account's debit the ledger matched to
+ * one of the card's cycles (#243 QA-13). Failed debits and their reversals
  * never move it. The anchor may lie before or after the range; the ledger's transactions bridge
  * the gap either way.
  *
@@ -86,15 +88,18 @@ class OwedEngine(private val snapshot: LedgerSnapshot) {
 
     fun owed(range: DateRange, anchors: List<BalanceAnchor> = emptyList()): OwedView {
         val lines = snapshot.instruments.filter { snapshot.isLiability(it.id) }.map { instrument ->
-            val own = snapshot.transactions.filter { it.instrumentId == instrument.id && it.kind !in NEVER_MOVES }
+            val own = snapshot.transactions.filter {
+                (it.instrumentId == instrument.id || snapshot.paidFromAccount[it.id] == instrument.id) &&
+                    it.kind !in NEVER_MOVES
+            }
             val nearest = nearestAnchor(anchors.filter { it.instrumentId == instrument.id }, range.start)
             val anchor = nearest?.let(::inHome)
             // An anchor with no rate still anchors: its balance is owed, in its own currency.
             val anchorLeftOut = listOfNotNull(nearest?.balance?.takeIf { anchor == null })
             val opening = owedAtStartOf(range.start, own, anchor ?: nearest?.copy(balance = snapshot.zero()))
             val inRange = own.filter { snapshot.dateOf(it) in range }
-            val charged = snapshot.sumInHome(inRange.filter { it.direction == Direction.DEBIT })
-            val credits = inRange.filter { it.direction == Direction.CREDIT }
+            val charged = snapshot.sumInHome(inRange.filterNot(::lowers))
+            val credits = inRange.filter(::lowers)
             val repaid = snapshot.sumInHome(credits.filter { it.kind == TxnKind.CARD_BILL_PAYMENT })
             val refunded = snapshot.sumInHome(credits.filter { it.kind == TxnKind.REFUND })
             val other = snapshot.sumInHome(
@@ -141,8 +146,12 @@ class OwedEngine(private val snapshot: LedgerSnapshot) {
         return HomeSum(anchor.balance + between.total, between.counted, between.unconverted, between.notConverted)
     }
 
-    /** A credit lowers the amount owed; a debit adds to it. */
-    private fun lowers(txn: Transaction): Boolean = txn.direction != Direction.DEBIT
+    /**
+     * A credit lowers the amount owed; a debit adds to it, except an account's bill payment the
+     * ledger matched to one of the card's cycles ([LedgerSnapshot.paidFromAccount]).
+     */
+    private fun lowers(txn: Transaction): Boolean =
+        txn.direction != Direction.DEBIT || txn.id in snapshot.paidFromAccount
 
     /** [anchor] with its balance in the home currency at its date's rate; `null` when no rate is known. */
     private fun inHome(anchor: BalanceAnchor): BalanceAnchor? =
