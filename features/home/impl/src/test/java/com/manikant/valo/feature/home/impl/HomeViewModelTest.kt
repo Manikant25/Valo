@@ -55,6 +55,19 @@ class HomeViewModelTest {
         )
     }
 
+    @Test
+    fun theMessagesStillBeingReadReachHome() = runTest {
+        home.home.value = HomeState.Ready(HomePreviewData.snapshot)
+        val viewModel = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+
+        home.stillReading.value = 42
+        assertEquals(42, (viewModel.state.value as HomeUiState.Ready).stillReading)
+
+        home.stillReading.value = 0
+        assertEquals(0, (viewModel.state.value as HomeUiState.Ready).stillReading)
+    }
+
     /** After the splash loaded the snapshot, Home's first frame already has it: no skeleton flash. */
     @Test
     fun startsFromTheSnapshotAlreadyInMemory() {

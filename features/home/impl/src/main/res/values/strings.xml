@@ -63,6 +63,11 @@
         <item quantity="one">%1$d payment with no exchange rate to %2$s yet</item>
         <item quantity="other">%1$d payments with no exchange rate to %2$s yet</item>
     </plurals>
+    <!-- While the on-device model reads messages no template could (#243 QA-33). %1$d is how many are left. -->
+    <plurals name="home_still_reading" tools:ignore="MissingTranslation">
+        <item quantity="one">Still reading %1$d message, so these figures may change</item>
+        <item quantity="other">Still reading %1$d messages, so these figures may change</item>
+    </plurals>
     <string name="home_no_rate_title" tools:ignore="MissingTranslation">Some amounts aren\'t counted</string>
     <!-- %1$s lists currency codes, e.g. "INR, AED"; %2$s is the home currency's code. Daily rates are off. -->
     <string name="home_no_rate_off" tools:ignore="MissingTranslation">There\'s no exchange rate from %1$s to %2$s, so those amounts are shown in their own currency and left out of totals. Daily rates would convert them.</string>

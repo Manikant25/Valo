@@ -2,6 +2,7 @@ package com.manikant.valo.core.data
 
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.data.home.DefaultHomeRepository
 import com.manikant.valo.core.data.llm.ExtractionModel
 import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.FakeExtractionModel
@@ -26,6 +27,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -115,6 +117,22 @@ class ModelExtractionRepositoryTest {
         assertEquals(listOf(ModelWorkRequest(SourceType.SMS, null) to true), scheduler.scheduled)
         assertEquals("the model loads only when the work runs", 0, model.loads)
         assertEquals(ModelStatus.Unloaded, repository.modelStatus.value)
+    }
+
+    @Test
+    fun `Home says how many messages are still being read while the model reads them (QA-33)`() = runTest {
+        val repository =
+            repository(FakeExtractionModel(FakeLlmEngine(reply = ::reply)), FakeSource(SourceType.SMS, history = inbox))
+        val home =
+            DefaultHomeRepository(repository, Clock.System, backgroundScope, StandardTestDispatcher(testScheduler))
+        val shown = mutableListOf<Int>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { home.stillReading.collect { shown += it } }
+
+        repository.backfill(SourceType.SMS)
+        assertEquals("waiting for the background work, nothing is being read yet", listOf(0), shown)
+        repository.runModelWork(ModelWorkRequest(SourceType.SMS))
+
+        assertEquals("counts down while reading, then goes", listOf(0, 2, 1, 0), shown)
     }
 
     @Test

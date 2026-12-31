@@ -34,6 +34,8 @@ internal sealed interface HomeUiState {
         val safeToSpend: SafeToSpend,
         /** Daily exchange rates are on (T-12): amounts with no rate then lack one the rate file doesn't have. */
         val dailyRatesOn: Boolean = false,
+        /** Messages the on-device model is still reading: the figures may still change (QA-33). */
+        val stillReading: Int = 0,
     ) : HomeUiState {
         /**
          * The currencies some amount on Home has no exchange rate for, by code: left out of the
@@ -71,7 +73,8 @@ internal class HomeViewModel(
         home.home,
         safeToSpend.safeToSpend.onStart { emit(SafeToSpend.NotAvailableYet) },
         preferences.dailyRates.onStart { emit(false) },
-    ) { snapshot, safe, dailyRates -> snapshot.toUiState(safe, dailyRates) }
+        home.stillReading.onStart { emit(0) },
+    ) { snapshot, safe, dailyRates, reading -> snapshot.toUiState(safe, dailyRates, reading) }
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -96,8 +99,12 @@ internal class HomeViewModel(
     }
 }
 
-private fun HomeState.toUiState(safeToSpend: SafeToSpend, dailyRates: Boolean = false): HomeUiState = when (this) {
+private fun HomeState.toUiState(
+    safeToSpend: SafeToSpend,
+    dailyRates: Boolean = false,
+    stillReading: Int = 0,
+): HomeUiState = when (this) {
     HomeState.Loading -> HomeUiState.Loading
     HomeState.Empty -> HomeUiState.Empty
-    is HomeState.Ready -> HomeUiState.Ready(snapshot, safeToSpend, dailyRates)
+    is HomeState.Ready -> HomeUiState.Ready(snapshot, safeToSpend, dailyRates, stillReading)
 }

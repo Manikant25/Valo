@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.update
 /** The money map, set by the test. */
 internal class FakeHomeRepository(initial: HomeState = HomeState.Loading) : HomeRepository {
     override val home = MutableStateFlow(initial)
+    override val stillReading = MutableStateFlow(0)
 }
 
 internal class FakeSafeToSpendSource(initial: SafeToSpend = SafeToSpend.NotAvailableYet) : SafeToSpendSource {
