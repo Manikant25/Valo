@@ -6,7 +6,9 @@ import com.manikant.valo.core.data.fx.DailyRates
 import com.manikant.valo.core.data.portability.BackupRepository
 import com.manikant.valo.core.data.portability.DeleteEverything
 import com.manikant.valo.core.data.portability.SpreadsheetExportRepository
+import com.manikant.valo.core.data.profile.UserProfileRepository
 import com.manikant.valo.core.data.receipt.ReceiptPhotos
+import com.manikant.valo.core.data.regions.BankingRegions
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.datastore.feedback.FeedbackExporter
 import com.manikant.valo.core.datastore.feedback.NumberReportStore
@@ -45,6 +47,9 @@ class SettingsModuleTest {
                 String::class,
                 // getAll(): a restore may have no listener at all.
                 BackupRestoredListener::class,
+                // Region and currency (#243 QA-31): where the user may bank and their profile.
+                BankingRegions::class,
+                UserProfileRepository::class,
             ),
         )
     }

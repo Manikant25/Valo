@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings → Region and currency (#243 QA-31). English only for now. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="region_title">Region and currency</string>
+    <string name="region_entry_body">Where you bank, your home currency and how numbers look.</string>
+    <string name="region_countries_heading">Where do you bank?</string>
+    <string name="region_countries_body">Valo reads bank messages from these countries. Change them if you move or open an account abroad.</string>
+    <string name="region_has_pack">Valo knows the banks here</string>
+    <string name="region_no_pack">Valo learns these banks\' messages as they come</string>
+    <string name="region_search">Add another country</string>
+    <string name="region_currency_heading">Home currency</string>
+    <string name="region_currency_body">Every total is shown in this currency.</string>
+    <string name="region_currency_change">Past totals are worked out again in %1$s with the exchange rates Valo has. Each payment keeps its own amount. An amount with no rate yet shows in its own currency, never as zero.</string>
+    <string name="region_numbering_heading">Number style</string>
+    <string name="region_numbering_auto">Automatic</string>
+    <string name="region_numbering_indian">1,00,000</string>
+    <string name="region_numbering_international">100,000</string>
+    <string name="region_restart_note">Valo restarts to put this in place. New messages are read with the new region; ones already read stay as they are.</string>
+    <string name="region_save">Save and restart</string>
+</resources>

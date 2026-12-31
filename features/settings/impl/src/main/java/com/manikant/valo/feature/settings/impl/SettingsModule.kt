@@ -13,6 +13,7 @@ import com.manikant.valo.feature.settings.impl.data.ReceiptPhotoViewModel
 import com.manikant.valo.feature.settings.impl.data.ReceiptPhotosViewModel
 import com.manikant.valo.feature.settings.impl.data.RestoreViewModel
 import com.manikant.valo.feature.settings.impl.rates.DailyRatesViewModel
+import com.manikant.valo.feature.settings.impl.region.RegionSettingsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import org.koin.core.module.Module
@@ -44,6 +45,8 @@ val settingsModule: Module = module {
         RestoreViewModel(repository = get(), documents = get(), ioDispatcher = Dispatchers.IO, listeners = getAll())
     }
     viewModelOf(::SendFeedbackViewModel)
+    // Region and currency (#243 QA-31): where the user may bank, the preferences and the profile.
+    viewModelOf(::RegionSettingsViewModel)
     // T-01 Appearance: the theme preference (#243 QA-45).
     viewModelOf(::AppearanceViewModel)
     viewModel {
