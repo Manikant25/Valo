@@ -1,0 +1,174 @@
+{
+  "name": "extract-auto-170211",
+  "started_at": "2026-12-31T11:32:13.163402Z",
+  "finished_at": "2026-12-31T11:36:18.462663Z",
+  "complete": true,
+  "error": null,
+  "config": {
+    "backend": "auto",
+    "model": null,
+    "mtp": "default",
+    "count": 60,
+    "delay_s": 0,
+    "cool_s": 300,
+    "gap_ms": 0,
+    "start": "warm",
+    "grammar": "on",
+    "backlog": "off",
+    "path": "chat",
+    "warmup_ms": 0,
+    "context_ready": "on",
+    "mode": "extract"
+  },
+  "backend": "GPU",
+  "model_file": "gemma-4-E2B-it.litertlm",
+  "model_version": "perf/gemma-4-E2B-it.litertlm//2f605f02f6da3f99",
+  "load_ms": 5398,
+  "device": "samsung SM-F936B",
+  "soc": "SM8475",
+  "android": "16",
+  "app_version": "0.1.0",
+  "metrics": {
+    "questions": 0,
+    "answered": 0,
+    "errors": 0,
+    "tool_selection": null,
+    "argument_accuracy": null,
+    "ttft_p50_ms": null,
+    "ttft_p90_ms": null,
+    "total_p50_ms": null,
+    "total_p90_ms": null,
+    "total_sum_ms": 0,
+    "decode_tok_s_p50": null,
+    "decode_tok_s_min": null,
+    "stages": {},
+    "slowdown": {
+      "decode_tok_s_last5_over_first5": null,
+      "total_ms_last5_over_first5": null
+    },
+    "thermal": {
+      "status_start": 0,
+      "status_max": 0,
+      "status_end": 0,
+      "first_throttled_question": null,
+      "headroom_start": 0.77,
+      "headroom_max": 0.77,
+      "headroom_end": 0.77,
+      "battery_temp_start_c": 33.0,
+      "battery_temp_max_c": 33.0,
+      "battery_temp_end_c": 33.0,
+      "battery_pct_start": 92,
+      "battery_pct_end": 92,
+      "plugged_any": true
+    }
+  },
+  "extraction": {
+    "extractions": 60,
+    "outcomes": {
+      "parsed": 60,
+      "invalid": 0,
+      "timeout": 0,
+      "cancelled": 0,
+      "error": 0
+    },
+    "stages": {
+      "total_ms": {
+        "n": 60,
+        "p50": 3562.5,
+        "p90": 6168.8
+      },
+      "session_open_ms": {
+        "n": 60,
+        "p50": 0.0,
+        "p90": 2596.1
+      },
+      "session_turn": {
+        "n": 60,
+        "p50": 3.0,
+        "p90": 5.0
+      },
+      "turn_ms": {
+        "n": 60,
+        "p50": 3373.5,
+        "p90": 4075.3
+      },
+      "ttft_ms": {
+        "n": 60,
+        "p50": 397.5,
+        "p90": 441.2
+      },
+      "decode_ms": {
+        "n": 60,
+        "p50": 2998.5,
+        "p90": 3658.2
+      },
+      "prefill_ms": {
+        "n": 60,
+        "p50": 214.0,
+        "p90": 244.1
+      },
+      "before_prefill_ms": {
+        "n": 60,
+        "p50": 181.0,
+        "p90": 204.2
+      },
+      "prefill_tokens": {
+        "n": 60,
+        "p50": 94.0,
+        "p90": 108.2
+      },
+      "decode_tokens": {
+        "n": 60,
+        "p50": 110.5,
+        "p90": 124.1
+      },
+      "decode_tok_s": {
+        "n": 60,
+        "p50": 34.7,
+        "p90": 39.4
+      },
+      "parse_ms": {
+        "n": 60,
+        "p50": 0.0,
+        "p90": 0.0
+      },
+      "close_ms": {
+        "n": 60,
+        "p50": 0.0,
+        "p90": 0.0
+      },
+      "prompt_chars": {
+        "n": 60,
+        "p50": 170.0,
+        "p90": 199.9
+      },
+      "examples": {
+        "n": 60,
+        "p50": 0.0,
+        "p90": 0.0
+      },
+      "reply_chars": {
+        "n": 60,
+        "p50": 213.5,
+        "p90": 226.6
+      },
+      "pieces": {
+        "n": 60,
+        "p50": 28.5,
+        "p90": 32.0
+      },
+      "other_ms": {
+        "n": 60,
+        "p50": 2.0,
+        "p90": 3.0
+      }
+    },
+    "slowdown": {
+      "total_ms_last5_over_first5": 1.43,
+      "session_open_ms_last5_over_first5": 1.2,
+      "ttft_ms_last5_over_first5": 1.01,
+      "decode_ms_last5_over_first5": 1.56
+    }
+  },
+  "note": "#298 (#336): up to five messages per session, same 60 synthetic messages."
+}
