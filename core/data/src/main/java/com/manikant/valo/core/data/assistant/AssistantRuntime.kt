@@ -12,6 +12,7 @@ import com.manikant.valo.ai.assistant.TermSource
 import com.manikant.valo.ai.assistant.ToolLedgerSource
 import com.manikant.valo.ai.llm.LlmEngine
 import com.manikant.valo.core.common.money.NumberingStyle
+import com.manikant.valo.core.data.home.SetAsideSource
 import com.manikant.valo.core.data.llm.ExtractionModelHost
 import com.manikant.valo.core.data.llm.LiteReason
 import com.manikant.valo.core.data.llm.ModelStatus
@@ -20,6 +21,7 @@ import com.manikant.valo.core.data.pipeline.fixtureGapAnchors
 import com.manikant.valo.core.data.regions.RegionPackSource
 import com.manikant.valo.core.model.Goal
 import com.manikant.valo.core.model.Merchant
+import com.manikant.valo.domain.engines.SetAsides
 import com.manikant.valo.domain.tools.AssistantLedger
 import com.manikant.valo.domain.tools.ToolLedger
 import kotlinx.coroutines.CancellationException
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -139,6 +142,8 @@ internal class OnDeviceAssistantRuntime(
      * is asked. Null: worked out on the first question after each change.
      */
     warmScope: CoroutineScope? = null,
+    /** The goals' savings and the safety buffer `get_safe_to_spend` keeps back (#243 QA-16). */
+    private val setAsides: SetAsideSource = SetAsideSource.NONE,
 ) : AssistantRuntime {
 
     override val status: Flow<AssistantStatus> = host.status.map { it.toAssistantStatus() }.distinctUntilChanged()
@@ -303,8 +308,8 @@ internal class OnDeviceAssistantRuntime(
 
     /**
      * The tools' ledger, built again only when what it is built from changed: the pipeline's
-     * ledger (a new one on every change), the day, the number style, the goals or the financial
-     * year. Building it reads every transaction (payee names, payday), which took a noticeable
+     * ledger (a new one on every change), the day, the number style, the goals, the financial
+     * year or the set-asides. Building it reads every transaction (payee names, payday), which took a noticeable
      * part of a question on the phone (#282).
      */
     internal suspend fun pipelineLedger(): ToolLedger {
@@ -318,6 +323,7 @@ internal class OnDeviceAssistantRuntime(
             goals = goals.goals(),
             financialYearStart = active?.financialYearStart ?: Month.JANUARY,
             merchantSeeds = active?.merchantSeeds.orEmpty(),
+            setAsides = setAsides.setAsides().first(),
         )
         return ledgerLock.withLock {
             built?.takeIf { (last, _) -> last.sameAs(inputs) }?.second
@@ -334,13 +340,15 @@ internal class OnDeviceAssistantRuntime(
         val financialYearStart: Month,
         /** The active packs' merchants and billers, for the kind of each bill ([AssistantLedger.billKinds]). */
         val merchantSeeds: List<Merchant>,
+        val setAsides: SetAsides,
     ) {
         /** The pipeline's ledger, anchors and fixture by identity (new on every change), the rest by value. */
         fun sameAs(other: LedgerInputs): Boolean =
             state.ledger === other.state.ledger && state.owedAnchors === other.state.owedAnchors &&
                 state.fixture === other.state.fixture && today == other.today && style == other.style &&
                 goals == other.goals && financialYearStart == other.financialYearStart &&
-                merchantSeeds == other.merchantSeeds
+                merchantSeeds == other.merchantSeeds &&
+                setAsides == other.setAsides
 
         // Built as the evals build it (AssistantLedger), so they measure what the phone runs.
         fun build(): ToolLedger = AssistantLedger.toolLedger(
@@ -354,6 +362,7 @@ internal class OnDeviceAssistantRuntime(
             merchantAliases = state.ledger.merchantAliases,
             financialYearStart = financialYearStart,
             merchantSeeds = merchantSeeds,
+            setAsides = setAsides,
         )
     }
 }

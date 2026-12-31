@@ -10,6 +10,7 @@ import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.domain.engines.BalanceAnchor
 import com.manikant.valo.domain.engines.LedgerSnapshot
 import com.manikant.valo.domain.engines.Payees
+import com.manikant.valo.domain.engines.SetAsides
 import com.manikant.valo.domain.ledger.ReconciledLedger
 import com.manikant.valo.domain.ledger.merchant.BillKinds
 import com.manikant.valo.domain.ledger.merchant.Categories
@@ -120,6 +121,7 @@ object AssistantLedger {
         merchantAliases: Map<String, String> = emptyMap(),
         financialYearStart: Month = Month.JANUARY,
         merchantSeeds: List<Merchant> = emptyList(),
+        setAsides: SetAsides = SetAsides.NONE,
     ): ToolLedger = ToolLedger(
         snapshot = snapshot,
         today = today,
@@ -131,6 +133,7 @@ object AssistantLedger {
         merchantAliases = merchantAliases,
         financialYearStart = financialYearStart,
         billKinds = billKinds(snapshot.transactions, payeeNames, merchantSeeds),
+        setAsides = setAsides,
     )
 
     /**

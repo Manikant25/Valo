@@ -6,6 +6,7 @@ import com.manikant.valo.domain.engines.BalanceAnchor
 import com.manikant.valo.domain.engines.LedgerSnapshot
 import com.manikant.valo.domain.engines.Payday
 import com.manikant.valo.domain.engines.PaydayDetector
+import com.manikant.valo.domain.engines.SetAsides
 import com.manikant.valo.domain.ledger.merchant.BillKinds
 import com.manikant.valo.domain.ledger.merchant.Categories
 import kotlinx.datetime.LocalDate
@@ -39,6 +40,8 @@ data class ToolLedger(
      * City Power Board. Only payees whose payments are bills and utilities ([AssistantLedger.billKinds]).
      */
     val billKinds: Map<String, String> = emptyMap(),
+    /** The goals' savings and the safety buffer safe-to-spend keeps back (#243 QA-16). */
+    val setAsides: SetAsides = SetAsides.NONE,
 )
 
 /**

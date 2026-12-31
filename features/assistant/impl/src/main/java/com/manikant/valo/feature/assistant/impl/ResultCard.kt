@@ -31,6 +31,8 @@ internal sealed interface ResultCard {
         val rows: List<Row>,
         /** Spending with no exchange rate, left out of [total], as the result wrote it ("₹8,500, $10"). */
         val notConverted: Shown? = null,
+        /** Refunds of purchases before the period, which lower [total] (even below zero, #243 QA-07). */
+        val earlierRefunds: Shown? = null,
     ) : ResultCard
 
     /** `get_total_spend`, *Cash flow* view: what left the accounts, what came in, and the difference. */
@@ -107,6 +109,9 @@ internal sealed interface ResultCard {
         val otherBills: Shown,
         val shortfall: Shown?,
         val someBalancesUnknown: Boolean,
+        /** Kept back for the goals this pay period, and the safety buffer (#243 QA-16); `null` when none. */
+        val goalSavings: Shown? = null,
+        val buffer: Shown? = null,
     ) : ResultCard
 
     /**
@@ -262,6 +267,7 @@ internal sealed interface ResultCard {
                 rows = rows(lines),
                 // Several currencies in one string: shown as written, never read back into a number.
                 notConverted = json.text(NOT_CONVERTED)?.let { Shown(it, null) },
+                earlierRefunds = json.text(EARLIER_REFUNDS)?.let { Shown(it, currency) },
             )
         }
 
@@ -341,6 +347,9 @@ internal sealed interface ResultCard {
         private const val CASH_FLOW = "cash_flow"
         private const val UNAVAILABLE = "unavailable"
         internal const val NOT_CONVERTED = "not_converted"
+
+        /** `:domain:tools` SpendTools: refunds in a total whose purchases came before its range. */
+        internal const val EARLIER_REFUNDS = "refunds_of_earlier_purchases"
     }
 }
 

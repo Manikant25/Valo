@@ -1,0 +1,94 @@
+{
+  "2026-12-31-gemma4-e2b-session1": {
+    "transactions": 201,
+    "sent_to_model_and_said_txn": 52,
+    "model_kind_right": 0.8077,
+    "app_kind_right": 0.9423,
+    "seen": {
+      "n": 0,
+      "model": null,
+      "app": null
+    },
+    "heldout": {
+      "n": 52,
+      "model": 0.8077,
+      "app": 0.9423
+    },
+    "changed": [
+      [
+        "INCOME -> CARD_BILL_PAYMENT (truth CARD_BILL_PAYMENT)",
+        2
+      ],
+      [
+        "REFUND -> CARD_BILL_PAYMENT (truth CARD_BILL_PAYMENT)",
+        2
+      ],
+      [
+        "PURCHASE -> CARD_BILL_PAYMENT (truth CARD_BILL_PAYMENT)",
+        1
+      ],
+      [
+        "PURCHASE -> FAILED (truth FAILED)",
+        1
+      ],
+      [
+        "PURCHASE -> TOPUP (truth TOPUP)",
+        1
+      ]
+    ],
+    "still_wrong": [
+      [
+        "REFUND -> INCOME",
+        3
+      ]
+    ]
+  },
+  "2026-12-31-gemma4-e2b-session5": {
+    "transactions": 201,
+    "sent_to_model_and_said_txn": 52,
+    "model_kind_right": 0.7885,
+    "app_kind_right": 0.9423,
+    "seen": {
+      "n": 0,
+      "model": null,
+      "app": null
+    },
+    "heldout": {
+      "n": 52,
+      "model": 0.7885,
+      "app": 0.9423
+    },
+    "changed": [
+      [
+        "REFUND -> CARD_BILL_PAYMENT (truth CARD_BILL_PAYMENT)",
+        2
+      ],
+      [
+        "INTERNAL_TRANSFER -> PURCHASE (truth PURCHASE)",
+        2
+      ],
+      [
+        "INCOME -> CARD_BILL_PAYMENT (truth CARD_BILL_PAYMENT)",
+        1
+      ],
+      [
+        "PURCHASE -> CARD_BILL_PAYMENT (truth CARD_BILL_PAYMENT)",
+        1
+      ],
+      [
+        "PURCHASE -> FAILED (truth FAILED)",
+        1
+      ],
+      [
+        "PURCHASE -> TOPUP (truth TOPUP)",
+        1
+      ]
+    ],
+    "still_wrong": [
+      [
+        "REFUND -> INCOME",
+        3
+      ]
+    ]
+  }
+}

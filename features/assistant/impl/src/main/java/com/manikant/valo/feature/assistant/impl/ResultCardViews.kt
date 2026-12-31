@@ -74,6 +74,15 @@ internal data class CardFrame(
     val forImage: Boolean = false,
 )
 
+/** The spend card's lines under its figures: what has no rate, and refunds of earlier purchases. */
+private fun spendExtras(card: ResultCard.Spend): (@Composable () -> Unit)? {
+    if (card.notConverted == null && card.earlierRefunds == null) return null
+    return {
+        card.notConverted?.let { AmountLine(stringResource(R.string.assistant_card_not_converted), it) }
+        card.earlierRefunds?.let { AmountLine(stringResource(R.string.assistant_card_earlier_refunds), it) }
+    }
+}
+
 /**
  * Spending: by category a donut with the total in the hole; by merchant, channel, account or
  * currency ranked bars under the total. Every line of the breakdown is shown.
@@ -92,7 +101,7 @@ private fun SpendCard(card: ResultCard.Spend, frame: CardFrame) {
         table = marks.map { TableLine(it.label, it.value) } + TableLine(title, card.total.chartValue()),
         transactions = card.transactions,
         coveragePercent = card.coveragePercent,
-        extra = card.notConverted?.let { { AmountLine(stringResource(R.string.assistant_card_not_converted), it) } },
+        extra = spendExtras(card),
     ) {
         when {
             marks.isEmpty() -> Unit

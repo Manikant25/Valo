@@ -1,0 +1,217 @@
+package com.manikant.valo.ai.assistant
+
+import com.manikant.valo.ai.llm.GenerationOptions
+import com.manikant.valo.ai.llm.GenerationStats
+import com.manikant.valo.ai.llm.LlmCapabilities
+import com.manikant.valo.ai.llm.LlmEngine
+import com.manikant.valo.ai.llm.LlmSession
+import com.manikant.valo.ai.llm.SessionOptions
+import com.manikant.valo.ai.llm.SessionState
+import com.manikant.valo.ai.llm.Token
+import com.manikant.valo.core.common.money.Currency
+import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.common.money.NumberingStyle
+import com.manikant.valo.core.model.Direction
+import com.manikant.valo.core.model.Instrument
+import com.manikant.valo.core.model.InstrumentType
+import com.manikant.valo.core.model.Transaction
+import com.manikant.valo.core.model.TxnKind
+import com.manikant.valo.domain.engines.LedgerSnapshot
+import com.manikant.valo.domain.tools.ToolLedger
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Tables on request (#274) that came out as prose on the phone: a month-by-month breakdown (the
+ * period check took its month names for another period), two periods compared, and a breakdown of
+ * two periods side by side, which no one tool gives. The app writes each; the model only picks a
+ * tool, or isn't asked at all.
+ */
+class TableAnswersTest {
+    private val zone = TimeZone.of("Asia/Kolkata")
+    private val account = Instrument("acct", InstrumentType.BANK_ACCOUNT, null, null, "Savings", null, null, null, true)
+
+    private fun spend(id: String, month: Int, day: Int, rupees: Long, category: String) = Transaction(
+        id = id,
+        instrumentId = "acct",
+        kind = TxnKind.PURCHASE,
+        amount = Money.ofMajor(rupees, Currency.INR),
+        direction = Direction.DEBIT,
+        occurredAt = LocalDate(2026, month, day).atStartOfDayIn(zone),
+        merchantId = "shop",
+        counterparty = null,
+        categoryId = category,
+        refNo = null,
+        balanceAfter = null,
+        confidence = 1f,
+        note = null,
+    )
+
+    /** October to December: groceries every month, fuel in October and December, travel in November. */
+    private fun ledger(today: LocalDate = LocalDate(2026, 12, 31)) = ToolLedger(
+        snapshot = LedgerSnapshot(
+            instruments = listOf(account),
+            transactions = listOf(
+                spend("a", 10, 5, 9_000, "groceries"),
+                spend("b", 10, 9, 3_000, "fuel"),
+                spend("c", 11, 5, 7_000, "groceries"),
+                spend("d", 11, 9, 2_000, "travel"),
+                spend("e", 12, 5, 6_000, "groceries"),
+                spend("f", 12, 9, 1_000, "fuel"),
+            ),
+            links = emptyList(),
+            homeCurrency = Currency.INR,
+            zone = zone,
+        ),
+        today = today,
+        style = NumberingStyle.Indian,
+    )
+
+    private fun engine(llm: ScriptedLlm, today: LocalDate = LocalDate(2026, 12, 31)) = LocalModelEngine(
+        llm,
+        { ledger(today) },
+        contexts = TurnContextSource.BASIC,
+        toolDispatcher = UnconfinedTestDispatcher(),
+        prepareDispatcher = UnconfinedTestDispatcher(),
+    )
+
+    private suspend fun LocalModelEngine.answer(question: String): AssistantAnswer =
+        (ask(AssistantRequest(question)).toList().last() as AssistantEvent.Answered).answer
+
+    @Test
+    fun `a month-by-month table is written by the app, its months not taken for another period`() = runTest {
+        val call = """{"tool": "query_money", "args": {"range": {"last": 3, "unit": "month"}, "group_by": "month"}}"""
+        val llm = ScriptedLlm(call, "You spent a lot, mostly in October.")
+        val answer = engine(llm).answer("Show my spending month by month for the last three months in a table.")
+        assertEquals(
+            listOf(
+                "Here's your spending month by month from 1 Oct to 31 Dec, **₹28,000** in all:",
+                "",
+                "| Month | Amount |",
+                "| --- | ---: |",
+                "| Oct 2026 | ₹12,000 |",
+                "| Nov 2026 | ₹9,000 |",
+                "| Dec 2026 | ₹7,000 |",
+            ).joinToString("\n"),
+            answer.text,
+        )
+        // The model only picked the tool.
+        assertEquals(1, llm.prompts.size)
+    }
+
+    @Test
+    fun `two periods compared are a table of both totals and the change`() = runTest {
+        val call = """{"tool": "compare_periods", "args": {"range_a": {"month": 10, "year": 2026}, """ +
+            """"range_b": {"month": 11, "year": 2026}, "view": "spent"}}"""
+        val llm = ScriptedLlm(call, "October was higher.")
+        val answer = engine(llm).answer("Compare October and November in a table.")
+        assertEquals(
+            listOf(
+                "Here's how 1 Oct – 31 Oct compares with 1 Nov – 30 Nov:",
+                "",
+                "| Period | Spent |",
+                "| --- | ---: |",
+                "| 1 Oct – 31 Oct | ₹12,000 |",
+                "| 1 Nov – 30 Nov | ₹9,000 |",
+                "| Change | ₹3,000 more (33%) |",
+            ).joinToString("\n"),
+            answer.text,
+        )
+    }
+
+    @Test
+    fun `a month still running is said to cover fewer days`() = runTest {
+        val call = """{"tool": "compare_periods", "args": """ +
+            """{"range_a": "this_month", "range_b": "last_month", "view": "spent"}}"""
+        val llm = ScriptedLlm(call, "December is lower so far.")
+        val answer = engine(llm, today = LocalDate(2026, 12, 19))
+            .answer("Compare this month with last month in a table.")
+        val note = "One of them is still going, so they cover different days so far: 19 and 30."
+        assertTrue(answer.text, answer.text.endsWith(note))
+    }
+
+    @Test
+    fun `a breakdown of two periods is one table side by side, with no model turn`() = runTest {
+        val llm = ScriptedLlm()
+        val answer = engine(llm).answer("Show my spending by category for October and November as a table.")
+        assertEquals(
+            listOf(
+                "Here's your spending by category, October and November side by side:",
+                "",
+                "| Category | October | November |",
+                "| --- | ---: | ---: |",
+                "| Groceries | ₹9,000 | ₹7,000 |",
+                "| Fuel | ₹3,000 | – |",
+                "| Travel | – | ₹2,000 |",
+                "| **Total** | **₹12,000** | **₹9,000** |",
+            ).joinToString("\n"),
+            answer.text,
+        )
+        assertEquals(0, llm.prompts.size)
+        // Both breakdowns are the answer's tool runs, for "How Valo got this".
+        assertEquals(listOf("get_total_spend", "get_total_spend"), answer.toolRuns.map { it.call.name })
+    }
+
+    @Test
+    fun `two periods without a breakdown are left to the tool loop`() = runTest {
+        val call = """{"tool": "compare_periods", "args": {"range_a": {"month": 10, "year": 2026}, """ +
+            """"range_b": {"month": 11, "year": 2026}, "view": "spent"}}"""
+        val llm = ScriptedLlm(call, "October was higher.")
+        engine(llm).answer("Compare October and November in a table.")
+        // The model picked the tool: no side-by-side breakdown was run.
+        assertEquals(1, llm.prompts.size)
+    }
+
+    private class ScriptedLlm(vararg replies: String) : LlmEngine {
+        private val queue = ArrayDeque(replies.toList())
+        val prompts = mutableListOf<String>()
+
+        override val capabilities =
+            LlmCapabilities(constrainedJson = false, forkReusesCache = true, reportsStats = false)
+        override var isLoaded = false
+
+        override suspend fun load() {
+            isLoaded = true
+        }
+
+        override suspend fun unload() {
+            isLoaded = false
+        }
+
+        override fun close() = Unit
+
+        override suspend fun openSession(options: SessionOptions): LlmSession = Session()
+
+        inner class Session : LlmSession {
+            override var state: SessionState = SessionState.Ready
+
+            override fun generate(prompt: String, options: GenerationOptions): Flow<Token> = flow {
+                prompts += prompt
+                queue.removeFirst().chunked(CHUNK).forEach { emit(Token(it)) }
+            }
+
+            override suspend fun fork(): LlmSession = Session()
+
+            override suspend fun tokenCount(): Int = 0
+
+            override fun lastStats(): GenerationStats? = null
+
+            override fun close() {
+                state = SessionState.Closed
+            }
+        }
+
+        private companion object {
+            const val CHUNK = 6
+        }
+    }
+}

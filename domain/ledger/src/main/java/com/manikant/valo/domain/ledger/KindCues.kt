@@ -19,6 +19,7 @@ internal object KindCues {
     private val EMI = word("""emi|loan""")
     private val INCOME = word("""salary|sal\s+cr|payroll|stipend|pension|dividend|wages""")
     private val CARD_BILL = word("""credit\s*card|card\s*bill|cc\s*bill|cc\s*payment|card\s*payment""")
+    private val CARD_BY_NUMBER = word("""card\s*(?:ending|no\.?|xx)|cardmember""")
     private val CASHBACK = word("""cash\s*back""")
     private val WALLET_NAME = Regex("""^(.+?)\s+wallet$""", RegexOption.IGNORE_CASE)
 
@@ -58,6 +59,12 @@ internal object KindCues {
         val vpa = Counterparty.vpaParts(payee) ?: return CARD_BILL.containsMatchIn(payee)
         return vpa.first.split('.', '-', '_').any { it == "bill" || it.endsWith("cardbill") || it == "ccpay" }
     }
+
+    /**
+     * A payee that names a card by its number or holder ("Card ending 4417", "card XX4417",
+     * "Cardmember"): paying it is paying that card, as the extraction step reads it too.
+     */
+    fun namesCard(payee: String): Boolean = CARD_BY_NUMBER.containsMatchIn(payee)
 
     /**
      * An app an active pack says people pay card bills through. Paying it is a bill payment only

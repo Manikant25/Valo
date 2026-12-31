@@ -49,6 +49,12 @@ data class SpentView(
      * currency ([perCurrency]): the money [total] doesn't count. Never added to it.
      */
     val notConverted: List<Money> = emptyList(),
+    /**
+     * Refunds in [total] whose purchase isn't in this range (made before it, or never seen), in
+     * the home currency; `null` when there are none. They can take [total] below zero, so a
+     * screen or an answer says what they are instead of showing a bare negative (#243 QA-07).
+     */
+    val earlierRefunds: Money? = null,
 )
 
 /** The *Cash flow* view of a range: money in and out of bank accounts, UPI Lite, wallets and cash. */
@@ -73,8 +79,10 @@ data class CashFlowView(
  *
  * - **Spent:** purchases, EMIs, fees and interest charged, on any instrument, on the day they
  *   happen: a card purchase counts when it is made. A refund subtracts, on its own day, from the
- *   category of the purchase it refunds. Income, moves between own instruments (transfers, bill
- *   payments, top-ups, ATM withdrawals), failed debits and their reversals never count.
+ *   category of the purchase it refunds; refunds of purchases outside the range are also listed
+ *   apart ([SpentView.earlierRefunds]), as they can take the total below zero. Income, moves
+ *   between own instruments (transfers, bill payments, top-ups, ATM withdrawals), failed debits
+ *   and their reversals never count.
  * - **Cash flow:** what came into and left the money the user holds (bank accounts and the cards
  *   that draw on them, UPI Lite, wallets, cash). In: income and interest earned. Out: purchases,
  *   EMIs, fees, interest and card or BNPL bill payments, minus refunds to those instruments. Card
@@ -103,7 +111,16 @@ class SpendEngine(private val snapshot: LedgerSnapshot) {
             transactionCount = counted.size,
             unconverted = converted.filter { it.second == null }.map { it.first.id },
             notConverted = perCurrency(spends.filter { (txn, _) -> txn.id in leftOut }.map { it.second }),
+            earlierRefunds = earlierRefunds(counted, range),
         )
+    }
+
+    /** What the counted refunds of purchases outside [range] add up to, as a positive amount; `null` for none. */
+    private fun earlierRefunds(counted: List<Pair<Transaction, Money>>, range: DateRange): Money? {
+        val earlier = counted.filter { (txn, _) ->
+            txn.kind == TxnKind.REFUND && snapshot.purchaseRefundedBy(txn)?.let { snapshot.dateOf(it) in range } != true
+        }
+        return if (earlier.isEmpty()) null else -snapshot.total(earlier.map { it.second })
     }
 
     fun cashFlow(range: DateRange): CashFlowView {

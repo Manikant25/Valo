@@ -29,6 +29,9 @@ data class Validation(val extraction: ExtractedTransaction, val balance: Balance
  *   accepted message for the same account (previous balance − debit, or + credit), or lead to the
  *   next one. A break lowers the confidence by [IngestConfig.balanceBreakPenaltyPercent]: messages
  *   go missing, so a break alone isn't proof of a misread.
+ * - **A repeat isn't a break.** The same alert posted again prints the same amount and balance
+ *   ([BalanceCheck.REPEAT]): its confidence stays, and the ledger merges it with the first
+ *   (#243 QA-68).
  * - **Confidence from the checks.** A model's reading whose balance is [BalanceCheck.CONFIRMED]
  *   rises to [IngestConfig.llmBalanceConfirmedPercent]: its amount and balance both agree with
  *   the account's history, which a guess rarely does.
