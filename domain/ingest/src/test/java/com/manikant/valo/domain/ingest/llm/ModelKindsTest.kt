@@ -13,14 +13,17 @@ import com.manikant.valo.core.model.TxnKind.PURCHASE
 import com.manikant.valo.core.model.TxnKind.REFUND
 import com.manikant.valo.core.model.TxnKind.REVERSAL
 import com.manikant.valo.core.model.TxnKind.TOPUP
+import com.manikant.valo.domain.ingest.INDIA_CONFIG
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** Messages are made up: fictional banks, digits and amounts. */
 class ModelKindsTest {
 
+    private val kinds = ModelKinds(INDIA_CONFIG.regions)
+
     private fun settle(said: TxnKind?, direction: Direction, text: String, merchant: String? = null) =
-        ModelKinds.settle(said, direction, text, merchant)
+        kinds.settle(said, direction, text, merchant)
 
     @Test
     fun `a debit that says it failed is a failed payment`() {
@@ -85,6 +88,15 @@ class ModelKindsTest {
             PURCHASE,
             settle(PURCHASE, DEBIT, "Rs.120.00 paid from your Pocketly wallet to CORNER CAFE.", "CORNER CAFE"),
         )
+    }
+
+    @Test
+    fun `region words come from the active packs only`() {
+        val generic = ModelKinds()
+        val text = "A/c XX4410 credited with INR 412.00 by UPI-REV from CORNER CAFE."
+        assertEquals(REFUND, generic.settle(REFUND, CREDIT, text, "CORNER CAFE"))
+        assertEquals(PURCHASE, generic.settle(PURCHASE, DEBIT, "Rs.500.00 to VPA upilite@paykite.", "upilite@paykite"))
+        assertEquals(TOPUP, settle(PURCHASE, DEBIT, "Rs.500.00 added to UPI Lite.", "UPI Lite"))
     }
 
     @Test

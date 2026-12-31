@@ -45,6 +45,7 @@ object LlmExtractionReader {
         confidence: Float,
         currencies: MessageCurrencies,
         gluedMarkers: List<Regex> = emptyList(),
+        kinds: ModelKinds = ModelKinds(),
     ): Result {
         val direction = answer.direction
         val text = message.body
@@ -77,7 +78,7 @@ object LlmExtractionReader {
             else -> Result.Read(
                 ExtractedTransaction(
                     rawMessageId = message.id,
-                    kind = ModelKinds.settle(answer.kind, direction, text, answer.merchant?.trim()?.ifEmpty { null }),
+                    kind = kinds.settle(answer.kind, direction, text, answer.merchant?.trim()?.ifEmpty { null }),
                     amount = amount,
                     direction = direction,
                     accountLast4 = last4.value,
