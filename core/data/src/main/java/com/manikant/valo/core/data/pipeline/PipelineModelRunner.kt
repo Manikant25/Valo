@@ -14,6 +14,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 
 /**
  * Runs the on-device model over the messages no template read, for [DefaultPipelineRepository].
@@ -22,6 +24,11 @@ import kotlinx.coroutines.withContext
  * backfill or a review never wait for it, and an answer for a session that was replaced
  * meanwhile (a new persona, a clear) is dropped. Each answer is stored ([answers]) before it is
  * applied, so work stopped half way resumes without asking again. Only one run at a time.
+ *
+ * Only messages from the last [MAX_AGE] wait for the model ([oldest]): on a large inbox the
+ * backlog took hours (#243 QA-33). Older ones the templates couldn't read stay in the review queue
+ * for the user, as they do in lite mode. Messages answered before are read from [answers], and
+ * the model reads several per session (#336).
  */
 internal class PipelineModelRunner(
     /** The repository's gate: answers are applied through it, so a restore holds them back. */
@@ -31,6 +38,8 @@ internal class PipelineModelRunner(
     private val answers: ModelAnswerStore,
     private val workDispatcher: CoroutineDispatcher,
     private val nanoTime: () -> Long,
+    /** The oldest a message may be for the model to read it; `null` reads every one. */
+    private val oldest: () -> Instant? = { null },
     /** The repository's current session; read under [lock] only. */
     private val session: () -> PipelineSession,
 ) {
@@ -78,14 +87,14 @@ internal class PipelineModelRunner(
 
     /** Publishes how many messages wait for the model. Call under the lock. */
     suspend fun refreshWaiting() {
-        val waiting = session().awaitingModel().size
+        val waiting = session().awaitingModel(oldest()).size
         holder.modelQueue { it.copy(waiting = waiting) }
     }
 
     /** The newest waiting message of the current session, with what to ask about it. */
     private suspend fun next(): Waiting? {
         val current = session()
-        return current.awaitingModel().firstOrNull()?.let { id ->
+        return current.awaitingModel(oldest()).firstOrNull()?.let { id ->
             current.modelRequest(id)?.let { Waiting(current, id, it) }
         }
     }
@@ -170,10 +179,16 @@ internal class PipelineModelRunner(
         return ExtractionPrompts.sha256(listOf(model.version, message.sender, message.body).joinToString("\u0000"))
     }
 
-    private companion object {
-        const val NANOS_PER_MILLI = 1_000_000L
+    companion object {
+        /**
+         * How far back the model reads: this month, the last two and a little more, which is what
+         * Home, the month's review and most questions look at.
+         */
+        val MAX_AGE = 92.days
+
+        private const val NANOS_PER_MILLI = 1_000_000L
 
         /** Tries per message: one more after the model's process was killed under it (#287). */
-        const val ATTEMPTS = 2
+        private const val ATTEMPTS = 2
     }
 }

@@ -140,7 +140,15 @@ internal class DefaultPipelineRepository(
         StatementImports(statementReader, store, holder, { session }, ::startRealSession, homeCurrency::homeCurrency)
 
     private val modelRunner =
-        PipelineModelRunner(gate, holder, model, answers, workDispatcher, nanoTime) { session }
+        PipelineModelRunner(
+            gate,
+            holder,
+            model,
+            answers,
+            workDispatcher,
+            nanoTime,
+            oldest = { clock?.now()?.minus(PipelineModelRunner.MAX_AGE) },
+        ) { session }
 
     override val state: StateFlow<PipelineState> = holder.state
 

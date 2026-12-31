@@ -19,6 +19,7 @@ import com.manikant.valo.domain.ingest.llm.LlmExtraction
 import com.manikant.valo.domain.ledger.CapturedTransaction
 import com.manikant.valo.domain.regions.ActiveRegions
 import kotlinx.datetime.TimeZone
+import kotlin.time.Instant
 
 /** What a session holds data from. */
 internal enum class SessionKind {
@@ -167,8 +168,8 @@ internal class PipelineSession(
         traces += trace
     }
 
-    /** Ids of the messages waiting for the model, newest first. */
-    suspend fun awaitingModel(): List<String> = pipeline.awaitingModel()
+    /** Ids of the messages waiting for the model, newest first; with [since], received then or later. */
+    suspend fun awaitingModel(since: Instant? = null): List<String> = pipeline.awaitingModel(since)
 
     suspend fun modelRequest(messageId: String): ExtractionRequest? = pipeline.modelRequest(messageId)
 
