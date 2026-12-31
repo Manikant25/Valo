@@ -39,7 +39,7 @@ internal data class ExtractionRow(
 /**
  * The extractions' summary: how they ended, each part's median and 90th percentile, and whether
  * later messages took longer than the first ones (last five over first five, as a ratio): forks of
- * one long-lived parent were seen getting slower (#161).
+ * one long-lived parent got slower (#161, #298); fresh sessions shouldn't.
  */
 internal data class ExtractionSummary(val rows: List<ExtractionRow>) {
 
@@ -71,7 +71,7 @@ internal data class ExtractionSummary(val rows: List<ExtractionRow>) {
         const val HALF = 0.5
         const val NINETY = 0.9
         const val TENTHS = 10.0
-        val SLOWDOWN_KEYS = listOf("total_ms", "fork_ms", "ttft_ms", "decode_ms")
+        val SLOWDOWN_KEYS = listOf("total_ms", "session_open_ms", "ttft_ms", "decode_ms")
 
         fun Double.round1(): Double = Math.round(this * TENTHS) / TENTHS
     }

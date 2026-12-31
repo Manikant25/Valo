@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -57,7 +58,6 @@ class ExtractionTimingsTest {
         assertEquals(ExtractionOutcome.PARSED, timings.outcome)
         assertEquals(700L to 1_400L, timings.firstTokenMs to timings.turnMs)
         assertEquals(2, timings.pieces)
-        assertEquals(1, timings.forkIndex)
         assertEquals(1_400L, timings.totalMs)
         val parts = timings.breakdown()
         assertEquals(700L, parts["decode_ms"])
@@ -70,15 +70,15 @@ class ExtractionTimingsTest {
     }
 
     @Test
-    fun `forks are counted per parent, and start again when the parent opens again`() = runTest {
+    fun `every message's own session open is timed`() = runTest {
         val engine = FakeLlmEngine(reply = { listOf(valid) })
         val extractor = extractor(engine)
 
         repeat(3) { extractor.extract(request) }
-        extractor.close()
-        extractor.extract(request)
 
-        assertEquals(listOf(1, 2, 3, 1), heard.map { it.forkIndex })
+        assertEquals(3, engine.opened.size)
+        assertEquals(List(3) { 0L }, heard.map { it.sessionOpenMs })
+        assertTrue(heard.all { "session_open_ms" in it.breakdown() && "fork_ms" !in it.breakdown() })
     }
 
     @Test

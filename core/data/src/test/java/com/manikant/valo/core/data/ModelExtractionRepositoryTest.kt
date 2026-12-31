@@ -128,7 +128,7 @@ class ModelExtractionRepositoryTest {
             assertEquals(setOf(ReviewReason.AMOUNT_NOT_IN_TEXT), invented.reviewReasons)
 
             // Newest first: the newer message was asked about first.
-            assertTrue(engine.forks.first().prompts.single().contains("600210721190"))
+            assertTrue(engine.opened.first().prompts.single().contains("600210721190"))
             val state = repository.state.value
             assertEquals(2, state.ledger.transactions.size)
             assertEquals(store.ledger.transactions, state.ledger.transactions)

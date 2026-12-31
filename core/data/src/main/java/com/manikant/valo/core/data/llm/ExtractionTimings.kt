@@ -25,12 +25,8 @@ enum class ExtractionOutcome(val key: String) {
  * one after another; anything not in them is the rest of [totalMs].
  */
 data class ExtractionTimings(
-    /** Opening the parent session (reading the system prompt in) on this message's path; 0 when it was open. */
-    val parentOpenMs: Long,
-    /** Which fork of its parent this message ran on, 1 for the first: forks of one parent get slower (#161). */
-    val forkIndex: Int,
-    /** Making this message's fork of the parent. */
-    val forkMs: Long,
+    /** Opening this message's session: the model reading the system prompt in. */
+    val sessionOpenMs: Long,
     /** From sending the turn to its first piece of reply; null when none came. */
     val firstTokenMs: Long?,
     /** From sending the turn to its last piece of reply, or to the timeout. */
@@ -41,7 +37,7 @@ data class ExtractionTimings(
     val stats: GenerationStats?,
     /** Reading the reply's JSON. */
     val parseMs: Long,
-    /** Closing the fork. */
+    /** Closing the message's session. */
     val closeMs: Long,
     val totalMs: Long,
     /** The user turn's length: the message, its sender and any examples. */
@@ -63,9 +59,7 @@ data class ExtractionTimings(
      */
     fun breakdown(): Map<String, Number> = buildMap {
         put("total_ms", totalMs)
-        put("parent_open_ms", parentOpenMs)
-        put("fork_ms", forkMs)
-        put("fork_index", forkIndex)
+        put("session_open_ms", sessionOpenMs)
         put("turn_ms", turnMs)
         firstTokenMs?.let {
             put("ttft_ms", it)
@@ -74,7 +68,7 @@ data class ExtractionTimings(
         prefillMs?.let { prefill ->
             put("prefill_ms", Math.round(prefill))
             // Time to first token the runtime's prefill doesn't explain: the constraint set up for
-            // the turn, the fork's own setup, waiting for the runtime.
+            // the turn, waiting for the runtime.
             firstTokenMs?.let { put("before_prefill_ms", (it - Math.round(prefill)).coerceAtLeast(0)) }
         }
         stats?.let {
@@ -89,7 +83,7 @@ data class ExtractionTimings(
         put("examples", examples)
         put("reply_chars", replyChars)
         put("pieces", pieces)
-        put("other_ms", (totalMs - parentOpenMs - forkMs - turnMs - parseMs - closeMs).coerceAtLeast(0))
+        put("other_ms", (totalMs - sessionOpenMs - turnMs - parseMs - closeMs).coerceAtLeast(0))
     }
 
     private companion object {

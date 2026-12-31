@@ -43,7 +43,7 @@ class OnDeviceLlmExtractorTest {
         OnDeviceLlmExtractor(engine, TestPrompts.s1, StandardTestDispatcher(testScheduler), timeout = 10.seconds)
 
     @Test
-    fun `valid JSON is read, on a fork of one prefilled parent per message`() = runTest {
+    fun `valid JSON is read, on a fresh prefilled session per message`() = runTest {
         val engine = FakeLlmEngine(reply = { listOf(validReply.take(20), validReply.drop(20)) })
         val extractor = extractor(engine)
 
@@ -64,15 +64,16 @@ class OnDeviceLlmExtractorTest {
         )
         extractor.extract(request)
 
-        val parent = engine.opened.single()
-        assertTrue(parent.options.prefillSystemPrompt && parent.options.constrainedOutput)
-        assertEquals(TestPrompts.s1.system, parent.options.systemPrompt)
-        assertTrue("no turn runs on the parent", parent.prompts.isEmpty())
-        assertEquals(2, engine.forks.size)
-        assertTrue(engine.forks.all { it.state == SessionState.Closed })
-        val options = engine.forks.first().generationOptions.single()
+        assertEquals(2, engine.opened.size)
+        assertTrue("no forks (#298)", engine.forks.isEmpty())
+        engine.opened.forEach { session ->
+            assertTrue(session.options.prefillSystemPrompt && session.options.constrainedOutput)
+            assertEquals(TestPrompts.s1.system, session.options.systemPrompt)
+            assertEquals(SessionState.Closed, session.state)
+        }
+        val options = engine.opened.first().generationOptions.single()
         assertEquals(TestPrompts.s1.schema to 160, options.jsonSchema to options.maxOutputTokens)
-        assertTrue(engine.forks.first().prompts.single().endsWith("Message:\n" + message.body))
+        assertTrue(engine.opened.first().prompts.single().endsWith("Message:\n" + message.body))
     }
 
     @Test
@@ -93,15 +94,15 @@ class OnDeviceLlmExtractorTest {
         val extractor = extractor(engine)
 
         assertNull(extractor.extract(request))
-        assertEquals(SessionState.Closed, engine.forks.single().state)
+        assertEquals(SessionState.Closed, engine.opened.single().state)
 
         engine.chunkDelayMillis = 0
         assertEquals("35000.00", extractor.extract(request)!!.amount)
-        assertEquals("the parent survives a timed-out fork", 1, engine.opened.size)
+        assertEquals("the next message opens its own session", 2, engine.opened.size)
     }
 
     @Test
-    fun `cancelling the caller cancels the turn and closes its fork`() = runTest {
+    fun `cancelling the caller cancels the turn and closes its session`() = runTest {
         val engine = FakeLlmEngine(reply = { listOf(validReply) }, chunkDelayMillis = 5_000)
         val extractor = extractor(engine)
         val running = async { extractor.extract(request) }
@@ -110,7 +111,7 @@ class OnDeviceLlmExtractorTest {
         running.cancel()
         runCurrent()
         assertTrue(runCatching { running.await() }.exceptionOrNull() is CancellationException)
-        assertEquals(SessionState.Closed, engine.forks.single().state)
+        assertEquals(SessionState.Closed, engine.opened.single().state)
 
         engine.chunkDelayMillis = 0
         assertEquals("35000.00", extractor.extract(request)!!.amount)
@@ -121,7 +122,7 @@ class OnDeviceLlmExtractorTest {
         val engine = FakeLlmEngine(failure = IllegalStateException("native failure"))
         val error = runCatching { extractor(engine).extract(request) }.exceptionOrNull()
         assertTrue(error is IllegalStateException)
-        assertEquals(SessionState.Closed, engine.forks.single().state)
+        assertEquals(SessionState.Closed, engine.opened.single().state)
     }
 
     @Test
