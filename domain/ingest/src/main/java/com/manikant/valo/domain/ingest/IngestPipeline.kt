@@ -10,6 +10,7 @@ import com.manikant.valo.domain.ingest.llm.ExtractionRequest
 import com.manikant.valo.domain.ingest.llm.LlmExtraction
 import com.manikant.valo.domain.ingest.llm.LlmExtractionReader
 import com.manikant.valo.domain.ingest.llm.LlmExtractor
+import com.manikant.valo.domain.ingest.llm.ModelKinds
 import com.manikant.valo.domain.ingest.review.Confirmation
 import com.manikant.valo.domain.ingest.review.ReviewItem
 import com.manikant.valo.domain.ingest.review.ReviewQueue
@@ -231,6 +232,9 @@ class IngestPipeline(
 
     private fun request(message: RawMessage) = ExtractionRequest(message, examples.forSender(message.sender))
 
+    /** The active regions' words for settling the model's kinds. */
+    private val modelKinds by lazy { ModelKinds(config.regions) }
+
     private fun modelReading(message: RawMessage, answer: LlmExtraction?, receivedOn: LocalDate): Reading {
         val confidence = IngestConfig.fraction(config.llmConfidencePercent)
         val read = answer?.let {
@@ -241,6 +245,7 @@ class IngestPipeline(
                 confidence,
                 config.currencies,
                 config.regions.gluedAmountMarkers,
+                modelKinds,
             )
         }
         return when (read) {
