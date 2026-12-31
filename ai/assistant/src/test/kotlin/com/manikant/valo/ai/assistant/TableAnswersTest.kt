@@ -130,10 +130,13 @@ class TableAnswersTest {
 
     @Test
     fun `a month still running is said to cover fewer days`() = runTest {
-        val call = """{"tool": "compare_periods", "args": {"range_a": "this_month", "range_b": "last_month", "view": "spent"}}"""
+        val call = """{"tool": "compare_periods", "args": """ +
+            """{"range_a": "this_month", "range_b": "last_month", "view": "spent"}}"""
         val llm = ScriptedLlm(call, "December is lower so far.")
-        val answer = engine(llm, today = LocalDate(2026, 12, 19)).answer("Compare this month with last month in a table.")
-        assertTrue(answer.text, answer.text.endsWith("One of them is still going, so they cover different days so far: 19 and 30."))
+        val answer = engine(llm, today = LocalDate(2026, 12, 19))
+            .answer("Compare this month with last month in a table.")
+        val note = "One of them is still going, so they cover different days so far: 19 and 30."
+        assertTrue(answer.text, answer.text.endsWith(note))
     }
 
     @Test

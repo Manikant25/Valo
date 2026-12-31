@@ -326,12 +326,11 @@ class LocalModelEngine(
          * comparison), and are shown as tool runs. False, with nothing shown, when it doesn't fit.
          */
         private suspend fun sideBySide(question: String): Boolean {
-            val wanted = SideBySide.calls(question, context) ?: return false
             val plain = ToolExecutor(ledger, context.terms)
-            val outcomes = wanted.map { call ->
+            val outcomes = SideBySide.calls(question, context)?.map { call ->
                 clock.stage(Stage.TOOL) { withContext(toolDispatcher) { plain.execute(call) } }
             }
-            val built = SideBySide.table(context, outcomes) ?: return false
+            val built = outcomes?.let { SideBySide.table(context, it) } ?: return false
             outcomes.forEach { outcome ->
                 calls++
                 events.emit(AssistantEvent.CheckingData(outcome.call))

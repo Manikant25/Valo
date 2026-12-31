@@ -18,10 +18,10 @@ internal object SideBySide {
 
     /** The two breakdowns [question] needs, or null when it isn't a two-period breakdown table. */
     fun calls(question: String, context: TurnContext): List<ToolCall>? {
-        if (!AnswerTable.wanted(question)) return null
-        val periods = context.period.periods.takeIf { it.size == 2 } ?: return null
+        val periods = context.period.periods
         val q = question.lowercase()
-        val group = GROUPS.entries.firstOrNull { (pattern, _) -> pattern.containsMatchIn(q) }?.value ?: return null
+        val group = GROUPS.entries.firstOrNull { (pattern, _) -> pattern.containsMatchIn(q) }?.value
+        if (!AnswerTable.wanted(question) || periods.size != 2 || group == null) return null
         return periods.map { period ->
             ToolCall(
                 ToolSchemas.GET_TOTAL_SPEND,
@@ -42,11 +42,11 @@ internal object SideBySide {
      */
     fun table(context: TurnContext, outcomes: List<ToolOutcome>): String? {
         val done = outcomes.filterIsInstance<ToolOutcome.Done>()
-        if (done.size != 2 || done.size != outcomes.size || done.any { UNAVAILABLE in it.json }) return null
         val results = done.map { CategoryNames.of(it.json) }
-        val key = results.first().keys.firstOrNull { it in COLUMNS } ?: return null
-        val groups = results.map { result -> result.objects(key).mapNotNull(::group).toMap() }
-        if (groups.any { it.isEmpty() }) return null
+        val key = results.firstOrNull()?.keys?.firstOrNull { it in COLUMNS }
+        val groups = results.map { result -> key?.let { result.objects(it).mapNotNull(::group).toMap() }.orEmpty() }
+        val usable = done.size == 2 && done.size == outcomes.size && done.none { UNAVAILABLE in it.json }
+        if (!usable || key == null || groups.any { it.isEmpty() }) return null
         val names = (groups[0].keys + groups[1].keys).distinct().sortedBy { it == OTHERS }
         val headers = context.period.periods.map { capitalized(it.phrase) }
         val lines = listOf(
@@ -59,14 +59,18 @@ internal object SideBySide {
             .orEmpty()
         val by = if (key == BY_CATEGORY) "by category" else "by payee"
         val lead = "Here's your spending $by, ${headers[0]} and ${headers[1]} side by side:"
-        return "$lead\n\n${lines.joinToString("\n")}"
+        return (listOf(lead, "") + lines).joinToString("\n")
     }
 
     /** A group's (name, amount); the "5 others" bucket of either period is one "Others" row. */
     private fun group(item: JsonObject): Pair<String, String>? {
-        val name = item.text("name") ?: return null
-        val amount = item.text("amount") ?: return null
-        return (if (OTHERS_BUCKET.matches(name)) OTHERS else capitalized(name)) to amount
+        val name = item.text("name")
+        val amount = item.text("amount")
+        return if (name == null || amount == null) {
+            null
+        } else {
+            (if (OTHERS_BUCKET.matches(name)) OTHERS else capitalized(name)) to amount
+        }
     }
 
     private fun cell(text: String): String = markdownSafe(text.replace('\n', ' ').trim())
