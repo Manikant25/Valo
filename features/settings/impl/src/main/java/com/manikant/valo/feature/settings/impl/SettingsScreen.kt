@@ -15,8 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import com.manikant.valo.core.designsystem.component.EmptyState
-import com.manikant.valo.core.designsystem.component.EmptyStateArt
+import com.manikant.valo.core.datastore.ThemePreference
 import com.manikant.valo.core.designsystem.component.ValoCard
 import com.manikant.valo.core.designsystem.component.ValoScaffold
 import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
@@ -24,12 +23,14 @@ import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.feature.settings.impl.appearance.AppearanceCard
 import com.manikant.valo.feature.settings.impl.data.YourDataEntry
 
 /**
- * T-01 Settings (APP_SPEC §8.7), as a shell: what will be here, and no made-up data. `:app`
+ * T-01 Settings (APP_SPEC §8.7): only the sections that exist, no placeholder (#243 QA-44). `:app`
  * passes [onOpenBrain] (T-05 Valo's brain), [onOpenDataSources] (C-04 Data sources),
- * [onOpenYourData] (T-07 Your data), [dailyRatesSection] (T-12's daily exchange rates), [securitySection]
+ * [onOpenYourData] (T-07 Your data), [dailyRatesSection] (T-12's daily exchange rates),
+ * [appearanceSection] (the theme, which moved here from Home, QA-45), [securitySection]
  * (T-04 Security, from the lock feature) and [onOpenFeedback] (beta Send feedback). Debug builds pass
  * [developerEntry], the card that opens T-11 Developer; release builds have neither the card nor
  * its text.
@@ -42,6 +43,7 @@ internal fun SettingsScreen(
     onOpenDataSources: (() -> Unit)? = null,
     onOpenYourData: (() -> Unit)? = null,
     dailyRatesSection: (@Composable () -> Unit)? = null,
+    appearanceSection: (@Composable () -> Unit)? = null,
     securitySection: (@Composable () -> Unit)? = null,
     onOpenFeedback: (() -> Unit)? = null,
     developerEntry: (@Composable () -> Unit)? = null,
@@ -56,15 +58,9 @@ internal fun SettingsScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(padding)
-                .padding(bottom = ValoTheme.spacing.xxl),
+                .padding(top = ValoTheme.spacing.sm, bottom = ValoTheme.spacing.xxl),
             verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.lg),
         ) {
-            EmptyState(
-                title = stringResource(R.string.settings_empty_title),
-                body = stringResource(R.string.settings_empty_body),
-                art = EmptyStateArt.ValoOnDisc,
-                modifier = Modifier.fillMaxWidth(),
-            )
             // The cards rise in one after another, in the order they are listed.
             var next = 1
             if (onOpenBrain != null) {
@@ -88,6 +84,9 @@ internal fun SettingsScreen(
             }
             if (dailyRatesSection != null) {
                 Box(Modifier.riseIn(next++).padding(horizontal = ValoTheme.spacing.gutter)) { dailyRatesSection() }
+            }
+            if (appearanceSection != null) {
+                Box(Modifier.riseIn(next++).padding(horizontal = ValoTheme.spacing.gutter)) { appearanceSection() }
             }
             if (securitySection != null) {
                 Box(Modifier.riseIn(next++).padding(horizontal = ValoTheme.spacing.gutter)) { securitySection() }
@@ -175,6 +174,12 @@ const val SETTINGS_BRAIN_TAG = "settings_brain"
 @Composable
 private fun SettingsScreenPreview() {
     ValoPreviewTheme {
-        SettingsScreen(onBack = {}, onOpenDataSources = {}, onOpenYourData = {}, onOpenFeedback = {})
+        SettingsScreen(
+            onBack = {},
+            onOpenDataSources = {},
+            onOpenYourData = {},
+            appearanceSection = { AppearanceCard(theme = ThemePreference.System, onThemeSelected = {}) },
+            onOpenFeedback = {},
+        )
     }
 }

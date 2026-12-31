@@ -4,7 +4,6 @@ import androidx.compose.runtime.Recomposer
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.manikant.valo.core.data.home.SafeToSpend
-import com.manikant.valo.core.datastore.ThemePreference
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -40,8 +39,6 @@ class HomeIdleTest {
             ValoTheme {
                 HomeScreen(
                     state = HomeUiState.Ready(HomePreviewData.snapshot, SafeToSpend.NotAvailableYet),
-                    theme = ThemePreference.System,
-                    onThemeSelected = {},
                     onOpenCoverage = {},
                 )
             }

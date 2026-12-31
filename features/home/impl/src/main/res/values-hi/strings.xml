@@ -71,8 +71,4 @@
     <string name="category_travel">यात्रा</string>
     <string name="category_other">अन्य</string>
 
-    <string name="home_theme_title">दिखावट</string>
-    <string name="home_theme_system">सिस्टम</string>
-    <string name="home_theme_light">लाइट</string>
-    <string name="home_theme_dark">डार्क</string>
 </resources>
