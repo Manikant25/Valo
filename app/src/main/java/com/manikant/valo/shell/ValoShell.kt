@@ -29,6 +29,7 @@ import com.manikant.valo.core.designsystem.component.ValoNavRailItem
 import com.manikant.valo.core.designsystem.component.ValoTopBar
 import com.manikant.valo.core.designsystem.component.glassSource
 import com.manikant.valo.core.designsystem.component.rememberGlassState
+import com.manikant.valo.core.designsystem.spotlight.SpotlightKeepClear
 import com.manikant.valo.core.designsystem.spotlight.spotlightTarget
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.feature.onboarding.api.TourTarget
@@ -112,7 +113,8 @@ private fun SectionsBottomBar(
     glass: GlassState,
     onSelect: (TopLevelDestination) -> Unit,
 ) {
-    ValoBottomBar(glass = glass) {
+    // The tour's hints stay above the bar (#243 QA-49).
+    ValoBottomBar(glass = glass, modifier = Modifier.spotlightTarget(SpotlightKeepClear)) {
         TopLevelDestination.entries.forEach { section ->
             val selected = section == current
             val label = stringResource(section.label)

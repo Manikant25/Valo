@@ -50,38 +50,67 @@ import com.manikant.valo.core.designsystem.motion.riseIn
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.spotlight.LocalSpotlightTargets
+import com.manikant.valo.core.designsystem.spotlight.SpotlightKeepClear
 import com.manikant.valo.core.designsystem.spotlight.ValoSpotlight
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.feature.onboarding.impl.R
 import com.manikant.valo.feature.onboarding.impl.flow.TourStep
 import com.manikant.valo.feature.onboarding.impl.flow.TourViewModel
+import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * The 3-step tour after O-14 (Safe-to-spend → Owed → Ask Valo), pinned to the real elements:
  * each hint finds its target through `LocalSpotlightTargets` (Home's Really yours and Owed cards,
  * the Valo button), scrolls it into view, dims everything else with a spotlight on it and sits
- * just below it (or above, where there is no room below). With no target on screen (Home still
- * empty) the hint sits at the bottom with nothing dimmed. `:app` places this over the whole
- * shell; it draws nothing once the tour is done or closed.
+ * just below it (or above, where there is no room below). A step whose target isn't on screen
+ * (Home's cards while Home is empty) is skipped after a short wait, so the tour never points at
+ * nothing (#243 QA-49). The hint never covers the shell's bottom bar ([SpotlightKeepClear]).
+ * `:app` places this over the whole shell; it draws nothing once the tour is done or closed.
  */
 @Composable
 fun OnboardingTour(modifier: Modifier = Modifier) {
     val viewModel: TourViewModel = koinViewModel()
     val step by viewModel.step.collectAsStateWithLifecycle()
     val current = step ?: return
+    TourHost(step = current, onNext = viewModel::next, onClose = viewModel::close, modifier = modifier)
+}
+
+/**
+ * [step]'s hint over whatever `LocalSpotlightTargets` holds. Until its target is marked on screen
+ * the hint waits hidden; if it still isn't there after [TARGET_WAIT_MILLIS] (Home is empty), the
+ * step moves on by itself. The last step (the Valo button) always shows.
+ */
+@Composable
+internal fun TourHost(step: TourStep, onNext: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val targets = LocalSpotlightTargets.current
-    LaunchedEffect(current, targets) { targets?.reveal(current.target) }
+    val last = step.ordinal == TourStep.entries.lastIndex
+    val present = targets == null || last || targets.isMarked(step.target)
+    LaunchedEffect(step, present) {
+        if (!present) {
+            delay(TARGET_WAIT_MILLIS)
+            onNext()
+        }
+    }
+    if (!present) return
+    LaunchedEffect(step, targets) { targets?.reveal(step.target) }
     TourOverlay(
-        step = current,
-        target = targets?.boundsOf(current.target),
-        onNext = viewModel::next,
-        onClose = viewModel::close,
+        step = step,
+        target = targets?.boundsOf(step.target),
+        keepClear = targets?.boundsOf(SpotlightKeepClear),
+        onNext = onNext,
+        onClose = onClose,
         modifier = modifier,
     )
 }
 
-/** The spotlight on [target] (window pixels; `null` when it isn't on screen) and the hint card. */
+/** How long a step waits for its target to appear (Home's first frames) before it is skipped. */
+internal const val TARGET_WAIT_MILLIS = 1_500L
+
+/**
+ * The spotlight on [target] (window pixels; `null` when it isn't on screen) and the hint card,
+ * which stays above [keepClear] (the bottom bar, window pixels) when there is one.
+ */
 @Composable
 internal fun TourOverlay(
     step: TourStep,
@@ -89,6 +118,7 @@ internal fun TourOverlay(
     onNext: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    keepClear: Rect? = null,
 ) {
     var overlayOrigin by remember { mutableStateOf<Offset?>(null) }
     var cardAreaOrigin by remember { mutableStateOf<Offset?>(null) }
@@ -103,6 +133,7 @@ internal fun TourOverlay(
             ValoSpotlight(hole = hole, modifier = Modifier.consumeTouches().testTag(TOUR_SPOTLIGHT_TAG))
         }
         val holeInCardArea = target.relativeTo(cardAreaOrigin)
+        val keepClearTop = keepClear.relativeTo(cardAreaOrigin)?.top?.toInt()
         Layout(
             content = {
                 key(step) {
@@ -116,7 +147,7 @@ internal fun TourOverlay(
         ) { measurables, constraints ->
             val card = measurables.first().measure(Constraints(maxWidth = constraints.maxWidth))
             layout(constraints.maxWidth, constraints.maxHeight) {
-                card.place(0, tourCardTop(holeInCardArea, card.height, constraints.maxHeight))
+                card.place(0, tourCardTop(holeInCardArea, card.height, constraints.maxHeight, keepClearTop))
             }
         }
     }
@@ -128,17 +159,19 @@ private fun Rect?.relativeTo(origin: Offset?): Rect? =
 /**
  * Where the hint card's top goes in an area [areaHeight] tall: right under [hole] when it fits,
  * else right above it, else on whichever side has more room (kept inside the area). With no hole,
- * at the bottom. The card carries its own outer padding, which is the gap to the hole.
+ * at the bottom. Everything below [keepClearTop] (the bottom bar's top edge) is off limits: the
+ * card ends above it (#243 QA-49). The card carries its own outer padding, the gap to the hole.
  */
-internal fun tourCardTop(hole: Rect?, cardHeight: Int, areaHeight: Int): Int {
-    val bottom = (areaHeight - cardHeight).coerceAtLeast(0)
+internal fun tourCardTop(hole: Rect?, cardHeight: Int, areaHeight: Int, keepClearTop: Int? = null): Int {
+    val limit = keepClearTop?.coerceIn(0, areaHeight) ?: areaHeight
+    val bottom = (limit - cardHeight).coerceAtLeast(0)
     if (hole == null) return bottom
     val below = hole.bottom.toInt()
     val above = hole.top.toInt() - cardHeight
     return when {
-        below + cardHeight <= areaHeight -> below
-        above >= 0 -> above
-        areaHeight - hole.bottom >= hole.top -> below.coerceIn(0, bottom)
+        below + cardHeight <= limit -> below
+        above >= 0 -> above.coerceAtMost(bottom)
+        limit - hole.bottom >= hole.top -> below.coerceIn(0, bottom)
         else -> above.coerceIn(0, bottom)
     }
 }

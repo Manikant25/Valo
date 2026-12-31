@@ -31,11 +31,20 @@ import kotlinx.coroutines.launch
 @Stable
 class SpotlightTargets {
     private val bounds = mutableStateMapOf<Any, Rect>()
-    private val owners = mutableMapOf<Any, Any>()
+
+    /** Observable, so a tour waiting for an element sees it arrive or leave. */
+    private val owners = mutableStateMapOf<Any, Any>()
     private val revealers = mutableMapOf<Any, () -> Unit>()
 
     /** Where [key]'s element is in the window, or `null` when nothing on screen is marked with it. */
     fun boundsOf(key: Any): Rect? = bounds[key]
+
+    /**
+     * Whether an element on screen is marked with [key], even one scrolled out of view (then
+     * [boundsOf] is `null` but [reveal] can bring it back). False when no such element exists,
+     * such as Home's cards while Home is empty.
+     */
+    fun isMarked(key: Any): Boolean = key in owners
 
     /** Scrolls [key]'s element into view, when one is marked and sits in something that scrolls. */
     fun reveal(key: Any) {
@@ -60,6 +69,12 @@ class SpotlightTargets {
         }
     }
 }
+
+/**
+ * The key for what a tour's hints must never cover: the shell marks its bottom bar with it, and a
+ * hint stays above it (#243 QA-49).
+ */
+object SpotlightKeepClear
 
 /** The targets the app provides for its tour; `null` where no tour listens (previews, tests). */
 val LocalSpotlightTargets = staticCompositionLocalOf<SpotlightTargets?> { null }
