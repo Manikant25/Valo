@@ -172,4 +172,30 @@ class AlertsScreensTest {
         rule.onNodeWithText("Quiet hours").performScrollTo().performClick()
         assertEquals(listOf(AlertSettings(quietHours = false)), changes)
     }
+
+    @Test
+    fun `the switches for Valo's own work sit under their heading`() {
+        val reading = mutableListOf<Boolean>()
+        val answers = mutableListOf<Boolean>()
+        rule.setContent {
+            ValoTheme {
+                AlertSettingsScreen(
+                    settings = AlertSettings(answersReady = false),
+                    notificationsAllowed = true,
+                    onBack = {},
+                    onToggle = { _, _ -> },
+                    onAmountsOnLockScreen = {},
+                    onQuietHours = {},
+                    onOpenSystemSettings = {},
+                    onBackgroundReading = { reading += it },
+                    onAnswersReady = { answers += it },
+                )
+            }
+        }
+        rule.onNodeWithText("While Valo works").performScrollTo().assertExists()
+        rule.onNodeWithText("Background reading").performScrollTo().performClick()
+        rule.onNodeWithText("Answers ready").performScrollTo().performClick()
+        assertEquals(listOf(false), reading)
+        assertEquals(listOf(true), answers)
+    }
 }

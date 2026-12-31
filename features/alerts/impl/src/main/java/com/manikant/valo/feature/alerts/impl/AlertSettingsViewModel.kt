@@ -32,6 +32,16 @@ internal class AlertSettingsViewModel(private val store: AlertsStore) : ViewMode
         viewModelScope.launch { store.update { it.copy(settings = it.settings.copy(monthlyReview = on)) } }
     }
 
+    /** The notification while Valo reads in the background (#292). */
+    fun setBackgroundReading(on: Boolean) {
+        viewModelScope.launch { store.update { it.copy(settings = it.settings.copy(backgroundReading = on)) } }
+    }
+
+    /** "Valo has your answer" (#292). */
+    fun setAnswersReady(on: Boolean) {
+        viewModelScope.launch { store.update { it.copy(settings = it.settings.copy(answersReady = on)) } }
+    }
+
     fun setAmountsOnLockScreen(on: Boolean) {
         viewModelScope.launch { store.update { it.copy(settings = it.settings.copy(amountsOnLockScreen = on)) } }
     }
