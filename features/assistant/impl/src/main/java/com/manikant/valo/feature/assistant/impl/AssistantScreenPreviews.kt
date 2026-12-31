@@ -37,6 +37,12 @@ private fun AssistantRestingPreview() {
     ValoPreviewTheme { PreviewScreen(AssistantPreviewData.resting) }
 }
 
+@ValoPreviews
+@Composable
+private fun AssistantLiteDeclinePreview() {
+    ValoPreviewTheme { PreviewScreen(AssistantPreviewData.liteDecline) }
+}
+
 // K-03 with each verdict.
 
 @ValoPreviews

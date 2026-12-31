@@ -96,4 +96,13 @@ internal object AssistantPreviewData {
     val empty = ChatUiState(status = AssistantStatus.Asleep)
 
     val resting = ChatUiState(status = AssistantStatus.Resting(RestReason.NO_MODEL))
+
+    /** Valo Lite (#243 QA-23): a question it can't answer without the model, declined with the download. */
+    val liteDecline = ChatUiState(
+        status = AssistantStatus.Resting(RestReason.NO_MODEL),
+        messages = listOf(
+            ChatMessage.FromUser(0, "Am I spending more on food than usual?"),
+            ChatMessage.FromValo(1, streaming = false, failure = FailureReason.MODEL_UNAVAILABLE),
+        ),
+    )
 }

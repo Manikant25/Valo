@@ -1,5 +1,6 @@
 package com.manikant.valo.feature.assistant.impl
 
+import androidx.annotation.ArrayRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.ImeAction
+import com.manikant.valo.ai.assistant.FailureReason
 import com.manikant.valo.core.data.assistant.AssistantStatus
 import com.manikant.valo.core.data.assistant.RestReason
 import com.manikant.valo.core.designsystem.character.ValoCharacter
@@ -50,6 +52,7 @@ import com.manikant.valo.core.designsystem.character.ValoCharacterSize
 import com.manikant.valo.core.designsystem.component.Banner
 import com.manikant.valo.core.designsystem.component.LocalBarsPadding
 import com.manikant.valo.core.designsystem.component.StatusTone
+import com.manikant.valo.core.designsystem.component.ValoButton
 import com.manikant.valo.core.designsystem.haptics.LocalValoHaptics
 import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.designsystem.motion.firstTime
@@ -91,6 +94,7 @@ internal fun AssistantScreen(
     onNewChat: () -> Unit = {},
     onOpenHistory: () -> Unit = {},
     speech: ChatSpeechUi = ChatSpeechUi(),
+    onDownloadModel: () -> Unit = {},
 ) {
     var explained by remember { mutableStateOf<ChatMessage.FromValo?>(null) }
     var editing by remember { mutableStateOf<Pair<Long, ResolvedTerm>?>(null) }
@@ -121,6 +125,7 @@ internal fun AssistantScreen(
     ) { contentPadding, listModifier ->
         Conversation(
             state = state,
+            onDownloadModel = onDownloadModel,
             onHowValoGotThis = { explained = it },
             onEditFilter = { id, term -> editing = id to term },
             onOpenNotes = onOpenWhatValoKnows,
@@ -147,16 +152,20 @@ internal fun AssistantScreen(
 
 /**
  * Over the question field: the mic's rationale or problem, why an answer couldn't be read aloud,
- * and the suggestions while the chat is empty. None shows while Valo rests, and the suggestions
- * step aside while the mic is in use.
+ * and the suggestions while the chat is empty: while Valo rests, the questions Valo Lite answers
+ * (#243 QA-23). The suggestions step aside while the mic is in use.
  */
 @Composable
 private fun AboveComposer(state: ChatUiState, speech: ChatSpeechUi, onSuggestion: (String) -> Unit) {
-    if (state.resting) return
     ChatVoicePanel(speech.voice, speech.voiceActions)
     speech.readAloud.problem?.let { ReadAloudProblemBanner(it, speech.readAloudActions) }
     val micBusy = speech.voice.listening || speech.voice.askForMic
-    if (state.ready && state.messages.isEmpty() && !micBusy) Suggestions(onSuggestion)
+    if (state.ready && state.messages.isEmpty() && !micBusy) {
+        Suggestions(
+            if (state.resting) R.array.assistant_lite_suggestions else R.array.assistant_suggestions,
+            onSuggestion,
+        )
+    }
 }
 
 /**
@@ -298,20 +307,9 @@ private fun statusText(state: ChatUiState): String = when {
 }
 
 @Composable
-private fun RestingBanner(status: AssistantStatus, modifier: Modifier = Modifier) {
-    val reason = (status as? AssistantStatus.Resting)?.reason
-    Banner(
-        message = stringResource(
-            if (reason == RestReason.FAILED) R.string.assistant_resting_failed else R.string.assistant_resting_no_model,
-        ),
-        tone = StatusTone.Info,
-        modifier = modifier,
-    )
-}
-
-@Composable
 private fun Conversation(
     state: ChatUiState,
+    onDownloadModel: () -> Unit,
     onHowValoGotThis: (ChatMessage.FromValo) -> Unit,
     onEditFilter: (Long, ResolvedTerm) -> Unit,
     onOpenNotes: () -> Unit,
@@ -341,7 +339,7 @@ private fun Conversation(
     ) {
         if (state.resting) {
             item(key = "resting") {
-                RestingBanner(state.status, Modifier.riseInIf(rises.firstTime("resting")))
+                RestingBanner(state.status, onDownloadModel, Modifier.riseInIf(rises.firstTime("resting")))
             }
         }
         item(key = "intro") {
@@ -363,6 +361,10 @@ private fun Conversation(
                         null
                     },
                     onOpenNotes = onOpenNotes,
+                    // A question Valo Lite can't answer: the decline offers the download (#243 QA-23).
+                    onDownloadModel = onDownloadModel.takeIf {
+                        message.failure == FailureReason.MODEL_UNAVAILABLE && state.restReason != RestReason.FAILED
+                    },
                     animateCard = message.id in live,
                     onShareCard = onShareCard,
                     readAloud = ReadAloudControl(speech.readAloud.speakingId == message.id) { text ->
@@ -376,13 +378,13 @@ private fun Conversation(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Suggestions(onSuggestion: (String) -> Unit) {
+private fun Suggestions(@ArrayRes questions: Int, onSuggestion: (String) -> Unit) {
     val colors = ValoTheme.colors
     FlowRow(
         Modifier.padding(horizontal = ValoTheme.spacing.gutter),
         horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm),
     ) {
-        stringArrayResource(R.array.assistant_suggestions).forEachIndexed { index, question ->
+        stringArrayResource(questions).forEachIndexed { index, question ->
             SuggestionChip(
                 onClick = { onSuggestion(question) },
                 label = { Text(question) },
@@ -422,7 +424,6 @@ private fun ChatInput(
                 value = state.input,
                 onValueChange = onInputChange,
                 modifier = Modifier.weight(1f).testTag(CHAT_INPUT_TEST_TAG),
-                enabled = !state.resting,
                 placeholder = {
                     Text(
                         stringResource(
@@ -431,7 +432,7 @@ private fun ChatInput(
                     )
                 },
                 trailingIcon = {
-                    ChatMicButton(voice.listening, enabled = !state.resting, onClick = speech.voiceActions.onMicTap)
+                    ChatMicButton(voice.listening, enabled = true, onClick = speech.voiceActions.onMicTap)
                 },
                 maxLines = INPUT_MAX_LINES,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
@@ -450,6 +451,9 @@ const val ASSISTANT_TEST_TAG = "assistant"
 const val CHAT_INPUT_TEST_TAG = "chat_input"
 const val CHAT_SEND_TEST_TAG = "chat_send"
 const val CHAT_STOP_TEST_TAG = "chat_stop"
+
+/** Valo Lite's "Download the model for full answers" (#243 QA-23). */
+const val CHAT_DOWNLOAD_MODEL_TAG = "chat_download_model"
 
 /** The menu's "Read answers aloud" switch. */
 const val CHAT_AUTO_READ_TEST_TAG = "chat_auto_read"

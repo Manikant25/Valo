@@ -68,6 +68,7 @@ internal fun UserBubble(message: ChatMessage.FromUser, modifier: Modifier = Modi
  * to "What Valo knows" ([onOpenNotes]). Before the first words arrive, a shimmering
  * [TypingBubble] stands in for the text. [rises] lets the card rise in, and its charts grow, only
  * the first time it shows. [readAloud] adds the speaker button to a finished answer.
+ * [onDownloadModel] adds "Download the model for full answers" under Valo Lite's decline.
  */
 @Composable
 internal fun ValoBubble(
@@ -80,6 +81,7 @@ internal fun ValoBubble(
     onShareCard: ((ResultCard) -> Unit)? = null,
     rises: RiseInOnce? = null,
     readAloud: ReadAloudControl? = null,
+    onDownloadModel: (() -> Unit)? = null,
 ) {
     val text = answerText(message)
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
@@ -97,6 +99,8 @@ internal fun ValoBubble(
             } else {
                 AnswerBubble(message, text, onHowValoGotThis, onEditFilter, onOpenNotes, readAloud)
             }
+            // Valo Lite's honest decline comes with the way to full answers (#243 QA-23).
+            if (onDownloadModel != null && !message.streaming) DownloadModelButton(onDownloadModel)
             message.card?.let { card ->
                 // The card rises in just after its bubble, and its charts grow, the first time only.
                 val firstShow = rises?.firstTime("card-${message.id}") ?: true

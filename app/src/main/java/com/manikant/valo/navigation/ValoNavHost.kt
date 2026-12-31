@@ -89,6 +89,8 @@ internal fun ValoNavHost(appState: ValoAppState, startAtOnboarding: Boolean, mod
             onOpenScamCheck = { navController.navigateToScamCheck() },
             onOpenChatHistory = navController::navigateToChatHistory,
             onBack = appState::navigateBack,
+            // Valo Lite's "Download the model for full answers" (#243 QA-23).
+            onOpenBrain = { navController.navigate(BrainRoute) { launchSingleTop = true } },
         )
         planSection(navController = navController, onBack = appState::navigateBack)
         accountsSection(onBack = appState::navigateBack)

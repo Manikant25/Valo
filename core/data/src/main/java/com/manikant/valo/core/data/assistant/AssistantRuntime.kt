@@ -1,5 +1,6 @@
 package com.manikant.valo.core.data.assistant
 
+import com.manikant.valo.ai.assistant.AssistantAnswer
 import com.manikant.valo.ai.assistant.AssistantEvent
 import com.manikant.valo.ai.assistant.AssistantRequest
 import com.manikant.valo.ai.assistant.FailureReason
@@ -10,6 +11,7 @@ import com.manikant.valo.ai.assistant.NoteSource
 import com.manikant.valo.ai.assistant.SnapshotContextSource
 import com.manikant.valo.ai.assistant.TermSource
 import com.manikant.valo.ai.assistant.ToolLedgerSource
+import com.manikant.valo.ai.assistant.TurnContext
 import com.manikant.valo.ai.llm.LlmEngine
 import com.manikant.valo.core.common.money.NumberingStyle
 import com.manikant.valo.core.data.home.SetAsideSource
@@ -252,13 +254,13 @@ internal class OnDeviceAssistantRuntime(
     private suspend fun FlowCollector<AssistantEvent>.answer(request: AssistantRequest, mayRetry: Boolean) {
         val engine = engine()
         if (engine == null) {
-            // Resting means no model to ask; otherwise the model is only paused (killed too often).
-            val reason = if (currentStatus is AssistantStatus.Resting) {
-                FailureReason.MODEL_UNAVAILABLE
+            // Resting means no model to ask: Valo Lite answers what it can (#243 QA-23). Otherwise
+            // the model is only paused (killed too often).
+            if (currentStatus is AssistantStatus.Resting) {
+                lite(request)
             } else {
-                FailureReason.MODEL_ERROR
+                emit(AssistantEvent.Failed(FailureReason.MODEL_ERROR, emptyList()))
             }
-            emit(AssistantEvent.Failed(reason, emptyList()))
             return
         }
         var lost = false
@@ -277,6 +279,30 @@ internal class OnDeviceAssistantRuntime(
             emit(AssistantEvent.RestartingModel)
             answer(request, mayRetry = false)
         }
+    }
+
+    /**
+     * Valo Lite (#243 QA-23, decision D4): with no model, a plain question ([LiteAnswers]) is
+     * answered by the app from a tool's result; anything else ends with
+     * [FailureReason.MODEL_UNAVAILABLE], which the chat turns into an honest decline with the
+     * download button. Lite's questions stand on their own (no "it" or "that"), so an earlier turn
+     * can't change what they mean; a filter-chip edit is never Lite's.
+     */
+    private suspend fun FlowCollector<AssistantEvent>.lite(request: AssistantRequest) {
+        val answer = if (request.termEdits.isEmpty()) {
+            val ledger = pipelineLedger()
+            LiteAnswers.answer(request.question, ledger)?.let { it to ledger.today }
+        } else {
+            null
+        }
+        if (answer == null) {
+            emit(AssistantEvent.Failed(FailureReason.MODEL_UNAVAILABLE, emptyList()))
+            return
+        }
+        val (lite, today) = answer
+        emit(AssistantEvent.CheckingData(lite.run.call))
+        emit(AssistantEvent.ToolFinished(lite.run))
+        emit(AssistantEvent.Answered(AssistantAnswer(lite.text, listOf(lite.run), TurnContext(today = today))))
     }
 
     override suspend fun prepare() {

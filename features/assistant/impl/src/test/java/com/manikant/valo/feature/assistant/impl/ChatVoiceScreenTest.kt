@@ -1,6 +1,6 @@
 package com.manikant.valo.feature.assistant.impl
 
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -96,9 +96,10 @@ class ChatVoiceScreenTest {
     }
 
     @Test
-    fun `while Valo rests the mic is off like the field`() {
+    fun `while Valo rests the mic works like the field, for Valo Lite`() {
+        // #243 QA-23: without the model Valo Lite still answers, spoken questions too.
         show(AssistantPreviewData.resting, ChatVoiceUiState(problem = VoiceFailure.NO_MATCH))
-        rule.onNodeWithTag(CHAT_MIC_TEST_TAG).assertIsNotEnabled()
-        rule.onNodeWithTag(CHAT_VOICE_PROBLEM_TEST_TAG).assertDoesNotExist()
+        rule.onNodeWithTag(CHAT_MIC_TEST_TAG).assertIsEnabled()
+        rule.onNodeWithTag(CHAT_VOICE_PROBLEM_TEST_TAG).assertExists()
     }
 }

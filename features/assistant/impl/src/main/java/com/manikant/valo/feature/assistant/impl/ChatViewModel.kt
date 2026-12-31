@@ -236,7 +236,8 @@ internal class ChatViewModel(
     fun ask(text: String, numbering: NumberingStyle) {
         val current = state.value
         val busy = current.phase.busy || questions.running
-        if (!current.ready || current.resting || busy) return
+        // Resting (no model) still asks: Valo Lite answers what it can (#243 QA-23).
+        if (!current.ready || busy) return
         val earlier = turns(current.messages)
         val asked = ChatMessage.FromUser(nextId, text)
         val answerId = nextId + 1
