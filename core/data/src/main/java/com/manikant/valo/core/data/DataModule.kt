@@ -69,6 +69,8 @@ import com.manikant.valo.core.data.receipt.ReceiptReader
 import com.manikant.valo.core.data.receipt.ReceiptSaver
 import com.manikant.valo.core.data.receipt.ReceiptTextReader
 import com.manikant.valo.core.data.receipt.StoredReceiptPhotos
+import com.manikant.valo.core.data.regions.BankingRegions
+import com.manikant.valo.core.data.regions.DeviceBankingRegions
 import com.manikant.valo.core.data.regions.DeviceRegionSignals
 import com.manikant.valo.core.data.regions.FixtureRegions
 import com.manikant.valo.core.data.regions.PreferencesRegionPacks
@@ -260,6 +262,8 @@ val dataModule = module {
     single<RegionPackSource> {
         PreferencesRegionPacks(preferences = get(), registry = get(), signals = DeviceRegionSignals(androidContext()))
     }
+    // Where the user may bank: onboarding (O-01) and Settings → Region and currency (#243 QA-31).
+    factory<BankingRegions> { DeviceBankingRegions(androidContext(), registry = get()) }
     single<PipelineRepository> {
         DefaultPipelineRepository(
             store = get(),

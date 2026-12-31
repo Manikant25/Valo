@@ -5,6 +5,7 @@ import com.manikant.valo.ai.modelstore.ModelStore
 import com.manikant.valo.core.data.pipeline.PipelineRepository
 import com.manikant.valo.core.data.plan.PlanRepository
 import com.manikant.valo.core.data.profile.UserProfileRepository
+import com.manikant.valo.core.data.regions.BankingRegions
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.model.NotificationApps
 import com.manikant.valo.domain.regions.RegionPackRegistry
@@ -29,6 +30,8 @@ class OnboardingModuleTest {
                 PipelineRepository::class,
                 PlanRepository::class,
                 RegionPackRegistry::class,
+                // Where the user may bank, from dataModule (#243 QA-31).
+                BankingRegions::class,
                 AlertPreferences::class,
                 NotificationApps::class,
                 Function0::class,

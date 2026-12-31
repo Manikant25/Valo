@@ -12,3 +12,7 @@ data object SettingsRoute
 /** T-05 Valo's brain (APP_SPEC §8.7): the download, its status, device check and licence. */
 @Serializable
 data object BrainRoute
+
+/** Region and currency (#243 QA-31): where the user banks, the home currency and the number style. */
+@Serializable
+data object RegionSettingsRoute

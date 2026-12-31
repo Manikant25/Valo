@@ -42,6 +42,7 @@ internal fun SettingsScreen(
     onOpenBrain: (() -> Unit)? = null,
     onOpenDataSources: (() -> Unit)? = null,
     onOpenYourData: (() -> Unit)? = null,
+    onOpenRegion: (() -> Unit)? = null,
     dailyRatesSection: (@Composable () -> Unit)? = null,
     appearanceSection: (@Composable () -> Unit)? = null,
     securitySection: (@Composable () -> Unit)? = null,
@@ -81,6 +82,9 @@ internal fun SettingsScreen(
                         .riseIn(next++)
                         .padding(horizontal = ValoTheme.spacing.gutter),
                 )
+            }
+            if (onOpenRegion != null) {
+                RegionEntry(onOpenRegion, Modifier.riseIn(next++).padding(horizontal = ValoTheme.spacing.gutter))
             }
             if (dailyRatesSection != null) {
                 Box(Modifier.riseIn(next++).padding(horizontal = ValoTheme.spacing.gutter)) { dailyRatesSection() }
@@ -140,6 +144,26 @@ private fun DataSourcesEntry(onOpen: () -> Unit, modifier: Modifier = Modifier) 
     }
 }
 
+/** Opens Region and currency (#243 QA-31): where the user banks, the home currency, the number style. */
+@Composable
+private fun RegionEntry(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    ValoCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(SETTINGS_REGION_TAG),
+        onClick = onOpen,
+        haptic = ValoHapticEvent.Tick,
+    ) {
+        Text(stringResource(R.string.region_title), style = ValoTheme.typography.titleMd)
+        Spacer(Modifier.height(ValoTheme.spacing.xs))
+        Text(
+            text = stringResource(R.string.region_entry_body),
+            style = ValoTheme.typography.bodyMd,
+            color = ValoTheme.colors.content.secondary,
+        )
+    }
+}
+
 /** Opens Send feedback: the beta's "looks wrong" reports, shared without amounts. */
 @Composable
 private fun FeedbackEntry(onOpen: () -> Unit, modifier: Modifier = Modifier) {
@@ -164,6 +188,9 @@ private fun FeedbackEntry(onOpen: () -> Unit, modifier: Modifier = Modifier) {
 const val SETTINGS_TEST_TAG = "settings"
 internal const val SETTINGS_FEEDBACK_TAG = "settings-feedback"
 
+/** The entry that opens Region and currency. */
+const val SETTINGS_REGION_TAG = "settings_region"
+
 /** The entry that opens C-04 Data sources. */
 const val SETTINGS_DATA_SOURCES_TAG = "settings_data_sources"
 
@@ -178,6 +205,7 @@ private fun SettingsScreenPreview() {
             onBack = {},
             onOpenDataSources = {},
             onOpenYourData = {},
+            onOpenRegion = {},
             appearanceSection = { AppearanceCard(theme = ThemePreference.System, onThemeSelected = {}) },
             onOpenFeedback = {},
         )

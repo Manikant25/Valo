@@ -17,6 +17,7 @@ import com.manikant.valo.feature.settings.api.DeleteEverythingRoute
 import com.manikant.valo.feature.settings.api.ExportRoute
 import com.manikant.valo.feature.settings.api.ReceiptPhotoRoute
 import com.manikant.valo.feature.settings.api.ReceiptPhotosRoute
+import com.manikant.valo.feature.settings.api.RegionSettingsRoute
 import com.manikant.valo.feature.settings.api.RestoreBackupRoute
 import com.manikant.valo.feature.settings.api.SendFeedbackRoute
 import com.manikant.valo.feature.settings.api.SettingsRoute
@@ -32,6 +33,7 @@ import com.manikant.valo.feature.settings.impl.data.RestoreScreenRoute
 import com.manikant.valo.feature.settings.impl.data.YourDataAction
 import com.manikant.valo.feature.settings.impl.data.YourDataScreen
 import com.manikant.valo.feature.settings.impl.rates.DailyRatesEntry
+import com.manikant.valo.feature.settings.impl.region.RegionSettingsScreenRoute
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -62,6 +64,7 @@ fun NavGraphBuilder.settingsScreen(
             onOpenBrain = onOpenBrain,
             onOpenDataSources = onOpenDataSources,
             onOpenYourData = { onNavigate(YourDataRoute) },
+            onOpenRegion = { onNavigate(RegionSettingsRoute) },
             dailyRatesSection = { DailyRatesEntry() },
             appearanceSection = { AppearanceEntry() },
             securitySection = securitySection,
@@ -70,31 +73,8 @@ fun NavGraphBuilder.settingsScreen(
         )
     }
     composable<BrainRoute> { BrainRouteScreen(onBack = onBack) }
-    composable<YourDataRoute> {
-        YourDataScreen(
-            onBack = onBack,
-            actions = listOf(
-                YourDataAction(R.string.your_data_move, R.string.your_data_move_body, YOUR_DATA_MOVE_TAG, null),
-                YourDataAction(R.string.your_data_backup, R.string.your_data_backup_body, YOUR_DATA_BACKUP_TAG) {
-                    onNavigate(BackupRoute)
-                },
-                YourDataAction(R.string.your_data_restore, R.string.your_data_restore_body, YOUR_DATA_RESTORE_TAG) {
-                    onNavigate(RestoreBackupRoute)
-                },
-                YourDataAction(R.string.your_data_export, R.string.your_data_export_body, YOUR_DATA_EXPORT_TAG) {
-                    onNavigate(ExportRoute)
-                },
-                YourDataAction(
-                    R.string.your_data_receipt_photos,
-                    R.string.your_data_receipt_photos_body,
-                    YOUR_DATA_RECEIPT_PHOTOS_TAG,
-                ) { onNavigate(ReceiptPhotosRoute) },
-                YourDataAction(R.string.your_data_delete, R.string.your_data_delete_body, YOUR_DATA_DELETE_TAG) {
-                    onNavigate(DeleteEverythingRoute)
-                },
-            ),
-        )
-    }
+    composable<RegionSettingsRoute> { RegionSettingsScreenRoute(onBack = onBack) }
+    yourDataScreen(onBack, onNavigate)
     composable<BackupRoute> { BackupScreenRoute(onBack = onBack) }
     composable<RestoreBackupRoute> { RestoreScreenRoute(onBack = onBack, reauthenticator = reauthenticator()) }
     composable<ExportRoute> { ExportScreenRoute(onBack = onBack) }
@@ -144,3 +124,32 @@ const val YOUR_DATA_RESTORE_TAG = "your_data_restore"
 const val YOUR_DATA_EXPORT_TAG = "your_data_export"
 const val YOUR_DATA_DELETE_TAG = "your_data_delete"
 const val YOUR_DATA_RECEIPT_PHOTOS_TAG = "your_data_receipt_photos"
+
+/** Your data (T-07): back up, restore, export, receipt photos and Delete everything. */
+private fun NavGraphBuilder.yourDataScreen(onBack: () -> Unit, onNavigate: (Any) -> Unit) {
+    composable<YourDataRoute> {
+        YourDataScreen(
+            onBack = onBack,
+            actions = listOf(
+                YourDataAction(R.string.your_data_move, R.string.your_data_move_body, YOUR_DATA_MOVE_TAG, null),
+                YourDataAction(R.string.your_data_backup, R.string.your_data_backup_body, YOUR_DATA_BACKUP_TAG) {
+                    onNavigate(BackupRoute)
+                },
+                YourDataAction(R.string.your_data_restore, R.string.your_data_restore_body, YOUR_DATA_RESTORE_TAG) {
+                    onNavigate(RestoreBackupRoute)
+                },
+                YourDataAction(R.string.your_data_export, R.string.your_data_export_body, YOUR_DATA_EXPORT_TAG) {
+                    onNavigate(ExportRoute)
+                },
+                YourDataAction(
+                    R.string.your_data_receipt_photos,
+                    R.string.your_data_receipt_photos_body,
+                    YOUR_DATA_RECEIPT_PHOTOS_TAG,
+                ) { onNavigate(ReceiptPhotosRoute) },
+                YourDataAction(R.string.your_data_delete, R.string.your_data_delete_body, YOUR_DATA_DELETE_TAG) {
+                    onNavigate(DeleteEverythingRoute)
+                },
+            ),
+        )
+    }
+}
