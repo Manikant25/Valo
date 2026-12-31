@@ -35,6 +35,27 @@ class AnswerLengthTest {
     }
 
     @Test
+    fun `a result split into groups gets its main points, however the question put it (#359)`() {
+        val grouped = done("get_total_spend", """{"total":"₹900","by_category":[{"name":"rent","amount":"₹600"}]}""")
+        assertEquals(AnswerLength.POINTS, AnswerLength.of("break it down by category", grouped))
+        val empty = done("get_total_spend", """{"total":"₹0","by_category":[]}""")
+        assertEquals(AnswerLength.FIGURE, AnswerLength.of("break it down by category", empty))
+        assertEquals(AnswerLength.FIGURE, AnswerLength.of("how much in 90 days", done("get_total_spend")))
+    }
+
+    @Test
+    fun `a breakdown's answer is told not to say a total of beside its figure (#359)`() {
+        assertTrue(
+            AnswerLength.POINTS.line(2, grouped = true)
+                .startsWith(
+                    """Length: two or three sentences or a short list on what stands out, the key figure in """ +
+                        """**bold** (never "a total of");""",
+                ),
+        )
+        assertFalse(AnswerLength.POINTS.line(2).contains("""(never "a total of")"""))
+    }
+
+    @Test
     fun `an unavailable result is said as it is`() {
         val noPayday = done("check_affordability", """{"unavailable":"no_payday","message":"No payday yet."}""")
         assertEquals(AnswerLength.FIGURE, AnswerLength.of("Can I afford a phone?", noPayday))

@@ -111,9 +111,10 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
                     },
                 )
                 val length = AnswerLength.of(question, outcome)
-                append(
-                    ' ',
-                ).append(length.line(AnswerLength.rows(outcome.json), Caveat.missing(intent, outcome, question)))
+                val missing = Caveat.missing(intent, outcome, question)
+                // Only the spend total's breakdown opened with "a total of" (#359); other prompts stay as they were.
+                val grouped = outcome.call.name == ToolSchemas.GET_TOTAL_SPEND && AnswerLength.grouped(outcome.json)
+                append(' ').append(length.line(AnswerLength.rows(outcome.json), missing, grouped))
             }
 
             is ToolOutcome.Rejected -> {
