@@ -8,8 +8,9 @@
     <string name="assistant_status_checking">Checking your data…</string>
     <string name="assistant_status_answering">Answering…</string>
     <string name="assistant_status_resting">Resting</string>
-    <string name="assistant_resting_no_model">Download Valo\'s brain for open questions.</string>
-    <string name="assistant_resting_failed">Valo\'s brain couldn\'t start on this phone, so open questions are paused.</string>
+    <string name="assistant_resting_no_model">I\'m in Valo Lite: my brain isn\'t on this phone yet, so I answer a few plain questions myself, like what you\'ve spent, your top categories, what\'s due and what\'s safe to spend.</string>
+    <string name="assistant_resting_failed">Valo\'s brain couldn\'t start on this phone, so I\'m in Valo Lite: I answer a few plain questions myself, like what you\'ve spent, what\'s due and what\'s safe to spend.</string>
+    <string name="assistant_lite_download">Download the model for full answers</string>
     <string name="assistant_input_hint">Ask about your money</string>
     <string name="assistant_send">Send</string>
     <string name="assistant_stop">Stop</string>
@@ -215,6 +216,15 @@
         <item>How much can I spend today?</item>
     </string-array>
 
+    <!-- Valo Lite (#243 QA-23): questions it answers without the model. Each must stay one LiteAnswers knows. -->
+    <string-array name="assistant_lite_suggestions">
+        <item>How much did I spend this month?</item>
+        <item>Top categories last month</item>
+        <item>Top payees this month</item>
+        <item>What\'s due this month?</item>
+        <item>What\'s safe to spend?</item>
+    </string-array>
+
     <!-- The filter chip for fuzzy questions, and its editor -->
     <string name="assistant_filter_included">Included: %1$s</string>
     <string name="assistant_filter_included_edit">Included: %1$s · Edit</string>
@@ -241,7 +251,7 @@
     <string name="assistant_category_other">Other</string>
 
     <!-- Why a question got no answer -->
-    <string name="assistant_failed_unavailable">I can\'t answer open questions until my brain is on this phone.</string>
+    <string name="assistant_failed_unavailable">I\'d love to help with that, but it needs my brain, and I\'m in Valo Lite right now. In Lite I can tell you what you\'ve spent this month or last, your top categories and payees, what\'s due this month and what\'s safe to spend.</string>
     <string name="assistant_failed_model">Sorry, something went wrong on my side. Could you ask me again?</string>
     <string name="assistant_failed_answer">I couldn\'t work that one out. Could you ask it another way?</string>
 

@@ -168,13 +168,22 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `while resting nothing is asked`() = runTest(dispatcher) {
+    fun `while resting the question still goes to Valo Lite`() = runTest(dispatcher) {
         runtime.status.value = AssistantStatus.Resting(RestReason.NO_MODEL)
+        runtime.script = {
+            flow {
+                emit(
+                    AssistantEvent.Answered(
+                        AssistantAnswer("Nothing is due this month.", emptyList(), TurnContext(TODAY)),
+                    ),
+                )
+            }
+        }
         val vm = viewModel()
-        vm.ask("Hi?", NumberingStyle.Indian)
+        vm.ask("What's due this month?", NumberingStyle.Indian)
         testScheduler.advanceUntilIdle()
-        assertTrue(vm.state.value.messages.isEmpty())
-        assertTrue(runtime.requests.isEmpty())
+        assertEquals(1, runtime.requests.size)
+        assertEquals("Nothing is due this month.", (vm.state.value.messages.last() as ChatMessage.FromValo).text)
     }
 
     @Test

@@ -78,10 +78,12 @@ class ChatModelsTest {
     }
 
     @Test
-    fun `nothing can be sent while resting, busy or empty`() {
+    fun `nothing can be sent while busy or empty, but resting Valo Lite answers`() {
         assertTrue(ChatUiState(status = AssistantStatus.Ready, input = "Hi").canSend)
         assertFalse(ChatUiState(status = AssistantStatus.Ready, input = " ").canSend)
         assertFalse(ChatUiState(status = AssistantStatus.Ready, input = "Hi", phase = ChatPhase.Preparing).canSend)
-        assertFalse(ChatUiState(status = AssistantStatus.Resting(RestReason.FAILED), input = "Hi").canSend)
+        // #243 QA-23: no longer a dead end without the model.
+        assertTrue(ChatUiState(status = AssistantStatus.Resting(RestReason.FAILED), input = "Hi").canSend)
+        assertTrue(ChatUiState(status = AssistantStatus.Resting(RestReason.NO_MODEL), input = "Hi").canSend)
     }
 }

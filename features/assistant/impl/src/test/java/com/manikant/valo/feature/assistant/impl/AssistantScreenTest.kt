@@ -2,10 +2,11 @@ package com.manikant.valo.feature.assistant.impl
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -224,11 +225,23 @@ class AssistantScreenTest {
     }
 
     @Test
-    fun `resting, the banner says why and nothing can be sent`() {
+    fun `resting, Valo Lite says what it answers, offers the download and its own questions`() {
         show(AssistantPreviewData.resting)
-        rule.onNodeWithText("Download Valo's brain for open questions.").assertExists()
+        rule.onNodeWithText("I'm in Valo Lite", substring = true).assertExists()
         rule.onNodeWithText("Resting").assertExists()
-        rule.onNodeWithContentDescription("Send").assertIsNotEnabled()
+        rule.onNodeWithTag(CHAT_DOWNLOAD_MODEL_TAG).assertExists()
+        // Lite's own questions, not the model's: each is one Lite answers.
+        rule.onNodeWithText("What's safe to spend?").performClick()
+        assertEquals("What's safe to spend?", suggested)
+        rule.onNodeWithText("What do I owe on my cards?").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a question Lite can't answer is declined warmly with the download button`() {
+        show(AssistantPreviewData.liteDecline)
+        rule.onNodeWithText("I'd love to help with that", substring = true).assertExists()
+        // One under the banner, one under the decline.
+        assertEquals(2, rule.onAllNodesWithTag(CHAT_DOWNLOAD_MODEL_TAG).fetchSemanticsNodes().size)
     }
 
     @Test

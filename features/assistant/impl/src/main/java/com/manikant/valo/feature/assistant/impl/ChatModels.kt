@@ -5,6 +5,7 @@ import com.manikant.valo.ai.assistant.GateVerdict
 import com.manikant.valo.ai.assistant.Grounding
 import com.manikant.valo.ai.assistant.ScamText
 import com.manikant.valo.core.data.assistant.AssistantStatus
+import com.manikant.valo.core.data.assistant.RestReason
 import com.manikant.valo.core.designsystem.character.ValoMood
 import com.manikant.valo.domain.tools.FilterKey
 import com.manikant.valo.domain.tools.ResolvedTerm
@@ -105,6 +106,9 @@ internal data class ChatUiState(
 ) {
     val resting: Boolean get() = status is AssistantStatus.Resting
 
+    /** Why Valo rests, or null while it doesn't. */
+    val restReason: RestReason? get() = (status as? AssistantStatus.Resting)?.reason
+
     /** Valo's mood follows the app's state, never the answer's wording (APP_SPEC §1). */
     val mood: ValoMood
         get() = when {
@@ -120,7 +124,8 @@ internal data class ChatUiState(
             else -> ValoMood.Idle
         }
 
-    val canSend: Boolean get() = ready && !resting && !phase.busy && input.isNotBlank()
+    /** Resting included: with no model Valo Lite answers plain questions and declines the rest (#243 QA-23). */
+    val canSend: Boolean get() = ready && !phase.busy && input.isNotBlank()
 
     /** The answer whose filter can be edited and worked out again: the last one, once it's done. */
     val editableAnswerId: Long?
