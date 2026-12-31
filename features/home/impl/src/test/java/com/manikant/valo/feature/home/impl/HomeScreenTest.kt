@@ -20,7 +20,6 @@ import com.manikant.valo.core.common.feedback.ReportSubject
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.home.SafeToSpend
-import com.manikant.valo.core.datastore.ThemePreference
 import com.manikant.valo.core.designsystem.component.LocalPrivacyMode
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.ui.feedback.NUMBER_LOOKS_WRONG_SAVE_TAG
@@ -55,8 +54,6 @@ class HomeScreenTest {
                 CompositionLocalProvider(LocalPrivacyMode provides hidden) {
                     HomeScreen(
                         state = state,
-                        theme = ThemePreference.System,
-                        onThemeSelected = {},
                         onOpenCoverage = { coverageOpened++ },
                         onReportNumber = { subject, problem -> reported += subject to problem },
                         onOpenSettings = { settingsOpened++ },
@@ -65,6 +62,14 @@ class HomeScreenTest {
                 }
             }
         }
+    }
+
+    /** The theme lives in Settings now: no Appearance card on Home, empty or not (#243 QA-45). */
+    @Test
+    fun homeHasNoAppearanceCard() {
+        show(HomeUiState.Empty)
+        compose.onNodeWithText("Appearance").assertDoesNotExist()
+        compose.onNodeWithText("Dark").assertDoesNotExist()
     }
 
     @Test

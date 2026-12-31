@@ -33,11 +33,8 @@ fun NavGraphBuilder.homeScreen(
     composable<HomeRoute> {
         val viewModel: HomeViewModel = koinViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
-        val theme by viewModel.theme.collectAsStateWithLifecycle()
         HomeScreen(
             state = state,
-            theme = theme,
-            onThemeSelected = viewModel::onThemeSelected,
             onOpenCoverage = onOpenCoverage,
             onOpenMonthlyReview = onOpenMonthlyReview,
             onReportNumber = viewModel::onReportNumber,

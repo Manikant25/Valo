@@ -7,12 +7,10 @@ import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.home.HomeState
 import com.manikant.valo.core.data.home.SafeToSpend
 import com.manikant.valo.core.datastore.AppPreferences
-import com.manikant.valo.core.datastore.ThemePreference
 import com.manikant.valo.feature.home.impl.coverage.CoverageUiState
 import com.manikant.valo.feature.home.impl.coverage.CoverageViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -26,7 +24,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
 
-    private val preferences = FakePreferences(AppPreferences(theme = ThemePreference.Light))
+    private val preferences = FakePreferences(AppPreferences())
     private val home = FakeHomeRepository()
     private val safeToSpend = FakeSafeToSpendSource()
     private val reports = FakeNumberReportStore()
@@ -127,29 +125,6 @@ class HomeViewModelTest {
         )
         home.home.value = HomeState.Empty
         assertEquals(CoverageUiState.Empty, viewModel.state.value)
-    }
-
-    @Test
-    fun showsTheStoredThemeAndSavesANewChoice() = runTest {
-        val viewModel = viewModel()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.theme.collect {} }
-        assertEquals(ThemePreference.Light, viewModel.theme.value)
-
-        viewModel.onThemeSelected(ThemePreference.Dark)
-
-        assertEquals(ThemePreference.Dark, preferences.stored.value.theme)
-        assertEquals(ThemePreference.Dark, viewModel.theme.value)
-    }
-
-    /** The picker's `null` and default states are display-only: only a tap may write the theme. */
-    @Test
-    fun readingTheThemeNeverWritesIt() = runTest {
-        val viewModel = viewModel()
-        val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.theme.collect {} }
-        preferences.stored.update { it.copy(theme = ThemePreference.System) }
-        collector.cancel()
-
-        assertEquals(emptyList<ThemePreference>(), preferences.themeWrites)
     }
 
     @Test
