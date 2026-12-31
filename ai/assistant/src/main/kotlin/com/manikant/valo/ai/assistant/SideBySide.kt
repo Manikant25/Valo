@@ -2,6 +2,7 @@ package com.manikant.valo.ai.assistant
 
 import com.manikant.valo.domain.engines.DateRange
 import com.manikant.valo.domain.engines.RangeSpec
+import com.manikant.valo.domain.tools.AskedPeriod
 import com.manikant.valo.domain.tools.RangeWire
 import com.manikant.valo.domain.tools.ToolCall
 import com.manikant.valo.domain.tools.ToolLedger
@@ -42,7 +43,7 @@ internal object SideBySide {
             !AnswerTable.wanted(question) -> null
 
             periods.size == 2 -> (asked ?: CATEGORY.takeIf { TableNotes.wanted(question) })?.let { group ->
-                twoPeriods(context, group)
+                twoPeriods(periods, ledger, group)
             }
 
             periods.size == 1 && asked != null && MONTHLY.containsMatchIn(q) ->
@@ -52,8 +53,13 @@ internal object SideBySide {
         }
     }
 
-    private fun twoPeriods(context: TurnContext, group: String): Plan {
-        val periods = context.period.periods
+    /**
+     * The earlier period first, however the question put them ("this month vs last month"), so the
+     * columns read left to right in time and a note's "up from … to …" goes the right way.
+     */
+    private fun twoPeriods(asked: List<AskedPeriod>, ledger: ToolLedger, group: String): Plan {
+        val (first, second) = asked.map { ledger.datesOf(it.spec)?.start }
+        val periods = if (first != null && second != null && second < first) asked.reversed() else asked
         val headers = periods.map { capitalized(it.phrase) }
         return Plan(periods.map { call(it.spec, group) }, headers) {
             "Here's your spending ${BY_WORDS.getValue(group)}, ${headers[0]} and ${headers[1]} side by side:"

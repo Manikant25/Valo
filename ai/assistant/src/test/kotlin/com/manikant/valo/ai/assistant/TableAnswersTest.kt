@@ -190,6 +190,19 @@ class TableAnswersTest {
     }
 
     @Test
+    fun `the later period asked first still comes second, so a note's change goes the right way`() = runTest {
+        val llm = ScriptedLlm()
+        val answer = engine(llm).answer(
+            "Compare November with October by category in a table and explain the biggest changes.",
+        )
+        assertTrue(answer.text, "| Category | October | November |" in answer.text)
+        assertTrue(answer.text, "- **Groceries**: down from ₹9,000 to ₹7,000" in answer.text)
+        val overall = "Overall you spent less in November: ₹9,000, against ₹12,000 in October."
+        assertTrue(answer.text, overall in answer.text)
+        assertEquals(0, llm.prompts.size)
+    }
+
+    @Test
     fun `two periods compared with an explanation are broken down by category, to say what changed`() = runTest {
         val llm = ScriptedLlm()
         val answer = engine(llm).answer("Compare October and November in a table and explain the biggest changes.")

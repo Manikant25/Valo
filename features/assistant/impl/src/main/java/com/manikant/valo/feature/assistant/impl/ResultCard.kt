@@ -220,12 +220,24 @@ internal sealed interface ResultCard {
     companion object {
         /**
          * The card for an answer's [runs]: the last one that ran a tool with a card and has
-         * figures. Null when none does (no tool, a rejected call, "no payday yet"…).
+         * figures. Null when none does (no tool, a rejected call, "no payday yet"…), and for a
+         * breakdown over several periods ([severalPeriods]): its table already shows every
+         * column, and a card of the last one alone would read as the whole answer.
          */
-        fun of(runs: List<ToolOutcome>): ResultCard? = runs.asReversed()
-            .filterIsInstance<ToolOutcome.Done>()
-            .filterNot { it.json.containsKey(UNAVAILABLE) }
-            .firstNotNullOfOrNull { card(it) }
+        fun of(runs: List<ToolOutcome>): ResultCard? = if (severalPeriods(runs)) {
+            null
+        } else {
+            runs.asReversed()
+                .filterIsInstance<ToolOutcome.Done>()
+                .filterNot { it.json.containsKey(UNAVAILABLE) }
+                .firstNotNullOfOrNull { card(it) }
+        }
+
+        /** Grouped spending for more than one range: a side-by-side or month-by-month table (#274). */
+        private fun severalPeriods(runs: List<ToolOutcome>): Boolean = runs.filterIsInstance<ToolOutcome.Done>()
+            .filter { it.call.name == ToolSchemas.GET_TOTAL_SPEND && it.call.args["group_by"] != null }
+            .map { it.call.args["range"] }
+            .distinct().size > 1
 
         private fun card(run: ToolOutcome.Done): ResultCard? {
             val json = run.json
