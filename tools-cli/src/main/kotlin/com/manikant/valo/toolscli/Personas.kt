@@ -9,6 +9,9 @@ import com.manikant.valo.core.model.fx.FxRateTable
 import com.manikant.valo.domain.engines.BalanceAnchor
 import com.manikant.valo.domain.engines.CoverageEngine
 import com.manikant.valo.domain.engines.LedgerSnapshot
+import com.manikant.valo.domain.ingest.IngestPipeline
+import com.manikant.valo.domain.ingest.IngestResult
+import com.manikant.valo.domain.ledger.CapturedTransaction
 import com.manikant.valo.domain.ledger.golden.FixtureCorrections
 import com.manikant.valo.domain.ledger.golden.FixtureLedger
 import com.manikant.valo.domain.ledger.golden.FixtureStatement
@@ -17,6 +20,7 @@ import com.manikant.valo.domain.ledger.golden.INDIA
 import com.manikant.valo.domain.ledger.golden.PersonaFixture
 import com.manikant.valo.domain.tools.AssistantLedger
 import com.manikant.valo.domain.tools.ToolLedger
+import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -33,8 +37,12 @@ import java.io.File
 /**
  * The ledger the tools read for a generator persona on a given day, built the way the app builds
  * it (`:core:data`'s pipeline) and the golden tests check it:
- * - every message received by the end of `today`, read as a perfect extractor would, and every
- *   statement whose period ended before `today`, go through the real [FixtureLedger] reconciler;
+ * - every message received by the end of `today` goes through the app's ingest pipeline with the
+ *   India pack's templates, as the app's first pass reads it, so payees are what the templates
+ *   print (a bank SMS's UPI ID, a notification's name: #243 QA-03). What no template reads would
+ *   wait for the model: it is read as a perfect extractor would, standing in for a right answer.
+ *   They and every statement whose period ended before `today` go through the real
+ *   [FixtureLedger] reconciler;
  * - merchants, categories, payee names, card and BNPL anchors and the tools' ledger come from
  *   [AssistantLedger], the steps the app's `LedgerBuilder` runs, with the India pack and one user
  *   rule per merchant as in the golden tests;
@@ -44,10 +52,10 @@ import java.io.File
  * - amounts in another currency (the traveller's spends abroad) convert to rupees at the
  *   fixture's daily reference rates (`fx_rates`), the rates the card billed at.
  *
- * So an assistant eval measures the assistant: extraction is perfect here, and its own evals
- * measure it. Ledgers are cached per persona and day; a run asks about a handful of days.
+ * So an assistant eval measures the assistant: what the model would extract is perfect here, and
+ * its own evals measure it. Ledgers are cached per persona and day; a run asks about a handful of days.
  */
-class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
+class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION), private val region: Region = Region()) {
 
     private val fixtures = mutableMapOf<String, Loaded>()
     private val ledgers = mutableMapOf<Pair<String, LocalDate>, Built>()
@@ -84,7 +92,18 @@ class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
         return ledgers.getOrPut(persona to day) { build(loaded(persona), day) }
     }
 
-    private class Built(val ledger: ToolLedger, private val ours: OurIds, private val truthIds: List<String>) {
+    /**
+     * The ids of the messages [persona]'s templates read up to [today] (the persona's last day by
+     * default); every other transaction message stood in for the model's reading.
+     */
+    fun readByTemplates(persona: String, today: LocalDate? = null): Set<String> = built(persona, today).byTemplates
+
+    private class Built(
+        val ledger: ToolLedger,
+        private val ours: OurIds,
+        private val truthIds: List<String>,
+        val byTemplates: Set<String>,
+    ) {
         fun truthOf(ourId: String): String? = truthIds.firstOrNull { ours.of(it) == ourId }
     }
 
@@ -112,7 +131,8 @@ class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
             full.messages.filter { it.receivedAt < end },
         )
         val statements = loaded.statements.filter { it.periodEnd < today }
-        val reconciled = FixtureLedger.reconcile(inbox, statements)
+        val templates = templateReadings(inbox)
+        val reconciled = FixtureLedger.reconcile(inbox, statements) { templates[it.id] ?: it.captured() }
         val resolved = AssistantLedger.resolve(
             reconciled.ledger,
             INDIA,
@@ -159,7 +179,18 @@ class Personas(private val root: File = PersonaFixture.fixturesDir(VERSION)) {
             // The personas' phone has the India pack: April to March.
             financialYearStart = INDIA.financialYearStart,
         )
-        return Built(tools, ours, full.instruments.map { it.id })
+        return Built(tools, ours, full.instruments.map { it.id }, templates.keys)
+    }
+
+    /**
+     * Message id → what the app's ingest pipeline accepted from it, the inbox read in arrival order
+     * on one pipeline with templates only, as the app's first pass reads it (`PipelineSession`).
+     */
+    private fun templateReadings(inbox: PersonaFixture): Map<String, CapturedTransaction> = runBlocking {
+        val pipeline = IngestPipeline(region.ingest, deferModel = true)
+        inbox.messages.sortedBy { it.receivedAt }
+            .mapNotNull { message -> (pipeline.process(message.raw()) as? IngestResult.Accepted)?.captured }
+            .associateBy { it.message.id }
     }
 
     /**
