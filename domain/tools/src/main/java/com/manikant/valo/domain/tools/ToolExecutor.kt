@@ -3,6 +3,7 @@ package com.manikant.valo.domain.tools
 import com.manikant.valo.domain.engines.DateRange
 import com.manikant.valo.domain.engines.NamedRange
 import com.manikant.valo.domain.engines.RangeSpec
+import com.manikant.valo.domain.ledger.merchant.BillKinds
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -76,6 +77,7 @@ class ToolExecutor(
         val normalized = normalizer.normalize(call)
         // The period again after the intent: a call it made from a tool without a range takes the question's.
         val fixed = period.apply(intent.apply(period.apply(terms.apply(normalized)), periodNamed = !period.isEmpty))
+        noneOfKind(fixed)?.let { return ToolOutcome.Done(fixed, withCurrency(it)) }
         return when (val validation = validator.validate(fixed)) {
             is Validation.Invalid -> ToolOutcome.Rejected(fixed, validation.error)
 
@@ -86,6 +88,21 @@ class ToolExecutor(
                 ToolOutcome.Done(fixed, withCurrency(result))
             }
         }
+    }
+
+    /**
+     * "I couldn't find any electricity bills" for a money call whose question names only kinds of bill
+     * the ledger has no payee of ([ResolvedTerm.noneOfKind]): any figure would be for other bills
+     * (#270). Null when the question names something else too, or the tool doesn't add up money.
+     */
+    private fun noneOfKind(call: ToolCall): JsonObject? {
+        val missing = terms.terms.mapNotNull { it.noneOfKind }.distinct()
+        val other = terms.terms.any {
+            it.noneOfKind == null && (it.categories.isNotEmpty() || it.merchants.isNotEmpty())
+        }
+        if (missing.isEmpty() || other || call.name !in MONEY_TOOLS) return null
+        val bills = missing.joinToString(" or ") { BillKinds.bills(it) }
+        return unavailable("none_of_kind", "I couldn't find any $bills in your records.")
     }
 
     /** The days each range of a look-back call covers; empty for other tools. */
@@ -165,6 +182,15 @@ internal fun rangeUnavailable(spec: RangeSpec): JsonObject = when ((spec as? Ran
 
 /** Tools whose ranges look back, so a period the question asked can be checked against them. */
 internal val LOOKS_BACK = QuestionPeriod.LOOK_BACK + ToolSchemas.COMPARE_PERIODS
+
+/** Tools that add up or list money, which a kind of bill with no payee can't answer. */
+internal val MONEY_TOOLS = setOf(
+    ToolSchemas.GET_TOTAL_SPEND,
+    ToolSchemas.COMPARE_PERIODS,
+    ToolSchemas.LIST_TRANSACTIONS,
+    ToolSchemas.QUERY_MONEY,
+    ToolSchemas.SIMULATE_CUT,
+)
 
 /** The arguments that hold a range. */
 internal val RANGE_ARGS = listOf("range", "range_a", "range_b")

@@ -177,7 +177,11 @@ class PromptBuilder(private val counter: TokenCounter = EstimatedTokenCounter, v
         }
         if (context.terms.terms.isNotEmpty()) {
             appendLine("Resolved terms:")
-            context.terms.terms.forEach { appendLine("- ${it.phrase.lowercase()} = ${it.filterJson()}") }
+            context.terms.terms.forEach { term ->
+                // A kind of bill the records have no payee of (#270): the tools say so.
+                val filter = if (term.noneOfKind != null) "none in the records" else term.filterJson().toString()
+                appendLine("- ${term.phrase.lowercase()} = $filter")
+            }
         }
         if (context.period.needsLine) {
             // One line, only for a period the range names can't say or one carried from earlier:
