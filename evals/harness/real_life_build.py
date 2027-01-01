@@ -8,7 +8,9 @@ The expected figures are worked out from each persona's ledger as tools-cli read
 op), on the pinned day real_life_spec.TODAY, so they follow the personas when the generator
 changes: rebuild and commit. Before anything is written, the rows are checked against the tools
 themselves: for every persona and every named range, the rows' Spent sum must equal
-`get_total_spend`'s total, so the sums here follow the Spent view's rules.
+`get_total_spend`'s total, so the sums here follow the Spent view's rules. For a persona whose
+totals say what left without being spent (the investor, #294), every month before TODAY's must also
+match the generator's truth: Spent, money invested and money moved to own accounts elsewhere.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 from evals.harness import real_life_truth as T
@@ -23,6 +26,7 @@ from evals.harness.real_life_spec import ITEMS, TODAY, ToolTruth
 from evals.harness.tools_cli import ToolsCli
 
 SET = Path(__file__).resolve().parents[1] / "sets" / "real_life.jsonl"
+FIXTURES_V1 = Path(__file__).resolve().parents[1] / "fixtures" / "v1"
 
 
 def paise(display: str) -> int:
@@ -45,14 +49,32 @@ def check_against_tools(cli: ToolsCli, persona: str, ledger: T.Ledger) -> list[s
     return problems
 
 
+def check_against_generator(persona: str, ledger: T.Ledger) -> list[str]:
+    """For a persona whose totals.json has `not_spent`: each finished month's rows against the truth."""
+    totals = json.loads((FIXTURES_V1 / persona / "totals.json").read_text(encoding="utf-8"))
+    problems = []
+    for month in totals["months"]:
+        if "not_spent" not in month or month["month"] >= TODAY[:7]:
+            continue
+        first = date.fromisoformat(month["month"] + "-01")
+        p = T.Period(first, T.month_end(first), month["month"])
+        ours = {"spent": T.spent(ledger, p), "invested": T.kind_total(ledger, p, {"investment"}, "debit"),
+                "moved out": T.moved_elsewhere(ledger, p)}
+        truth = {"spent": month["spent"]["total_paise"], "invested": month["not_spent"]["invested_paise"],
+                 "moved out": month["not_spent"]["moved_out_paise"]}
+        problems += [f"{persona} {month['month']} {k}: rows {ours[k]} vs truth {truth[k]}" for k in ours if ours[k] != truth[k]]
+    return problems
+
+
 def build(cli: ToolsCli) -> list[dict]:
     ledgers: dict[str, T.Ledger] = {}
     problems: list[str] = []
     for persona in sorted({i.persona for i in ITEMS}):
         ledgers[persona] = T.Ledger.of(cli.request("ledger", persona=persona, today=TODAY))
         problems += check_against_tools(cli, persona, ledgers[persona])
+        problems += check_against_generator(persona, ledgers[persona])
     if problems:
-        raise SystemExit("ledger rows disagree with the tools:\n" + "\n".join(problems))
+        raise SystemExit("ledger rows disagree with the tools or the truth:\n" + "\n".join(problems))
     out = []
     for item in ITEMS:
         L = ledgers[item.persona]

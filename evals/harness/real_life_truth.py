@@ -216,6 +216,16 @@ def income(ledger: Ledger, period: Period, with_interest: bool = False) -> int:
     return kind_total(ledger, period, kinds, "credit", holds_money=True)
 
 
+def moved_elsewhere(ledger: Ledger, period: Period) -> int:
+    """Money moved to the user's own accounts Valo doesn't read (#294): internal-transfer debits with
+    no credit leg, the rows holding no internal-transfer credit of the same amount on the same day."""
+    credits = {(r["date"], r["home_minor"]) for r in ledger.rows
+               if r["kind"] == "internal_transfer" and r["direction"] == "credit"}
+    return sum(r["home_minor"] or 0 for r in rows_in(ledger, period)
+               if r["kind"] == "internal_transfer" and r["direction"] == "debit"
+               and (r["date"], r["home_minor"]) not in credits)
+
+
 def per_month(ledger: Ledger, period: Period, f: Filter = NO_FILTER) -> list[tuple[str, int]]:
     """Spent per calendar month inside `period`, oldest first."""
     out: dict[str, int] = {}
