@@ -111,6 +111,26 @@ class TrendsScreenTest {
     }
 
     @Test
+    fun earlyInTheMonthThePageOpensOnWeeksAndTalksAboutLastMonth() {
+        val early = TrendsPreviewData.view.copy(early = true, movesPeriod = TrendsPreviewData.view.weekly.last().range)
+        show(TrendsUiState.Ready(early))
+        compose.onNodeWithText("Weekly spend").assertIsDisplayed()
+
+        compose.onNodeWithTag(rangeTag(TrendRange.MONTH)).performClick()
+        compose.onNodeWithText("Spending pace, January").assertIsDisplayed()
+        compose.onNodeWithText("vs usual", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("It's early in January, so there's no projection yet. It starts on 7 Jan.")
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        compose.onNodeWithText("Last month, against a usual month before it").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(
+            "₹8,420 last month, against ₹5,930 in a usual month (+42%).",
+        ).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("₹3,860 last month").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun amountsAreMaskedInPrivacyMode() {
         show(TrendsUiState.Ready(TrendsPreviewData.view), hidden = true)
         compose.onNodeWithText("₹22,400").assertDoesNotExist()

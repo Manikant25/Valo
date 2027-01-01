@@ -124,12 +124,15 @@ internal fun TrendPage(trend: Trend, asOf: LocalDate, hot: Boolean, modifier: Mo
         Text(
             text = label.headline,
             modifier = Modifier.padding(top = ValoTheme.spacing.sm),
+            // Two lines for every page, so the card keeps its height as it pages.
+            minLines = 2,
             style = ValoTheme.typography.headlineSm,
             color = ValoTheme.colors.content.primary,
         )
         Text(
             text = label.detail,
             modifier = Modifier.padding(top = ValoTheme.spacing.xs),
+            minLines = 2,
             style = ValoTheme.typography.bodyMd,
             color = ValoTheme.colors.content.secondary,
         )

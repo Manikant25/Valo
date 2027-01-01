@@ -79,4 +79,21 @@ class TrendsChartModelTest {
         assertEquals(rupees(11_687), Money(11_687_49, Currency.INR).wholeUnits())
         assertEquals(rupees(-4), Money(-4_50, Currency.INR).wholeUnits())
     }
+
+    @Test
+    fun `early in a month the month chart has no projection and no comparison`() {
+        val chart = view.copy(early = true).chart(TrendRange.MONTH)!!
+        assertTrue(chart.early)
+        assertNull(chart.projection)
+        assertNull(chart.percentAt(chart.latest))
+        // With no projection the top fits what is drawn.
+        assertTrue(chart.top < rupees(70_000).minor)
+    }
+
+    @Test
+    fun `huge percentages are capped in words`() {
+        assertEquals("+42%", signedPercent(42))
+        assertEquals("−100%", signedPercent(-100))
+        assertEquals("+999%+", signedPercent(2_458))
+    }
 }
