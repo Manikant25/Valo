@@ -48,8 +48,12 @@ class OwnParties(
         if (!isRefused(name)) names.putIfAbsent(owner.key, owner)
     }
 
-    /** Whether the user has said anything about themselves, or a transfer taught their name. */
-    val knowsOwner: Boolean get() = names.isNotEmpty() || firstNamesOnly.isNotEmpty()
+    /**
+     * Whether Valo knows a name the bank prints for the user: a full name from the profile, one a
+     * transfer taught, or a payee they confirmed. A one-word profile name doesn't count: it may be
+     * a nickname no bank prints.
+     */
+    val knowsOwner: Boolean get() = names.isNotEmpty()
 
     /**
      * The user said [payee] (a name or a UPI ID, as printed) is themselves: from now on it is,

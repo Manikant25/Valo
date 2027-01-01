@@ -110,7 +110,12 @@ internal object LedgerBuilder {
             homeCurrency = homeCurrency,
             zone = inputs.zone,
             billedRates = billedRates(resolved.ledger.billedRates, inputs.carried.billedRates),
-            ownNameQuestions = OwnNameQuestions.find(resolved.ledger.transactions, registry.ownParties),
+            ownNameQuestions = OwnNameQuestions.find(
+                resolved.ledger.transactions,
+                registry.ownParties,
+                inputs.zone,
+                inputs.regions.businessWords,
+            ),
         )
         // Names and tags reach what the carried ledger keeps too: the resolver only sees what was rebuilt.
         val view = CarriedLedger.merge(built, inputs.carried, registry.choices, inputs.notMoney)
