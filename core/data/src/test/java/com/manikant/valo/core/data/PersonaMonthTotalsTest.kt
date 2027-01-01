@@ -78,6 +78,7 @@ class PersonaMonthTotalsTest(private val persona: String, private val upiRefunds
             arrayOf("freelancer", 3),
             arrayOf("student", 9),
             arrayOf("family", 4),
+            arrayOf("investor", 15),
         )
     }
 }

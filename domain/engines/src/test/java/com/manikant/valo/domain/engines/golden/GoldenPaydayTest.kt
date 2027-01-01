@@ -25,8 +25,8 @@ import kotlin.time.Instant
 /**
  * Payday detection and the pay-period and card-cycle ranges on generator v1, read on 10 June
  * 2026: the salaried persona is paid on the last day of the month, the family on the 1st, the
- * student's largest steady credit (pocket money) on the 1st, and the freelancer's clients pay
- * irregularly, so there is no payday.
+ * student's largest steady credit (pocket money) on the 1st, the freelancer's clients pay
+ * irregularly, so there is no payday, and the investor is paid on the last day.
  */
 class GoldenPaydayTest {
 
@@ -55,13 +55,15 @@ class GoldenPaydayTest {
 
     @Test
     fun `paydays are found from recurring income`() {
-        val found = PersonaFixture.PERSONAS.associateWith { PaydayDetector(snapshot(it)).detect()?.rule }
+        val found = PersonaFixture.V1_GOLDEN.associateWith { PaydayDetector(snapshot(it)).detect()?.rule }
         assertEquals(
             mapOf(
                 "salaried" to PaydayRule.LastDayOfMonth,
                 "freelancer" to null,
                 "student" to PaydayRule.DayOfMonth(1),
                 "family" to PaydayRule.DayOfMonth(1),
+                // A fund's redemption and dividend are credits too, but not the steady salary (#294).
+                "investor" to PaydayRule.LastDayOfMonth,
             ),
             found,
         )

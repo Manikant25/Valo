@@ -67,6 +67,6 @@ class MerchantNamesTruthTest(private val persona: String) {
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
-        fun personas(): List<String> = PersonaFixture.PERSONAS
+        fun personas(): List<String> = PersonaFixture.V1_GOLDEN
     }
 }

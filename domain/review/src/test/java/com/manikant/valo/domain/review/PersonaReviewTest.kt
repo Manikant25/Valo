@@ -137,6 +137,6 @@ class PersonaReviewTest(private val persona: String) {
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
-        fun personas() = PersonaFixture.PERSONAS
+        fun personas() = PersonaFixture.V1_GOLDEN
     }
 }
