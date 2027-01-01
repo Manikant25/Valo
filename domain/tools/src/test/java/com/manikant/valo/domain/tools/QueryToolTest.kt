@@ -1,6 +1,7 @@
 package com.manikant.valo.domain.tools
 
 import com.manikant.valo.core.common.money.NumberingStyle
+import com.manikant.valo.core.model.TxnKind
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -122,6 +123,38 @@ class QueryToolTest {
         )
         assertEquals("₹1,200", query("""{"range": "this_month", "kind": "failed"}""").text("value"))
         assertEquals("₹8,500", query("""{"range": "this_month", "kind": "emi"}""").text("value"))
+    }
+
+    @Test
+    fun `money invested and moved to other accounts answer by kind, and are never spending (#294)`() {
+        val base = DecemberLedger.snapshot
+        val extra = listOf(
+            DecemberLedger.txn(
+                "fund",
+                "2026-12-06",
+                DecemberLedger.account,
+                TxnKind.INVESTMENT,
+                DecemberLedger.rupees(5_000),
+            ),
+            DecemberLedger.txn(
+                "self",
+                "2026-12-07",
+                DecemberLedger.account,
+                TxnKind.INTERNAL_TRANSFER,
+                DecemberLedger.rupees(20_000),
+            ),
+        )
+        val ledger =
+            ToolLedger(base.copy(transactions = base.transactions + extra), DecemberLedger.today, NumberingStyle.Indian)
+        fun ask(args: String) = (
+            ToolExecutor(ledger).execute(
+                ToolCall(ToolSchemas.QUERY_MONEY, Json.parseToJsonElement(args).jsonObject),
+            ) as ToolOutcome.Done
+            ).json
+
+        assertEquals("₹5,000", ask("""{"range": "this_month", "kind": "investment"}""").text("value"))
+        assertEquals("₹20,000", ask("""{"range": "this_month", "kind": "transfer"}""").text("value"))
+        assertEquals("₹21,300", ask("""{"range": "this_month"}""").text("value"))
     }
 
     @Test

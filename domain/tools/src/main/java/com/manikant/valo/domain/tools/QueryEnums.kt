@@ -85,6 +85,9 @@ enum class QueryKind(val wire: String, val kinds: Set<TxnKind>, val direction: D
     FAILED("failed", setOf(TxnKind.FAILED), Direction.DEBIT),
     FEE("fee", setOf(TxnKind.FEE, TxnKind.INTEREST), Direction.DEBIT),
     TRANSFER("transfer", setOf(TxnKind.INTERNAL_TRANSFER), Direction.DEBIT),
+
+    /** Money put into investments (#294): funds, shares, deposits, pension schemes. */
+    INVESTMENT("investment", setOf(TxnKind.INVESTMENT), Direction.DEBIT),
     CASH("cash", setOf(TxnKind.ATM_WITHDRAWAL), Direction.DEBIT),
     EMI("emi", setOf(TxnKind.EMI), Direction.DEBIT),
     ;
