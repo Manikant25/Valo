@@ -208,6 +208,92 @@ class BankFormatTemplatesTest {
     }
 
     @Test
+    fun `reads Bank of Baroda BOBTXN debits and credits`() {
+        val end = ". Total Bal:Rs.12,480.50CR. Avlbl Amt:Rs.12,480.50(20-03-2026 10:22:33) - Bank of Baroda"
+        assertEquals(
+            "bob_txn_debit | 35000 | DEBIT | PURCHASE | 7310 | - | 601234567890 | 1248050 | 2026-03-20",
+            summary("Rs.350 transferred from A/c ...7310 to:UPI/601234567890$end", "VM-BOBTXN-S"),
+        )
+        assertEquals(
+            "bob_txn_debit | 500000 | DEBIT | PURCHASE | 7310 | NORTHWIND MF | - | 1248050 | 2026-03-20",
+            summary("Rs.5000 transferred from A/c ...7310 to:ACHDR/NORTHWIND MF$end", "VM-BOBTXN-S"),
+        )
+        assertEquals(
+            "bob_txn_credit_upi | 120000 | CREDIT | INCOME | 7310 | asha.verma_kstr | 601234567891 | 1248050 | " +
+                "2026-03-20",
+            summary("Rs.1200 Credited to A/c ...7310 thru UPI/601234567891 by asha.verma_kstr$end", "VM-BOBTXN-S"),
+        )
+        assertEquals(
+            "bob_txn_credit_from | 250000 | CREDIT | INCOME | 7310 | - | 12345678901234 | 1248050 | 2026-03-20",
+            summary("Rs.2500 Credited to A/c ...7310 from:12345678901234  $end", "VM-BOBTXN-S"),
+        )
+        assertNull(read("Rs.350 transferred from A/c ...7310 to:UPI/601234567890$end", "VM-BOBSMS-S"))
+    }
+
+    @Test
+    fun `reads a Bank of Baroda UPI debit that names the payee, with the reference BOBTXN prints`() {
+        val body =
+            "Rs 349.00 debited from A/C XXXXXX7310 and credited to paytm-88120045@ptkstr UPI Ref:601234567890. " +
+                "Not you? Call 18005550199 -BOB"
+        assertEquals(
+            "bob_upi_debited_credited | 34900 | DEBIT | PURCHASE | 7310 | paytm-88120045@ptkstr | 601234567890 | - | -",
+            summary(body, "JD-BOBSMS-S"),
+        )
+    }
+
+    @Test
+    fun `reads an HDFC card reversal as a reversal naming the merchant`() {
+        val body =
+            "Transaction Reversed!On HDFC Bank CREDIT Card xx4417 Amt: Rs.1299 By QUICKBASKET                101 " +
+                "On 2026-03-19:21:12:01"
+        assertEquals(
+            "hdfc_card_reversed | 129900 | CREDIT | REVERSAL | 4417 | QUICKBASKET | - | - | 2026-03-19",
+            summary(body, "VM-HDFCBK-T"),
+        )
+    }
+
+    @Test
+    fun `reads an HDFC UPI credit alert from a VPA`() {
+        val body = listOf(
+            "Credit Alert!",
+            "Rs.750.00 credited to HDFC Bank A/c XX4821 on 19-03-26 from VPA *5521@okkstr (UPI 601234567892)",
+        ).joinToString("\n")
+        assertEquals(
+            "hdfc_credit_alert_vpa | 75000 | CREDIT | INCOME | 4821 | *5521@okkstr | 601234567892 | - | 2026-03-19",
+            summary(body, "AD-HDFCBK-S"),
+        )
+    }
+
+    @Test
+    fun `reads Axis card spends printed one field a line`() {
+        val lines = listOf(
+            "Spent",
+            "Card no. XX7730",
+            "INR 899",
+            "19-03-26 19:22:11",
+            "ZOMBITE.IN",
+            "Avl Lmt INR 1,18,240.25",
+            "SMS BLOCK 7730 to 910000000002, if not you - Axis Bank",
+        ).joinToString("\n")
+        assertEquals(
+            "axis_card_spent_lines | 89900 | DEBIT | PURCHASE | 7730 | ZOMBITE.IN | - | 11824025 | 2026-03-19",
+            summary(lines, "AX-AXISBK-S"),
+        )
+        val limitFirst = listOf(
+            "Spent INR 899",
+            "Axis Bank Card no. XX7730",
+            "19-03-26 19:22:11 IST",
+            "ZOMBITE.IN",
+            "Avl Limit: INR 1,18,240.25",
+            "Not you? SMS BLOCK 7730 to 910000000002",
+        ).joinToString("\n")
+        assertEquals(
+            "axis_card_spent_c | 89900 | DEBIT | PURCHASE | 7730 | ZOMBITE.IN | - | 11824025 | 2026-03-19",
+            summary(limitFirst, "AX-AXISBK-S"),
+        )
+    }
+
+    @Test
     fun `a bank's format counts only from that bank's sender code`() {
         assertEquals("hdfc_upi_sent", read(UPI_SENT, "AD-HDFCBK-S")?.first)
         listOf(

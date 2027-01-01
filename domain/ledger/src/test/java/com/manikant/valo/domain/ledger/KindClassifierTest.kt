@@ -539,15 +539,17 @@ class KindClassifierTest {
     fun `money into investments is neither spending nor income, and a dividend stays earned (#294)`() {
         val fund = txn("f", "2026-05-05 09:00:00", 5_000_00).paying("LUMEN MUTUAL FUND")
         val sip = txn("s", "2026-05-05 09:01:00", 2_500_00).paying("lumenfund.iccl2@kestrel")
+        // Banks cut the clearing corporation's name short in an ACH debit.
+        val cutShort = txn("a", "2026-05-05 09:02:00", 1_500_00).paying("ACHDR/Indian Cle")
         val pension = txn("n", "2026-05-06 09:00:00", 1_000_00).paying("NPS TRUST")
         val deposit = txn("d", "2026-05-07 09:00:00", 20_000_00).paying("Fixed Deposit booked")
         val cafe = txn("c", "2026-05-08 09:00:00", 350_00).paying("SIP AND SAVOR CAFE")
         val redeemed = txn("r", "2026-05-20 09:00:00", 8_000_00).credit().paying("LUMEN MUTUAL FUND")
         val dividend = txn("v", "2026-05-21 09:00:00", 120_00).credit().paying("LUMEN MF DIVIDEND")
 
-        val result = classifier.classify(listOf(fund, sip, pension, deposit, cafe, redeemed, dividend))
+        val result = classifier.classify(listOf(fund, sip, cutShort, pension, deposit, cafe, redeemed, dividend))
 
-        listOf("f", "s", "n", "d", "r").forEach { assertEquals(it, TxnKind.INVESTMENT, result.kinds[it]) }
+        listOf("f", "s", "a", "n", "d", "r").forEach { assertEquals(it, TxnKind.INVESTMENT, result.kinds[it]) }
         assertEquals(TxnKind.PURCHASE, result.kinds["c"])
         assertEquals(TxnKind.INCOME, result.kinds["v"])
     }
