@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -33,6 +34,8 @@ import com.manikant.valo.core.ui.share.SHARE_CHART_NAMES_TAG
 import com.manikant.valo.feature.home.impl.coverage.COVERAGE_SCREEN_TAG
 import com.manikant.valo.feature.home.impl.coverage.CoverageScreen
 import com.manikant.valo.feature.home.impl.coverage.CoverageUiState
+import com.manikant.valo.feature.home.impl.trends.TRENDS_CARD_TAG
+import com.manikant.valo.feature.home.impl.trends.TrendsPreviewData
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -51,6 +54,8 @@ class HomeScreenTest {
     private val reported = mutableListOf<Pair<ReportSubject, NumberProblem>>()
     private val ownNameAnswers = mutableListOf<Pair<String, Boolean>>()
 
+    private var trendsOpened = 0
+
     private fun show(state: HomeUiState, hidden: Boolean = false, withDeveloperEntry: Boolean = false) {
         compose.setContent {
             ValoTheme {
@@ -62,10 +67,40 @@ class HomeScreenTest {
                         onOpenSettings = { settingsOpened++ },
                         developerEntry = if (withDeveloperEntry) ({ Text(DEVELOPER) }) else null,
                         onAnswerOwnName = { name, isOwn -> ownNameAnswers += name to isOwn },
+                        onOpenTrends = { trendsOpened++ },
                     )
                 }
             }
         }
+    }
+
+    @Test
+    fun theTrendsCardShowsTheHotTrendSwitchesByDotAndOpensTrends() {
+        val snapshot = HomePreviewData.snapshot.copy(trends = TrendsPreviewData.view)
+        show(HomeUiState.Ready(snapshot, SafeToSpend.NotAvailableYet))
+        compose.onNodeWithTag(TRENDS_CARD_TAG).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("You're 18% ahead of your usual pace").assertIsDisplayed()
+        compose.onNodeWithText("TODAY'S TREND").assertIsDisplayed()
+
+        compose.onNodeWithContentDescription("Show trend 2 of 4").performClick()
+        compose.onNodeWithText("Eating out is up 42% this month").assertIsDisplayed()
+
+        compose.onNodeWithText("See all trends").performClick()
+        assertEquals(1, trendsOpened)
+    }
+
+    @Test
+    fun trendAmountsAreMaskedInPrivacyMode() {
+        val snapshot = HomePreviewData.snapshot.copy(trends = TrendsPreviewData.view)
+        show(HomeUiState.Ready(snapshot, SafeToSpend.NotAvailableYet), hidden = true)
+        compose.onNodeWithTag(TRENDS_CARD_TAG).performScrollTo()
+        compose.onNodeWithText("₹ •••• spent so far this month", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun noTrendsNoCard() {
+        show(HomeUiState.Ready(HomePreviewData.snapshot, SafeToSpend.NotAvailableYet))
+        compose.onNodeWithTag(TRENDS_CARD_TAG).assertDoesNotExist()
     }
 
     /** The theme lives in Settings now: no Appearance card on Home, empty or not (#243 QA-45). */

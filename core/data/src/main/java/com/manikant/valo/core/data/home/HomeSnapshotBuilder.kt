@@ -12,6 +12,7 @@ import com.manikant.valo.domain.engines.OwedEngine
 import com.manikant.valo.domain.engines.OwedLine
 import com.manikant.valo.domain.engines.SpendEngine
 import com.manikant.valo.domain.engines.SpentView
+import com.manikant.valo.domain.engines.TrendEngine
 import com.manikant.valo.domain.engines.perCurrency
 import kotlinx.datetime.LocalDate
 
@@ -53,6 +54,7 @@ fun PipelineState.homeSnapshot(period: DateRange, isCurrentMonth: Boolean = fals
             NotSpentSummary(view.invested.takeUnless { it.isZero }, view.movedOut.takeUnless { it.isZero })
         },
         ownNameQuestion = ledger.ownNameQuestions.firstOrNull()?.let { OwnNameAsk(it.name, it.sent, it.payments) },
+        trends = if (isCurrentMonth) TrendEngine(snapshot).trends(period.endInclusive) else null,
     )
 }
 
