@@ -49,6 +49,9 @@ fun PipelineState.homeSnapshot(period: DateRange, isCurrentMonth: Boolean = fals
         owed = owedSummary(snapshot, period, refs),
         reallyYours = HoldingsCalculator(this, gapAnchors, refs).reallyYours(period.endInclusive, coverage),
         coverage = coverage.toSummary(refs),
+        notSpent = SpendEngine(snapshot).notSpent(period).let { view ->
+            NotSpentSummary(view.invested.takeUnless { it.isZero }, view.movedOut.takeUnless { it.isZero })
+        },
         ownNameQuestion = ledger.ownNameQuestions.firstOrNull()?.let { OwnNameAsk(it.name, it.sent, it.payments) },
     )
 }

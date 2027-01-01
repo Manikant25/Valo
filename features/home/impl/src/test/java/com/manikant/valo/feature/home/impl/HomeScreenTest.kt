@@ -19,6 +19,7 @@ import com.manikant.valo.core.common.feedback.NumberProblem
 import com.manikant.valo.core.common.feedback.ReportSubject
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.data.home.NotSpentSummary
 import com.manikant.valo.core.data.home.OwnNameAsk
 import com.manikant.valo.core.data.home.SafeToSpend
 import com.manikant.valo.core.designsystem.component.LocalPrivacyMode
@@ -100,6 +101,16 @@ class HomeScreenTest {
         compose.onNodeWithTag(OWN_NAME_YES_TAG).performClick()
 
         assertEquals(listOf("ARJUN K MEHTA" to false, "ARJUN K MEHTA" to true), ownNameAnswers)
+    }
+
+    @Test
+    fun investedAndMovedShowUnderSpentOnlyWhenThereAreSome() {
+        val notSpent = NotSpentSummary(invested = Money.ofMajor(10_000, Currency.INR), movedOut = null)
+        show(HomeUiState.Ready(HomePreviewData.snapshot.copy(notSpent = notSpent), SafeToSpend.NotAvailableYet))
+
+        compose.onNodeWithTag(INVESTED_TAG).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Invested, not spent", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(MOVED_OUT_TAG).assertDoesNotExist()
     }
 
     @Test

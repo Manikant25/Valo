@@ -96,6 +96,29 @@ class SpendEngineTest {
     }
 
     @Test
+    fun `invested and moved to other accounts are shown beside Spent, a move within the map is not (#294)`() {
+        val engine = SpendEngine(
+            snapshot(
+                listOf(
+                    txn("fund", "2026-01-05", ACCOUNT, TxnKind.INVESTMENT, 10_000_00),
+                    txn("redeemed", "2026-01-09", ACCOUNT, TxnKind.INVESTMENT, 3_000_00, Direction.CREDIT),
+                    txn("away", "2026-01-06", ACCOUNT, TxnKind.INTERNAL_TRANSFER, 20_000_00),
+                    txn("out", "2026-01-07", ACCOUNT, TxnKind.INTERNAL_TRANSFER, 500_00),
+                    txn("in", "2026-01-07", LITE, TxnKind.INTERNAL_TRANSFER, 500_00, Direction.CREDIT),
+                    txn("shop", "2026-01-08", ACCOUNT, TxnKind.PURCHASE, 1_000_00),
+                ),
+                links = listOf(pair("out", "in")),
+            ),
+        )
+
+        val notSpent = engine.notSpent(JANUARY)
+
+        assertEquals(inr(10_000_00), notSpent.invested)
+        assertEquals(inr(20_000_00), notSpent.movedOut)
+        assertEquals(inr(1_000_00), engine.spent(JANUARY).total)
+    }
+
+    @Test
     fun `uncategorised spends are other`() {
         val engine = SpendEngine(snapshot(listOf(txn("x", "2026-01-03", ACCOUNT, TxnKind.PURCHASE, 100_00))))
         assertEquals(mapOf(SpendEngine.UNCATEGORIZED to inr(100_00)), engine.spent(JANUARY).byCategory)
