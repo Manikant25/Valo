@@ -16,3 +16,7 @@ data object HomeCoverageRoute
  */
 @Serializable
 data object HomeMonthlyReviewRoute
+
+/** The Trends page: charts of the user's spending trends, a full screen that opens from Home's Trends card. */
+@Serializable
+data object HomeTrendsRoute

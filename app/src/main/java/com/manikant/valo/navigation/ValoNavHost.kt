@@ -3,6 +3,7 @@ package com.manikant.valo.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
 import com.manikant.valo.debug.DeveloperScreens
 import com.manikant.valo.feature.accounts.impl.accountsSection
@@ -21,6 +22,7 @@ import com.manikant.valo.feature.home.api.HomeRoute
 import com.manikant.valo.feature.home.impl.homeScreen
 import com.manikant.valo.feature.home.impl.navigateToHomeCoverage
 import com.manikant.valo.feature.home.impl.navigateToMonthlyReview
+import com.manikant.valo.feature.home.impl.navigateToTrends
 import com.manikant.valo.feature.lock.impl.SecuritySettingsSection
 import com.manikant.valo.feature.lock.impl.rememberReauthenticator
 import com.manikant.valo.feature.onboarding.api.DataSourcesRoute
@@ -73,13 +75,7 @@ internal fun ValoNavHost(appState: ValoAppState, startAtOnboarding: Boolean, mod
         startDestination = if (startAtOnboarding) OnboardingRoute else HomeRoute,
         modifier = modifier,
     ) {
-        homeScreen(
-            onOpenCoverage = navController::navigateToHomeCoverage,
-            onOpenMonthlyReview = navController::navigateToMonthlyReview,
-            onBack = appState::navigateBack,
-            onOpenSettings = appState::navigateToSettings,
-            developerEntry = developerEntry,
-        )
+        homeDestinations(appState, developerEntry)
         activitySection(
             onQuickAdd = { navController.navigate(QuickAddRoute) { launchSingleTop = true } },
             onOpenReceiptPhoto = { navController.navigate(ReceiptPhotoRoute(it)) { launchSingleTop = true } },
@@ -128,4 +124,17 @@ internal fun ValoNavHost(appState: ValoAppState, startAtOnboarding: Boolean, mod
 
         DeveloperScreens.destinations(this, navController)
     }
+}
+
+/** Home, its coverage screen, the monthly review and the Trends page. */
+private fun NavGraphBuilder.homeDestinations(appState: ValoAppState, developerEntry: (@Composable () -> Unit)?) {
+    val navController = appState.navController
+    homeScreen(
+        onOpenCoverage = navController::navigateToHomeCoverage,
+        onOpenMonthlyReview = navController::navigateToMonthlyReview,
+        onOpenTrends = navController::navigateToTrends,
+        onBack = appState::navigateBack,
+        onOpenSettings = appState::navigateToSettings,
+        developerEntry = developerEntry,
+    )
 }
