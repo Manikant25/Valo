@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
@@ -46,12 +47,16 @@ import kotlinx.datetime.LocalDate
  * Home's Trends card: the day's hot trend (and up to [SHOWN_TRENDS] - 1 more a swipe or a dot
  * away), each as a headline, one line of detail, a pill and a small chart against the usual line.
  * A tap anywhere but the dots opens the Trends page ([onOpenTrends]); without one the card is
- * plain. Nothing shows when there is no trend.
+ * plain. With no trend but a month to compare with, the card stays, quiet, as the way into the
+ * Trends page's charts; with neither, nothing shows.
  */
 @Composable
 internal fun TrendsCard(trends: TrendsView, onOpenTrends: (() -> Unit)?, modifier: Modifier = Modifier) {
     val shown = trends.trends.take(SHOWN_TRENDS)
-    if (shown.isEmpty()) return
+    if (shown.isEmpty()) {
+        if (trends.hasPage) QuietTrendsCard(onOpenTrends, modifier)
+        return
+    }
     val pager = rememberPagerState { shown.size }
     val scope = rememberCoroutineScope()
     HomeCard(modifier.testTag(TRENDS_CARD_TAG), onTap = { onOpenTrends?.invoke() }, pressable = onOpenTrends != null) {
@@ -81,19 +86,33 @@ internal fun TrendsCard(trends: TrendsView, onOpenTrends: (() -> Unit)?, modifie
             }
             Spacer(Modifier.weight(1f))
             if (onOpenTrends != null) {
-                Box(
-                    modifier = Modifier
-                        .heightIn(min = TOUCH_TARGET)
-                        .clickable(role = Role.Button, onClick = onOpenTrends)
-                        .padding(horizontal = ValoTheme.spacing.sm),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.trends_see_all),
-                        style = ValoTheme.typography.labelLg,
-                        color = ValoTheme.colors.accent.primary,
-                    )
-                }
+                SeeAllLink(stringResource(R.string.trends_see_all), onOpenTrends)
+            }
+        }
+    }
+}
+
+/** No trend stands out today: a quiet line and the way into the charts. */
+@Composable
+private fun QuietTrendsCard(onOpenTrends: (() -> Unit)?, modifier: Modifier = Modifier) {
+    HomeCard(modifier.testTag(TRENDS_CARD_TAG), onTap = { onOpenTrends?.invoke() }, pressable = onOpenTrends != null) {
+        CardTitle(stringResource(R.string.trends_card_title))
+        Text(
+            text = stringResource(R.string.trends_quiet_title),
+            modifier = Modifier.padding(top = ValoTheme.spacing.xs),
+            style = ValoTheme.typography.headlineSm,
+            color = ValoTheme.colors.content.primary,
+        )
+        Text(
+            text = stringResource(R.string.trends_quiet_card_body),
+            modifier = Modifier.padding(top = ValoTheme.spacing.xs),
+            style = ValoTheme.typography.bodyMd,
+            color = ValoTheme.colors.content.secondary,
+        )
+        if (onOpenTrends != null) {
+            Row(Modifier.fillMaxWidth()) {
+                Spacer(Modifier.weight(1f))
+                SeeAllLink(stringResource(R.string.trends_see_charts), onOpenTrends)
             }
         }
     }
@@ -148,6 +167,19 @@ internal fun TrendPage(trend: Trend, asOf: LocalDate, hot: Boolean, modifier: Mo
     }
 }
 
+@Composable
+private fun SeeAllLink(text: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .heightIn(min = TOUCH_TARGET)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = ValoTheme.spacing.sm),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = text, style = ValoTheme.typography.labelLg, color = ValoTheme.colors.accent.primary)
+    }
+}
+
 /** A page dot in a 48 dp target: the current one is a wider bronze bar. */
 @Composable
 private fun PageDot(selected: Boolean, description: String, onClick: () -> Unit) {
@@ -186,8 +218,12 @@ private val DOT_SELECTED = 22.dp
 
 @ValoPreviews
 @Composable
-private fun TrendsCardPreview(@PreviewParameter(TrendsPreviewStates::class) trends: TrendsView) {
+private fun TrendsCardPreview(@PreviewParameter(TrendsCardPreviewStates::class) trends: TrendsView) {
     ValoPreviewTheme {
         TrendsCard(trends, onOpenTrends = {}, modifier = Modifier.padding(ValoTheme.spacing.lg))
     }
+}
+
+internal class TrendsCardPreviewStates : PreviewParameterProvider<TrendsView> {
+    override val values = TrendsPreviewStates().values + TrendsPreviewData.view.copy(trends = emptyList())
 }
