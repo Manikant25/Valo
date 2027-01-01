@@ -4,6 +4,7 @@ import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.model.InstrumentType
 import com.manikant.valo.domain.engines.DateRange
 import com.manikant.valo.domain.engines.SpendChannel
+import com.manikant.valo.domain.engines.TrendsView
 import kotlinx.datetime.LocalDate
 
 /** What Home shows: nothing read yet, nothing to show, or the money map. */
@@ -38,6 +39,12 @@ data class HomeSnapshot(
     val notSpent: NotSpentSummary = NotSpentSummary.NONE,
     /** A person the user paid who may be the user themselves: Home asks "Is <name> you?" (#294). */
     val ownNameQuestion: OwnNameAsk? = null,
+    /**
+     * Trends in the user's spending as of the period's last day
+     * ([com.manikant.valo.domain.engines.TrendEngine]): Home's Trends card and the Trends page.
+     * `null` when [period] isn't this month so far.
+     */
+    val trends: TrendsView? = null,
 )
 
 /** "Is [name] you?": [payments] payments to this name, [sent] in all, in the first one's currency. */
