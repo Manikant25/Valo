@@ -492,6 +492,50 @@ class KindClassifierTest {
     }
 
     @Test
+    fun `a transfer to the profile's name at a bank Valo doesn't read is not spending, in any printing (#294)`() {
+        val registry = InstrumentRegistry(ownerNames = listOf("Arjun Mehta"), regions = INDIA).apply {
+            numbered("8744", InstrumentType.BANK_ACCOUNT, "ZENBNK")
+        }
+        val out = txn("d1", "2026-03-01 10:00:00", 40_000_00).paying("MR MEHTA ARJUN")
+        val initials = txn("d2", "2026-03-05 10:00:00", 10_000_00).paying("A MEHTA", "arjun.m@kestrel")
+        val byHandle = txn("d3", "2026-03-09 10:00:00", 5_000_00).paying("arjun.m@kestrel")
+        val family = txn("p", "2026-03-10 10:00:00", 2_000_00).paying("PRIYA MEHTA")
+
+        val result = KindClassifier(registry).classify(listOf(out, initials, byHandle, family))
+
+        assertEquals(TxnKind.INTERNAL_TRANSFER, result.kinds["d1"])
+        assertEquals(TxnKind.INTERNAL_TRANSFER, result.kinds["d2"])
+        assertEquals(TxnKind.INTERNAL_TRANSFER, result.kinds["d3"])
+        assertEquals(TxnKind.PURCHASE, result.kinds["p"])
+    }
+
+    @Test
+    fun `a first-name profile takes a full name as the user only when it also sent them money (#294)`() {
+        val registry = InstrumentRegistry(ownerNames = listOf("Arjun"), regions = INDIA).apply {
+            numbered("8744", InstrumentType.BANK_ACCOUNT, "ZENBNK")
+        }
+        val out = txn("d", "2026-04-01 10:00:00", 30_000_00).paying("ARJUN K MEHTA")
+        val back = txn("c", "2026-04-20 10:00:00", 12_000_00).credit().paying("MEHTA ARJUN K")
+        val namesake = txn("p", "2026-04-02 10:00:00", 800_00).paying("ARJUN SINGH")
+
+        val result = KindClassifier(registry).classify(listOf(out, back, namesake))
+
+        assertEquals(TxnKind.INTERNAL_TRANSFER, result.kinds["d"])
+        assertEquals(TxnKind.INTERNAL_TRANSFER, result.kinds["c"])
+        assertEquals(TxnKind.PURCHASE, result.kinds["p"])
+    }
+
+    @Test
+    fun `without money coming back, a first-name match stays spending (#294)`() {
+        val registry = InstrumentRegistry(ownerNames = listOf("Arjun"), regions = INDIA).apply {
+            numbered("8744", InstrumentType.BANK_ACCOUNT, "ZENBNK")
+        }
+        val out = txn("d", "2026-04-01 10:00:00", 30_000_00).paying("ARJUN K MEHTA")
+
+        assertEquals(TxnKind.PURCHASE, KindClassifier(registry).classify(listOf(out)).kinds["d"])
+    }
+
+    @Test
     fun `cashback credited to a card is earned, not a bill payment or a refund`() {
         val cashback = txn("c", "2026-03-11 18:30:00", 150_00, "i-8148").credit().paying("Cashback")
         val sameAmount = txn("d", "2026-03-11 18:35:00", 150_00)
