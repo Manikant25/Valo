@@ -134,12 +134,23 @@ private fun percentPill(percent: Int): String =
 /** 21 tenths → "2.1". */
 internal fun ratioText(tenths: Int): String = "${tenths / TENTHS}.${tenths % TENTHS}"
 
-/** [amount] as the rest of Home writes it, or masked in privacy mode. */
+/**
+ * [amount] as the rest of Home writes it, rounded to whole units (trends compare averages, where
+ * paise are noise), or masked in privacy mode.
+ */
 @Composable
 internal fun trendMoney(amount: Money): String = if (LocalPrivacyMode.current) {
     maskedAmount(amount.currency.symbol)
 } else {
-    MoneyFormat.format(amount, LocalNumberingStyle.current)
+    MoneyFormat.format(amount.wholeUnits(), LocalNumberingStyle.current)
+}
+
+/** [this] rounded half up to a whole major unit: ₹11,687.69 → ₹11,688. */
+internal fun Money.wholeUnits(): Money {
+    var unit = 1L
+    repeat(currency.minorDigits) { unit *= DECIMAL }
+    val rounded = Math.floorDiv(minor + unit / 2, unit) * unit
+    return Money(rounded, currency)
 }
 
 /** The colours a trend is drawn in: bronze for more spending, moss for less, sky for neither. */
@@ -164,3 +175,4 @@ internal fun TrendDirection.colors(): TrendColors {
 
 private const val PERCENT = 100L
 private const val TENTHS = 10
+private const val DECIMAL = 10L
