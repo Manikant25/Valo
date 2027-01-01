@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Trends: Home's card and the Trends page. English only for now. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="trends_card_title">Trends</string>
+    <string name="trends_hot">Today\'s trend</string>
+    <string name="trends_kind_pace">Pace</string>
+    <string name="trends_kind_category">Category</string>
+    <string name="trends_kind_weekend">Your rhythm</string>
+    <string name="trends_kind_streak">Nice streak</string>
+    <string name="trends_kind_recurring">Regular payment</string>
+    <string name="trends_see_all">See all trends</string>
+    <string name="trends_show">Show trend %1$d of %2$d</string>
+    <string name="trends_pace_more">You\'re %1$d%% ahead of your usual pace</string>
+    <string name="trends_pace_less">You\'re %1$d%% under your usual pace</string>
+    <string name="trends_pace_detail">%1$s spent so far this month. By %2$s you usually spend %3$s.</string>
+    <string name="trends_category_more">%1$s is up %2$d%% this month</string>
+    <string name="trends_category_less">%1$s is down %2$d%% this month</string>
+    <string name="trends_category_detail">%1$s so far, against %2$s by this point in a usual month.</string>
+    <string name="trends_weekend">Weekends cost you %1$s× a weekday</string>
+    <string name="trends_weekend_detail">%1$s a day on Saturday and Sunday, %2$s on weekdays, over the last %3$d days.</string>
+    <plurals name="trends_streak">
+        <item quantity="one">%d day under your daily average</item>
+        <item quantity="other">%d days under your daily average</item>
+    </plurals>
+    <string name="trends_streak_detail">%1$s over those days, under your usual %2$s a day.</string>
+    <plurals name="trends_streak_pill">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="trends_recurring_new">A new regular payment to %1$s</string>
+    <string name="trends_recurring_new_detail">%1$s on %2$s. Valo now counts it as a regular payment.</string>
+    <string name="trends_recurring_new_pill">New</string>
+    <string name="trends_recurring_rise">%1$s went up to %2$s</string>
+    <string name="trends_recurring_rise_detail">It was %1$s before. The new price started on %2$s.</string>
+    <string name="trends_up">↑ %1$d%%</string>
+    <string name="trends_down">↓ %1$d%%</string>
+    <string name="trends_chart_label">Chart of %1$s against the usual line</string>
+    <!-- Trends page -->
+    <string name="trends_title">Trends</string>
+    <string name="trends_hot_today">Hot today</string>
+    <string name="trends_none_title">Trends need a month to compare with</string>
+    <string name="trends_none_body">Once Valo has seen a full month of your spending, this page shows how this month compares, when your money goes and what moved.</string>
+    <string name="trends_quiet_title">Nothing stands out today</string>
+    <string name="trends_quiet_body">This month is going much like a usual one. The charts below still show how it compares.</string>
+    <string name="trends_range">Time range</string>
+    <string name="trends_chart_month">Spending pace, %1$s</string>
+    <string name="trends_chart_weeks">Weekly spend</string>
+    <string name="trends_chart_months">Monthly spend</string>
+    <string name="trends_by_day">by %1$s</string>
+    <string name="trends_by_day_projected">by %1$s, at this pace</string>
+    <string name="trends_week_of">Week of %1$s</string>
+    <string name="trends_vs_usual">%1$s vs usual</string>
+    <string name="trends_vs_average">%1$s vs average</string>
+    <string name="trends_legend_you">You</string>
+    <string name="trends_legend_range">Usual range</string>
+    <string name="trends_legend_usual">Usual</string>
+    <string name="trends_legend_average">Average</string>
+    <string name="trends_legend_pace">At this pace</string>
+    <string name="trends_insight_month">At this pace you would end %1$s near %2$s. A usual month is %3$s.</string>
+    <string name="trends_insight_weeks">Your busiest week was the week of %1$s, at %2$s. You average %3$s a week.</string>
+    <string name="trends_insight_months">%1$s was your highest month, at %2$s. You average %3$s a month.</string>
+    <string name="trends_chart_description">%1$s. Drag along the chart to read another point.</string>
+    <string name="trends_moved_title">What moved</string>
+    <string name="trends_moved_body">This month so far, against the same point in a usual month</string>
+    <string name="trends_moved_detail">%1$s so far, against %2$s by now in a usual month (%3$s).</string>
+    <string name="trends_moved_new">%1$s so far. Nothing here by now in a usual month.</string>
+    <string name="trends_moved_row">%1$s, %2$s</string>
+    <string name="trends_when_title">When your money goes</string>
+    <string name="trends_when_body">Average spend by day and time, last %1$d days</string>
+    <string name="trends_when_less">Less</string>
+    <string name="trends_when_more">More</string>
+    <string name="trends_when_detail">%1$s on average.</string>
+    <string name="trends_when_detail_mostly">%1$s on average, mostly %2$s.</string>
+    <string name="trends_slot_morning">morning (6–10 am)</string>
+    <string name="trends_slot_midday">late morning (10 am–2 pm)</string>
+    <string name="trends_slot_afternoon">afternoon (2–6 pm)</string>
+    <string name="trends_slot_evening">evening (6–10 pm)</string>
+    <string name="trends_slot_late">late night (after 10 pm)</string>
+    <string name="trends_slot_cell">%1$s %2$s</string>
+    <string name="trends_payees_title">Payees on the move</string>
+    <string name="trends_payees_body">Biggest changes against the same point in a usual month</string>
+    <plurals name="trends_payee_meta">
+        <item quantity="one">%1$s · %2$d payment</item>
+        <item quantity="other">%1$s · %2$d payments</item>
+    </plurals>
+    <string name="trends_payee_now">%1$s this month</string>
+    <string name="trends_all_title">All trends</string>
+    <string name="trends_footer">Worked out on your phone from your own transactions. Nothing leaves the device.</string>
+</resources>

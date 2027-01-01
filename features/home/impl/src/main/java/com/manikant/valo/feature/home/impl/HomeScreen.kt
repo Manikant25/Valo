@@ -47,6 +47,7 @@ import com.manikant.valo.core.designsystem.preview.ValoPreviewTheme
 import com.manikant.valo.core.designsystem.preview.ValoPreviews
 import com.manikant.valo.core.designsystem.spotlight.spotlightTarget
 import com.manikant.valo.core.designsystem.theme.ValoTheme
+import com.manikant.valo.feature.home.impl.trends.TrendsCard
 import com.manikant.valo.feature.onboarding.api.TourTarget
 
 /**
@@ -58,7 +59,9 @@ import com.manikant.valo.feature.onboarding.api.TourTarget
  * One column on phones; two from medium width (the Fold4's inner screen), never stretched wider.
  * The privacy eye in the top bar masks every amount through `LocalPrivacyMode`. Under the cards,
  * "Does a number look wrong?" saves a beta report ([onReportNumber]) without the amount.
- * The Really yours and Owed cards are the onboarding tour's targets ([TourTarget]).
+ * The Really yours and Owed cards are the onboarding tour's targets ([TourTarget]). Under Really
+ * yours, the Trends card shows the day's hot trend when there is one ([onOpenTrends] opens the
+ * Trends page).
  */
 @Composable
 internal fun HomeScreen(
@@ -70,6 +73,7 @@ internal fun HomeScreen(
     onOpenSettings: () -> Unit = {},
     developerEntry: (@Composable () -> Unit)? = null,
     onAnswerOwnName: (String, Boolean) -> Unit = { _, _ -> },
+    onOpenTrends: (() -> Unit)? = null,
 ) {
     // Time to full display: the money map, or the empty state, is on screen.
     ReportDrawnWhen { state !is HomeUiState.Loading }
@@ -112,6 +116,7 @@ internal fun HomeScreen(
                     onReportNumber,
                     onOpenSettings,
                     onAnswerOwnName,
+                    onOpenTrends,
                 )
             }
             // The theme lives in Settings (T-01), not here (#243 QA-45).
@@ -133,6 +138,7 @@ private fun ReadyCards(
     onReportNumber: (ReportSubject, NumberProblem) -> Unit,
     onOpenSettings: () -> Unit,
     onAnswerOwnName: (String, Boolean) -> Unit,
+    onOpenTrends: (() -> Unit)?,
 ) {
     PeriodHeader(state.snapshot, onOpenMonthlyReview)
     StillReading(state.stillReading)
@@ -150,7 +156,8 @@ private fun ReadyCards(
                     .spotlightTarget(TourTarget.SafeToSpend)
                     .riseIn(index = 1),
             )
-            SpentCard(state.snapshot, onOpenCoverage, Modifier.fillMaxWidth().riseIn(index = 2))
+            state.snapshot.trends?.let { TrendsCard(it, onOpenTrends, Modifier.fillMaxWidth().riseIn(index = 2)) }
+            SpentCard(state.snapshot, onOpenCoverage, Modifier.fillMaxWidth().riseIn(index = 3))
         },
     ) {
         OwedCard(
@@ -158,11 +165,11 @@ private fun ReadyCards(
             Modifier
                 .fillMaxWidth()
                 .spotlightTarget(TourTarget.Owed)
-                .riseIn(index = 3),
+                .riseIn(index = 4),
         )
-        CategoriesCard(state.snapshot.spent, Modifier.fillMaxWidth().riseIn(index = 4), shareable = true)
+        CategoriesCard(state.snapshot.spent, Modifier.fillMaxWidth().riseIn(index = 5), shareable = true)
     }
-    HomeNumberReport(state, onReportNumber, Modifier.fillMaxWidth().riseIn(index = 5))
+    HomeNumberReport(state, onReportNumber, Modifier.fillMaxWidth().riseIn(index = 6))
 }
 
 /**

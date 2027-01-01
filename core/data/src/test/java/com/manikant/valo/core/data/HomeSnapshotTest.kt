@@ -70,10 +70,13 @@ class HomeSnapshotTest(private val persona: String) {
         val midDecember = state.homeSnapshot(LocalDate(2026, 12, 11))
         assertEquals(DateRange(LocalDate(2026, 12, 1), LocalDate(2026, 12, 11)), midDecember?.period)
         assertEquals(true, midDecember?.isCurrentMonth)
+        assertEquals(LocalDate(2026, 12, 11), midDecember?.trends?.asOf)
 
         val nextYear = state.homeSnapshot(LocalDate(2027, 3, 4))
         assertEquals(DateRange(LocalDate(2026, 12, 1), LocalDate(2026, 12, 31)), nextYear?.period)
         assertEquals(false, nextYear?.isCurrentMonth)
+        // A past month has no trends: they are about this month so far.
+        assertNull(nextYear?.trends)
 
         assertNull(PipelineState().homeSnapshot(LocalDate(2026, 12, 11)))
     }
