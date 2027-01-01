@@ -109,6 +109,12 @@ object Fixtures {
      */
     const val TRAVELLER = "traveller"
 
+    /**
+     * Generator v1 only (#294): moves money to an own account at a bank Valo doesn't read, and into
+     * funds. Kinds only the ledger can tell; the template checks read its messages.
+     */
+    const val INVESTOR = "investor"
+
     private val json = Json { ignoreUnknownKeys = true }
 
     /** `evals/fixtures`: the Gradle-provided `valo.fixtures` property, or found walking up from here. */

@@ -127,7 +127,8 @@ class GoldenLedgerTest(
         @Parameterized.Parameters(name = "{0} {1} {2} {3}")
         fun cases(): List<Array<String>> = VERSIONS.flatMap { version ->
             val sources = if (version == V0) listOf(INBOX) else listOf(INBOX, WITH_STATEMENTS)
-            PersonaFixture.PERSONAS.flatMap { persona ->
+            val personas = if (version == V0) PersonaFixture.PERSONAS else PersonaFixture.V1_GOLDEN
+            personas.flatMap { persona ->
                 listOf("truth", BLIND).flatMap { mode -> sources.map { arrayOf(version, persona, mode, it) } }
             }
         }

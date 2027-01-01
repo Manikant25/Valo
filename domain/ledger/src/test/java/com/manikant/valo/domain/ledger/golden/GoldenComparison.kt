@@ -53,6 +53,17 @@ class GoldenComparison(private val reconciled: FixtureLedger) {
         }
         .toMap()
 
+    /**
+     * Refunds of a purchase that no message or statement line describes: a blind extractor reads
+     * the refund as any credit ("credited … by UPI from BAZAARLY"), and without the purchase nothing
+     * says otherwise, so income is as right as a refund. Left out of the monthly outflow on both sides.
+     */
+    private val orphanRefunds: Set<String> = fixture.transactions
+        .filter { it.id in observed && it.kind == TxnKind.REFUND }
+        .filter { refund -> refund.links.first { it.type == "REFUND_OF" }.to !in observed }
+        .map { it.id }
+        .toSet()
+
     private fun single(reconciledId: String): String? = truthOf[reconciledId]?.singleOrNull()
 
     fun mergeErrors(): List<String> {
@@ -66,7 +77,9 @@ class GoldenComparison(private val reconciled: FixtureLedger) {
         val expected = single(txn.id)?.let(truth::getValue) ?: return@mapNotNull null
         val instrument = truthInstrumentOf(instruments.getValue(txn.instrumentId))
         val problems = listOfNotNull(
-            "kind ${txn.kind} != ${expected.kind}".takeIf { txn.kind != expected.kind },
+            "kind ${txn.kind} != ${expected.kind}".takeIf {
+                txn.kind != expected.kind && !(expected.id in orphanRefunds && txn.kind == TxnKind.INCOME)
+            },
             "direction ${txn.direction}".takeIf { txn.direction != expected.direction },
             "amount ${txn.amount.minor} != ${expected.amount.minor}".takeIf { txn.amount != expected.amount },
             "instrument $instrument != ${expected.instrumentId}".takeIf {
@@ -165,9 +178,10 @@ class GoldenComparison(private val reconciled: FixtureLedger) {
      * less refunds and reversals. Moves between own instruments never count.
      */
     fun outflowByMonth(): Pair<Map<String, Money>, Map<String, Money>> {
-        val expected = fixture.transactions.filter { it.id in observed }
+        val expected = fixture.transactions.filter { it.id in observed && it.id !in orphanRefunds }
             .map { Movement(it.at, it.kind, it.direction, it.amount) }
-        val actual = ledger.transactions.map { Movement(it.occurredAt, it.kind, it.direction, it.amount) }
+        val actual = ledger.transactions.filter { txn -> single(txn.id) !in orphanRefunds }
+            .map { Movement(it.occurredAt, it.kind, it.direction, it.amount) }
         return monthly(expected) to monthly(actual)
     }
 

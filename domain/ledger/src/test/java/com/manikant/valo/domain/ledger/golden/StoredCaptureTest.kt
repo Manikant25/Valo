@@ -19,7 +19,7 @@ class StoredCaptureTest {
         PersonaFixture.load(persona, root).messages.filter { it.isTransaction }.map { it.captured() }
 
     @Test
-    fun aCaptureWithoutItsTextBuildsTheSameLedger() = PersonaFixture.PERSONAS.forEach { persona ->
+    fun aCaptureWithoutItsTextBuildsTheSameLedger() = PersonaFixture.V1_GOLDEN.forEach { persona ->
         val captured = captured(persona)
         val full = Reconciler(InstrumentRegistry(regions = INDIA)).reconcile(captured)
         val cut = Reconciler(InstrumentRegistry(regions = INDIA)).reconcile(captured.map { it.withoutText() })
@@ -31,7 +31,7 @@ class StoredCaptureTest {
     }
 
     @Test
-    fun aStoredCaptureKeepsNoDigitsAndNoPayee() = PersonaFixture.PERSONAS.forEach { persona ->
+    fun aStoredCaptureKeepsNoDigitsAndNoPayee() = PersonaFixture.V1_GOLDEN.forEach { persona ->
         captured(persona).forEach {
             val text = it.withoutText().message.body
             assertFalse(text, text.any(Char::isDigit))
