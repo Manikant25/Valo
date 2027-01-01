@@ -84,4 +84,21 @@ class OwnPartiesTest {
         assertEquals(own.personKey("MR ARJUN MEHTA"), own.personKey("Mehta Arjun"))
         assertEquals(null, own.personKey("arjun@zenora"))
     }
+
+    @Test
+    fun `a refused name never matches or is learned, and a confirmed one always does`() {
+        val parties = OwnParties(listOf("Arjun Mehta"))
+        parties.refuse("A MEHTA")
+        parties.confirm("Cousin Account")
+        parties.confirm("arjun.m@zenora")
+        parties.refuse("family@zenora")
+        parties.recordOwnHandle("family@zenora")
+
+        assertFalse(parties.isOwner("A MEHTA"))
+        assertFalse(parties.isOwner("MEHTA A"))
+        assertTrue(parties.isOwner("ARJUN MEHTA"))
+        assertTrue(parties.isOwner("COUSIN ACCOUNT"))
+        assertTrue(parties.isSelf("arjun.m@zenora"))
+        assertFalse(parties.isSelf("family@zenora"))
+    }
 }
