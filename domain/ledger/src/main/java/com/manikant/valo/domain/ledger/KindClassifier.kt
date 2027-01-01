@@ -25,8 +25,9 @@ import kotlinx.datetime.toLocalDateTime
  *    IDs, a payment to a bill-pay app of exactly what one open card bill asks (its total or
  *    minimum due, between the statement and a few days past the due date), a payee-less credit
  *    to a card (a bill payment) or to UPI Lite or a wallet (a top-up), a merchant credit to a
- *    card (a refund: cards don't earn income, except the bank's cashback), and fee, interest and
- *    EMI wording on a "purchase".
+ *    card (a refund: cards don't earn income, except the bank's cashback), fee, interest and
+ *    EMI wording on a "purchase", and a payee that takes money into investments or pays it back
+ *    ([KindCues.isInvestment]; #294).
  * 3. **Links** ([LinkMatcher]): reversal → failed debit, refund → purchase. A credit that reads
  *    like income from a merchant the user recently paid, for no more than an open purchase, is a
  *    refund of it ([RefundEvidence]): UPI refunds to an account print like any other credit.
@@ -163,6 +164,7 @@ class KindClassifier(private val registry: InstrumentRegistry, private val confi
 
     private fun chargeOrHint(debit: TxnCandidate): TxnKind = when (debit.kindHint) {
         TxnKind.PURCHASE, TxnKind.INCOME -> debit.counterparties.firstNotNullOfOrNull(KindCues::charge)
+            ?: TxnKind.INVESTMENT.takeIf { debit.counterparties.any { KindCues.isInvestment(it, registry.regions) } }
             ?: TxnKind.PURCHASE
 
         else -> debit.kindHint
@@ -180,13 +182,24 @@ class KindClassifier(private val registry: InstrumentRegistry, private val confi
             type in TransferMatcher.LIABILITIES && generic -> TxnKind.REFUND
             type in TransferMatcher.PAYABLE && payment -> TxnKind.TOPUP
             fromSelf -> TxnKind.INTERNAL_TRANSFER
-            generic -> interestOrIncome(credit)
+            generic -> fromWords(credit)
             else -> credit.kindHint
         }
     }
 
-    private fun interestOrIncome(credit: TxnCandidate): TxnKind =
-        if (credit.counterparties.any { KindCues.charge(it) == TxnKind.INTEREST }) TxnKind.INTEREST else TxnKind.INCOME
+    /**
+     * A plain credit's kind from its payer's words: interest, money back from an investment (a
+     * fund's redemption, but not its dividend, which is earned), else income.
+     */
+    private fun fromWords(credit: TxnCandidate): TxnKind {
+        val payers = credit.counterparties
+        val invested = payers.any { KindCues.isInvestment(it, registry.regions) } && payers.none(KindCues::isIncome)
+        return when {
+            payers.any { KindCues.charge(it) == TxnKind.INTEREST } -> TxnKind.INTEREST
+            invested -> TxnKind.INVESTMENT
+            else -> TxnKind.INCOME
+        }
+    }
 
     /** An own BNPL account, wallet or UPI Lite that [payee] names: "LaterLane", `laterlane.bill@laterlane`. */
     private fun providerOf(payee: String) = registry.instruments

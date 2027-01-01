@@ -28,4 +28,10 @@ internal fun Transaction.amountKind(): AmountKind = when {
 }
 
 private val OWN_MOVES =
-    setOf(TxnKind.INTERNAL_TRANSFER, TxnKind.CARD_BILL_PAYMENT, TxnKind.TOPUP, TxnKind.ATM_WITHDRAWAL)
+    setOf(
+        TxnKind.INTERNAL_TRANSFER,
+        TxnKind.CARD_BILL_PAYMENT,
+        TxnKind.TOPUP,
+        TxnKind.ATM_WITHDRAWAL,
+        TxnKind.INVESTMENT,
+    )

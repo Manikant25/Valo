@@ -142,6 +142,12 @@ object IndiaPack : RegionPack {
             ),
             channelPrefixes = setOf("cca", "bd", "cf", "paytm", "paytmqr", "phonepe"),
             personTitles = setOf("shri", "shree", "sri", "smt", "kumari", "kum", "sh"),
+            // Fund houses print "… MF"; registrars, exchange platforms and clearing; brokers; savings schemes.
+            investmentPayees = cue(
+                """mf|iccl|indian\s+clearing\s+corp\w*|bse\s*star\s*mf|bsestarmf|nse\s*clearing|nsccl|""" +
+                    """cams|camsonline|kfin\w*|karvy|(?:zerodha|groww|upstox|kuvera)\w*|paytm\s*money|""" +
+                    """angel\s*(?:one|broking)|demat|nps|nps\s*trust|ppf|sukanya\s*samriddhi|sgb""",
+            ),
         )
     }
 

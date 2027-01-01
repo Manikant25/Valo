@@ -12,6 +12,7 @@
     <string name="activity_kind_transfer">Transfer between your accounts</string>
     <string name="activity_kind_card_bill">Card bill payment</string>
     <string name="activity_kind_topup">Wallet top-up</string>
+    <string name="activity_kind_investment">Investment</string>
     <string name="activity_kind_atm">Cash withdrawal</string>
     <string name="activity_kind_reversal">Reversal</string>
     <string name="activity_kind_fee">Fee</string>

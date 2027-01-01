@@ -19,6 +19,12 @@ enum class TxnKind {
 
     /** Loading a wallet or UPI Lite: not spending. */
     TOPUP,
+
+    /**
+     * Money put into an investment (a fund, shares, a deposit, a pension scheme) on a debit, or
+     * taken back out on a credit: neither spending nor income, so it stays in savings (#294).
+     */
+    INVESTMENT,
     ATM_WITHDRAWAL,
 
     /** Money back for an earlier purchase; subtracts from that purchase's category. */

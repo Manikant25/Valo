@@ -152,7 +152,7 @@ private fun LedgerView.row(txn: Transaction, time: LocalTime, date: LocalDate): 
 
 /** The sign and colour a transaction's amount is shown with. */
 internal fun Transaction.amountKind(): AmountKind = when (kind) {
-    TxnKind.INTERNAL_TRANSFER, TxnKind.CARD_BILL_PAYMENT, TxnKind.TOPUP -> AmountKind.Transfer
+    TxnKind.INTERNAL_TRANSFER, TxnKind.CARD_BILL_PAYMENT, TxnKind.TOPUP, TxnKind.INVESTMENT -> AmountKind.Transfer
     TxnKind.FAILED, TxnKind.REVERSAL -> AmountKind.Neutral
     else -> if (direction == Direction.CREDIT) AmountKind.Credit else AmountKind.Debit
 }

@@ -47,6 +47,7 @@ class ActiveRegions(packs: Collection<RegionPack>) {
     val gateways: Set<String> = this.packs.flatMapTo(linkedSetOf()) { it.merchants.gateways }
     val channelPrefixes: Set<String> = this.packs.flatMapTo(linkedSetOf()) { it.merchants.channelPrefixes }
     val personTitles: Set<String> = this.packs.flatMapTo(linkedSetOf()) { it.merchants.personTitles }
+    val investmentPayees: List<Regex> = this.packs.mapNotNull { it.merchants.investmentPayees }
 
     val railNarrations: List<Regex> = this.packs.flatMap { it.statements.railNarrations }
     val namedNarrations: List<Regex> = this.packs.flatMap { it.statements.namedNarrations }

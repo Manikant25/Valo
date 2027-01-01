@@ -21,6 +21,10 @@ internal object KindCues {
     private val CARD_BILL = word("""credit\s*card|card\s*bill|cc\s*bill|cc\s*payment|card\s*payment""")
     private val CARD_BY_NUMBER = word("""card\s*(?:ending|no\.?|xx)|cardmember""")
     private val CASHBACK = word("""cash\s*back""")
+    private val INVESTMENT = word(
+        """mutual\s*funds?|systematic\s+investment|fixed\s+deposit|recurring\s+deposit|term\s+deposit|""" +
+            """stock\s*broking|securities|investments?""",
+    )
     private val WALLET_NAME = Regex("""^(.+?)\s+wallet$""", RegexOption.IGNORE_CASE)
 
     private val WALLET_VPA_PREFIXES = listOf("addmoney", "loadmoney")
@@ -89,6 +93,19 @@ internal object KindCues {
 
     /** A payer whose words say the money is earned, never refunded: "ACME SALARY", "PENSION". */
     fun isIncome(payer: String): Boolean = !Counterparty.isVpa(payer) && INCOME.containsMatchIn(payer)
+
+    /**
+     * A payee that takes money into investments, or pays it back out (#294): the core's English
+     * words ("Lumen Mutual Fund", "Fixed Deposit") or an active pack's fund houses, registrars,
+     * exchanges and brokers. A UPI ID is read by its words (`lumenfund.iccl2@bank`).
+     */
+    fun isInvestment(payee: String, regions: ActiveRegions): Boolean {
+        val text = Counterparty.vpaParts(payee)?.first
+            ?.split('.', '-', '_')
+            ?.joinToString(" ") { token -> token.trimEnd { it.isDigit() } }
+            ?: payee
+        return INVESTMENT.containsMatchIn(text) || regions.investmentPayees.any { it.containsMatchIn(text) }
+    }
 
     /** The kind a debit printed as [payee] has, when the words alone settle it. Fees, interest and EMIs only. */
     fun charge(payee: String): TxnKind? = when {
