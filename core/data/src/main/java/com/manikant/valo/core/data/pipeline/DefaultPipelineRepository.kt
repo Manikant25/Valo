@@ -15,6 +15,7 @@ import com.manikant.valo.core.data.llm.NoExtractionModel
 import com.manikant.valo.core.data.llm.NoModelWorkScheduler
 import com.manikant.valo.core.data.money.HomeCurrencySource
 import com.manikant.valo.core.data.money.LocaleHomeCurrency
+import com.manikant.valo.core.data.profile.OwnerNameSource
 import com.manikant.valo.core.data.regions.RegionPackSource
 import com.manikant.valo.core.data.statement.StatementReader
 import com.manikant.valo.core.data.time.TimeZoneSource
@@ -114,6 +115,8 @@ internal class DefaultPipelineRepository(
      * `null` loads every persona's whole year, as the tests that check it against its truth do.
      */
     private val clock: Clock? = null,
+    /** The user's own names, so transfers to their accounts at banks Valo doesn't read aren't spending (#294). */
+    ownerNames: OwnerNameSource = OwnerNameSource.NONE,
 ) : PipelineRepository {
 
     private val fixtures = PersonaFixtureReader(fixtureFiles, fixtureRegions)
@@ -128,7 +131,7 @@ internal class DefaultPipelineRepository(
             LedgerView.EMPTY.homeCurrency,
             TimeZoneSource.fixed(LedgerView.EMPTY.zone),
         )
-    private val holder = PipelineStateHolder(store, homeCurrency)
+    private val holder = PipelineStateHolder(store, homeCurrency, ownerNames)
 
     /** Whether the restored ledger is a generator persona's, which a restart leaves alone. */
     private var restoredFixture = false

@@ -53,6 +53,7 @@ import com.manikant.valo.core.data.portability.DefaultBackupRepository
 import com.manikant.valo.core.data.portability.DeleteEverything
 import com.manikant.valo.core.data.portability.SpreadsheetExportRepository
 import com.manikant.valo.core.data.profile.DefaultUserProfileRepository
+import com.manikant.valo.core.data.profile.OwnerNameSource
 import com.manikant.valo.core.data.profile.UserProfileRepository
 import com.manikant.valo.core.data.quickadd.OnDeviceVoiceInput
 import com.manikant.valo.core.data.quickadd.ParserQuickAddReader
@@ -287,6 +288,7 @@ val dataModule = module {
             referenceRates = get<DailyRates>().rates,
             zones = get(),
             clock = Clock.System,
+            ownerNames = OwnerNameSource.of(get()),
         )
     }
     single<HomeRepository> {

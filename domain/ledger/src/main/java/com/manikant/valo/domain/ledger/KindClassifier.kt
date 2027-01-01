@@ -20,7 +20,8 @@ import kotlinx.datetime.toLocalDateTime
  *    top-up or ATM withdrawal. What a pair teaches is remembered in the registry: the payee of a
  *    transfer is the user (name) or their UPI handle, the payee of a bill payment is that card's
  *    biller, so the next one is recognised even when its other leg never arrives.
- * 2. **Single legs**: own payees and payers, UPI Lite and wallet loads, ATM descriptors, biller
+ * 2. **Single legs**: own payees and payers (the user's name as the bank printed it, learned
+ *    before any single leg is read: [learnFrom]), UPI Lite and wallet loads, ATM descriptors, biller
  *    IDs, a payment to a bill-pay app of exactly what one open card bill asks (its total or
  *    minimum due, between the statement and a few days past the due date), a payee-less credit
  *    to a card (a bill payment) or to UPI Lite or a wallet (a top-up), a merchant credit to a
@@ -48,7 +49,9 @@ class KindClassifier(private val registry: InstrumentRegistry, private val confi
             kinds[pair.credit.id] = pair.kind
             learn(pair)
         }
-        ordered.filter { it.id !in kinds }.forEach { kinds[it.id] = singleLeg(it, cycles) }
+        val singles = ordered.filter { it.id !in kinds }
+        registry.ownParties.learnFrom(ordered, singles)
+        singles.forEach { kinds[it.id] = singleLeg(it, cycles) }
         val matcher = LinkMatcher(registry, config)
         val links = pairs.map { TxnLink(it.debit.id, it.credit.id, LinkType.TRANSFER_PAIR) } +
             matcher.reversals(ordered, kinds) +
@@ -139,7 +142,7 @@ class KindClassifier(private val registry: InstrumentRegistry, private val confi
             when {
                 own.instrumentFor(payee) != null -> TransferMatcher.kindInto(own.instrumentFor(payee)?.let(::typeOf))
 
-                own.isOwner(payee) -> TxnKind.INTERNAL_TRANSFER
+                own.isSelf(payee) -> TxnKind.INTERNAL_TRANSFER
 
                 topup != null -> {
                     val wallet = registry.provided(topup.type, topup.provider)
@@ -167,7 +170,7 @@ class KindClassifier(private val registry: InstrumentRegistry, private val confi
 
     private fun creditKind(credit: TxnCandidate): TxnKind {
         val own = registry.ownParties
-        val fromSelf = credit.counterparties.any { own.isOwner(it) || own.instrumentFor(it) != null }
+        val fromSelf = credit.counterparties.any { own.isSelf(it) || own.instrumentFor(it) != null }
         val payment = credit.counterparties.isEmpty() || fromSelf
         val generic = credit.kindHint == TxnKind.PURCHASE || credit.kindHint == TxnKind.INCOME
         val type = typeOf(credit.instrumentId)

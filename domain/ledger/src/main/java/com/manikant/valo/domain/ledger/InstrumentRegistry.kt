@@ -43,7 +43,7 @@ class InstrumentRegistry(
     private val log = EvidenceLog(regions)
 
     /** The user's own names and payees that pay into their instruments. */
-    val ownParties = OwnParties(ownerNames)
+    val ownParties = OwnParties(ownerNames, regions.personTitles)
 
     init {
         known.forEach { require(byId.put(it.id, it) == null) { "duplicate instrument id ${it.id}" } }

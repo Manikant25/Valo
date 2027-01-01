@@ -175,6 +175,11 @@ class MerchantRules(
     val gateways: Set<String> = emptySet(),
     /** Gateway codes and payment apps that only mark a channel before `*` or at a handle's start. */
     val channelPrefixes: Set<String> = emptySet(),
+    /**
+     * Titles the region's banks print before a person's name, lower case, beyond the core's English
+     * ones ("mr", "dr"): a transfer to "SHRI ARJUN MEHTA" is to Arjun Mehta.
+     */
+    val personTitles: Set<String> = emptySet(),
 )
 
 /** How the region's bank statements describe a line. */

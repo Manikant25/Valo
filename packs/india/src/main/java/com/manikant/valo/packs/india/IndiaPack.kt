@@ -141,6 +141,7 @@ object IndiaPack : RegionPack {
                 "juspay", "instamojo",
             ),
             channelPrefixes = setOf("cca", "bd", "cf", "paytm", "paytmqr", "phonepe"),
+            personTitles = setOf("shri", "shree", "sri", "smt", "kumari", "kum", "sh"),
         )
     }
 
