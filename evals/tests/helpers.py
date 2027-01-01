@@ -16,8 +16,9 @@ EVALS_DIR = Path(__file__).resolve().parent.parent
 FIXTURES = EVALS_DIR / "fixtures"
 FIXTURES_V1 = FIXTURES / "v1"
 PERSONAS = ("salaried", "freelancer", "student", "family")
-# Generator v1 adds the traveller (euros and dollars on a rupee card); it has no v0 fixture.
-V1_PERSONAS = PERSONAS + ("traveller",)
+# Generator v1 adds the traveller (euros and dollars on a rupee card) and the investor (money moved
+# to an own account Valo doesn't read, and into funds: #294); neither has a v0 fixture.
+V1_PERSONAS = PERSONAS + ("traveller", "investor")
 
 _DENY = re.compile(r"\b(" + "|".join(re.escape(n) for n in REAL_NAME_DENYLIST) + r")\b", re.IGNORECASE)
 

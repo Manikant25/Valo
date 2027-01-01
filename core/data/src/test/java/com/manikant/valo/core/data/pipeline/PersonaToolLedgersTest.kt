@@ -19,7 +19,10 @@ class PersonaToolLedgersTest {
 
     @Test
     fun `lists the packaged personas`() {
-        assertEquals(listOf("salaried", "freelancer", "student", "family", "traveller"), ledgers.personas())
+        assertEquals(
+            listOf("salaried", "freelancer", "student", "family", "traveller", "investor"),
+            ledgers.personas(),
+        )
     }
 
     @Test

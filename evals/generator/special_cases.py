@@ -46,6 +46,11 @@ SPECIAL_CASES = {
     "scam": "scam (noise)",
     "fx_card_spend": "card spend abroad in a foreign currency, billed in rupees at the day's rate",
     "fx_markup": "cross-currency markup charged on a foreign card spend",
+    "own_account_elsewhere": "money moved to the user's own account at a bank Valo doesn't read (no credit leg)",
+    "own_account_by_upi_id": "such a move that prints only a UPI ID, one printed earlier with the user's name",
+    "investment": "money put into a fund (SIP, lump sum): INVESTMENT, never spending",
+    "investment_redemption": "money paid back out of a fund: INVESTMENT credit, not income",
+    "dividend": "a fund's dividend: income",
 }
 
 
@@ -79,6 +84,14 @@ def counts(ledger: dict, messages: list[dict], sources: dict[str, list[str]]) ->
             c["fee_card" if typ(e) == "CREDIT_CARD" else "fee_bank"] += 1
         elif k == "INTEREST":
             c["interest_card" if typ(e) == "CREDIT_CARD" else "interest_bank"] += 1
+        if k == "INTERNAL_TRANSFER" and not credit and not any(lk["type"] == "TRANSFER_PAIR" for lk in e["links"]):
+            c["own_account_elsewhere"] += 1
+            if e.get("notify") is False:
+                c["own_account_by_upi_id"] += 1
+        elif k == "INVESTMENT":
+            c["investment_redemption" if credit else "investment"] += 1
+        elif k == "INCOME" and e["merchant"] and "dividend" in e["merchant"].lower():
+            c["dividend"] += 1
         if e.get("fx"):
             c["fx_card_spend"] += 1
         if e["mandate_id"]:
@@ -142,6 +155,18 @@ def applicable(persona: dict) -> set[str]:
         out.add("fx_card_spend")
         if persona["fx"].get("markup"):
             out.add("fx_markup")
+    if persona.get("own_elsewhere"):
+        out.add("own_account_elsewhere")
+        if any(t["print"] == "upi_id" for t in persona["own_elsewhere"]["transfers"]):
+            out.add("own_account_by_upi_id")
+    invest = [r for r in persona.get("mandates", []) + persona.get("fixed", []) + persona.get("events", [])
+              if r.get("kind") == "INVESTMENT"]
+    if any(r.get("direction", "DEBIT") == "DEBIT" for r in invest):
+        out.add("investment")
+    if any(r.get("direction") == "CREDIT" for r in invest):
+        out.add("investment_redemption")
+    if any(r.get("kind") == "INCOME" and "dividend" in r["party"] for r in persona.get("events", [])):
+        out.add("dividend")
     assert out <= set(SPECIAL_CASES)
     return out
 
