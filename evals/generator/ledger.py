@@ -8,6 +8,14 @@ Moves between the user's own instruments (internal transfers, card and BNPL
 bill payments, UPI Lite/wallet top-ups, ATM to cash) are posted as two linked
 entries with the same reference.
 
+Own accounts elsewhere and investments (a persona with `own_elsewhere` or `events`, #294): a
+transfer to the user's own account at a bank Valo doesn't read is an INTERNAL_TRANSFER debit with no
+credit leg, printed under one of the names a bank prints for the holder (`print`: "imps" prints the
+name, "upi" the UPI ID with the name on the app's notification, "upi_id" the UPI ID only; an entry's
+`notify` says whether that notification arrives). Money put into a fund (a mandate, a fixed rule or
+an event with `kind` INVESTMENT) and money paid back out of one are INVESTMENT entries; a dividend
+is INCOME. Personas without these keys have none of them.
+
 Foreign currencies (a persona with `fx`): a card spend abroad is posted in
 rupees, the amount the card bills, with an `fx` field giving what was spent
 ({currency, amount_minor, rate}); the bill is amount_minor x rate rounded half
@@ -383,6 +391,16 @@ class Simulator:
                 h, m, s = self._time(9, 12)
                 self.schedule(day, h, m, s, lambda rule=rule: self._transfer(rule["from"], rule["to"], _rs(rule["amount_rs"]), rule["channel"], rule.get("note")))
 
+        for rule in self.p.get("own_elsewhere", {}).get("transfers", []):
+            if day.month == rule["month"] and day.day == rule["day"]:
+                h, m, s = self._time(9, 21)
+                self.schedule(day, h, m, s, lambda rule=rule: self._own_elsewhere(rule))
+
+        for ev in self.p.get("events", []):
+            if ev["on"] == day.isoformat():
+                h, m, s = self._time(ev["hour"], ev["hour"] + 1)
+                self.schedule(day, h, m, s, lambda ev=ev: self._event(ev))
+
         for rule in self.p.get("fixed", []):
             due = False
             if "every_days" in rule:
@@ -482,6 +500,27 @@ class Simulator:
                      credit_merchant=holder, note=note) is None:
             self.skip("transfer", amount_paise=amount, src=src)
 
+    def _own_elsewhere(self, rule: dict):
+        """A move to the holder's own account at a bank Valo doesn't read: no credit leg arrives."""
+        spec = self.p["own_elsewhere"]
+        printing = rule["print"]
+        channel = "imps" if printing == "imps" else "upi"
+        amount = _rs(rule["amount_rs"])
+        e = self.post(spec["from"], "INTERNAL_TRANSFER", "DEBIT", amount, channel,
+                      merchant=rule.get("name", self.p["holder"]), vpa=spec["vpa"] if channel == "upi" else None,
+                      counter_last4=spec["last4"] if channel == "imps" else None,
+                      note=f"to own account at {ISSUERS[spec['bank']]['name']}")
+        if e is None:
+            self.skip("own_elsewhere", amount_paise=amount)
+        elif channel == "upi":
+            e["notify"] = printing == "upi"
+
+    def _event(self, ev: dict):
+        """A one-off posting on a fixed day: a lump sum into a fund, a redemption, a dividend."""
+        amount = _rs(ev["amount_rs"]) + ev.get("paise", 0)
+        if self.post(ev["instrument"], ev["kind"], ev["direction"], amount, ev["channel"], party_key=ev["party"]) is None:
+            self.skip("event", party=ev["party"], amount_paise=amount)
+
     def _fixed(self, rule: dict):
         if isinstance(rule["amount_rs"], tuple):
             lo, hi = rule["amount_rs"]
@@ -490,7 +529,7 @@ class Simulator:
             amount = _rs(rule["amount_rs"])
         inst = self.inst[rule["from"]]
         via = self.debit_card_for(inst["id"]) if rule["channel"] == "debit_card" else None
-        e = self.post(inst["id"], "PURCHASE", "DEBIT", amount, rule["channel"], party_key=rule["party"],
+        e = self.post(inst["id"], rule.get("kind", "PURCHASE"), "DEBIT", amount, rule["channel"], party_key=rule["party"],
                       category=rule.get("category"), via=via,
                       counter_last4=self.digits(4) if rule["channel"] == "imps" else None)
         if e is None:

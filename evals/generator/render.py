@@ -112,6 +112,17 @@ def is_fx(entry: dict) -> bool:
     return bool(entry.get("fx") or entry.get("fx_markup_of"))
 
 
+def printed_kind(entry: dict) -> str:
+    """The kind a bank's message prints an entry as. Only the user knows two cases (#294): money put
+    into an investment, or paid back out of one, and a move to their own account at a bank Valo doesn't
+    read (an internal transfer with no credit leg). The bank prints both as any payment or credit."""
+    kind, debit = entry["kind"], entry["direction"] == "DEBIT"
+    own_elsewhere = kind == "INTERNAL_TRANSFER" and not any(lk["type"] == "TRANSFER_PAIR" for lk in entry["links"])
+    if kind == "INVESTMENT" or own_elsewhere:
+        return "PURCHASE" if debit else "INCOME"
+    return kind
+
+
 def compatible(fmt: Format, entry: dict, view: LedgerView) -> bool:
     if fmt.source not in ("txn", "txn_context"):
         return False
@@ -121,7 +132,7 @@ def compatible(fmt: Format, entry: dict, view: LedgerView) -> bool:
     inst = view.inst[entry["instrument_id"]]
     if inst["type"] not in at["instrument_types"] or entry["direction"] not in at["directions"]:
         return False
-    if at.get("kinds") and entry["kind"] not in at["kinds"]:
+    if at.get("kinds") and printed_kind(entry) not in at["kinds"]:
         return False
     if at.get("channels") and entry["channel"] not in at["channels"]:
         return False

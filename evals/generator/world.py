@@ -93,6 +93,12 @@ MERCHANTS: dict[str, dict] = {
     "harbor_lights": {"name": "Harbor Lights Hotel", "category": "travel", "city": "NEW YORK", "currency": "USD"},
     "pixelforge": {"name": "PixelForge", "category": "subscriptions", "city": "SAN FRANCISCO", "currency": "USD"},
     "cloudvault": {"name": "CloudVault Storage", "category": "subscriptions", "city": "SEATTLE", "currency": "USD"},
+    # Investments (generator v1 investor, #294): a fund house and a fund read as one by its words
+    # ("Mutual Fund", "MF"). No category: money put into an investment is not spending. None is
+    # `online` (the noise's merchant list must not change for the other personas).
+    "lumen_mf": {"name": "Lumen Mutual Fund", "vpa": "lumenfund.mf@zenora"},
+    "brightoak_mf": {"name": "Brightoak MF", "vpa": "brightoak.mf@kestrel"},
+    "lumen_mf_dividend": {"name": "Lumen MF Dividend"},
 }
 
 # People: landlords, family, friends, clients, employers. All invented.
