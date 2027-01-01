@@ -217,10 +217,15 @@ internal object IndiaFormats {
 
     private val HDFC = setOf("HDFCBK")
     private val AXIS = setOf("AXISBK")
+    private val BOB = setOf("BOBSMS")
 
     /** Whatever a format prints after its last field: a helpline, a "block" short code, a value date. */
     private const val TAIL = """(?:\s[\s\S]*)?"""
     private const val CARD_LAST4 = """(?:[Xx*]{1,12})?(?<account>\d{4})"""
+
+    /** HDFC's deposit alert up to its narration, and from the balance on. */
+    private const val HDFC_DEPOSIT = """Update! INR $AMOUNT deposited in HDFC Bank A/c $ACCOUNT on $DATE for """
+    private const val HDFC_DEPOSIT_END = """\.\s*Avl bal INR $BALANCE\.$TAIL"""
 
     /** `2026-03-05:19:22:11`: the date is read, the time is only matched. */
     private const val ISO_STAMP = """(?<date>\d{4}-\d{2}-\d{2}):\d{2}:\d{2}:\d{2}"""
@@ -243,8 +248,41 @@ internal object IndiaFormats {
         if (groups["merchant"]?.let(::isLender) == true) TxnKind.EMI else TxnKind.PURCHASE
     }
 
-    /** Real HDFC Bank and Axis Bank formats (structure only; the tests use made-up values). */
+    /** Real HDFC Bank, Axis Bank and Bank of Baroda formats (structure only; the tests use made-up values). */
     private val BANK_FORMATS: List<MessageFormat> = listOf(
+        // A NEFT/RTGS/IMPS credit's narration is rail-IFSC-payer-beneficiary-reference: the payer is who paid.
+        MessageFormat(
+            "hdfc_deposit_transfer",
+            Channel.SMS,
+            credit(),
+            HDFC_DEPOSIT + """(?:NEFT|RTGS|IMPS) Cr-[A-Za-z0-9]+-(?<merchant>[^-\n]+?)-[^-\n]+?-$REF""" +
+                HDFC_DEPOSIT_END,
+            HDFC,
+        ),
+        MessageFormat(
+            "hdfc_deposit",
+            Channel.SMS,
+            credit(),
+            HDFC_DEPOSIT + MERCHANT + HDFC_DEPOSIT_END,
+            HDFC,
+        ),
+        MessageFormat(
+            "hdfc_ach_autopay",
+            Channel.SMS,
+            nachDebit,
+            """Auto Pay \(ACH Mandate\) Success: Rs\. ?$AMOUNT from HDFC Bank A/c $CARD_LAST4 To: $MERCHANT """ +
+                """UMRN: ?[A-Za-z0-9]+$TAIL""",
+            HDFC,
+        ),
+        // The time in brackets is only matched: the message's own time stands for the date.
+        MessageFormat(
+            "bob_upi_dr_cr",
+            Channel.SMS,
+            debit(),
+            """Rs\.$AMOUNT Dr\. from A/C $ACCOUNT and Cr\. to $MERCHANT\. Ref:$REF\. """ +
+                """AvlBal:Rs$BALANCE\([\d: ]+\)\.$TAIL""",
+            BOB,
+        ),
         MessageFormat(
             "hdfc_upi_sent",
             Channel.SMS,

@@ -47,7 +47,11 @@ object IndiaPack : RegionPack {
     override val classifier = ClassifierRules(
         amount = Regex("""(?:rs\.?|inr|₹|रु\.?)\s?\d|\d\s?(?:rs|inr)(?![a-z])""", RegexOption.IGNORE_CASE),
         gluedAmountMarker = Regex("""(?:rs|inr|rs\.)$""", RegexOption.IGNORE_CASE),
-        moneyVerbs = words("""भेजे|भेजा|डेबिट|क्रेडिट|जमा|प्राप्त"""),
+        // Banks' short forms too: Bank of Baroda's "Dr. from A/C … and Cr. to …",
+        // HDFC's "Auto Pay (ACH Mandate) Success".
+        moneyVerbs = words(
+            """भेजे|भेजा|डेबिट|क्रेडिट|जमा|प्राप्त|dr\.\s+from|auto\s+pay\s+\(ach\s+mandate\)\s+success""",
+        ),
         reversalWords = words("""upi-rev"""),
         rules = listOf(
             ClassifierRule(
