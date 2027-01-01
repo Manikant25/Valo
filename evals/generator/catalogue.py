@@ -10,9 +10,11 @@ from pathlib import Path
 
 CATALOGUE_PATH = Path(__file__).resolve().parent.parent / "formats" / "catalogue.json"
 
+# INVESTMENT (#294): money put into a fund, deposit or broker, or paid back out of one. No format
+# lists it: a bank prints it as any payment or credit (render.printed_kind).
 TXN_KINDS = (
     "PURCHASE", "INCOME", "INTERNAL_TRANSFER", "CARD_BILL_PAYMENT", "TOPUP", "ATM_WITHDRAWAL",
-    "REFUND", "REVERSAL", "FEE", "INTEREST", "EMI", "FAILED",
+    "REFUND", "REVERSAL", "FEE", "INTEREST", "EMI", "FAILED", "INVESTMENT",
 )
 DIRECTIONS = ("DEBIT", "CREDIT")
 INSTRUMENT_TYPES = ("BANK_ACCOUNT", "DEBIT_CARD", "CREDIT_CARD", "UPI_HANDLE", "UPI_LITE", "WALLET", "BNPL", "CASH")

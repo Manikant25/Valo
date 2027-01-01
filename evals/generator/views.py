@@ -37,6 +37,13 @@ counts at the rupee amount the card bills (the entry's amount_paise; its
 `fx` field has the currency amount and the rate), and the cross-currency
 markup is a FEE like any other.
 
+Not spent (#294): money put into an investment (INVESTMENT debits, and the money paid back out
+of one as INVESTMENT credits) is neither spending nor cash-flow money out, and neither is a move to
+the user's own account at a bank Valo doesn't read (an INTERNAL_TRANSFER debit with no credit leg).
+A persona that has either (the investor) also gets, each month, `not_spent`: invested = captured
+INVESTMENT debits, moved_out = captured INTERNAL_TRANSFER debits with no other leg, as the app's
+SpendEngine.notSpent adds them up. Other personas have no such key, so their totals are unchanged.
+
 Owed (credit cards and BNPL, until paid):
   end of month = outstanding after the month's last entry (negative is a
   credit balance); charged = debits, repaid = CARD_BILL_PAYMENT credits,
@@ -99,6 +106,10 @@ def spent_by_merchant(ledger: dict, messages: list[dict], statements: list[dict]
     return out
 
 
+def _paired(e: dict) -> bool:
+    return any(lk["type"] == "TRANSFER_PAIR" for lk in e["links"])
+
+
 def _add(d: dict, k: str, v: int) -> None:
     d[k] = d.get(k, 0) + v
 
@@ -112,6 +123,8 @@ def monthly_totals(ledger: dict, sources: dict[str, list[str]]) -> dict:
     by_month: dict[str, list[dict]] = defaultdict(list)
     for e in ledger["transactions"]:
         by_month[e["at"][:7]].append(e)
+    has_not_spent = any(e["kind"] == "INVESTMENT" or (e["kind"] == "INTERNAL_TRANSFER" and not _paired(e))
+                        for e in ledger["transactions"])
 
     out = []
     for first, _ in months(date.fromisoformat(ledger["start_date"]), ledger["days"]):
@@ -122,6 +135,7 @@ def monthly_totals(ledger: dict, sources: dict[str, list[str]]) -> dict:
         charged = repaid = refunded = 0
         gaps: dict[str, int] = {}
         gap_ids: list[str] = []
+        invested = moved_out = 0
         for e in by_month.get(key, []):
             i = inst[e["instrument_id"]]
             kind, debit, amt = e["kind"], e["direction"] == "DEBIT", e["amount_paise"]
@@ -140,9 +154,13 @@ def monthly_totals(ledger: dict, sources: dict[str, list[str]]) -> dict:
                     _add(gaps, i["id"], amt)
                     gap_ids.append(e["id"])
                     continue
-                if kind in SPENDING_DEBIT_KINDS + ("REFUND", "INCOME"):
+                if kind in SPENDING_DEBIT_KINDS + ("REFUND", "INCOME", "INVESTMENT"):
                     raise ValueError(f"uncaptured {kind} outside cash, UPI Lite and wallets: {e['id']}")
                 continue  # the other leg of a move between own instruments
+            if debit and kind == "INVESTMENT":
+                invested += amt
+            elif debit and kind == "INTERNAL_TRANSFER" and not _paired(e):
+                moved_out += amt
             if debit and kind in SPENDING_DEBIT_KINDS:
                 _add(spent, e["category"], amt)
             elif not debit and kind == "REFUND":
@@ -155,7 +173,7 @@ def monthly_totals(ledger: dict, sources: dict[str, list[str]]) -> dict:
                     cash_out += amt
                 elif not debit and kind == "REFUND":
                     cash_out -= amt
-        out.append({
+        month = {
             "month": key,
             "spent": {"total_paise": sum(spent.values()), "by_category": dict(sorted(spent.items()))},
             "cash_flow": {"in_paise": cash_in, "out_paise": cash_out, "net_paise": cash_in - cash_out},
@@ -167,7 +185,10 @@ def monthly_totals(ledger: dict, sources: dict[str, list[str]]) -> dict:
             "unexplained": {"total_paise": sum(gaps.values()), "by_instrument": dict(sorted(gaps.items())),
                             "txn_ids": gap_ids},
             "balances": {k: {"opening_paise": opening[k], "closing_paise": balance[k]} for k in held + owed_ids},
-        })
+        }
+        if has_not_spent:
+            month["not_spent"] = {"invested_paise": invested, "moved_out_paise": moved_out}
+        out.append(month)
     return {
         "persona": ledger["persona"],
         "rules_version": RULES_VERSION,
@@ -196,9 +217,12 @@ def _year(months_: list[dict]) -> dict:
             _add(gaps, k, v)
     cin = sum(m["cash_flow"]["in_paise"] for m in months_)
     cout = sum(m["cash_flow"]["out_paise"] for m in months_)
-    return {
+    year = {
         "spent": {"total_paise": sum(spent.values()), "by_category": dict(sorted(spent.items()))},
         "cash_flow": {"in_paise": cin, "out_paise": cout, "net_paise": cin - cout},
         "owed_end_paise": months_[-1]["owed"]["end_paise"],
         "unexplained": {"total_paise": sum(gaps.values()), "by_instrument": dict(sorted(gaps.items()))},
     }
+    if "not_spent" in months_[0]:
+        year["not_spent"] = {k: sum(m["not_spent"][k] for m in months_) for k in ("invested_paise", "moved_out_paise")}
+    return year

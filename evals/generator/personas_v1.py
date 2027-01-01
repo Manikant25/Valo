@@ -20,6 +20,15 @@ own SMS. The travel card's statement is never imported (`statements: False`):
 it would print every foreign spend in rupees, which the app can't yet match to
 the euro or dollar alert, so the alerts are the app's only source for that
 card and every one of them arrives.
+
+The investor exists in v1 only too (#294): money that leaves without being spent. Each month they
+move money to their own account at a bank Valo doesn't read (Tidewell: no message from it, so no
+credit leg), printed under the names banks print for them ("MR ROHAN IYER", "IYER ROHAN", "R IYER",
+"ROHAN K IYER") or, on some UPI months, under their UPI ID alone, which an earlier month printed
+with their name. Valo learns the name from their transfers between their two read accounts. They
+also put money into two funds: a SIP by UPI AutoPay to Lumen Mutual Fund, one by net banking to
+Brightoak MF, two lump sums by UPI ID, then a redemption and a small dividend. A new persona, so
+the other five and every eval answer on them stay as they were.
 """
 
 from __future__ import annotations
@@ -239,4 +248,107 @@ TRAVELLER = {
 }
 
 
-PERSONAS_V1 = {p["key"]: p for p in (_salaried(), _freelancer(), _student(), _family(), TRAVELLER)}
+INVESTOR = {
+    "key": "investor",
+    "holder": "Rohan Iyer",
+    "city": "PUN",
+    "upi_app": "tapsy",
+    "description": "Engineer who saves: salary into one account, a monthly move to a second read account, "
+                   "a monthly move to their own account at a bank Valo doesn't read, and SIPs into two funds.",
+    "instruments": [
+        {"id": "inv-kst-sav", "type": "BANK_ACCOUNT", "issuer": "kestrel", "label": "Kestrel Salary", "opening_rs": 140000},
+        {"id": "inv-kst-dc", "type": "DEBIT_CARD", "issuer": "kestrel", "label": "Kestrel Debit Card",
+         "funded_by": "inv-kst-sav"},
+        {"id": "inv-amb-sav", "type": "BANK_ACCOUNT", "issuer": "amberline", "label": "Amberline Savings",
+         "opening_rs": 60000, "sms_charges": True},
+        {"id": "inv-zen-cc", "type": "CREDIT_CARD", "issuer": "zenora", "label": "Zenora Credit Card",
+         "limit_rs": 200000, "opening_outstanding_paise": 0, "statement_day": 15, "due_offset_days": 20,
+         "pay": {"rule": "full", "from": "inv-kst-sav", "channel": "netbanking", "lead_days": 2}},
+        {"id": "inv-cash", "type": "CASH", "issuer": None, "label": "Cash", "opening_rs": 1500},
+    ],
+    "income": [
+        {"type": "monthly", "day": "last", "amount_rs": 110000, "party": "orchid_labs", "to": "inv-kst-sav",
+         "channel": "neft", "hour": 10},
+    ],
+    # Between two read accounts: both legs arrive, and the pair teaches Valo the holder's name.
+    "transfers": [
+        {"day": 2, "amount_rs": 15000, "from": "inv-kst-sav", "to": "inv-amb-sav", "channel": "imps", "note": "savings"},
+    ],
+    # To the holder's own account at Tidewell, which sends Valo nothing. `print`: imps (the name as
+    # given), upi (the UPI ID; the app's notification prints the name), upi_id (the UPI ID only).
+    "own_elsewhere": {
+        "bank": "tidewell", "from": "inv-kst-sav", "vpa": "rohan.iyer@tidewell", "last4": "6604",
+        "transfers": [
+            {"month": 1, "day": 7, "amount_rs": 20000, "print": "imps", "name": "MR ROHAN IYER"},
+            {"month": 2, "day": 7, "amount_rs": 15000, "print": "upi", "name": "Rohan Iyer"},
+            {"month": 3, "day": 7, "amount_rs": 12000, "print": "imps", "name": "IYER ROHAN"},
+            {"month": 4, "day": 7, "amount_rs": 15000, "print": "upi_id"},
+            {"month": 5, "day": 7, "amount_rs": 18000, "print": "imps", "name": "R IYER"},
+            {"month": 6, "day": 7, "amount_rs": 15000, "print": "upi", "name": "Rohan K Iyer"},
+            {"month": 7, "day": 7, "amount_rs": 20000, "print": "upi_id"},
+            {"month": 8, "day": 7, "amount_rs": 16000, "print": "imps", "name": "ROHAN K IYER"},
+            {"month": 9, "day": 7, "amount_rs": 15000, "print": "upi_id"},
+            {"month": 10, "day": 7, "amount_rs": 25000, "print": "imps", "name": "MR IYER ROHAN"},
+            {"month": 11, "day": 7, "amount_rs": 22000, "print": "upi_id"},
+            {"month": 12, "day": 7, "amount_rs": 40000, "print": "imps", "name": "R IYER"},
+        ],
+    },
+    "fixed": [
+        {"day": 3, "amount_rs": 18000, "from": "inv-kst-sav", "channel": "upi", "party": "ravi_kumar", "category": "rent"},
+        # their mother: shares their surname, and is spending
+        {"day": 6, "amount_rs": 6000, "from": "inv-kst-sav", "channel": "upi", "party": "lakshmi_iyer",
+         "category": "family_p2p"},
+        {"day": 11, "amount_rs": (800, 2400), "paise": True, "from": "inv-kst-sav", "channel": "upi", "party": "city_power"},
+        {"day": 13, "amount_rs": 899, "from": "inv-zen-cc", "channel": "card", "party": "netnova"},
+        {"every_days": 28, "first_index": 5, "amount_rs": 399, "from": "inv-zen-cc", "channel": "card", "party": "mobitel"},
+        {"day": 12, "amount_rs": 3000, "from": "inv-amb-sav", "channel": "netbanking", "party": "brightoak_mf",
+         "kind": "INVESTMENT"},
+    ],
+    "mandates": [
+        {"party": "lumen_mf", "amount_rs": 5000, "day": 5, "instrument": "inv-kst-sav", "notice": True, "kind": "INVESTMENT"},
+        {"party": "tunebox", "amount_rs": 119, "day": 9, "instrument": "inv-zen-cc", "notice": True,
+         "created_on": "2026-02-14"},
+    ],
+    # One-off: two lump sums into Lumen by its UPI ID, a redemption from Brightoak, a dividend from Lumen.
+    "events": [
+        {"on": "2026-03-20", "hour": 11, "party": "lumen_mf", "instrument": "inv-kst-sav", "kind": "INVESTMENT",
+         "direction": "DEBIT", "channel": "upi", "amount_rs": 25000},
+        {"on": "2026-06-22", "hour": 12, "party": "lumen_mf_dividend", "instrument": "inv-kst-sav", "kind": "INCOME",
+         "direction": "CREDIT", "channel": "neft", "amount_rs": 1240, "paise": 50},
+        {"on": "2026-09-14", "hour": 14, "party": "brightoak_mf", "instrument": "inv-amb-sav", "kind": "INVESTMENT",
+         "direction": "CREDIT", "channel": "neft", "amount_rs": 30000},
+        {"on": "2026-12-09", "hour": 20, "party": "lumen_mf", "instrument": "inv-kst-sav", "kind": "INVESTMENT",
+         "direction": "DEBIT", "channel": "upi", "amount_rs": 50000},
+    ],
+    "card_emis": [
+        {"day": 9, "amount_rs": 2990, "card": "inv-zen-cc", "party": "bazaarly", "first_installment": 1, "of": 6,
+         "from_month": "2026-04"},
+    ],
+    "card_fees": [
+        {"card": "inv-zen-cc", "month": 8, "day": 20, "amount_paise": 47200, "merchant": "Annual Fee incl GST"},
+    ],
+    "spend": [
+        {"party": "bhookh_express", "rate": 220, "amt": (180, 760), "hours": (12, 23),
+         "via": [("inv-zen-cc", "card", 2), ("inv-kst-sav", "upi", 3)]},
+        {"party": "quickbasket", "rate": 220, "amt": (300, 2600), "paise": True, "hours": (9, 21),
+         "via": [("inv-zen-cc", "card", 2), ("inv-kst-sav", "upi", 2)]},
+        {"party": "udupi_tiffin", "rate": 120, "amt": (120, 520), "hours": (7, 22), "via": [("inv-kst-sav", "upi", 1)]},
+        {"party": "rideroo", "rate": 300, "amt": (90, 480), "hours": (7, 22),
+         "via": [("inv-kst-sav", "upi", 3), ("inv-zen-cc", "card", 1)]},
+        {"party": "bazaarly", "rate": 60, "amt": (499, 4999), "hours": (10, 23),
+         "via": [("inv-zen-cc", "card", 3), ("inv-kst-sav", "upi", 1)]},
+        {"party": "trendora", "rate": 35, "amt": (699, 3499), "hours": (10, 23),
+         "via": [("inv-zen-cc", "card", 1), ("inv-kst-sav", "upi", 1)]},
+        {"party": "highway_fuels", "rate": 70, "amt": (500, 2500), "hours": (8, 21),
+         "via": [("inv-kst-sav", "debit_card", 1), ("inv-zen-cc", "card", 1)]},
+        {"party": "careplus", "rate": 40, "amt": (150, 1600), "paise": True, "hours": (9, 21),
+         "via": [("inv-kst-sav", "debit_card", 1), ("inv-kst-sav", "upi", 1)]},
+        {"party": "daily_mandi", "rate": 140, "amt": (50, 260), "hours": (7, 20), "via": [("inv-cash", "cash", 1)]},
+    ],
+    "atm": [{"day": 16, "amount_rs": 2000, "from": "inv-kst-sav", "to": "inv-cash"}],
+    "failed": [(19, 3), (84, 4), (151, 2), (219, 5), (287, 3), (356, 6)],
+    "refund_rate": 350,
+}
+
+
+PERSONAS_V1 = {p["key"]: p for p in (_salaried(), _freelancer(), _student(), _family(), TRAVELLER, INVESTOR)}

@@ -21,8 +21,9 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 /**
- * G2: for all four generator v1 personas over 12 months, the monthly totals of the three views
- * equal the ground truth (`totals.json`) to the paisa.
+ * G2: for the four generator v1 personas and the investor over 12 months, the monthly totals of
+ * the three views equal the ground truth (`totals.json`) to the paisa, and so does what left
+ * without being spent (invested, moved to the user's own accounts Valo doesn't read: #294).
  *
  * The whole pipeline runs: every transaction message, read as a perfect extractor would read it,
  * and every monthly statement go through the real [com.manikant.valo.domain.ledger.Reconciler],
@@ -107,6 +108,17 @@ class GoldenTotalsTest(private val persona: String, private val mode: String) {
     }
 
     @Test
+    fun `money invested or moved to own accounts elsewhere matches every month, and is never spent`() =
+        compareMonths { month, range ->
+            val expected = month.notSpent ?: FixtureTotals.NotSpent(0, 0)
+            val view = spend.notSpent(range)
+            listOfNotNull(
+                diff("invested", view.invested.minor, expected.invested),
+                diff("moved to own accounts elsewhere", view.movedOut.minor, expected.movedOut),
+            )
+        }
+
+    @Test
     fun `Owed matches every month, in total and by card and BNPL account`() = compareMonths { month, range ->
         val view = owed.owed(range, owedAnchors)
         listOfNotNull(
@@ -181,6 +193,6 @@ class GoldenTotalsTest(private val persona: String, private val mode: String) {
         @JvmStatic
         @Parameterized.Parameters(name = "{0} {1}")
         fun cases(): List<Array<String>> =
-            PersonaFixture.PERSONAS.flatMap { listOf(arrayOf(it, "truth"), arrayOf(it, BLIND)) }
+            PersonaFixture.V1_GOLDEN.flatMap { listOf(arrayOf(it, "truth"), arrayOf(it, BLIND)) }
     }
 }

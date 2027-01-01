@@ -78,7 +78,7 @@ class MerchantIdsStableTest(private val persona: String, private val corrected: 
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0} corrected={1}")
-        fun cases(): List<Array<Any>> = PersonaFixture.PERSONAS.flatMap {
+        fun cases(): List<Array<Any>> = PersonaFixture.V1_GOLDEN.flatMap {
             listOf(arrayOf<Any>(it, true), arrayOf<Any>(it, false))
         }
     }

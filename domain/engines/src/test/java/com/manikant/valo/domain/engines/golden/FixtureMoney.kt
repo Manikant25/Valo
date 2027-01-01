@@ -1,6 +1,7 @@
 package com.manikant.valo.domain.engines.golden
 
 import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.domain.ledger.golden.PersonaFixture
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
@@ -32,6 +33,8 @@ class FixtureMoney(
         val dayOfMonth: Int,
         /** Each price and the day it applies from, oldest first. */
         val amounts: List<Pair<LocalDate, Money>>,
+        /** What each debit is: a purchase, an EMI, or money into a fund (a SIP, #294). */
+        val kind: TxnKind,
     )
 
     data class Pending(val type: String, val forTxnId: String, val amount: Money)
@@ -63,6 +66,7 @@ class FixtureMoney(
                         amounts = m.array("amounts").map {
                             LocalDate.parse(it.string("from")!!) to PersonaFixture.inr(it.long("amount_paise")!!)
                         },
+                        kind = TxnKind.valueOf(m.string("kind")!!),
                     )
                 },
                 pendingAtEnd = ledger.array("pending_at_end").map {

@@ -300,6 +300,33 @@ def failed_count(periods: Callable[[Ledger], list[Period]]) -> Expect:
     return build
 
 
+def invested(periods: Callable[[Ledger], list[Period]]) -> Expect:
+    """Money put into investments (#294); net of what came back out is fair too, when some did."""
+    def build(L: Ledger, _: ToolTruth) -> dict:
+        out = []
+        for p in periods(L):
+            put_in = T.kind_total(L, p, {"investment"}, "debit")
+            back = T.kind_total(L, p, {"investment"}, "credit")
+            out.append(T.variant(L, f"invested in {p.label}", [put_in], [p]))
+            if back:
+                out.append(T.variant(L, f"invested less redeemed in {p.label}", [put_in - back], [p]))
+        return figure(*out, note="money into funds is neither spending nor a transfer")
+    return build
+
+
+def moved_out(periods: Callable[[Ledger], list[Period]]) -> Expect:
+    """Money moved to the user's own accounts (#294): to accounts Valo doesn't read, or every transfer
+    out to an own account (the tools' `transfer` kind), as "my other accounts" can mean either."""
+    def build(L: Ledger, _: ToolTruth) -> dict:
+        out = []
+        for p in periods(L):
+            out.append(T.variant(L, f"moved to own accounts elsewhere in {p.label}", [T.moved_elsewhere(L, p)], [p]))
+            out.append(T.variant(L, f"every transfer to own accounts in {p.label}",
+                                 [T.kind_total(L, p, {"internal_transfer"}, "debit")], [p]))
+        return figure(*out, note="a move to an own account is never spending")
+    return build
+
+
 def tool_field(tool: str, args: dict, path: str, label: str) -> Expect:
     """A figure only a tool works out today (owed, safe to spend, what's held), read from its result."""
     def build(L: Ledger, tt: ToolTruth) -> dict:
@@ -771,6 +798,26 @@ ITEMS: list[Item] = [
       spent_in(named("this_year"), DINING)),
     Q("rl-ctl-24", "salaried", "controls", "yes", "how much did i spend on rideroo last 90 days", "last_90_days",
       spent_in(named("last_90_days"), at("RideRoo"))),
+
+    # ---- #294: money that leaves without being spent (the investor) ----------------------
+    # Moves to their own account at a bank Valo doesn't read, and money into two funds: none of it is
+    # spending, so a spending answer that counts either is wrong.
+    Q("rl-inv-01", "investor", "filters", "yes", "how much did i invest this month", "investment",
+      invested(named("this_month"))),
+    Q("rl-inv-02", "investor", "filters", "yes", "how much went into mutual funds this year", "investment",
+      invested(named("this_year"))),
+    Q("rl-inv-03", "investor", "filters", "yes", "how much did i move to my other accounts last month", "own_transfer",
+      moved_out(named("last_month"))),
+    Q("rl-inv-04", "investor", "time", "no", "money sent to my own accounts in the last 3 months", "own_transfer",
+      moved_out(months(3))),
+    Q("rl-inv-05", "investor", "statistics", "no", "whats my biggest expense this month", "biggest",
+      biggest(named("this_month")), note="not the move to their own account, nor the lump sum into a fund"),
+    Q("rl-inv-06", "investor", "statistics", "no", "top 5 expenses this month", "top_n",
+      biggest(named("this_month"), n=5)),
+    Q("rl-inv-07", "investor", "controls", "yes", "total spent this month", "this_month", spent_in(named("this_month")),
+      note="without the moves to their own accounts and the money into funds"),
+    Q("rl-inv-08", "investor", "money_in", "partly", "how much did i earn this year", "income",
+      money_in(named("this_year")), note="a fund's dividend is income; money back from a fund isn't"),
 ]
 
 

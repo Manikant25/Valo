@@ -39,7 +39,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 /**
- * The money engines on generator v1's four personas, checked against what the generator's
+ * The money engines on generator v1's four personas and the investor, checked against what the generator's
  * `ledger.json` says. As in the totals test, every message (read as a perfect extractor would) and
  * every monthly statement goes through the real ledger first, so the engines only see what the
  * app would. For safe-to-spend, the inbox is cut at each as-of day, so nothing from the future
@@ -116,6 +116,12 @@ class GoldenMoneyEnginesTest(private val persona: String) {
         )
     }
 
+    /**
+     * The mandates that pay for something. A SIP's mandate puts money into a fund (#294): it is
+     * neither spending nor a bill, so the recurring and dues engines leave it out.
+     */
+    private val bills = money.mandates.filter { it.kind != TxnKind.INVESTMENT }
+
     private fun typeOf(truthInstrument: String) = fixture.instruments.first { it.id == truthInstrument }.type
 
     @Test
@@ -131,10 +137,10 @@ class GoldenMoneyEnginesTest(private val persona: String) {
                 money.extras.getValue(it.id).mandateId == null
         }
             .groupBy { it.merchantKey to it.instrumentId }
-        val expected = money.mandates.map { it.merchantKey } + emiPlans.keys.map { it.first } + FIXED.getValue(persona)
+        val expected = bills.map { it.merchantKey } + emiPlans.keys.map { it.first } + FIXED.getValue(persona)
         assertEquals(expected.sortedBy { it }, keys.sortedBy { it })
 
-        money.mandates.forEach { mandate ->
+        bills.forEach { mandate ->
             val debits = fixture.transactions.filter {
                 money.extras.getValue(it.id).mandateId == mandate.id
             }.map { it.id }
@@ -182,7 +188,7 @@ class GoldenMoneyEnginesTest(private val persona: String) {
         }
         val bnplCycles = fixture.cycles.count { typeOf(it.instrumentId) == InstrumentType.BNPL }
         assertEquals(0, view.dues.count { it.kind == DueKind.BNPL_BILL })
-        money.mandates.forEach { mandate ->
+        bills.forEach { mandate ->
             val due = view.dues.single {
                 it.date == LocalDate(2027, 1, mandate.dayOfMonth) &&
                     it.instrumentId == full.ourInstrument(mandate.instrumentId) &&
@@ -348,10 +354,12 @@ class GoldenMoneyEnginesTest(private val persona: String) {
             "student" to listOf("hostel_mess", "mobitel"),
             // Family's milk is paid in cash monthly too, but cash payments reach no message.
             "family" to listOf("imran_shaikh", "city_power", "little_oaks", "gas_agency"),
+            // Not the investor's SIP by net banking: money into a fund isn't a bill (#294).
+            "investor" to listOf("ravi_kumar", "lakshmi_iyer", "city_power", "netnova", "mobitel"),
         )
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
-        fun personas(): List<Array<Any>> = PersonaFixture.PERSONAS.map { arrayOf<Any>(it) }
+        fun personas(): List<Array<Any>> = PersonaFixture.V1_GOLDEN.map { arrayOf<Any>(it) }
     }
 }

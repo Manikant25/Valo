@@ -29,10 +29,13 @@ object FixtureCorrections {
      * What an extractor that can't see the money map would say: internal transfers, bill
      * payments, top-ups and ATM withdrawals arrive as plain purchases and income, refunds as
      * income (a UPI refund to an account prints like any credit), and the ledger must recognise
-     * them from structure alone.
+     * them from structure alone. Money into or back from a fund arrives as a purchase or income too:
+     * only its payee tells (#294).
      */
     fun blind(kind: TxnKind, direction: Direction): TxnKind = when {
         kind == TxnKind.REFUND -> TxnKind.INCOME
+        kind == TxnKind.INVESTMENT && direction == Direction.DEBIT -> TxnKind.PURCHASE
+        kind == TxnKind.INVESTMENT -> TxnKind.INCOME
         kind !in OWN_MOVES -> kind
         direction == Direction.DEBIT -> TxnKind.PURCHASE
         else -> TxnKind.INCOME

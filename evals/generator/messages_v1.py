@@ -21,6 +21,10 @@ The foreign-currency formats (catalogue split v1: a card spend abroad and its
 markup) render only for the traveller's foreign entries. A card whose
 statement the user never imports (`statements: False`) has every SMS arrive:
 the app has no other source for it.
+
+An entry whose ledger `notify` is set has its app notification arrive (true) or not (false) whatever
+the draw: the investor's own transfers by UPI, so one prints their UPI ID with their name and
+another the ID alone (#294).
 """
 
 from __future__ import annotations
@@ -121,7 +125,9 @@ def build_messages_v1(ledger: dict, catalogue: Catalogue, seed: int, *, noise: b
         sent_sms = sms is not None and (always or sms_roll < SMS_RATE.get(inst["type"], 0))
         if sent_sms:
             out.append(render_entry(sms, e, view, rng))
-        if notif is not None and notif_roll < (NOTIFY_WITH_SMS if sent_sms else NOTIFY_WITHOUT_SMS):
+        notify = e.get("notify")  # set on a few entries only (the investor's own transfers, #294)
+        if notif is not None and (notif_roll < (NOTIFY_WITH_SMS if sent_sms else NOTIFY_WITHOUT_SMS)
+                                  if notify is None else notify):
             out.append(render_entry(notif, e, view, rng))
         collect = by_id["upi_collect_request"]
         if e["merchant_key"] in PEOPLE and compatible(collect, e, view) and rng.randrange(1000) < COLLECT_REQUEST_RATE:

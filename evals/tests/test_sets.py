@@ -67,7 +67,8 @@ def test_question_set_size_and_mix():
     categories = Counter(q["category"] for q in QUESTIONS)
     assert set(categories) == set(QUESTION_CATEGORIES)
     assert min(categories.values()) >= 15
-    assert {q["persona"] for q in QUESTIONS} == set(V1_PERSONAS)
+    # The investor (#294) came after this set: its questions are in the real-life set only.
+    assert {q["persona"] for q in QUESTIONS} == set(V1_PERSONAS) - {"investor"}
     for category in QUESTION_CATEGORIES:
         hinglish = [q for q in QUESTIONS if q["category"] == category and q["language"] == "hinglish"]
         assert len(hinglish) >= 3, category

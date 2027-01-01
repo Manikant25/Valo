@@ -70,6 +70,12 @@ def test_balances_reconcile(ledgers):
             assert inst[k]["closing_balance_paise"] == v, (p, k)
 
 
+def own_elsewhere(e: dict) -> bool:
+    """A move to the user's own account at a bank Valo doesn't read (v1 investor, #294): no credit leg."""
+    return (e["kind"], e["direction"], e["links"]) == ("INTERNAL_TRANSFER", "DEBIT", []) and \
+        (e["note"] or "").startswith("to own account at ")
+
+
 def test_links_are_consistent(ledgers):
     for p, L in ledgers.items():
         txns = {e["id"]: e for e in L["transactions"]}
@@ -96,7 +102,7 @@ def test_links_are_consistent(ledgers):
                     assert link["to"] in cycles and e["kind"] == "CARD_BILL_PAYMENT" and e["direction"] == "CREDIT"
                 else:
                     raise AssertionError(link)
-            if e["kind"] in ("INTERNAL_TRANSFER", "TOPUP", "ATM_WITHDRAWAL", "CARD_BILL_PAYMENT"):
+            if e["kind"] in ("INTERNAL_TRANSFER", "TOPUP", "ATM_WITHDRAWAL", "CARD_BILL_PAYMENT") and not own_elsewhere(e):
                 assert any(lk["type"] == "TRANSFER_PAIR" for lk in e["links"]), e["id"]
         for pend in L["pending_at_end"]:
             o = txns[pend["for_txn_id"]]
@@ -132,7 +138,8 @@ def test_card_cycles_match_the_replayed_ledger(ledgers):
 
 def test_all_transaction_kinds_are_covered(ledgers):
     kinds = {e["kind"] for L in ledgers.values() for e in L["transactions"]}
-    assert kinds == set(TXN_KINDS)
+    # Only generator v1's investor puts money into investments (#294).
+    assert kinds == set(TXN_KINDS) - ({"INVESTMENT"} if "investor" not in ledgers else set())
 
 
 def _has(L, **match):

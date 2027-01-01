@@ -34,7 +34,12 @@ data class FixtureTotals(val months: List<Month>, val year: Year) {
         val unexplainedByInstrument: Map<String, Long>,
         /** Instrument → (opening, closing) balance of the month. */
         val balances: Map<String, Pair<Long, Long>>,
+        /** What left without being spent, for a persona that has any (the investor, #294); else `null`. */
+        val notSpent: NotSpent? = null,
     )
+
+    /** Money put into investments, and moved to the user's own accounts Valo doesn't read. */
+    data class NotSpent(val invested: Long, val movedOut: Long)
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
@@ -74,6 +79,9 @@ data class FixtureTotals(val months: List<Month>, val year: Year) {
                 unexplainedByInstrument = gaps.amounts("by_instrument"),
                 balances = o.obj("balances").mapValues { (_, v) ->
                     v.jsonObject.paise("opening_paise") to v.jsonObject.paise("closing_paise")
+                },
+                notSpent = o["not_spent"]?.jsonObject?.let {
+                    NotSpent(it.paise("invested_paise"), it.paise("moved_out_paise"))
                 },
             )
         }

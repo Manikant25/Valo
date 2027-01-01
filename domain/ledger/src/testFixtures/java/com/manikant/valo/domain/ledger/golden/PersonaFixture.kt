@@ -119,7 +119,13 @@ class PersonaFixture(
          * in [PERSONAS] (the golden tests): its truth amounts are the rupee bills, while the ledger
          * holds what each alert says was spent, in its currency, and converts it with [rates].
          */
-        val V1_PERSONAS = PERSONAS + "traveller"
+        val V1_PERSONAS = PERSONAS + "traveller" + "investor"
+
+        /**
+         * The personas the v1 golden tests run: [PERSONAS] and the investor (#294), who moves money to
+         * their own account at a bank Valo doesn't read and into funds, all in rupees. Generator v1 only.
+         */
+        val V1_GOLDEN = PERSONAS + "investor"
 
         private val json = Json { ignoreUnknownKeys = true }
 

@@ -1,4 +1,4 @@
-"""Generator v1 ledgers: 5 personas x 12 months, consistent links, every special case."""
+"""Generator v1 ledgers: 6 personas x 12 months, consistent links, every special case."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from evals.tests import test_ledger as v0
 from evals.tests.helpers import V1_PERSONAS
 
 
-def test_five_personas_over_twelve_months(v1_ledgers, v1_manifest):
+def test_six_personas_over_twelve_months(v1_ledgers, v1_manifest):
     assert sorted(v1_ledgers) == sorted(V1_PERSONAS)
     assert v1_manifest["generator_version"].startswith("1.")
     for L in v1_ledgers.values():
@@ -52,7 +52,7 @@ def test_link_integrity(v1_ledgers):
                 assert inst[e["instrument_id"]]["type"] in ("CREDIT_CARD", "BNPL")
                 paid_by_cycle[e["links"][1]["to"]] += e["amount_paise"]
             elif e["kind"] in ("INTERNAL_TRANSFER", "TOPUP", "ATM_WITHDRAWAL", "CARD_BILL_PAYMENT"):
-                assert types == ["TRANSFER_PAIR"], e["id"]
+                assert types == ([] if v0.own_elsewhere(e) else ["TRANSFER_PAIR"]), e["id"]
             else:
                 assert types == [], e["id"]
         reversed_ = {e["links"][0]["to"] for e in L["transactions"] if e["kind"] == "REVERSAL"}
@@ -86,6 +86,8 @@ def test_special_case_applicability_per_persona():
                                      "emi_nach"},
         "traveller": everyone | card | {"internal_transfer", "partial_bill_payment", "interest_card", "fx_card_spend",
                                         "fx_markup"},
+        "investor": everyone | card | {"internal_transfer", "own_account_elsewhere", "own_account_by_upi_id",
+                                       "investment", "investment_redemption", "dividend"},
     }
     for p in V1_PERSONAS:
         assert applicable(PERSONAS_V1[p]) == expected[p], p

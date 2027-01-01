@@ -74,7 +74,10 @@ class PipelineRepositoryTest {
 
     @Test
     fun `the packaged personas are listed`() = runTest {
-        assertEquals(listOf("salaried", "freelancer", "student", "family", "traveller"), repository().personas)
+        assertEquals(
+            listOf("salaried", "freelancer", "student", "family", "traveller", "investor"),
+            repository().personas,
+        )
     }
 
     /**

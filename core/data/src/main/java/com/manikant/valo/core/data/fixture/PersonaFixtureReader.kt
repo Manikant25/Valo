@@ -236,7 +236,7 @@ internal class PersonaFixtureReader(private val files: FixtureFiles, regions: Ac
 
     companion object {
         /** Generator v1's personas, for a build whose fixtures have no manifest. */
-        val PERSONAS = listOf("salaried", "freelancer", "student", "family", "traveller")
+        val PERSONAS = listOf("salaried", "freelancer", "student", "family", "traveller", "investor")
 
         private const val MANIFEST = "manifest.json"
 
