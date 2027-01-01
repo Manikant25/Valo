@@ -167,6 +167,24 @@ private fun Bar(fraction: Float, color: Color) {
     )
 }
 
+/** "Eating out · 14 payments", or "Eating out · none this month" (or last month, early on). */
+@Composable
+private fun payeeMeta(payee: PayeeMove, early: Boolean): String {
+    val category = categoryName(payee.categoryId)
+    return when {
+        payee.payments > 0 -> pluralStringResource(
+            R.plurals.trends_payee_meta,
+            payee.payments,
+            category,
+            payee.payments,
+        )
+
+        early -> stringResource(R.string.trends_payee_none_last, category)
+
+        else -> stringResource(R.string.trends_payee_none, category)
+    }
+}
+
 /** "+42%", "−8%"; past [PERCENT_CAP] just "+999%+", as a bigger number says nothing more. */
 internal fun signedPercent(percent: Int): String {
     val sign = if (percent >= 0) "+" else "−"
@@ -220,18 +238,7 @@ private fun PayeeRow(payee: PayeeMove, early: Boolean) {
                 maxLines = 1,
             )
             Text(
-                text = when {
-                    payee.payments > 0 -> pluralStringResource(
-                        R.plurals.trends_payee_meta,
-                        payee.payments,
-                        categoryName(payee.categoryId),
-                        payee.payments,
-                    )
-
-                    early -> stringResource(R.string.trends_payee_none_last, categoryName(payee.categoryId))
-
-                    else -> stringResource(R.string.trends_payee_none, categoryName(payee.categoryId))
-                },
+                text = payeeMeta(payee, early),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = ValoTheme.typography.caption,
