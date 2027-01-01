@@ -54,7 +54,7 @@ internal object TrendsPreviewData {
         Trend.Streak(
             days = 3,
             spent = rupees(2_940),
-            dailyAverage = rupees(1_582),
+            typicalDay = rupees(1_582),
             series = TrendSeries(listOf(1_450L, 4_760, 2_200, 2_100, 890, 1_300, 750).map(::rupees), flat(1_582, 7)),
             score = 1.5,
         ),

@@ -56,7 +56,15 @@ class TrendEngine(private val snapshot: LedgerSnapshot) {
         // Bills, EMIs and fees move with their due dates, not with habits: categories and payees leave them out.
         val chosen = spends.only { it.txn.kind in DISCRETIONARY && it.txn.id !in regular }
         val pace = if (baseline.isEmpty()) null else pace(month, asOf, baseline)
-        val categories = if (baseline.isEmpty()) emptyList() else categoryMoves(chosen, soFar, baseline)
+        val early = asOf.day < MIN_DAY
+        // Early in a month there's too little of it to compare: the moves are about last month instead.
+        val movesPeriod = if (early) completeMonths.lastOrNull() else soFar
+        val movesBaseline = if (early) completeMonths.dropLast(1).takeLast(BASELINE_MONTHS) else baseline
+        val categories = if (movesPeriod == null || movesBaseline.isEmpty()) {
+            emptyList()
+        } else {
+            categoryMoves(chosen, movesPeriod, movesBaseline)
+        }
         val trends = pace?.let {
             listOfNotNull(paceTrend(it, asOf), recent?.let(habits::weekend), habits.streak(asOf, baseline, first)) +
                 categoryTrends(chosen, categories, CategoryContext(it, asOf, baseline, completeMonths)) +
@@ -69,7 +77,13 @@ class TrendEngine(private val snapshot: LedgerSnapshot) {
             weekly = completeWeeksBefore(asOf, first, WEEKLY_COUNT).map { PeriodTotal(it, spends.spentIn(it)) },
             monthly = completeMonths.map { PeriodTotal(it, spends.spentIn(it)) },
             categories = categories,
-            payees = if (baseline.isEmpty()) emptyList() else payeeMoves(chosen, soFar, baseline),
+            payees = if (movesPeriod == null || movesBaseline.isEmpty()) {
+                emptyList()
+            } else {
+                payeeMoves(chosen, movesPeriod, movesBaseline)
+            },
+            early = early,
+            movesPeriod = movesPeriod.takeIf { categories.isNotEmpty() },
             rhythm = recent?.let(habits::rhythm),
         )
     }

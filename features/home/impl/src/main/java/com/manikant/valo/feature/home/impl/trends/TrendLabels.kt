@@ -98,7 +98,7 @@ private fun weekendLabel(trend: Trend.Weekend): TrendLabel {
 private fun streakLabel(trend: Trend.Streak) = TrendLabel(
     eyebrow = stringResource(R.string.trends_kind_streak),
     headline = pluralStringResource(R.plurals.trends_streak, trend.days, trend.days),
-    detail = stringResource(R.string.trends_streak_detail, trendMoney(trend.spent), trendMoney(trend.dailyAverage)),
+    detail = stringResource(R.string.trends_streak_detail, trendMoney(trend.spent), trendMoney(trend.typicalDay)),
     pill = pluralStringResource(R.plurals.trends_streak_pill, trend.days, trend.days),
     direction = trend.direction,
 )

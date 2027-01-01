@@ -57,11 +57,11 @@ sealed interface Trend {
         override val direction get() = TrendDirection.MORE
     }
 
-    /** The last [days] days (today left out, as it isn't over) each came in under [dailyAverage]. */
+    /** The last [days] days (today left out, as it isn't over) each cost less than [typicalDay], the median day. */
     data class Streak(
         val days: Int,
         val spent: Money,
-        val dailyAverage: Money,
+        val typicalDay: Money,
         override val series: TrendSeries,
         override val score: Double,
     ) : Trend {
@@ -157,6 +157,14 @@ data class TrendsView(
     /** Payees with the biggest change this month so far, up or down. */
     val payees: List<PayeeMove>,
     val rhythm: RhythmGrid?,
+    /**
+     * Too early in the month to compare this month with a usual one (before
+     * [TrendEngine.MIN_DAY]): the page leaves out the month's projection and [categories] and
+     * [payees] are about [movesPeriod], the last complete month.
+     */
+    val early: Boolean = false,
+    /** What [categories] and [payees] describe: this month so far, or last month when [early]. */
+    val movesPeriod: DateRange? = null,
 ) {
     val hot: Trend? get() = trends.firstOrNull()
 }
