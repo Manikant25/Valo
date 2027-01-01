@@ -19,6 +19,16 @@ class MerchantAliasesTest {
     }
 
     @Test
+    fun `a UPI ID's local part printed without its handle is shown without the digits, keyed as before (#294)`() {
+        val printed = INDIA_ALIASES.clean("CORNERSHOP52718830")
+
+        assertEquals("Cornershop", printed?.display)
+        assertEquals("cornershop52718830", printed?.key)
+        assertEquals("Shop 24", INDIA_ALIASES.clean("SHOP 24")?.display)
+        assertEquals("Ab123456", INDIA_ALIASES.clean("AB123456")?.display)
+    }
+
+    @Test
     fun `a word printed in mixed case keeps the merchant's own spelling`() {
         assertEquals("QuickBasket", INDIA_ALIASES.clean("QuickBasket")?.display)
         assertEquals("Tollway FASTag", INDIA_ALIASES.clean("Tollway FASTag")?.display)
