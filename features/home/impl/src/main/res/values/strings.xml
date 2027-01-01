@@ -74,6 +74,16 @@
         <item quantity="one">Still reading %1$d message, so these figures may change</item>
         <item quantity="other">Still reading %1$d messages, so these figures may change</item>
     </plurals>
+    <!-- %1$s is a person's name as the bank printed it, e.g. "ARJUN K MEHTA" (#294). -->
+    <string name="home_own_name_title" tools:ignore="MissingTranslation">Is %1$s you?</string>
+    <!-- Followed by the amount sent, e.g. "2 payments to this name:" ₹70,000. -->
+    <plurals name="home_own_name_sent" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d payment to this name:</item>
+        <item quantity="other">%1$d payments to this name:</item>
+    </plurals>
+    <string name="home_own_name_body" tools:ignore="MissingTranslation">If it\'s your own account at another bank, Valo won\'t count this money as spending.</string>
+    <string name="home_own_name_yes" tools:ignore="MissingTranslation">Yes, it\'s me</string>
+    <string name="home_own_name_no" tools:ignore="MissingTranslation">No</string>
     <string name="home_no_rate_title" tools:ignore="MissingTranslation">Some amounts aren\'t counted</string>
     <!-- %1$s lists currency codes, e.g. "INR, AED"; %2$s is the home currency's code. Daily rates are off. -->
     <string name="home_no_rate_off" tools:ignore="MissingTranslation">There\'s no exchange rate from %1$s to %2$s, so those amounts are shown in their own currency and left out of totals. Daily rates would convert them.</string>

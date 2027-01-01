@@ -34,7 +34,12 @@ data class HomeSnapshot(
     val owed: OwedSummary,
     val reallyYours: ReallyYours,
     val coverage: CoverageSummary,
+    /** A person the user paid who may be the user themselves: Home asks "Is <name> you?" (#294). */
+    val ownNameQuestion: OwnNameAsk? = null,
 )
+
+/** "Is [name] you?": [payments] payments to this name, [sent] in all, in the first one's currency. */
+data class OwnNameAsk(val name: String, val sent: Money, val payments: Int)
 
 /** *Spent* in the period. */
 data class SpentSummary(

@@ -38,6 +38,7 @@ fun NavGraphBuilder.homeScreen(
             onOpenCoverage = onOpenCoverage,
             onOpenMonthlyReview = onOpenMonthlyReview,
             onReportNumber = viewModel::onReportNumber,
+            onAnswerOwnName = viewModel::onAnswerOwnName,
             onOpenSettings = onOpenSettings,
             developerEntry = developerEntry,
         )

@@ -22,13 +22,16 @@ import com.manikant.valo.core.data.time.TimeZoneSource
 import com.manikant.valo.core.database.InMemoryModelAnswerStore
 import com.manikant.valo.core.database.LedgerStore
 import com.manikant.valo.core.database.ModelAnswerStore
+import com.manikant.valo.core.model.Direction
 import com.manikant.valo.core.model.ExtractedTransaction
 import com.manikant.valo.core.model.InstrumentChoice
 import com.manikant.valo.core.model.RawMessage
 import com.manikant.valo.core.model.Rule
 import com.manikant.valo.core.model.SourceType
+import com.manikant.valo.core.model.Transaction
 import com.manikant.valo.core.model.TransactionEdit
 import com.manikant.valo.core.model.TransactionSource
+import com.manikant.valo.core.model.TxnKind
 import com.manikant.valo.core.model.fx.FxRate
 import com.manikant.valo.core.model.fx.FxRateSource
 import com.manikant.valo.core.model.fx.FxRateTable
@@ -45,6 +48,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.take
@@ -116,7 +120,7 @@ internal class DefaultPipelineRepository(
      */
     private val clock: Clock? = null,
     /** The user's own names, so transfers to their accounts at banks Valo doesn't read aren't spending (#294). */
-    ownerNames: OwnerNameSource = OwnerNameSource.NONE,
+    private val ownerNames: OwnerNameSource = OwnerNameSource.NONE,
 ) : PipelineRepository {
 
     private val fixtures = PersonaFixtureReader(fixtureFiles, fixtureRegions)
@@ -187,6 +191,8 @@ internal class DefaultPipelineRepository(
             launch { referenceRates.catch { }.collect { holder.useReference(it) } }
             // The user travelled or changed the zone: days and months follow it from now on.
             launch { zones.changes.collect { rezone() } }
+            // A new profile name or an answer about a payee: transfers to the user's own accounts follow it.
+            launch { ownerNames.names.drop(1).collect { onOwnerNamesChanged() } }
             model.refresh()
             catchUp()
             processQueued()
@@ -203,6 +209,11 @@ internal class DefaultPipelineRepository(
      */
     private suspend fun rezone() = lock.withLock {
         if (session.kind != SessionKind.FIXTURE && !restoredFixture) holder.rezone(session.zone())
+    }
+
+    /** Only a real ledger reads the user's names, and only one with its messages can be rebuilt. */
+    private suspend fun onOwnerNamesChanged() = change(ActivityKind.REBUILDING) {
+        if (session.kind == SessionKind.REAL) holder.rebuild(session)
     }
 
     private suspend fun onArrived(message: RawMessage) {
@@ -539,6 +550,23 @@ internal class DefaultPipelineRepository(
             store.saveTransactionEdit(kept)
         }
         holder.applyEdits(store.transactionEdits())
+        teachOwnName(captured, kept.kind)
+    }
+
+    override suspend fun decideOwnName(payee: String, isOwn: Boolean) {
+        ready.await()
+        if (session.kind != SessionKind.FIXTURE && !restoredFixture) ownerNames.decide(payee, isOwn)
+    }
+
+    /**
+     * A debit the user re-kinds into, or out of, a transfer to their own account teaches its payee
+     * (#294): every payment to it follows once the ledger is rebuilt ([onOwnerNamesChanged]).
+     */
+    private suspend fun teachOwnName(txn: Transaction, kind: TxnKind?) {
+        val payee = txn.counterparty
+        val own = TxnKind.INTERNAL_TRANSFER
+        val changed = kind != null && (kind == own) != (txn.kind == own)
+        if (payee != null && changed && txn.direction == Direction.DEBIT) decideOwnName(payee, isOwn = kind == own)
     }
 
     /** Rebuilds with the stored choices; a restored ledger, which can't be rebuilt, gets them applied. */

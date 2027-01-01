@@ -2,6 +2,7 @@ package com.manikant.valo.core.data.pipeline
 
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.data.profile.OwnerNames
 import com.manikant.valo.core.database.StoredLedger
 import com.manikant.valo.core.model.CardCycle
 import com.manikant.valo.core.model.Instrument
@@ -19,6 +20,7 @@ import com.manikant.valo.domain.ledger.CapturedTransaction
 import com.manikant.valo.domain.ledger.InstrumentChoices
 import com.manikant.valo.domain.ledger.InstrumentRegistry
 import com.manikant.valo.domain.ledger.LedgerConfig
+import com.manikant.valo.domain.ledger.OwnNameQuestions
 import com.manikant.valo.domain.ledger.Reconciler
 import com.manikant.valo.domain.regions.ActiveRegions
 import com.manikant.valo.domain.tools.AssistantLedger
@@ -51,10 +53,10 @@ internal class LedgerInputs(
      */
     val notMoney: Set<String> = emptySet(),
     /**
-     * The user's own names (the profile's): a payment to one of them, as a bank prints it, is a
-     * transfer to their own account, not spending (#294).
+     * The user's own names (the profile's, and the payees they answered about): a payment to one
+     * of them, as a bank prints it, is a transfer to their own account, not spending (#294).
      */
-    val ownerNames: List<String> = emptyList(),
+    val owners: OwnerNames = OwnerNames.NONE,
 )
 
 internal class BuiltLedger(
@@ -76,10 +78,13 @@ internal object LedgerBuilder {
     /** Builds the ledger with its totals in [homeCurrency], applying the user's instrument choices. */
     fun build(inputs: LedgerInputs, homeCurrency: Currency): BuiltLedger {
         val registry = InstrumentRegistry(
-            ownerNames = inputs.ownerNames,
+            ownerNames = inputs.owners.profile,
             regions = inputs.regions,
             choices = InstrumentChoices(inputs.choices),
         )
+        // What the user said wins over anything a transfer would teach: refusals first.
+        inputs.owners.refused.forEach(registry.ownParties::refuse)
+        inputs.owners.confirmed.forEach(registry.ownParties::confirm)
         val cycles = inputs.cardStatements.map { (message, notice) ->
             val card = registry.numbered(
                 notice.cardLast4,
@@ -105,6 +110,7 @@ internal object LedgerBuilder {
             homeCurrency = homeCurrency,
             zone = inputs.zone,
             billedRates = billedRates(resolved.ledger.billedRates, inputs.carried.billedRates),
+            ownNameQuestions = OwnNameQuestions.find(resolved.ledger.transactions, registry.ownParties),
         )
         // Names and tags reach what the carried ledger keeps too: the resolver only sees what was rebuilt.
         val view = CarriedLedger.merge(built, inputs.carried, registry.choices, inputs.notMoney)

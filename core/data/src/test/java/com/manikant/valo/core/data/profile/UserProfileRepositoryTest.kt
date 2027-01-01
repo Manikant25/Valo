@@ -36,6 +36,8 @@ class UserProfileRepositoryTest {
         payday = ConfirmedPayday("example payer", dayOfMonth = null, typicalAmount = Money(300_000, Currency.GBP)),
         commitments = listOf(ConfirmedCommitment("p1", "Landlord", CommitmentKind.RENT, Money(90_000, Currency.GBP))),
         dismissedFacts = setOf("fact-1"),
+        ownNames = setOf("A MEHTA", "arjun.m@zenora"),
+        notOwnNames = setOf("PRIYA MEHTA"),
     )
 
     @Test

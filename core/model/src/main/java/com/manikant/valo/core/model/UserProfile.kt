@@ -33,6 +33,13 @@ data class UserProfile(
     val commitments: List<ConfirmedCommitment> = emptyList(),
     /** Ids of noticed facts the user said were wrong, so Valo doesn't ask again. */
     val dismissedFacts: Set<String> = emptySet(),
+    /**
+     * Payees the user said are themselves (their own account at a bank Valo doesn't read), as
+     * printed: a name or a UPI ID. Money sent to them isn't spending (#294).
+     */
+    val ownNames: Set<String> = emptySet(),
+    /** Payees the user said are not themselves, as printed: never taken for the user's own account. */
+    val notOwnNames: Set<String> = emptySet(),
 ) {
     /** The money month in effect: the chosen one, else the income type's default. */
     val effectiveMoneyMonth: MoneyMonth get() = moneyMonth ?: incomeType.defaultMoneyMonth()

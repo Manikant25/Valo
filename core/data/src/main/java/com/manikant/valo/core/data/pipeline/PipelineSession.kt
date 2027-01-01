@@ -2,6 +2,7 @@ package com.manikant.valo.core.data.pipeline
 
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.data.fixture.FixtureTruth
+import com.manikant.valo.core.data.profile.OwnerNames
 import com.manikant.valo.core.data.time.TimeZoneSource
 import com.manikant.valo.core.database.StoredLedger
 import com.manikant.valo.core.model.ExtractedTransaction
@@ -93,8 +94,8 @@ internal class PipelineSession(
 
     fun reviewQueue() = pipeline.reviewQueue.pending
 
-    /** What the ledger is rebuilt from; [ownerNames] are the user's own names ([LedgerInputs.ownerNames]). */
-    fun inputs(ownerNames: List<String> = emptyList()) = LedgerInputs(
+    /** What the ledger is rebuilt from; [owners] are the user's own names ([LedgerInputs.owners]). */
+    fun inputs(owners: OwnerNames = OwnerNames.NONE) = LedgerInputs(
         captured.toList(),
         cardStatements.toList(),
         statements.toList(),
@@ -104,7 +105,7 @@ internal class PipelineSession(
         choices,
         carried,
         if (carried.transactions.isEmpty()) emptySet() else notMoney(),
-        ownerNames,
+        owners,
     )
 
     /** Messages this session read that moved no money: noise, a notice, or what the user dismissed. */

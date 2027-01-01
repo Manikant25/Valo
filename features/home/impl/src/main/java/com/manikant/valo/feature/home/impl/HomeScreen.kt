@@ -69,6 +69,7 @@ internal fun HomeScreen(
     onReportNumber: (ReportSubject, NumberProblem) -> Unit = { _, _ -> },
     onOpenSettings: () -> Unit = {},
     developerEntry: (@Composable () -> Unit)? = null,
+    onAnswerOwnName: (String, Boolean) -> Unit = { _, _ -> },
 ) {
     // Time to full display: the money map, or the empty state, is on screen.
     ReportDrawnWhen { state !is HomeUiState.Loading }
@@ -110,6 +111,7 @@ internal fun HomeScreen(
                     onOpenMonthlyReview,
                     onReportNumber,
                     onOpenSettings,
+                    onAnswerOwnName,
                 )
             }
             // The theme lives in Settings (T-01), not here (#243 QA-45).
@@ -130,10 +132,12 @@ private fun ReadyCards(
     onOpenMonthlyReview: (() -> Unit)?,
     onReportNumber: (ReportSubject, NumberProblem) -> Unit,
     onOpenSettings: () -> Unit,
+    onAnswerOwnName: (String, Boolean) -> Unit,
 ) {
     PeriodHeader(state.snapshot, onOpenMonthlyReview)
     StillReading(state.stillReading)
     NoRateBanner(state, onOpenSettings)
+    state.snapshot.ownNameQuestion?.let { OwnNameCard(it, onAnswerOwnName, Modifier.fillMaxWidth()) }
     Cards(
         twoColumns,
         first = {

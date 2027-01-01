@@ -3,6 +3,7 @@ package com.manikant.valo.core.data.pipeline
 import com.manikant.valo.core.data.fixture.PersonaFixtureReader
 import com.manikant.valo.core.data.money.HomeCurrencySource
 import com.manikant.valo.core.data.profile.OwnerNameSource
+import com.manikant.valo.core.data.profile.OwnerNames
 import com.manikant.valo.core.database.LedgerStore
 import com.manikant.valo.core.model.TransactionEdit
 import com.manikant.valo.core.model.fx.FxRate
@@ -147,7 +148,7 @@ internal class PipelineStateHolder(
         progress(ActivityKind.REBUILDING, 0)
         // A generator persona is Indian data, in rupees whatever the device says.
         val home = if (session.fixture != null) PersonaFixtureReader.CURRENCY else homeCurrency.homeCurrency()
-        val owners = if (session.fixture != null) emptyList() else ownerNames.ownerNames()
+        val owners = if (session.fixture != null) OwnerNames.NONE else ownerNames.current()
         val built = LedgerBuilder.build(session.inputs(owners), home)
         if (!accept(built)) return null
         // What the phone can't read again is stored with the ledger, so a restart rebuilds from it too.

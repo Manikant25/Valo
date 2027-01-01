@@ -11,6 +11,7 @@ package com.manikant.valo.domain.ledger
  * initials for some parts and a cut-off end. A name of one word (the profile often has only the
  * first name) is never enough on its own: see [sharesFirstName].
  */
+@Suppress("TooManyFunctions") // One small question or fact per way a payee can be the user.
 class OwnParties(
     /** The user's names from the profile; one of a single word only counts as a first name. */
     ownerNames: Collection<String> = emptyList(),
@@ -25,6 +26,9 @@ class OwnParties(
 
     /** One-word names the profile gave ("Arjun"): only ever a first name, never a match alone. */
     private val firstNamesOnly = sortedSetOf<String>()
+
+    /** Person keys and UPI IDs the user said are not them ([refuse]): never learned, never matched. */
+    private val refused = sortedSetOf<String>()
 
     init {
         ownerNames.forEach { name ->
@@ -41,8 +45,31 @@ class OwnParties(
 
     fun addOwnerName(name: String) {
         val owner = OwnerName.of(name, titles) ?: return
-        names.putIfAbsent(owner.key, owner)
+        if (!isRefused(name)) names.putIfAbsent(owner.key, owner)
     }
+
+    /** Whether the user has said anything about themselves, or a transfer taught their name. */
+    val knowsOwner: Boolean get() = names.isNotEmpty() || firstNamesOnly.isNotEmpty()
+
+    /**
+     * The user said [payee] (a name or a UPI ID, as printed) is themselves: from now on it is,
+     * even a one-word name.
+     */
+    fun confirm(payee: String) {
+        if (Counterparty.isVpa(payee)) recordOwnHandle(payee) else addOwnerName(payee)
+    }
+
+    /**
+     * The user said [payee] is not themselves: it never matches, and nothing learns it, whatever
+     * it shares with their name. Call before anything is learned or confirmed.
+     */
+    fun refuse(payee: String) {
+        (if (Counterparty.isVpa(payee)) payee.lowercase() else personKey(payee))?.let(refused::add)
+    }
+
+    /** Whether the user said [text] is not them ([refuse]). */
+    fun isRefused(text: String): Boolean =
+        (if (Counterparty.isVpa(text)) text.lowercase() else personKey(text)) in refused
 
     /**
      * Whether [text] is the user's own name: a known name in any case, spacing or order, with or
@@ -50,7 +77,7 @@ class OwnParties(
      * (see [isOwnHandle]).
      */
     fun isOwner(text: String): Boolean {
-        val printed = printedName(text) ?: return false
+        val printed = printedName(text)?.takeUnless { isRefused(text) } ?: return false
         return printed.key in names || names.values.any { it.isPrintedAs(printed) }
     }
 
@@ -64,7 +91,7 @@ class OwnParties(
      * the user money.
      */
     fun sharesFirstName(text: String): Boolean {
-        val printed = printedName(text) ?: return false
+        val printed = printedName(text)?.takeUnless { isRefused(text) } ?: return false
         val firsts = names.values.mapNotNullTo(HashSet(firstNamesOnly)) { it.first }
         return printed.parts.size >= 2 && printed.parts.any { it in firsts }
     }
@@ -86,7 +113,7 @@ class OwnParties(
      * with it and the user's name. Later payments that print only the ID are transfers too.
      */
     fun recordOwnHandle(vpa: String) {
-        if (Counterparty.isVpa(vpa)) handles += vpa.lowercase()
+        if (Counterparty.isVpa(vpa) && !isRefused(vpa)) handles += vpa.lowercase()
     }
 
     /** Whether [text] is a UPI ID [recordOwnHandle] learned. */
