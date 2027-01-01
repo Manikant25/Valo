@@ -43,7 +43,10 @@ internal fun HomeState.toTrendsState(): TrendsUiState = when (this) {
 
     is HomeState.Ready ->
         snapshot.trends
-            ?.takeIf { it.pace != null || it.trends.isNotEmpty() }
+            ?.takeIf { it.hasPage }
             ?.let(TrendsUiState::Ready)
             ?: TrendsUiState.NotEnoughHistory
 }
+
+/** There is something for the Trends page: a trend, or a month to compare this one with. */
+internal val TrendsView.hasPage: Boolean get() = pace != null || trends.isNotEmpty()

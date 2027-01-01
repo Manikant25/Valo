@@ -9,6 +9,8 @@
     <string name="trends_kind_streak">Nice streak</string>
     <string name="trends_kind_recurring">Regular payment</string>
     <string name="trends_see_all">See all trends</string>
+    <string name="trends_see_charts">See the charts</string>
+    <string name="trends_quiet_card_body">This month is going much like a usual one so far.</string>
     <string name="trends_show">Show trend %1$d of %2$d</string>
     <string name="trends_pace_more">You\'re %1$d%% ahead of your usual pace</string>
     <string name="trends_pace_less">You\'re %1$d%% under your usual pace</string>

@@ -98,6 +98,23 @@ class HomeScreenTest {
     }
 
     @Test
+    fun withNoTrendButAMonthToCompareTheCardStaysQuietAndOpensTrends() {
+        val quiet = TrendsPreviewData.view.copy(trends = emptyList())
+        show(HomeUiState.Ready(HomePreviewData.snapshot.copy(trends = quiet), SafeToSpend.NotAvailableYet))
+        compose.onNodeWithTag(TRENDS_CARD_TAG).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Nothing stands out today").assertIsDisplayed()
+        compose.onNodeWithText("See the charts").performClick()
+        assertEquals(1, trendsOpened)
+    }
+
+    @Test
+    fun withNothingToCompareThereIsNoCard() {
+        val none = TrendsPreviewData.view.copy(trends = emptyList(), pace = null)
+        show(HomeUiState.Ready(HomePreviewData.snapshot.copy(trends = none), SafeToSpend.NotAvailableYet))
+        compose.onNodeWithTag(TRENDS_CARD_TAG).assertDoesNotExist()
+    }
+
+    @Test
     fun noTrendsNoCard() {
         show(HomeUiState.Ready(HomePreviewData.snapshot, SafeToSpend.NotAvailableYet))
         compose.onNodeWithTag(TRENDS_CARD_TAG).assertDoesNotExist()
