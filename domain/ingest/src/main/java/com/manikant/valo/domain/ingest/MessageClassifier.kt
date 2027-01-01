@@ -178,7 +178,10 @@ class MessageClassifier(regions: ActiveRegions = ActiveRegions.NONE) {
             NoiseRule(
                 "PENDING_REFUND",
                 MessageClass.OTHER,
-                words("""(?:will|would|shall)\s+(?:be|get)\s+refunded|not\s+(?:been\s+)?completed"""),
+                words(
+                    """(?:will|would|shall)\s+(?:be|get)\s+refunded|not\s+(?:been\s+)?completed|""" +
+                        """refund\b.{0,40}?has\s+been\s+initiated|refund\s+reference\s+number""",
+                ),
             ),
         )
 
