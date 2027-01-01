@@ -12,6 +12,7 @@ import com.manikant.valo.core.model.fx.FxRate
 import com.manikant.valo.core.model.fx.FxRateSource
 import com.manikant.valo.core.model.fx.LedgerRates
 import com.manikant.valo.domain.engines.LedgerSnapshot
+import com.manikant.valo.domain.ledger.OwnNameQuestion
 import com.manikant.valo.domain.ledger.key
 import com.manikant.valo.domain.ledger.merchant.MerchantTags
 import com.manikant.valo.domain.regions.ActiveRegions
@@ -56,6 +57,11 @@ data class LedgerView(
     val referenceRates: FxRateSource = FxRateSource.NONE,
     /** Rates the user set for a currency and day ("Set a rate"); stored on their own, not with the ledger. */
     val manualRates: List<FxRate> = emptyList(),
+    /**
+     * People the user paid who may be the user themselves ("Is <name> you?", #294), most money
+     * first. Worked out by a rebuild; none for a ledger read back from the database.
+     */
+    val ownNameQuestions: List<OwnNameQuestion> = emptyList(),
 ) {
     /**
      * What amounts in other currencies convert with ([LedgerRates]); one with no rate is left out

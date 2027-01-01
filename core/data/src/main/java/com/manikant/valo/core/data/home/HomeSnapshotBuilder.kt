@@ -49,6 +49,7 @@ fun PipelineState.homeSnapshot(period: DateRange, isCurrentMonth: Boolean = fals
         owed = owedSummary(snapshot, period, refs),
         reallyYours = HoldingsCalculator(this, gapAnchors, refs).reallyYours(period.endInclusive, coverage),
         coverage = coverage.toSummary(refs),
+        ownNameQuestion = ledger.ownNameQuestions.firstOrNull()?.let { OwnNameAsk(it.name, it.sent, it.payments) },
     )
 }
 

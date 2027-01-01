@@ -33,6 +33,9 @@ interface HomeRepository {
     suspend fun awaitLoaded() {
         home.first { it !is HomeState.Loading }
     }
+
+    /** The user's answer to Home's "Is [payee] you?" ([HomeSnapshot.ownNameQuestion], #294). */
+    suspend fun answerOwnName(payee: String, isOwn: Boolean) = Unit
 }
 
 /**
@@ -41,7 +44,7 @@ interface HomeRepository {
  * a [StateFlow] that starts as soon as the repository is created.
  */
 internal class DefaultHomeRepository(
-    pipeline: PipelineRepository,
+    private val pipeline: PipelineRepository,
     private val clock: Clock,
     scope: CoroutineScope,
     workDispatcher: CoroutineDispatcher,
@@ -57,6 +60,8 @@ internal class DefaultHomeRepository(
     override val stillReading: Flow<Int> = pipeline.state
         .map { state -> state.modelQueue.let { if (it.running) it.waiting else 0 } }
         .distinctUntilChanged()
+
+    override suspend fun answerOwnName(payee: String, isOwn: Boolean) = pipeline.decideOwnName(payee, isOwn)
 
     private fun Inputs.toHomeState(): HomeState = if (restoring) {
         HomeState.Loading

@@ -159,6 +159,14 @@ interface PipelineRepository {
     suspend fun editTransaction(edit: TransactionEdit)
 
     /**
+     * The user's answer to "Is [payee] you?" (#294): [payee], as printed, is or is not their own
+     * account at a bank Valo doesn't read. Kept with the profile; the ledger is rebuilt with it,
+     * so money sent to it is (or stops being) a transfer rather than spending. Ignored while a
+     * generator persona is on show: its payees aren't the user's.
+     */
+    suspend fun decideOwnName(payee: String, isOwn: Boolean) = Unit
+
+    /**
      * Sets the exchange rate for [from] → [to] on [day] ("Set a rate"): amounts in [from] that day
      * without a rate their card billed convert with it, on every screen, and it survives restarts.
      * A null [rate] (1 [from] = [rate] [to]) forgets the user's rate for that day.

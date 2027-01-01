@@ -51,6 +51,8 @@ internal object UserProfileJson {
         profile.payday?.let { put("payday", payday(it)) }
         put("commitments", JsonArray(profile.commitments.map(::commitment)))
         put("dismissed", JsonArray(profile.dismissedFacts.sorted().map(::JsonPrimitive)))
+        put("ownNames", JsonArray(profile.ownNames.sorted().map(::JsonPrimitive)))
+        put("notOwnNames", JsonArray(profile.notOwnNames.sorted().map(::JsonPrimitive)))
     }.toString()
 
     fun decode(json: String): UserProfile = runCatching { decode(Json.parseToJsonElement(json).jsonObject) }
@@ -74,6 +76,8 @@ internal object UserProfileJson {
             (it as? JsonObject)?.let(::commitment)
         },
         dismissedFacts = obj.strings("dismissed").toSet(),
+        ownNames = obj.strings("ownNames").toSet(),
+        notOwnNames = obj.strings("notOwnNames").toSet(),
     )
 
     private fun money(value: Money) = buildJsonObject {
