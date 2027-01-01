@@ -77,6 +77,25 @@ class SpendEngineTest {
     }
 
     @Test
+    fun `money into investments and to the user's own accounts is not spending or money out (#294)`() {
+        val engine = SpendEngine(
+            snapshot(
+                listOf(
+                    txn("salary", "2026-01-01", ACCOUNT, TxnKind.INCOME, 50_000_00),
+                    txn("fund", "2026-01-05", ACCOUNT, TxnKind.INVESTMENT, 10_000_00),
+                    txn("self", "2026-01-06", ACCOUNT, TxnKind.INTERNAL_TRANSFER, 20_000_00),
+                    txn("shop", "2026-01-07", ACCOUNT, TxnKind.PURCHASE, 1_000_00),
+                ),
+            ),
+        )
+
+        assertEquals(inr(1_000_00), engine.spent(JANUARY).total)
+        val flow = engine.cashFlow(JANUARY)
+        assertEquals(inr(1_000_00), flow.moneyOut)
+        assertEquals("what is invested stays in savings", inr(49_000_00), flow.net)
+    }
+
+    @Test
     fun `uncategorised spends are other`() {
         val engine = SpendEngine(snapshot(listOf(txn("x", "2026-01-03", ACCOUNT, TxnKind.PURCHASE, 100_00))))
         assertEquals(mapOf(SpendEngine.UNCATEGORIZED to inr(100_00)), engine.spent(JANUARY).byCategory)

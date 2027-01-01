@@ -180,6 +180,12 @@ class MerchantRules(
      * ones ("mr", "dr"): a transfer to "SHRI ARJUN MEHTA" is to Arjun Mehta.
      */
     val personTitles: Set<String> = emptySet(),
+    /**
+     * Payees that take money into investments in the region: fund houses and their registrars,
+     * exchanges' fund platforms and clearing, brokers, state savings schemes (#294). Matched in
+     * a payee's name or a UPI ID's words, beyond the core's English words ("mutual fund").
+     */
+    val investmentPayees: Regex? = null,
 )
 
 /** How the region's bank statements describe a line. */
