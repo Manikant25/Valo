@@ -83,7 +83,8 @@ class MerchantAliases(regions: ActiveRegions = ActiveRegions.NONE) {
         while (words.size > 1 && compact(words.last()) in LEGAL_SUFFIXES) words.removeAt(words.lastIndex)
         val key = compact(words.joinToString(""))
         if (key.isEmpty()) return null
-        return PrintedName(key = key, display = words.joinToString(" ") { it.readable() }, isVpa = false)
+        val display = words.joinToString(" ") { it.withoutHandleDigits().readable() }
+        return PrintedName(key = key, display = display, isVpa = false)
     }
 
     companion object {
@@ -138,6 +139,16 @@ class MerchantAliases(regions: ActiveRegions = ActiveRegions.NONE) {
             dropWhile(predicate).ifEmpty { this }
 
         private fun String.titleCase(): String = lowercase().replaceFirstChar { it.titlecase() }
+
+        private val HANDLE_LOCAL_PART = Regex("""^(\p{L}{3,})\d{5,}$""")
+
+        /**
+         * A word of letters then a long run of digits is a UPI ID's local part printed without its
+         * handle (`CORNERSHOP52718830`): shown without the digits, as a UPI ID's is (#294). The key
+         * keeps them, so merchants group as before.
+         */
+        private fun String.withoutHandleDigits(): String =
+            HANDLE_LOCAL_PART.matchEntire(this)?.groupValues?.get(1) ?: this
 
         /** Mixed case is the merchant's own spelling and stays; one case throughout is title-cased. */
         private fun String.readable(): String =

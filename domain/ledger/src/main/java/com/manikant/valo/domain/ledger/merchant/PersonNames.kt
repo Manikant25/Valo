@@ -29,6 +29,14 @@ internal object PersonNames {
     private val NAME_WORD = Regex("""^\p{L}{2,}$""")
     private const val MAX_NAME_WORDS = 3
 
+    /**
+     * Whether [words] (lower case, titles and initials already left out) read as a person's name:
+     * two or three plain words, none a business word.
+     */
+    fun isPersonName(words: List<String>, regionWords: Set<String>): Boolean =
+        words.size in 2..MAX_NAME_WORDS && words.all { NAME_WORD.matches(it) } &&
+            words.none { it in BUSINESS_WORDS || it in regionWords }
+
     /** [regionWords]: the active packs' own business words ("kirana", "dhaba"). */
     fun looksLikePerson(names: List<PrintedName>, regionWords: Set<String>): Boolean {
         val person = { name: PrintedName -> personName(name, regionWords) }
@@ -37,9 +45,6 @@ internal object PersonNames {
     }
 
     /** A cleaned UPI ID shows its local part's dotted tokens as words: `anil.sharma61` → "Anil Sharma". */
-    private fun personName(name: PrintedName, regionWords: Set<String>): Boolean {
-        val words = name.display.lowercase().split(' ').filter { it.isNotEmpty() }
-        return words.size in 2..MAX_NAME_WORDS && words.all { NAME_WORD.matches(it) } &&
-            words.none { it in BUSINESS_WORDS || it in regionWords }
-    }
+    private fun personName(name: PrintedName, regionWords: Set<String>): Boolean =
+        isPersonName(name.display.lowercase().split(' ').filter { it.isNotEmpty() }, regionWords)
 }
