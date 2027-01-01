@@ -159,6 +159,55 @@ class BankFormatTemplatesTest {
     }
 
     @Test
+    fun `reads an HDFC deposit over NEFT or RTGS as income from the payer`() {
+        val salary = "Update! INR 1,52,300.00 deposited in HDFC Bank A/c XX4821 on 20-MAR-26 for NEFT Cr-KSTR0001234-" +
+            "NORTHWIND LABS PRIVATE LIMIT-ASHA VERMA-KSTRP00123456789.Avl bal INR 1,60,512.40. " +
+            "Cheque deposits in A/C are subject to clearing"
+        assertEquals(
+            "hdfc_deposit_transfer | 15230000 | CREDIT | INCOME | 4821 | NORTHWIND LABS PRIVATE LIMIT | " +
+                "KSTRP00123456789 | 16051240 | 2026-03-20",
+            summary(salary, "VD-HDFCBK-S"),
+        )
+        val rtgs = salary.replace(
+            "NEFT Cr-KSTR0001234-NORTHWIND LABS PRIVATE LIMIT",
+            "RTGS Cr-ZNRA0000042-P.K. TRADERS",
+        )
+        assertEquals("P.K. TRADERS", read(rtgs, "VD-HDFCBK-S")?.second?.merchant)
+    }
+
+    @Test
+    fun `reads any other HDFC deposit with its narration as the payee`() {
+        val cheque = "Update! INR 8,000.00 deposited in HDFC Bank A/c XX4821 on 19-MAR-26 for CHQ DEP - MICR CLG - " +
+            "RIVERTON WBO.Avl bal INR 18,240.00. Cheque deposits in A/C are subject to clearing"
+        assertEquals(
+            "hdfc_deposit | 800000 | CREDIT | INCOME | 4821 | CHQ DEP - MICR CLG - RIVERTON WBO | - | 1824000 | " +
+                "2026-03-19",
+            summary(cheque, "AD-HDFCBK-S"),
+        )
+    }
+
+    @Test
+    fun `an HDFC ACH auto pay to a lender is an EMI`() {
+        val autoPay = "Auto Pay (ACH Mandate) Success: Rs. 23,450.00 from HDFC Bank A/c X5521 To: NORTHWIND HOUSING " +
+            "FINANCE LTD UMRN: HDFC0000000000123456 Frequency: MNTH"
+        assertEquals(
+            "hdfc_ach_autopay | 2345000 | DEBIT | EMI | 5521 | NORTHWIND HOUSING FINANCE LTD | - | - | -",
+            summary(autoPay, "AX-HDFCBK-S"),
+        )
+    }
+
+    @Test
+    fun `reads a Bank of Baroda UPI debit, dated by the message`() {
+        val body = "Rs.240.00 Dr. from A/C XXXXXX7310 and Cr. to chai.corner@okpaykite. Ref:601234567890. " +
+            "AvlBal:Rs5,812.55(2026:03:20 09:14:05). Not you? Call 18005550199/5044-BOB"
+        assertEquals(
+            "bob_upi_dr_cr | 24000 | DEBIT | PURCHASE | 7310 | chai.corner@okpaykite | 601234567890 | 581255 | -",
+            summary(body, "JD-BOBSMS-S"),
+        )
+        assertNull(read(body, "JD-HDFCBK-S"))
+    }
+
+    @Test
     fun `a bank's format counts only from that bank's sender code`() {
         assertEquals("hdfc_upi_sent", read(UPI_SENT, "AD-HDFCBK-S")?.first)
         listOf(

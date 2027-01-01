@@ -16,6 +16,30 @@ class MessageClassifierTest {
         classifier.classify(sms(body, sender)).messageClass
 
     @Test
+    fun `a deposit that prints the balance is money in, not a balance update`() {
+        assertEquals(
+            MessageClass.TRANSACTION,
+            classOf(
+                "Update! INR 52,300.00 deposited in HDFC Bank A/c XX4821 on 20-MAR-26 for NEFT Cr-KSTR0001234-" +
+                    "NORTHWIND LABS-ASHA VERMA-KSTRP001.Avl bal INR 60,512.40.",
+            ),
+        )
+        assertEquals(MessageClass.BALANCE_INFO, classOf("Avl bal in your A/c XX4821 is INR 60,512.40 as on 20-MAR-26."))
+    }
+
+    @Test
+    fun `bank short forms for a debit are money verbs`() {
+        assertEquals(
+            MessageClass.TRANSACTION,
+            classOf("Rs.240.00 Dr. from A/C XXXXXX7310 and Cr. to chai.corner@okpaykite. Ref:6012. AvlBal:Rs5,812.55"),
+        )
+        assertEquals(
+            MessageClass.TRANSACTION,
+            classOf("Auto Pay (ACH Mandate) Success: Rs. 23,450.00 from HDFC Bank A/c X5521 To: NORTHWIND HOUSING FIN"),
+        )
+    }
+
+    @Test
     fun `an OTP naming an amount and a merchant is still an OTP`() {
         val otp = "482913 is your OTP for a txn of INR 1,299.00 at TRENDORA on your Zenora Bank card ending 8440. " +
             "Valid for 5 mins. Never share your OTP with anyone."

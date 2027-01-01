@@ -59,7 +59,7 @@ fun interface LlmClassifier {
  *    amount that never moved or that another message already reported: a merchant's "payment not
  *    completed, will be refunded", and the region packs' own (a bank's "sent in error", a fund's
  *    SIP receipt). These move no money, so they are ruled out before the transaction rule.
- * 7. **Transaction**: an amount and a past-tense money verb (debited, credited, spent, paid,
+ * 7. **Transaction**: an amount and a past-tense money verb (debited, credited, deposited in, spent, paid,
  *    received, withdrawn, refunded, reversed, failed…). Failed and reversed payments are
  *    transactions with an [TxnOutcome].
  * 8. **Balance info**, 9. **promo**, else [MessageClass.OTHER], uncertain (and flagged
@@ -183,8 +183,8 @@ class MessageClassifier(regions: ActiveRegions = ActiveRegions.NONE) {
         )
 
         val MONEY_VERB = words(
-            """debited|credited|spent|paid|sent|received|withdrawn|transferred|deducted|refunded|refund|""" +
-                """reversed|used\s+for|added|billed|failed|payment\s+successful""",
+            """debited|credited|deposited\s+(?:in|into|to)|spent|paid|sent|received|withdrawn|transferred|""" +
+                """deducted|refunded|refund|reversed|used\s+for|added|billed|failed|payment\s+successful""",
         )
 
         val REVERSED = words("""reversed|reversal""")
