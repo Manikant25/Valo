@@ -93,7 +93,8 @@ internal class PipelineSession(
 
     fun reviewQueue() = pipeline.reviewQueue.pending
 
-    fun inputs() = LedgerInputs(
+    /** What the ledger is rebuilt from; [ownerNames] are the user's own names ([LedgerInputs.ownerNames]). */
+    fun inputs(ownerNames: List<String> = emptyList()) = LedgerInputs(
         captured.toList(),
         cardStatements.toList(),
         statements.toList(),
@@ -103,6 +104,7 @@ internal class PipelineSession(
         choices,
         carried,
         if (carried.transactions.isEmpty()) emptySet() else notMoney(),
+        ownerNames,
     )
 
     /** Messages this session read that moved no money: noise, a notice, or what the user dismissed. */

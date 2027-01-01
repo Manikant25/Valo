@@ -50,6 +50,11 @@ internal class LedgerInputs(
      * transaction from one of them goes, as the pipeline reads it now.
      */
     val notMoney: Set<String> = emptySet(),
+    /**
+     * The user's own names (the profile's): a payment to one of them, as a bank prints it, is a
+     * transfer to their own account, not spending (#294).
+     */
+    val ownerNames: List<String> = emptyList(),
 )
 
 internal class BuiltLedger(
@@ -70,7 +75,11 @@ internal object LedgerBuilder {
 
     /** Builds the ledger with its totals in [homeCurrency], applying the user's instrument choices. */
     fun build(inputs: LedgerInputs, homeCurrency: Currency): BuiltLedger {
-        val registry = InstrumentRegistry(regions = inputs.regions, choices = InstrumentChoices(inputs.choices))
+        val registry = InstrumentRegistry(
+            ownerNames = inputs.ownerNames,
+            regions = inputs.regions,
+            choices = InstrumentChoices(inputs.choices),
+        )
         val cycles = inputs.cardStatements.map { (message, notice) ->
             val card = registry.numbered(
                 notice.cardLast4,
