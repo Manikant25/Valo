@@ -12,11 +12,13 @@ import com.manikant.valo.core.data.home.SafeToSpendSource
 import com.manikant.valo.core.datastore.AppPreferencesRepository
 import com.manikant.valo.core.datastore.dailyRates
 import com.manikant.valo.core.datastore.feedback.NumberReportStore
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** What H-01 shows. */
@@ -61,10 +63,13 @@ internal sealed interface HomeUiState {
  */
 internal class HomeViewModel(
     preferences: AppPreferencesRepository,
-    home: HomeRepository,
+    private val home: HomeRepository,
     safeToSpend: SafeToSpendSource,
     private val reports: NumberReportStore,
 ) : ViewModel() {
+
+    /** Names answered here: their question goes at once, before the rebuild that follows the answer. */
+    private val answered = MutableStateFlow(emptySet<String>())
 
     /** Starts from the snapshot already in memory, so a warm Home never flashes its skeletons. */
     val state: StateFlow<HomeUiState> = combine(
@@ -72,7 +77,8 @@ internal class HomeViewModel(
         safeToSpend.safeToSpend.onStart { emit(SafeToSpend.NotAvailableYet) },
         preferences.dailyRates.onStart { emit(false) },
         home.stillReading.onStart { emit(0) },
-    ) { snapshot, safe, dailyRates, reading -> snapshot.toUiState(safe, dailyRates, reading) }
+        answered,
+    ) { snapshot, safe, dailyRates, reading, done -> snapshot.toUiState(safe, dailyRates, reading).without(done) }
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -83,11 +89,25 @@ internal class HomeViewModel(
         viewModelScope.launch { reports.record(problem, subject) }
     }
 
+    /** "Is [payee] you?" answered: the card goes, and the ledger is rebuilt with the answer (#294). */
+    fun onAnswerOwnName(payee: String, isOwn: Boolean) {
+        answered.update { it + payee }
+        viewModelScope.launch { home.answerOwnName(payee, isOwn) }
+    }
+
     private companion object {
         /** Survives a configuration change without restarting the upstream flow. */
         const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 }
+
+/** Without the "Is <name> you?" question when its name was answered in [done]. */
+private fun HomeUiState.without(done: Set<String>): HomeUiState =
+    if (this is HomeUiState.Ready && snapshot.ownNameQuestion?.name in done) {
+        copy(snapshot = snapshot.copy(ownNameQuestion = null))
+    } else {
+        this
+    }
 
 private fun HomeState.toUiState(
     safeToSpend: SafeToSpend,

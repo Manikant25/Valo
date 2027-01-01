@@ -5,6 +5,7 @@ import com.manikant.valo.core.common.feedback.ReportSubject
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.data.home.HomeState
+import com.manikant.valo.core.data.home.OwnNameAsk
 import com.manikant.valo.core.data.home.SafeToSpend
 import com.manikant.valo.core.datastore.AppPreferences
 import com.manikant.valo.feature.home.impl.coverage.CoverageUiState
@@ -13,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -64,6 +66,23 @@ class HomeViewModelTest {
 
         home.stillReading.value = 0
         assertEquals(0, (viewModel.state.value as HomeUiState.Ready).stillReading)
+    }
+
+    @Test
+    fun answeringIsThisYouHidesTheQuestionAndKeepsTheAnswer() = runTest {
+        val asked = HomePreviewData.snapshot.copy(
+            ownNameQuestion = OwnNameAsk("ARJUN K MEHTA", Money.ofMajor(70_000, Currency.INR), payments = 2),
+        )
+        home.home.value = HomeState.Ready(asked)
+        val viewModel = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+        assertEquals(asked.ownNameQuestion, (viewModel.state.value as HomeUiState.Ready).snapshot.ownNameQuestion)
+
+        viewModel.onAnswerOwnName("ARJUN K MEHTA", isOwn = true)
+        advanceUntilIdle()
+
+        assertEquals(null, (viewModel.state.value as HomeUiState.Ready).snapshot.ownNameQuestion)
+        assertEquals(listOf("ARJUN K MEHTA" to true), home.ownNameAnswers)
     }
 
     /** After the splash loaded the snapshot, Home's first frame already has it: no skeleton flash. */

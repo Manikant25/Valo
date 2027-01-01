@@ -22,6 +22,11 @@ import kotlinx.coroutines.flow.update
 internal class FakeHomeRepository(initial: HomeState = HomeState.Loading) : HomeRepository {
     override val home = MutableStateFlow(initial)
     override val stillReading = MutableStateFlow(0)
+    val ownNameAnswers = mutableListOf<Pair<String, Boolean>>()
+
+    override suspend fun answerOwnName(payee: String, isOwn: Boolean) {
+        ownNameAnswers += payee to isOwn
+    }
 }
 
 internal class FakeSafeToSpendSource(initial: SafeToSpend = SafeToSpend.NotAvailableYet) : SafeToSpendSource {

@@ -19,6 +19,7 @@ import com.manikant.valo.core.common.feedback.NumberProblem
 import com.manikant.valo.core.common.feedback.ReportSubject
 import com.manikant.valo.core.common.money.Currency
 import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.data.home.OwnNameAsk
 import com.manikant.valo.core.data.home.SafeToSpend
 import com.manikant.valo.core.designsystem.component.LocalPrivacyMode
 import com.manikant.valo.core.designsystem.theme.ValoTheme
@@ -47,6 +48,7 @@ class HomeScreenTest {
     private var coverageOpened = 0
     private var settingsOpened = 0
     private val reported = mutableListOf<Pair<ReportSubject, NumberProblem>>()
+    private val ownNameAnswers = mutableListOf<Pair<String, Boolean>>()
 
     private fun show(state: HomeUiState, hidden: Boolean = false, withDeveloperEntry: Boolean = false) {
         compose.setContent {
@@ -58,6 +60,7 @@ class HomeScreenTest {
                         onReportNumber = { subject, problem -> reported += subject to problem },
                         onOpenSettings = { settingsOpened++ },
                         developerEntry = if (withDeveloperEntry) ({ Text(DEVELOPER) }) else null,
+                        onAnswerOwnName = { name, isOwn -> ownNameAnswers += name to isOwn },
                     )
                 }
             }
@@ -84,6 +87,26 @@ class HomeScreenTest {
 
         assertEquals(listOf(ReportSubject.total(HomeTotals.OWED, "2026-12") to NumberProblem.WRONG_AMOUNT), reported)
         compose.onNodeWithTag(HOME_REPORT_SAVED_TAG).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun isThisYouAsksAboutTheNameAndSendsTheAnswer() {
+        val question = OwnNameAsk("ARJUN K MEHTA", Money.ofMajor(70_000, Currency.INR), payments = 2)
+        show(HomeUiState.Ready(HomePreviewData.snapshot.copy(ownNameQuestion = question), SafeToSpend.NotAvailableYet))
+
+        compose.onNodeWithText("Is ARJUN K MEHTA you?").assertIsDisplayed()
+        compose.onNodeWithText("2 payments to this name:").assertIsDisplayed()
+        compose.onNodeWithTag(OWN_NAME_NO_TAG).performClick()
+        compose.onNodeWithTag(OWN_NAME_YES_TAG).performClick()
+
+        assertEquals(listOf("ARJUN K MEHTA" to false, "ARJUN K MEHTA" to true), ownNameAnswers)
+    }
+
+    @Test
+    fun noQuestionNoCard() {
+        show(HomeUiState.Ready(HomePreviewData.snapshot, SafeToSpend.NotAvailableYet))
+
+        compose.onNodeWithTag(OWN_NAME_CARD_TAG).assertDoesNotExist()
     }
 
     @Test
