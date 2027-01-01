@@ -217,6 +217,7 @@ internal object IndiaFormats {
 
     private val HDFC = setOf("HDFCBK")
     private val AXIS = setOf("AXISBK")
+    private val BOB_TXN = setOf("BOBTXN")
     private val BOB = setOf("BOBSMS")
 
     /** Whatever a format prints after its last field: a helpline, a "block" short code, a value date. */
@@ -231,6 +232,11 @@ internal object IndiaFormats {
     private const val ISO_STAMP = """(?<date>\d{4}-\d{2}-\d{2}):\d{2}:\d{2}:\d{2}"""
 
     private const val NACH = "NACH"
+
+    /** Bank of Baroda's BOBTXN alert after its rail: the balance, the amount available and the stamp. */
+    private const val BOB_TXN_END = """\. Total Bal:Rs\.$BALANCE\s*CR\. Avlbl Amt:Rs\.$NUMBER\($DATE [\d:]+\) """ +
+        """- Bank of Baroda"""
+    private const val BOB_TXN_ACCOUNT = """A/c \.{3}(?<account>\d{4})"""
 
     /**
      * A NACH payee that lends: the debit is a loan instalment. Banks print lenders' names cut
@@ -312,6 +318,69 @@ internal object IndiaFormats {
             """Spent INR $AMOUNT\s+using Axis Bank Credit Card no\. $ACCOUNT on $DATE \d{2}:\d{2}:\d{2} IST """ +
                 """at\s+$MERCHANT\.\s+Avl limit: INR $BALANCE\.?\s+Not you\?$TAIL""",
             AXIS,
+        ),
+        MessageFormat(
+            "axis_card_spent_lines",
+            Channel.SMS,
+            debit(),
+            """Spent\s*\nCard no\. $ACCOUNT\s*\nINR $AMOUNT\s*\n$DATE \d{2}:\d{2}:\d{2}\s*\n$MERCHANT\s*\n""" +
+                """Avl Lmt INR $BALANCE$TAIL""",
+            AXIS,
+        ),
+        MessageFormat(
+            "axis_card_spent_c",
+            Channel.SMS,
+            debit(),
+            """Spent INR $AMOUNT\s*\nAxis Bank Card no\. $ACCOUNT\s*\n$DATE \d{2}:\d{2}:\d{2} IST\s*\n""" +
+                """$MERCHANT\s*\nAvl Limit: INR $BALANCE$TAIL""",
+            AXIS,
+        ),
+        // The printed amount is reversed back onto the card: a reversal, as the model path reads it.
+        MessageFormat(
+            "hdfc_card_reversed",
+            Channel.SMS,
+            credit(TxnKind.REVERSAL),
+            """Transaction Reversed!\s*On HDFC Bank CREDIT Card [Xx]{2}(?<account>\d{4}) Amt: Rs\.$AMOUNT """ +
+                """By (?<merchant>.+?)(?:\s{2,}\d*)?\s+On $ISO_STAMP$TAIL""",
+            HDFC,
+        ),
+        MessageFormat(
+            "hdfc_credit_alert_vpa",
+            Channel.SMS,
+            credit(),
+            """Credit Alert!\s*Rs\.$AMOUNT credited to HDFC Bank A/c $ACCOUNT on $DATE from VPA (?<merchant>\S+) """ +
+                """\(UPI $REF\)$TAIL""",
+            HDFC,
+        ),
+        // BOBTXN prints a UPI payment's reference (BOBSMS prints the same one, so the two merge) or an ACH payee.
+        MessageFormat(
+            "bob_txn_debit",
+            Channel.SMS,
+            nachDebit,
+            """Rs\.$AMOUNT transferred from $BOB_TXN_ACCOUNT to:(?:UPI/$REF|ACHDR/$MERCHANT)$BOB_TXN_END""",
+            BOB_TXN,
+        ),
+        MessageFormat(
+            "bob_txn_credit_upi",
+            Channel.SMS,
+            credit(),
+            """Rs\.$AMOUNT Credited to $BOB_TXN_ACCOUNT thru UPI/$REF by $MERCHANT$BOB_TXN_END""",
+            BOB_TXN,
+        ),
+        MessageFormat(
+            "bob_txn_credit_from",
+            Channel.SMS,
+            credit(),
+            """Rs\.$AMOUNT Credited to $BOB_TXN_ACCOUNT from:$REF\s*$BOB_TXN_END""",
+            BOB_TXN,
+        ),
+        MessageFormat(
+            "bob_upi_debited_credited",
+            Channel.SMS,
+            debit(),
+            """Rs $AMOUNT debited from A/C $ACCOUNT and credited to $MERCHANT UPI Ref:$REF\. """ +
+                """Not you\? Call \d+ -BOB""",
+            BOB,
         ),
         MessageFormat(
             "hdfc_card_payment_credited",

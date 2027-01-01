@@ -40,6 +40,20 @@ class MessageClassifierTest {
     }
 
     @Test
+    fun `a shop's note that a refund was initiated moves no money yet`() {
+        listOf(
+            "Hi Asha! Refund of Rs. 1299 has been initiated & will reflect in 5-7 business days in your source " +
+                "account.",
+            "Refund of Rs 349 has been initiated for Tiffin order 123456. Updated balance should reflect shortly.",
+            "Dear customer, your refund reference number for Rs 85.5 is 4411223344-1-R1. https://example.com/refunds",
+        ).forEach { assertEquals(it, MessageClass.OTHER, classOf(it, "AD-TIFFIN-S")) }
+        assertEquals(
+            MessageClass.TRANSACTION,
+            classOf("Rs.1,299.00 credited to your A/c XX4821 as refund from QUICKBASKET. Avl Bal Rs.5,000.00"),
+        )
+    }
+
+    @Test
     fun `an OTP naming an amount and a merchant is still an OTP`() {
         val otp = "482913 is your OTP for a txn of INR 1,299.00 at TRENDORA on your Zenora Bank card ending 8440. " +
             "Valid for 5 mins. Never share your OTP with anyone."
