@@ -37,6 +37,8 @@ internal data class TrendsChart(
     val low: List<Money>? = null,
     val high: List<Money>? = null,
     val projection: List<Money>? = null,
+    /** Too early in the month to compare it with a usual one: no "vs usual" and no projection. */
+    val early: Boolean = false,
 ) {
     val length: Int get() = periods.size
 
@@ -50,6 +52,7 @@ internal data class TrendsChart(
 
     /** How far [index]'s value is from the usual line, in whole percent; `null` when nothing is usual there. */
     fun percentAt(index: Int): Int? {
+        if (early) return null
         val usual = reference[index].minor
         return if (usual <= 0L) null else ((valueAt(index).minor - usual) * PERCENT / usual.toDouble()).roundToInt()
     }
@@ -95,7 +98,16 @@ internal fun TrendsView.chart(range: TrendRange): TrendsChart? = when (range) {
         val projection = (0..left).map { step ->
             Money(last.minor + (pace.projected.minor - last.minor) * step / maxOf(left, 1), last.currency)
         }
-        TrendsChart(range, pace.spent, pace.usual, days, pace.low, pace.high, projection.takeIf { left > 0 })
+        TrendsChart(
+            range,
+            pace.spent,
+            pace.usual,
+            days,
+            pace.low,
+            pace.high,
+            projection.takeIf { left > 0 && !early },
+            early,
+        )
     }
 
     TrendRange.THREE_MONTHS -> totals(range, weekly)

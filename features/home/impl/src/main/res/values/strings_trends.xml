@@ -19,10 +19,10 @@
     <string name="trends_weekend">Weekends cost you %1$s× a weekday</string>
     <string name="trends_weekend_detail">%1$s a day on Saturday and Sunday, %2$s on weekdays, over the last %3$d days.</string>
     <plurals name="trends_streak">
-        <item quantity="one">%d day under your daily average</item>
-        <item quantity="other">%d days under your daily average</item>
+        <item quantity="one">%d day below a typical day</item>
+        <item quantity="other">%d days in a row below a typical day</item>
     </plurals>
-    <string name="trends_streak_detail">%1$s over those days, under your usual %2$s a day.</string>
+    <string name="trends_streak_detail">%1$s over those days. A typical day is %2$s.</string>
     <plurals name="trends_streak_pill">
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
@@ -58,10 +58,13 @@
     <string name="trends_legend_pace">At this pace</string>
     <string name="trends_insight_month">At this pace you would end %1$s near %2$s. A usual month is %3$s.</string>
     <string name="trends_insight_weeks">Your busiest week was the week of %1$s, at %2$s. You average %3$s a week.</string>
+    <string name="trends_insight_early">It\'s early in %1$s, so there\'s no projection yet. It starts on %2$s.</string>
     <string name="trends_insight_months">%1$s was your highest month, at %2$s. You average %3$s a month.</string>
     <string name="trends_chart_description">%1$s. Drag along the chart to read another point.</string>
     <string name="trends_moved_title">What moved</string>
     <string name="trends_moved_body">This month so far, against the same point in a usual month</string>
+    <string name="trends_moved_body_early">Last month, against a usual month before it</string>
+    <string name="trends_moved_detail_early">%1$s last month, against %2$s in a usual month (%3$s).</string>
     <string name="trends_moved_detail">%1$s so far, against %2$s by now in a usual month (%3$s).</string>
     <string name="trends_moved_new">%1$s so far. Nothing here by now in a usual month.</string>
     <string name="trends_moved_row">%1$s, %2$s</string>
@@ -84,6 +87,10 @@
         <item quantity="other">%1$s · %2$d payments</item>
     </plurals>
     <string name="trends_payee_now">%1$s this month</string>
+    <string name="trends_payees_body_early">Biggest changes last month, against a usual month before it</string>
+    <string name="trends_payee_last">%1$s last month</string>
+    <string name="trends_payee_none">%1$s · none this month</string>
+    <string name="trends_payee_none_last">%1$s · none last month</string>
     <string name="trends_all_title">All trends</string>
     <string name="trends_footer">Worked out on your phone from your own transactions. Nothing leaves the device.</string>
 </resources>

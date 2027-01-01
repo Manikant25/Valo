@@ -73,9 +73,9 @@ internal fun TrendsScreen(state: TrendsUiState, onBack: () -> Unit, modifier: Mo
 private fun TrendsContent(view: TrendsView) {
     Hero(view, Modifier.riseIn(index = 0))
     TrendsChartCard(view, Modifier.fillMaxWidth().riseIn(index = 1))
-    CategoryMovers(view.categories, Modifier.fillMaxWidth().riseIn(index = 2))
+    CategoryMovers(view.categories, view.early, Modifier.fillMaxWidth().riseIn(index = 2))
     view.rhythm?.let { RhythmHeatmap(it, Modifier.fillMaxWidth().riseIn(index = 3)) }
-    PayeeMovers(view.payees, Modifier.fillMaxWidth().riseIn(index = 4))
+    PayeeMovers(view.payees, view.early, Modifier.fillMaxWidth().riseIn(index = 4))
     AllTrends(view.trends, view.asOf, Modifier.fillMaxWidth().riseIn(index = 5))
     Text(
         text = stringResource(R.string.trends_footer),

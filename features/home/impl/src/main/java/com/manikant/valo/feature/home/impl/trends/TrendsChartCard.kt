@@ -66,6 +66,7 @@ import com.manikant.valo.core.designsystem.haptics.ValoHapticEvent
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.ui.money.LocalNumberingStyle
 import com.manikant.valo.domain.engines.DateRange
+import com.manikant.valo.domain.engines.TrendEngine
 import com.manikant.valo.domain.engines.TrendsView
 import com.manikant.valo.feature.home.impl.R
 import com.manikant.valo.feature.home.impl.dayAndMonth
@@ -85,7 +86,9 @@ internal fun TrendsChartCard(view: TrendsView, modifier: Modifier = Modifier) {
     val charts =
         remember(view) { TrendRange.entries.mapNotNull { range -> view.chart(range)?.let { range to it } }.toMap() }
     if (charts.isEmpty()) return
-    var range by rememberSaveable { mutableStateOf(charts.keys.first()) }
+    // Early in a month there's little of it to show: open on the last 13 weeks instead.
+    val opening = if (view.early && TrendRange.THREE_MONTHS in charts) TrendRange.THREE_MONTHS else charts.keys.first()
+    var range by rememberSaveable { mutableStateOf(opening) }
     val chart = charts[range] ?: charts.values.first()
     var selected by remember(chart) { mutableIntStateOf(chart.latest) }
     val haptics = LocalValoHaptics.current
@@ -234,12 +237,20 @@ private fun pointLabel(chart: TrendsChart, index: Int): String {
 private fun insight(chart: TrendsChart): String {
     val peak = chart.peak
     return when (chart.range) {
-        TrendRange.MONTH -> stringResource(
-            R.string.trends_insight_month,
-            monthName(chart.periods.first().start),
-            trendMoney(chart.projection?.last() ?: chart.values.last()),
-            trendMoney(chart.usualTotal),
-        )
+        TrendRange.MONTH -> if (chart.early) {
+            stringResource(
+                R.string.trends_insight_early,
+                monthName(chart.periods.first().start),
+                dayAndMonth(chart.periods[TrendEngine.MIN_DAY - 1].start),
+            )
+        } else {
+            stringResource(
+                R.string.trends_insight_month,
+                monthName(chart.periods.first().start),
+                trendMoney(chart.projection?.last() ?: chart.values.last()),
+                trendMoney(chart.usualTotal),
+            )
+        }
 
         TrendRange.THREE_MONTHS -> stringResource(
             R.string.trends_insight_weeks,

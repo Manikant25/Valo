@@ -145,7 +145,7 @@ class TrendEngineTest {
     }
 
     @Test
-    fun `days in a row under the usual daily spend are a streak, today left out`() {
+    fun `days in a row under a typical day are a streak, today left out`() {
         val view = trends(
             every("base", "2026-10-01", "2026-12-31", 1_000_00),
             every("jan", "2027-01-01", "2027-01-08", 1_000_00),
@@ -154,9 +154,44 @@ class TrendEngineTest {
         val streak = view.trends.filterIsInstance<Trend.Streak>().single()
         assertEquals(3, streak.days)
         assertEquals(inr(600_00), streak.spent)
-        assertEquals(inr(1_000_00), streak.dailyAverage)
+        assertEquals(inr(1_000_00), streak.typicalDay)
         assertEquals(7, streak.series.values.size)
         assertEquals(TrendDirection.LESS, streak.direction)
+    }
+
+    @Test
+    fun `a few large payments don't turn ordinary days into a streak`() {
+        // Rent-sized payments lift the mean day to about 4,200, but a typical day is still 1,000.
+        val rent = listOf("2026-10-01", "2026-11-01", "2026-12-01")
+            .map { txn("rent-$it", it, ACCOUNT, TxnKind.PURCHASE, 1_00_000_00, category = "rent") }
+        val view = trends(every("base", "2026-10-01", "2027-01-11", 1_000_00), rent)
+        assertEquals(emptyList<Trend.Streak>(), view.trends.filterIsInstance<Trend.Streak>())
+    }
+
+    @Test
+    fun `early in a month the moves are about last month, with no trends from them`() {
+        val view = trends(
+            every("groc", "2026-09-01", "2027-01-03", 700_00),
+            every("dine", "2026-09-01", "2026-11-30", 300_00, category = "dining_out"),
+            every("dine-dec", "2026-12-01", "2026-12-31", 600_00, category = "dining_out"),
+            on = date("2027-01-03"),
+        )
+        assertTrue(view.early)
+        assertEquals(DateRange.month(2026, kotlinx.datetime.Month.DECEMBER), view.movesPeriod)
+        val dining = view.categories.first()
+        assertEquals("dining_out", dining.categoryId)
+        assertEquals(inr(600_00 * 31), dining.now)
+        // September to November, whole months: 300 a day over 30, 31 and 30 days.
+        assertEquals(inr((9_000_00 + 9_300_00 + 9_000_00L) / 3), dining.usual)
+        assertEquals(104, dining.percent)
+        assertEquals(emptyList<Trend.Category>(), view.trends.filterIsInstance<Trend.Category>())
+    }
+
+    @Test
+    fun `from the 7th the moves are about this month so far`() {
+        val view = trends(every("base", "2026-10-01", "2027-01-12", 1_000_00))
+        assertEquals(false, view.early)
+        assertEquals(DateRange(date("2027-01-01"), asOf), view.movesPeriod)
     }
 
     @Test

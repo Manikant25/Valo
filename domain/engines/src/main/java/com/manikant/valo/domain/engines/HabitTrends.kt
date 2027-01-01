@@ -63,18 +63,21 @@ internal class HabitTrends(private val spends: TrendSpends, private val snapshot
         )
     }
 
-    /** At least [MIN_STREAK] days in a row before [asOf] under the usual daily spend over [baseline]. */
+    /**
+     * At least [MIN_STREAK] days in a row before [asOf] that each cost less than a typical day: the
+     * median day over [baseline], days with no spending included. A median, not a mean, because a
+     * few large payments pull the mean up until almost every ordinary day is "under" it.
+     */
     fun streak(asOf: LocalDate, baseline: List<DateRange>, first: LocalDate): Trend? {
-        val average = baseline.sumOf { spends.spentIn(it).minor } / baseline.sumOf { it.days }
+        val typical = typicalDay(baseline)
         val yesterday = asOf.minus(1, DateTimeUnit.DAY)
         val daily = spends.dailyTotals(DateRange(minOf(first, yesterday), yesterday))
         val spentOn = { back: Int -> daily[yesterday.minus(back, DateTimeUnit.DAY)] ?: 0L }
-        val days = if (average <= 0L) {
+        val days = if (typical <= 0L) {
             0
         } else {
             (0 until MAX_STREAK).takeWhile { back ->
-                yesterday.minus(back, DateTimeUnit.DAY) >= first &&
-                    spentOn(back) < average
+                yesterday.minus(back, DateTimeUnit.DAY) >= first && spentOn(back) < typical
             }.size
         }
         if (days < MIN_STREAK) return null
@@ -82,10 +85,19 @@ internal class HabitTrends(private val spends: TrendSpends, private val snapshot
         return Trend.Streak(
             days = days,
             spent = spends.money((0 until days).sumOf(spentOn)),
-            dailyAverage = spends.money(average),
-            series = TrendSeries(week, List(week.size) { spends.money(average) }),
+            typicalDay = spends.money(typical),
+            series = TrendSeries(week, List(week.size) { spends.money(typical) }),
             score = minOf(days * STREAK_SCORE_PER_DAY, STREAK_SCORE_CAP),
         )
+    }
+
+    /** The median day's spending over [baseline], counting days with none. */
+    private fun typicalDay(baseline: List<DateRange>): Long {
+        val totals = baseline.flatMap { month ->
+            val daily = spends.dailyTotals(month)
+            daysOf(month).map { daily[it] ?: 0L }
+        }.sorted()
+        return if (totals.isEmpty()) 0L else totals[totals.size / 2]
     }
 
     companion object {

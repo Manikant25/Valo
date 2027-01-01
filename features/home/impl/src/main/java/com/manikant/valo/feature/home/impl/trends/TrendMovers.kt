@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.manikant.valo.core.common.money.Money
 import com.manikant.valo.core.designsystem.component.ValoCard
@@ -72,13 +74,16 @@ import kotlin.math.pow
  * (bronze) for more, from a centre line. Tap a row to read its amounts.
  */
 @Composable
-internal fun CategoryMovers(categories: List<CategoryMove>, modifier: Modifier = Modifier) {
+internal fun CategoryMovers(categories: List<CategoryMove>, early: Boolean, modifier: Modifier = Modifier) {
     val rows = categories.take(SHOWN_CATEGORIES)
     if (rows.isEmpty()) return
     var selected by rememberSaveable { mutableIntStateOf(0) }
     val scale = rows.maxOf { minOf(abs(it.percent), BAR_CAP) }.coerceAtLeast(MIN_BAR_SCALE).toFloat()
     ValoCard(modifier.testTag(TRENDS_MOVED_TAG)) {
-        SectionHeader(stringResource(R.string.trends_moved_title), stringResource(R.string.trends_moved_body))
+        SectionHeader(
+            stringResource(R.string.trends_moved_title),
+            stringResource(if (early) R.string.trends_moved_body_early else R.string.trends_moved_body),
+        )
         rows.forEachIndexed { i, move ->
             MoverRow(move, scale, selected = i == selected, onClick = { selected = i })
         }
@@ -88,7 +93,7 @@ internal fun CategoryMovers(categories: List<CategoryMove>, modifier: Modifier =
             title = name,
             line = if (move.usual.minor > 0) {
                 stringResource(
-                    R.string.trends_moved_detail,
+                    if (early) R.string.trends_moved_detail_early else R.string.trends_moved_detail,
                     trendMoney(move.now),
                     trendMoney(move.usual),
                     signedPercent(move.percent),
@@ -129,6 +134,7 @@ private fun MoverRow(move: CategoryMove, scale: Float, selected: Boolean, onClic
             style = ValoTheme.typography.bodyMd,
             color = ValoTheme.colors.content.primary,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Row(Modifier.weight(1f).height(BAR_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterEnd) {
@@ -141,10 +147,12 @@ private fun MoverRow(move: CategoryMove, scale: Float, selected: Boolean, onClic
         }
         Text(
             text = percent,
-            modifier = Modifier.width(PERCENT_WIDTH),
+            modifier = Modifier.widthIn(min = PERCENT_WIDTH),
             style = ValoTheme.typography.labelLg,
             color = colors.onContainer,
             textAlign = TextAlign.End,
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }
@@ -159,22 +167,47 @@ private fun Bar(fraction: Float, color: Color) {
     )
 }
 
-private fun signedPercent(percent: Int): String = (if (percent >= 0) "+" else "−") + abs(percent) + "%"
+/** "Eating out · 14 payments", or "Eating out · none this month" (or last month, early on). */
+@Composable
+private fun payeeMeta(payee: PayeeMove, early: Boolean): String {
+    val category = categoryName(payee.categoryId)
+    return when {
+        payee.payments > 0 -> pluralStringResource(
+            R.plurals.trends_payee_meta,
+            payee.payments,
+            category,
+            payee.payments,
+        )
+
+        early -> stringResource(R.string.trends_payee_none_last, category)
+
+        else -> stringResource(R.string.trends_payee_none, category)
+    }
+}
+
+/** "+42%", "−8%"; past [PERCENT_CAP] just "+999%+", as a bigger number says nothing more. */
+internal fun signedPercent(percent: Int): String {
+    val sign = if (percent >= 0) "+" else "−"
+    return if (abs(percent) > PERCENT_CAP) "$sign$PERCENT_CAP%+" else "$sign${abs(percent)}%"
+}
 
 /** "Payees on the move": the payees whose spending changed most, up or down. */
 @Composable
-internal fun PayeeMovers(payees: List<PayeeMove>, modifier: Modifier = Modifier) {
+internal fun PayeeMovers(payees: List<PayeeMove>, early: Boolean, modifier: Modifier = Modifier) {
     if (payees.isEmpty()) return
     ValoCard(modifier.testTag(TRENDS_PAYEES_TAG)) {
-        SectionHeader(stringResource(R.string.trends_payees_title), stringResource(R.string.trends_payees_body))
+        SectionHeader(
+            stringResource(R.string.trends_payees_title),
+            stringResource(if (early) R.string.trends_payees_body_early else R.string.trends_payees_body),
+        )
         Column(verticalArrangement = Arrangement.spacedBy(ValoTheme.spacing.sm)) {
-            payees.forEach { PayeeRow(it) }
+            payees.forEach { PayeeRow(it, early) }
         }
     }
 }
 
 @Composable
-private fun PayeeRow(payee: PayeeMove) {
+private fun PayeeRow(payee: PayeeMove, early: Boolean) {
     val more = payee.change.minor >= 0
     val colors = (if (more) TrendDirection.MORE else TrendDirection.LESS).colors()
     Row(
@@ -205,12 +238,9 @@ private fun PayeeRow(payee: PayeeMove) {
                 maxLines = 1,
             )
             Text(
-                text = pluralStringResource(
-                    R.plurals.trends_payee_meta,
-                    payee.payments,
-                    categoryName(payee.categoryId),
-                    payee.payments,
-                ),
+                text = payeeMeta(payee, early),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 style = ValoTheme.typography.caption,
                 color = ValoTheme.colors.content.secondary,
             )
@@ -222,7 +252,10 @@ private fun PayeeRow(payee: PayeeMove) {
                 color = colors.onContainer,
             )
             Text(
-                text = stringResource(R.string.trends_payee_now, trendMoney(payee.now)),
+                text = stringResource(
+                    if (early) R.string.trends_payee_last else R.string.trends_payee_now,
+                    trendMoney(payee.now),
+                ),
                 style = ValoTheme.typography.caption,
                 color = ValoTheme.colors.content.secondary,
             )
@@ -237,15 +270,18 @@ private const val BAR_CAP = 150
 private const val MIN_BAR_SCALE = 30
 private const val MIN_BAR = 0.04f
 private val NAME_WIDTH = 96.dp
-private val PERCENT_WIDTH = 48.dp
+private val PERCENT_WIDTH = 56.dp
+private const val PERCENT_CAP = 999
 private val BAR_HEIGHT = 16.dp
 private val BAR_THICKNESS = 10.dp
 private val AVATAR = 40.dp
 
 @ValoPreviews
 @Composable
-private fun CategoryMoversPreview() = SectionPreview { CategoryMovers(TrendsPreviewData.view.categories) }
+private fun CategoryMoversPreview() = SectionPreview {
+    CategoryMovers(TrendsPreviewData.view.categories, early = false)
+}
 
 @ValoPreviews
 @Composable
-private fun PayeeMoversPreview() = SectionPreview { PayeeMovers(TrendsPreviewData.view.payees) }
+private fun PayeeMoversPreview() = SectionPreview { PayeeMovers(TrendsPreviewData.view.payees, early = false) }
