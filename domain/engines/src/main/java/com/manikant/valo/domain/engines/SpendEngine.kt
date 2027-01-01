@@ -75,6 +75,19 @@ data class CashFlowView(
 }
 
 /**
+ * Money that left in a range without being spent (#294): what the user put into investments,
+ * and what they moved to their own accounts at banks Valo doesn't read (a transfer whose other
+ * leg isn't in the ledger). Home and the chat show it beside *Spent*, never in it.
+ */
+data class NotSpentView(
+    val range: DateRange,
+    val invested: Money,
+    val movedOut: Money,
+    /** Investments and moves with no known rate, per currency in its own currency: left out of both. */
+    val notConverted: List<Money> = emptyList(),
+)
+
+/**
  * The *Spent* and *Cash flow* views (PROJECT §6 rules):
  *
  * - **Spent:** purchases, EMIs, fees and interest charged, on any instrument, on the day they
@@ -121,6 +134,16 @@ class SpendEngine(private val snapshot: LedgerSnapshot) {
             txn.kind == TxnKind.REFUND && snapshot.purchaseRefundedBy(txn)?.let { snapshot.dateOf(it) in range } != true
         }
         return if (earlier.isEmpty()) null else -snapshot.total(earlier.map { it.second })
+    }
+
+    /** What left in [range] without being spent: see [NotSpentView]. */
+    fun notSpent(range: DateRange): NotSpentView {
+        val debits = snapshot.within(range).filter { it.direction == Direction.DEBIT }
+        val invested = snapshot.sumInHome(debits.filter { it.kind == TxnKind.INVESTMENT })
+        val moved = snapshot.sumInHome(
+            debits.filter { it.kind == TxnKind.INTERNAL_TRANSFER && snapshot.otherLegOf(it) == null },
+        )
+        return NotSpentView(range, invested.total, moved.total, perCurrency(invested.notConverted + moved.notConverted))
     }
 
     fun cashFlow(range: DateRange): CashFlowView {

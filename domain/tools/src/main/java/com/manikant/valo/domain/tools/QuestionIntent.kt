@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
 /**
  * What a question asks for besides its period and terms (#270): a metric (an average per week,
  * the biggest five, how many, the median, a share), money in or savings, a kind of transaction
- * (cash withdrawn, refunds, failed payments, moves between own accounts), what to leave out,
+ * (cash withdrawn, refunds, failed payments, moves between own accounts, investments), what to leave out,
  * amounts over or under a figure, weekends, a month-by-month view, or "more than usual". Found
  * by [QuestionIntentParser] from the words, in English and without a model.
  *
@@ -270,6 +270,7 @@ class QuestionIntentParser(private val homeCurrency: String) {
             !pending && has(REFUND) -> kind = QueryKind.REFUND
             !pending && has(FAILED) -> kind = QueryKind.FAILED
             has(OWN_TRANSFER) -> kind = QueryKind.TRANSFER
+            has(INVESTED) -> kind = QueryKind.INVESTMENT
         }
         if (has(USUAL)) vs = QueryVs.USUAL
 
@@ -465,8 +466,11 @@ class QuestionIntentParser(private val homeCurrency: String) {
         val CASH = Regex(""" (cash withdraw\w*|withdr[ae]w\w* cash|withdraw\w*|atm) """)
         val REFUND = Regex(""" (refunds|refunded|money back) """)
         val FAILED = Regex(""" (failed|declined|bounced) (payments?|transactions?|debits?) """)
-        val OWN_TRANSFER =
-            Regex(""" (between my own accounts|my own accounts|own account|self transfer|moved between) """)
+        val OWN_TRANSFER = Regex(
+            """ (between my own accounts|my own accounts|own account|self transfer|moved between|""" +
+                """my other accounts?|to my other|moved to my) """,
+        )
+        val INVESTED = Regex(""" (invest|invested|investing|investment|investments|sips?|mutual funds?) """)
         val DIGIT_COMMA = Regex("""(?<=\d),(?=\d)""")
         val NOT_WORD = Regex("""[^a-z0-9%' ]+""")
         val SPACES = Regex("""\s+""")

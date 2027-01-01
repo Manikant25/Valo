@@ -34,12 +34,24 @@ data class HomeSnapshot(
     val owed: OwedSummary,
     val reallyYours: ReallyYours,
     val coverage: CoverageSummary,
+    /** Money that left without being spent: invested, and moved to the user's other accounts (#294). */
+    val notSpent: NotSpentSummary = NotSpentSummary.NONE,
     /** A person the user paid who may be the user themselves: Home asks "Is <name> you?" (#294). */
     val ownNameQuestion: OwnNameAsk? = null,
 )
 
 /** "Is [name] you?": [payments] payments to this name, [sent] in all, in the first one's currency. */
 data class OwnNameAsk(val name: String, val sent: Money, val payments: Int)
+
+/**
+ * What left in the period without being spent (#294): put into investments, and moved to the
+ * user's own accounts at banks Valo doesn't read. Each is `null` when there was none.
+ */
+data class NotSpentSummary(val invested: Money?, val movedOut: Money?) {
+    companion object {
+        val NONE = NotSpentSummary(invested = null, movedOut = null)
+    }
+}
 
 /** *Spent* in the period. */
 data class SpentSummary(

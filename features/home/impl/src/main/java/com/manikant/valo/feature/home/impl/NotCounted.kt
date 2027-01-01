@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import com.manikant.valo.core.common.money.Money
+import com.manikant.valo.core.data.home.NotSpentSummary
 import com.manikant.valo.core.data.home.SpentSummary
 import com.manikant.valo.core.designsystem.theme.ValoTheme
 import com.manikant.valo.core.ui.money.AmountText
@@ -94,5 +95,27 @@ internal fun EarlierRefundsRow(spent: SpentSummary) {
     )
 }
 
+/**
+ * Money that left without being spent (#294), under Spent: what went into investments and what
+ * moved to the user's other accounts, each only when there was some.
+ */
+@Composable
+internal fun NotSpentRows(notSpent: NotSpentSummary) {
+    NotCountedRow(
+        listOfNotNull(notSpent.invested),
+        Modifier.padding(top = ValoTheme.spacing.sm),
+        label = stringResource(R.string.home_spent_invested),
+        tag = INVESTED_TAG,
+    )
+    NotCountedRow(
+        listOfNotNull(notSpent.movedOut),
+        Modifier.padding(top = ValoTheme.spacing.sm),
+        label = stringResource(R.string.home_spent_moved_out),
+        tag = MOVED_OUT_TAG,
+    )
+}
+
+internal const val INVESTED_TAG = "home-spent-invested"
+internal const val MOVED_OUT_TAG = "home-spent-moved-out"
 internal const val NOT_COUNTED_TAG = "home-not-counted"
 internal const val EARLIER_REFUNDS_TAG = "home-spent-earlier-refunds"
