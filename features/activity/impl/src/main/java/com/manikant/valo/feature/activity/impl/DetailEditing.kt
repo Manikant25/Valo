@@ -150,8 +150,8 @@ internal fun String.toMoney(like: Money): Money? = runCatching {
 /** Digits and one decimal point, as an amount field takes them. */
 internal fun amountText(text: String): String = text.filter { it.isDigit() || it == '.' }.take(MAX_AMOUNT)
 
-private val DEBIT_KINDS = listOf(TxnKind.PURCHASE, TxnKind.INTERNAL_TRANSFER)
-private val CREDIT_KINDS = listOf(TxnKind.INCOME, TxnKind.REFUND, TxnKind.INTERNAL_TRANSFER)
+private val DEBIT_KINDS = listOf(TxnKind.PURCHASE, TxnKind.INTERNAL_TRANSFER, TxnKind.INVESTMENT)
+private val CREDIT_KINDS = listOf(TxnKind.INCOME, TxnKind.REFUND, TxnKind.INTERNAL_TRANSFER, TxnKind.INVESTMENT)
 private const val MAX_TEXT = 60
 private const val MAX_AMOUNT = 14
 

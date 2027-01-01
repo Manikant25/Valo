@@ -33,6 +33,7 @@ internal fun TxnKind.label(): Int = when (this) {
     TxnKind.INTERNAL_TRANSFER -> R.string.debug_kind_transfer
     TxnKind.CARD_BILL_PAYMENT -> R.string.debug_kind_bill
     TxnKind.TOPUP -> R.string.debug_kind_topup
+    TxnKind.INVESTMENT -> R.string.debug_kind_investment
     TxnKind.ATM_WITHDRAWAL -> R.string.debug_kind_atm
     TxnKind.REFUND -> R.string.debug_kind_refund
     TxnKind.REVERSAL -> R.string.debug_kind_reversal

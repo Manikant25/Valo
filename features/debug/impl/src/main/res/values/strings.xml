@@ -279,6 +279,7 @@
     <string name="debug_kind_transfer">Internal transfer</string>
     <string name="debug_kind_bill">Card bill payment</string>
     <string name="debug_kind_topup">Top-up</string>
+    <string name="debug_kind_investment">Investment</string>
     <string name="debug_kind_atm">ATM withdrawal</string>
     <string name="debug_kind_refund">Refund</string>
     <string name="debug_kind_reversal">Reversal</string>

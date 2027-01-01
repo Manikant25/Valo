@@ -111,5 +111,5 @@ object Categories {
         (kind == TxnKind.INTEREST && direction == Direction.CREDIT)
 
     private val NO_CATEGORY =
-        setOf(TxnKind.INCOME, TxnKind.INTERNAL_TRANSFER, TxnKind.CARD_BILL_PAYMENT, TxnKind.TOPUP)
+        setOf(TxnKind.INCOME, TxnKind.INTERNAL_TRANSFER, TxnKind.CARD_BILL_PAYMENT, TxnKind.TOPUP, TxnKind.INVESTMENT)
 }

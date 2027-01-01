@@ -271,6 +271,7 @@ internal fun kindName(kind: TxnKind): String = stringResource(
         TxnKind.INTERNAL_TRANSFER -> R.string.activity_kind_transfer
         TxnKind.CARD_BILL_PAYMENT -> R.string.activity_kind_card_bill
         TxnKind.TOPUP -> R.string.activity_kind_topup
+        TxnKind.INVESTMENT -> R.string.activity_kind_investment
         TxnKind.ATM_WITHDRAWAL -> R.string.activity_kind_atm
         TxnKind.REFUND -> R.string.activity_badge_refund
         TxnKind.REVERSAL -> R.string.activity_kind_reversal
